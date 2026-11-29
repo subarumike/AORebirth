@@ -338,6 +338,53 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual(gate.validate_reconciliation_summary(bundle, summary), after)
         self.assertEqual(gate.inventory(canonical)[0], rows)
 
+    def test_authoritative_catalog_validation_admits_exact_dungeon_archive_members(self):
+        root = "Missions/DungeonContent"
+        identity = "a" * 64
+        style = f"{root}/{identity}"
+        required = [f"{root}/Current.json"]
+        required.extend(f"{root}/NpcCatalog/{identity}/{name}" for name in ("NpcTemplates.json", "MonsterCombatRules.json"))
+        required.extend(f"{style}/{name}" for name in (
+            "DungeonGeneration.json", "DungeonDoorStyles.json", "DungeonEntrances.json", "DynelCollision.json", "NpcCatalog.json"))
+        required.extend(f"{style}/Playfields/1/{name}" for name in (
+            "metadata.json", "Rooms.json", "Districts.json", "Surfaces.dat", "DCGA.png", "GNDA.png"))
+        unapproved_paths = (f"{root}/current.json", f"{root}/{'A' * 64}/DungeonGeneration.json")
+        with self.assertRaisesRegex(ValueError, "path traversal rejected"):
+            gate.runtime_content_path(f"{style}/../DungeonGeneration.json")
+        excluded = [
+            f"{style}/GameData/NpcCatalog.json",
+            f"{style}/Playfields/01/Rooms.json", f"{style}/Playfields/1/Rooms.json.bak",
+            f"{style}/Playfields/1/screenshot.png", f"{root}/NpcCatalog/{identity}/Readme.json",
+        ]
+        for path in required:
+            self.assertTrue(gate.runtime_content_path(path), path)
+        for path in (*excluded, *unapproved_paths):
+            self.assertFalse(gate.runtime_content_path(path), path)
+
+        canonical = self.root / "canonical"
+        canonical.mkdir()
+        (canonical / "items.dat").write_bytes(b"existing runtime data")
+        rows, _ = gate.inventory(canonical)
+        bundle = self.root / "bundle"
+        bundle.mkdir()
+        gate.write_json(bundle / "before-manifest.json", rows)
+        payloads = {path: gate.encoded({"fixture": path}) for path in (*required, *excluded)}
+        blobs = {gate.blob(payload): payload for payload in payloads.values()}
+        snapshot = {path: {"blob": gate.blob(payload), "size": len(payload)} for path, payload in payloads.items()}
+        profile = {"STATE_ROOT": str(self.root), "CANONICAL_GAMEDATA_ROOT": str(canonical)}
+        baseline = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP}
+        with mock.patch.object(gate, "tree_files", side_effect=[{}, snapshot, {}, {}]), \
+                mock.patch.object(gate, "source_blob", side_effect=lambda r, p, a, identity: blobs[identity]):
+            plan, projected = gate.reconcile_plan(self.root, profile, bundle, PUBLIC, "d" * 40, baseline, rows)
+
+        self.assertEqual({path: projected[path] for path in required}, {path: payloads[path] for path in required})
+        self.assertEqual({row["PATH"] for row in plan["RUNTIME_EXCLUSIONS"]}, set(excluded))
+        after = gate.validate_reconciliation(bundle, plan)
+        self.assertEqual({row["path"] for row in after}, {*required, "items.dat"})
+        summary = gate.summarize_reconciliation(bundle, plan)
+        self.assertEqual(gate.validate_reconciliation_summary(bundle, summary), after)
+        self.assertEqual(gate.inventory(canonical)[0], rows)
+
     def test_admits_typed_mission_content_and_excludes_recorded_packets(self):
         for path in ("Missions/MissionOffers.json", "Missions/Keys.json"):
             self.assertTrue(gate.runtime_content_path(path), path)

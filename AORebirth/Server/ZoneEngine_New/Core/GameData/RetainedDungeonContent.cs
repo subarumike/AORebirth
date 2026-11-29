@@ -31,6 +31,29 @@ internal sealed class RetainedDungeonContent(string gameDataRoot)
         PropertyNameCaseInsensitive = true
     };
 
+    internal static void ValidatePackage(string gameDataRoot)
+    {
+        if (GameDataContentProvider.ReadCanonicalFile(gameDataRoot, CurrentFile) is not { } indexBytes)
+            return;
+
+        byte[] generationBytes = GameDataContentProvider.ReadCanonicalFile(gameDataRoot, DungeonLayoutGenerator.GenerationFileName)
+            ?? throw new InvalidDataException("The retained dungeon index requires a dungeon generation policy.");
+        byte[] doorBytes = GameDataContentProvider.ReadCanonicalFile(gameDataRoot, DungeonLayoutGenerator.DoorStylesFileName)
+            ?? throw new InvalidDataException("The retained dungeon index requires active dungeon door styles.");
+        var policy = DungeonGenerationPolicy.Parse(generationBytes);
+        var index = DungeonContentIndex.Parse(indexBytes, policy);
+        string generationIdentity = Hash(generationBytes);
+        string doorIdentity = Hash(doorBytes);
+        var reader = new RetainedDungeonContent(gameDataRoot);
+        foreach ((int style, string identity) in index.Bundles)
+        {
+            FrozenDungeonStyle retained = reader.Resolve(new DungeonContentReference(
+                DungeonContentReference.SupportedSchemaVersion, style, identity));
+            if (retained.GenerationSha != generationIdentity || retained.DoorSha != doorIdentity)
+                throw new InvalidDataException($"Retained dungeon style {style} does not match the active generation or door styles.");
+        }
+    }
+
     internal FrozenDungeonStyle Resolve(DungeonContentReference reference) => Resolve(reference, out _);
 
     internal FrozenDungeonStyle Resolve(DungeonContentReference reference, out NpcTemplateCatalog npcTemplates)

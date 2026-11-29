@@ -78,7 +78,12 @@ internal sealed record DungeonContentIndex(ImmutableDictionary<int, string> Bund
             return new(ImmutableDictionary<int, string>.Empty);
 
         var policy = inputs.RequireDependency<DungeonGenerationContent>(DungeonGenerationContent.ModuleId).Value.Policy;
-        var value = JsonSerializer.Deserialize<BundleIndex>(bytes.Span, RetainedDungeonContent.JsonOptions);
+        return Parse(bytes.Span, policy);
+    }
+
+    internal static DungeonContentIndex Parse(ReadOnlySpan<byte> bytes, DungeonGenerationPolicy? policy)
+    {
+        var value = JsonSerializer.Deserialize<BundleIndex>(bytes, RetainedDungeonContent.JsonOptions);
         if (value?.SchemaVersion != DungeonContentReference.SupportedSchemaVersion || value.Styles is not { Count: > 0 }
             || value.Styles.Any(style => !new DungeonContentReference(value.SchemaVersion, style.Key, style.Value).IsValid))
             throw new InvalidDataException("Invalid active retained dungeon content index.");
