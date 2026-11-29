@@ -1200,7 +1200,7 @@ class ReleaseContractTests(unittest.TestCase):
         common = str(self.root / ".git").encode()
         with mock.patch.object(gate, "__file__", str(tool)), mock.patch.object(
                 gate, "git", side_effect=[str(source).encode(), common, common, b"ignored", b""]):
-            self.assertEqual(gate.canonical_content_source_worktree(self.root, source), source)
+            self.assertEqual(gate.canonical_content_source_worktree(self.root, source), source.resolve(strict=True))
         with mock.patch.object(gate, "__file__", str(tool)), mock.patch.object(
                 gate, "git", side_effect=[str(source).encode(), b"different", common]):
             with self.assertRaisesRegex(ValueError, "clean, local linked worktree"):
