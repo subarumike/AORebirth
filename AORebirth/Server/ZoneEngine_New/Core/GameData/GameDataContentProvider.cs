@@ -239,6 +239,14 @@ internal sealed class GameDataContentProvider
         return new(null, new(file.RelativePath, ContentFileSource.Missing, null));
     }
 
+    internal static byte[]? ReadCanonicalFile(string root, string relativePath)
+    {
+        if (!IsRelative(relativePath))
+            throw new InvalidDataException("Invalid canonical GameData path: " + relativePath);
+
+        return Read(root, relativePath);
+    }
+
     static byte[]? Read(string root, string relativePath)
     {
         string current = root;

@@ -72,15 +72,17 @@ namespace ZoneEngine_New.Core.GameData
         }
 
         public static NpcTemplateCatalog Parse(string? json, Random? random = null)
+            => Create(string.IsNullOrWhiteSpace(json) ? null
+                : JsonSerializer.Deserialize<Dictionary<string, NpcHashDto>>(json, JsonOptions), random);
+
+        internal static NpcTemplateCatalog ParseUtf8(ReadOnlySpan<byte> json)
+            => Create(JsonSerializer.Deserialize<Dictionary<string, NpcHashDto>>(json, JsonOptions), random: null);
+
+        static NpcTemplateCatalog Create(Dictionary<string, NpcHashDto>? records, Random? random)
         {
             var families = new Dictionary<string, string[]>(StringComparer.Ordinal);
             var leaves = new Dictionary<string, NpcLeaf>(StringComparer.Ordinal);
             var spawnAll = new HashSet<string>(StringComparer.Ordinal);
-            if (string.IsNullOrWhiteSpace(json))
-                return new NpcTemplateCatalog(families, leaves, random, spawnAll);
-
-            Dictionary<string, NpcHashDto>? records =
-                JsonSerializer.Deserialize<Dictionary<string, NpcHashDto>>(json, JsonOptions);
             if (records == null)
                 return new NpcTemplateCatalog(families, leaves, random, spawnAll);
 
