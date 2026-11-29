@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -8,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Quests.Dungeons;
 
 [TestClass]
 public sealed class GameDataContentProviderTests
@@ -247,6 +249,72 @@ public sealed class GameDataContentProviderTests
         files.Write(References, "{\"Version\":1,\"Value\":3}");
         Assert.ThrowsExactly<InvalidDataException>(() => slot.Reload());
         Assert.AreSame(after, slot.Current);
+    }
+
+    [TestMethod]
+    public void MissingDungeonArchiveLeavesCurrentMissionContentAlone()
+    {
+        using var files = new ContentFiles();
+        files.Write("DungeonGeneration.json", "legacy package content");
+        RetainedDungeonContent.ValidatePackage(files.Root);
+    }
+
+    [TestMethod]
+    [DataRow(2, 1)]
+    [DataRow(1, 2)]
+    public void DungeonArchiveRejectsUnsupportedSchemaOrUnexpectedStyle(int schemaVersion, int style)
+    {
+        using var files = new ContentFiles();
+        WriteDungeonPolicy(files);
+        files.Write(RetainedDungeonContent.CurrentFile, JsonSerializer.Serialize(new
+        {
+            SchemaVersion = schemaVersion,
+            Styles = new Dictionary<int, string> { [style] = new string('a', 64) }
+        }));
+
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => RetainedDungeonContent.ValidatePackage(files.Root));
+        StringAssert.Contains(error.Message, "retained dungeon");
+        Assert.IsFalse(error.Message.Contains("is missing", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void DungeonArchiveRejectsMissingAndTamperedMembers()
+    {
+        using var files = new ContentFiles();
+        WriteDungeonPolicy(files);
+        string identity = new('a', 64);
+        files.Write(RetainedDungeonContent.CurrentFile, JsonSerializer.Serialize(new
+        {
+            SchemaVersion = 1,
+            Styles = new Dictionary<int, string> { [1] = identity }
+        }));
+
+        var missing = Assert.ThrowsExactly<InvalidDataException>(() => RetainedDungeonContent.ValidatePackage(files.Root));
+        StringAssert.Contains(missing.Message, "is missing 'DungeonDoorStyles.json'");
+
+        foreach (string member in new[]
+        {
+            "DungeonGeneration.json", "DungeonDoorStyles.json", "DungeonEntrances.json", "DynelCollision.json",
+            "NpcCatalog.json", "Playfields/1/metadata.json", "Playfields/1/Rooms.json", "Playfields/1/Districts.json",
+            "Playfields/1/Surfaces.dat", "Playfields/1/DCGA.png", "Playfields/1/GNDA.png"
+        })
+            files.Write($"{RetainedDungeonContent.Folder}/{identity}/{member}", "tampered bytes");
+
+        var tampered = Assert.ThrowsExactly<InvalidDataException>(() => RetainedDungeonContent.ValidatePackage(files.Root));
+        StringAssert.Contains(tampered.Message, "digest mismatch");
+    }
+
+    static void WriteDungeonPolicy(ContentFiles files)
+    {
+        files.Write(DungeonLayoutGenerator.DoorStylesFileName, "{}");
+        files.Write(DungeonLayoutGenerator.GenerationFileName, """
+            {
+              "FloorHeight": 5,
+              "Population": { "SpawnPointChancePercent": 1, "RegularNpcHashes": ["test"] },
+              "Profiles": [{ "Team": false, "MinQuality": 1, "MaxQuality": 1, "Styles": [1],
+                             "Floors": 1, "MinFloorSize": 3, "MaxFloorSize": 3 }]
+            }
+            """);
     }
 
     static ContentModule<Values> Single(string id, string path, bool allowOverride = false)

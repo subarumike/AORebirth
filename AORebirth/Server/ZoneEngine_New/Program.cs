@@ -82,7 +82,8 @@ namespace ZoneEngine_New
                 bool skipPlayfieldPackagePin = RuntimeStartup.SkipPlayfieldPackagePin(args);
                 if (HasArgument(args, "--validate-startup"))
                 {
-                    RuntimeStartup.ValidatePackage(AppContext.BaseDirectory, skipPlayfieldPackagePin);
+                    RuntimeStartup.ValidatePackage(AppContext.BaseDirectory, skipPlayfieldPackagePin,
+                        validateRetainedDungeonContent: true);
                     Console.WriteLine("ZONEENGINE_NEW_STARTUP_VALIDATION_OK");
                     return 0;
                 }
