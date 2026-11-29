@@ -1078,6 +1078,143 @@ class ReleaseContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate.validate_reconciliation(bundle, report)
 
+    def existing_content_fixture(self):
+        state = self.root / "state"
+        canonical = self.root / "GameData"
+        state.mkdir()
+        canonical.mkdir()
+        (self.root / "start-engines.ps1").write_bytes(b"launcher")
+        path = "Knubot/OwnerAuthored.json"
+        authored = b'{"owner":"reviewed"}\n'
+        fallback = b'{"owner":"public fallback"}\n'
+        old_catalog = b'{"current":"prior"}\n'
+        new_catalog = b'{"current":"next"}\n'
+        archive = "Missions/DungeonContent/Current.json"
+        archive_bytes = b'{"Version":1}\n'
+        protected = b"existing generated items"
+        target = canonical / path
+        target.parent.mkdir()
+        target.write_bytes(fallback)
+        (canonical / "Sex.json").write_bytes(old_catalog)
+        (canonical / "items.dat").write_bytes(protected)
+        baseline_rows, _ = gate.inventory(canonical)
+        baseline = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP,
+                    "WINDOWS_GAMEDATA_MANIFEST": gate.validate_manifest(baseline_rows)}
+        profile = {"STATE_ROOT": str(state), "CANONICAL_GAMEDATA_ROOT": str(canonical),
+                   "PROTECTED_GENERATED_FILES": ["items.dat"]}
+        private_sha = "c" * 40
+        states = {("PUBLIC_PRODUCT_DATA", PUBLIC): {path: fallback},
+                  ("PRIVATE_CONTENT_UPSTREAM", DUMP): {"Sex.json": old_catalog},
+                  ("PRIVATE_CONTENT_UPSTREAM", private_sha): {
+                      path: authored, "Sex.json": new_catalog, archive: archive_bytes}}
+        blobs = {gate.blob(data): data for snapshot in states.values() for data in snapshot.values()}
+
+        def tree_files(root, profile, authority, sha):
+            return {path: {"size": len(data), "blob": gate.blob(data)}
+                    for path, data in states[authority, sha].items()}
+
+        self.enterContext(mock.patch.object(gate, "tree_files", side_effect=tree_files))
+        self.enterContext(mock.patch.object(gate, "source_blob", side_effect=lambda r, p, a, sha: blobs[sha]))
+        self.enterContext(mock.patch.object(gate, "fresh_sources", side_effect=lambda *args: (PUBLIC, private_sha, {}, {})))
+        self.enterContext(mock.patch.object(gate, "git", return_value=b"ignored"))
+        previous = state / "applied"
+        previous.mkdir()
+        gate.write_json(previous / "before-manifest.json", baseline_rows)
+        previous_plan, _ = gate.reconcile_plan(self.root, profile, previous, PUBLIC, DUMP, baseline, baseline_rows)
+        gate.validate_reconciliation(previous, previous_plan)
+        gate.write_json(state / "canonical-state.json",
+            {**baseline, "APPLIED_RECONCILIATION_BUNDLE": str(previous),
+             "APPLIED_RECONCILIATION_SHA256": gate.digest((previous / "reconciliation.json").read_bytes())})
+        target.write_bytes(authored)
+        instruction = f"I approve the exact authored bytes for {path}: {gate.digest(authored)}."
+        (self.root / "human.txt").write_bytes(instruction.encode())
+        request = self.root / "owner.json"
+        gate.write_json(request, {"FORMAT_VERSION": 1, "FILES": [{"PATH": path, "SHA256": gate.digest(authored)}],
+            "APPROVAL": {"BY": "Mike", "INSTRUCTION_PATH": "human.txt",
+                         "INSTRUCTION_SHA256": gate.digest(instruction.encode()), "TEXT": instruction}})
+        return profile, canonical, request, target, authored, archive, archive_bytes, new_catalog, protected
+
+    def test_already_present_content_preserves_owner_bytes_and_replays_applied_chain(self):
+        profile, canonical, request, target, authored, archive, archive_bytes, catalog, protected = (
+            self.existing_content_fixture())
+        measured, _ = gate.inventory(canonical)
+        retained_state = gate.file_state(target)
+        with self.assertRaisesRegex(ValueError, "without approved reconciliation"):
+            gate.intake(self.root, profile)
+        bundle, _, plan, _, _ = gate.intake(self.root, profile, already_present=request)
+        self.assertEqual(plan["CANONICAL_BEFORE_MANIFEST"], gate.validate_manifest(measured))
+        self.assertEqual(plan["ALREADY_PRESENT_CONTENT"]["FILES"][0]["CHECKPOINT_ROW"]["sha256"],
+                         gate.digest(b'{"owner":"public fallback"}\n'))
+        path = target.relative_to(canonical).as_posix()
+        self.assertEqual(next(row["STATUS"] for row in plan["CHANGES"] if row["PATH"] == path), "A")
+        after = gate.validate_reconciliation(bundle, plan)
+        summary = gate.summarize_reconciliation(bundle, plan)
+        self.assertEqual(gate.validate_reconciliation_summary(bundle, summary), after)
+        with self.assertRaisesRegex(ValueError, "differs from the approved plan"):
+            gate.apply_content(self.root, profile, "f" * 64, already_present=request)
+        self.assertEqual(gate.inventory(canonical)[0], measured)
+        applied = gate.apply_content(self.root, profile, gate.digest(gate.encoded(plan)), already_present=request)
+        self.assertEqual(gate.inventory(canonical)[0], after)
+        self.assertEqual(gate.file_state(target), retained_state)
+        self.assertEqual(target.read_bytes(), authored)
+        self.assertEqual((canonical / archive).read_bytes(), archive_bytes)
+        self.assertEqual((canonical / "Sex.json").read_bytes(), catalog)
+        self.assertEqual((canonical / "items.dat").read_bytes(), protected)
+        self.assertEqual(gate.read_json(Path(profile["STATE_ROOT"]) / "canonical-state.json")[
+            "APPLIED_RECONCILIATION_BUNDLE"], str(applied))
+        next_bundle, _, next_plan, _, _ = gate.intake(self.root, profile)
+        self.assertEqual(gate.validate_reconciliation(next_bundle, next_plan), after)
+        self.assertNotIn("ALREADY_PRESENT_CONTENT", next_plan)
+
+    def test_already_present_content_rejects_stale_drift_and_tampered_proofs(self):
+        profile, canonical, request, target, authored, _, _, _, _ = self.existing_content_fixture()
+        bundle, _, plan, _, _ = gate.intake(self.root, profile, already_present=request)
+        summary = gate.summarize_reconciliation(bundle, plan)
+        for document, validate in ((plan, gate.validate_reconciliation), (summary, gate.validate_reconciliation_summary)):
+            for mutation in (
+                    lambda changed: changed.pop("ALREADY_PRESENT_CONTENT"),
+                    lambda changed: changed["ALREADY_PRESENT_CONTENT"]["FILES"][0]["CHECKPOINT_ROW"].update(sha256="e" * 64),
+                    lambda changed: changed["ALREADY_PRESENT_CONTENT"]["FILES"][0].update(SHA256="e" * 64),
+                    lambda changed: changed["ALREADY_PRESENT_CONTENT"]["APPROVAL"].update(INSTRUCTION_SHA256="e" * 64)):
+                changed = copy.deepcopy(document)
+                mutation(changed)
+                with self.assertRaises(ValueError):
+                    validate(bundle, changed)
+        (canonical / "items.dat").write_bytes(b"unapproved unrelated modification")
+        with self.assertRaisesRegex(ValueError, "outside the owner-approved checkpoint"):
+            gate.intake(self.root, profile, already_present=request)
+        (canonical / "items.dat").write_bytes(b"existing generated items")
+        target.write_bytes(authored + b"changed")
+        with self.assertRaises(ValueError):
+            gate.intake(self.root, profile, already_present=request)
+        target.write_bytes(authored)
+        (self.root / "human.txt").write_bytes(b"unapproved replacement evidence")
+        with self.assertRaisesRegex(ValueError, "approval instruction differs"):
+            gate.intake(self.root, profile, already_present=request)
+
+    def test_content_source_worktree_requires_owning_git_identity_and_never_authorizes_build(self):
+        source = self.root / ".local" / "source"
+        tool = source / gate.PATCH_TOOL
+        tool.parent.mkdir(parents=True)
+        tool.write_bytes(b"fixture committed tool")
+        common = str(self.root / ".git").encode()
+        with mock.patch.object(gate, "__file__", str(tool)), mock.patch.object(
+                gate, "git", side_effect=[str(source).encode(), common, common, b"ignored", b""]):
+            self.assertEqual(gate.canonical_content_source_worktree(self.root, source), source)
+        with mock.patch.object(gate, "__file__", str(tool)), mock.patch.object(
+                gate, "git", side_effect=[str(source).encode(), b"different", common]):
+            with self.assertRaisesRegex(ValueError, "clean, local linked worktree"):
+                gate.canonical_content_source_worktree(self.root, source)
+        with mock.patch.object(gate, "__file__", str(tool)), mock.patch.object(
+                gate, "git", side_effect=[str(source).encode(), common, common, b"ignored", b" M script"]):
+            with self.assertRaisesRegex(ValueError, "clean, local linked worktree"):
+                gate.canonical_content_source_worktree(self.root, source)
+        with mock.patch.object(gate, "profile_for") as profile, redirect_stderr(io.StringIO()):
+            result = gate.main(["run-build", "--repository-root", str(self.root),
+                                "--content-source-worktree", str(source)])
+        self.assertEqual(result, 1)
+        profile.assert_not_called()
+
     def test_private_authority_rebinding_requires_applied_baseline_projection(self):
         canonical = self.root / "canonical"
         canonical.mkdir()

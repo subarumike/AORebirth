@@ -199,6 +199,28 @@ retains exact instruction/before/after payloads; portable evidence carries bound
 identities only. Never reset canonical state or copy policies directly into the
 selected data tree to bypass reconciliation. Generated-items, source verification
 and exact-input Windows acceptance requirements remain unchanged.
+An already-present owner-approved modification can be recognized through
+`--already-present-content` on `prepare-build` and `reconcile-content`.
+Use an ignored JSON request with `FORMAT_VERSION=1`, `FILES` rows containing
+`PATH` and `SHA256`, and `APPROVAL` containing `BY=Mike`, the ignored
+`INSTRUCTION_PATH`, its `INSTRUCTION_SHA256`, and a literal `TEXT` excerpt
+that names every exact path and approved hash. Each changed path must exist
+at the applied checkpoint, be admitted runtime content, and match the exact
+bytes of a freshly authenticated private upstream addition or modification.
+Replay reverses only these measured rows to verify the previous applied
+manifest. The separate measured plan hash is required before applying the
+plan. Applying preserves the already-present bytes and records the verified
+full checkpoint.
+
+Content preparation and reconciliation may select `--content-source-worktree`
+when the owning checkout has unrelated source work. Run the selected clean
+linked worktree's tracked contract command with `--repository-root` referring
+to the owner of the existing canonical GameData, private profile and state.
+The source view must be ignored inside that owning checkout, share its Git
+common directory and match freshly fetched public master. This option is
+limited to content operations. Build and release acceptance still require
+their existing source, content and startup evidence.
+
 6. Build Windows locally from the exact public source and refreshed canonical
    GameData. Use the established build and startup/readiness workflows.
 7. Stop after Windows build/startup readiness and hand the build to Mike for
