@@ -862,7 +862,7 @@ def validate_generated_items_provenance(proof, public_sha):
     return output
 
 
-def generated_items_receipt(root, profile, receipt_path, public_sha):
+def generated_items_receipt(root, profile, receipt_path, public_sha, *, source_root=None):
     root = Path(root).resolve(strict=True)
     path = Path(receipt_path)
     path = checked(root, path.relative_to(root).as_posix() if path.is_absolute() else path.as_posix())
@@ -911,8 +911,9 @@ def generated_items_receipt(root, profile, receipt_path, public_sha):
     proof["EXPORT"]["COMMAND"] = [EXPORTER_OUTPUT + "/RDBDataExtractor.exe", "extract", "--ao-path", "<AO_CLIENT_ROOT>",
                                  "--gamedata-dir", "<STAGED_GAMEDATA_ROOT>", *EXPORTER_SKIP_ARGS]
     validate_generated_items_provenance(proof, proof["PUBLIC_MASTER_SHA"])
-    original = exporter_source_closure(root, proof["PUBLIC_MASTER_SHA"], verify_working_tree=False)
-    current = exporter_source_closure(root, public_sha)
+    source_root = source_root or root
+    original = exporter_source_closure(source_root, proof["PUBLIC_MASTER_SHA"], verify_working_tree=False)
+    current = exporter_source_closure(source_root, public_sha)
     if proof["EXPORTER_SOURCE_CLOSURE"] != original:
         raise ValueError("Exporter source closure differs from original generation")
     qualification = qualify_exporter_sources(root, proof["PUBLIC_MASTER_SHA"], public_sha, original, current)
@@ -1500,7 +1501,95 @@ def validate_supplemental_content(bundle, value, actual, portable=False, *, hist
                                 selected_patch=selected_patch)
 
 
-def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before_rows, resolutions=None, generated_receipt=None, surfaces_receipt=None):
+def ignored_content_evidence(root, selected):
+    path = Path(selected)
+    path = checked(root, path.relative_to(root).as_posix() if path.is_absolute() else path.as_posix())
+    if not path.is_file() or not git(root, "check-ignore", "--", str(path)).strip():
+        raise ValueError("Already-present content evidence must remain ignored in the owning checkout")
+    return path
+
+
+def plan_already_present_content(root, bundle, request, checkpoint_rows, measured_rows):
+    request = read_json(ignored_content_evidence(root, request))
+    if (set(request) != {"FORMAT_VERSION", "APPROVAL", "FILES"} or request["FORMAT_VERSION"] != 1
+            or not isinstance(request["FILES"], list) or not request["FILES"]):
+        raise ValueError("Already-present content approval schema differs")
+    approval = request["APPROVAL"]
+    if set(approval) != {"BY", "INSTRUCTION_SHA256", "INSTRUCTION_PATH", "TEXT"}:
+        raise ValueError("Already-present content needs the actual hash-bound owner instruction")
+    checkpoint = {row["path"]: row for row in checkpoint_rows}
+    files = []
+    for item in request["FILES"]:
+        if set(item) != {"PATH", "SHA256"} or item["PATH"] not in checkpoint:
+            raise ValueError("Already-present content must modify an existing applied checkpoint path")
+        files.append({**item, "CHECKPOINT_ROW": checkpoint[item["PATH"]]})
+    measured = {row["path"]: row for row in measured_rows}
+    expected = sorted((row["PATH"], "M") for row in files)
+    if (changes(checkpoint, measured) != expected
+            or any(measured[row["PATH"]]["sha256"] != row["SHA256"] for row in files)):
+        raise ValueError("Canonical GameData changed outside the owner-approved checkpoint transitions")
+    return {"APPROVAL": {key: approval[key] for key in ("BY", "INSTRUCTION_SHA256", "TEXT")},
+            "APPROVAL_INSTRUCTION": stash(bundle, "already-present-content/instruction.txt",
+                ignored_content_evidence(root, approval["INSTRUCTION_PATH"]).read_bytes()),
+            "FILES": sorted(files, key=lambda row: row["PATH"])}
+
+
+def verify_already_present_checkpoint(bundle, value, before, after, prior_manifest, *, portable=False, selected_patch=False):
+    proof = value.get("ALREADY_PRESENT_CONTENT")
+    if "ALREADY_PRESENT_CONTENT" not in value:
+        if prior_manifest is not None and prior_manifest != value["CANONICAL_BEFORE_MANIFEST"]:
+            raise ValueError("Approved reconciliation history does not bind the canonical baseline")
+        return
+    if (selected_patch or not prior_manifest or not isinstance(proof, dict)
+            or set(proof) != {"APPROVAL", "APPROVAL_INSTRUCTION", "FILES"}
+            or not isinstance(proof["FILES"], list) or not proof["FILES"]):
+        raise ValueError("Already-present content requires an applied checkpoint and explicit owner proof")
+    approval = proof["APPROVAL"]
+    if (not isinstance(approval, dict) or set(approval) != {"BY", "INSTRUCTION_SHA256", "TEXT"}
+            or approval["BY"] != "Mike" or not patch_hash(approval["INSTRUCTION_SHA256"], 64)
+            or not isinstance(approval["TEXT"], str) or not 0 < len(approval["TEXT"]) <= 4096):
+        raise ValueError("Already-present content lacks exact owner approval")
+    raw = None if portable else load_optional(bundle, proof["APPROVAL_INSTRUCTION"])
+    instruction = proof["APPROVAL_INSTRUCTION"] if portable else content_identity(raw)
+    if not isinstance(instruction, dict) or set(instruction) != {"size", "sha256", "blob"}:
+        raise ValueError("Already-present content approval instruction is missing")
+    validate_manifest([{"path": "instruction.txt", **instruction}])
+    if (instruction["sha256"] != approval["INSTRUCTION_SHA256"] or not instruction["size"]
+            or (raw is not None and approval["TEXT"].replace("\r\n", "\n") not in
+                raw.decode("utf-8-sig").replace("\r\n", "\n"))):
+        raise ValueError("Already-present content approval instruction differs")
+
+    checkpoint = {row["path"]: row for row in before}
+    current = {row["path"]: row for row in after}
+    seen = []
+    for row in proof["FILES"]:
+        if set(row) != {"PATH", "SHA256", "CHECKPOINT_ROW"}:
+            raise ValueError("Already-present content file proof differs")
+        path, original = row["PATH"], row["CHECKPOINT_ROW"]
+        existing = checkpoint.get(path)
+        validate_manifest([original])
+        if (not runtime_content_path(path) or path in value["PROTECTED_GENERATED_FILES"] or path in seen
+                or not existing or original["path"] != path or original == existing or not existing["size"]
+                or existing["sha256"] != row["SHA256"]
+                or path not in approval["TEXT"] or row["SHA256"] not in approval["TEXT"]
+                or current.get(path) != existing):
+            raise ValueError("Already-present content must preserve exact approved measured bytes")
+        transitions = [change for change in value["CHANGES"] if change["PATH"] == path]
+        if len(transitions) != 1 or (transitions[0]["AUTHORITY"], transitions[0]["STATUS"]) not in (
+                ("PRIVATE_CONTENT_UPSTREAM", "A"), ("PRIVATE_CONTENT_UPSTREAM", "M")):
+            raise ValueError("Already-present content requires its exact current private authority transition")
+        incoming = transitions[0]["UPSTREAM_AFTER"]
+        identity = incoming if portable else content_identity(load_optional(bundle, incoming))
+        if identity != {key: existing[key] for key in ("size", "sha256", "blob")}:
+            raise ValueError("Already-present content differs from the authenticated private bytes")
+        checkpoint[path] = original
+        seen.append(path)
+    if seen != sorted(seen) or validate_manifest(sorted(checkpoint.values(), key=lambda row: row["path"])) != prior_manifest:
+        raise ValueError("Canonical GameData changed outside the owner-approved checkpoint transitions")
+
+
+def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before_rows, resolutions=None,
+                   generated_receipt=None, surfaces_receipt=None, *, already_present=None, source_root=None):
     resolutions = resolutions or {}
     canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"]).resolve(strict=True)
     prior, prior_link = None, None
@@ -1520,6 +1609,12 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
             raise ValueError("Canonical baseline differs from its applied reconciliation")
         prior_link = {"STATE_ROOT": str(state_root), "RECONCILIATION": {
             "PATH": prior_file.relative_to(state_root).as_posix(), "SHA256": prior_hash}}
+    adoption_proof = None
+    if already_present is not None:
+        if prior is None:
+            raise ValueError("Already-present content requires an applied canonical checkpoint")
+        checkpoint_rows = read_json(load_descriptor(previous, prior["CANONICAL_MANIFEST"]))
+        adoption_proof = plan_already_present_content(root, bundle, already_present, checkpoint_rows, before_rows)
     snapshots, records, projected = {}, [], {}
     for authority, base_sha, target_sha in (
             ("PRIVATE_CONTENT_UPSTREAM", baseline["CONTENT_DUMP_SHA"], dump_sha),
@@ -1624,7 +1719,7 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
     if generated_receipt:
         if "items.dat" not in profile.get("PROTECTED_GENERATED_FILES", ()):
             raise ValueError("Generated items adoption requires the existing protected items.dat binding")
-        generated, data, raw = generated_items_receipt(root, profile, generated_receipt, public_sha)
+        generated, data, raw = generated_items_receipt(root, profile, generated_receipt, public_sha, source_root=source_root)
         local_receipt = stash(bundle, "generated-items-local-receipt.json", raw)
         target = checked(canonical, "items.dat", exists=False)
         private = projected["items.dat"] if "items.dat" in projected else target.read_bytes() if target.is_file() else None
@@ -1650,7 +1745,7 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
                 checkpoint_path = load_descriptor(Path(checkpoint["STATE_ROOT"]), checkpoint["RECONCILIATION"])
                 receipt_bundle, receipt_value = checkpoint_path.parent, read_json(checkpoint_path)
             path = load_descriptor(receipt_bundle, receipt_value["GENERATED_ITEMS_LOCAL_RECEIPT"])
-            generated, _, raw = generated_items_receipt(root, profile, path, public_sha)
+            generated, _, raw = generated_items_receipt(root, profile, path, public_sha, source_root=source_root)
             if ({key: item for key, item in generated.items() if key != "QUALIFIED_REUSE"}
                     != {key: item for key, item in candidate.items() if key != "QUALIFIED_REUSE"}):
                 raise ValueError("Generated items reuse differs from the validated original provenance")
@@ -1721,6 +1816,8 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
                     GENERATED_SURFACES_LOCAL_RECEIPT=surface_local_receipt)
     if prior_link:
         plan["PRIOR_LOCAL_RECONCILIATION"] = prior_link
+    if adoption_proof:
+        plan["ALREADY_PRESENT_CONTENT"] = adoption_proof
     write_json(bundle / "manifest.json", after_rows)
     plan["CANONICAL_MANIFEST"] = descriptor(bundle, bundle / "manifest.json")
     write_json(bundle / "reconciliation.json", plan)
@@ -1732,6 +1829,7 @@ def validate_reconciliation(bundle, reconciliation, *, historical_checkpoint=Fal
     after = read_json(load_descriptor(bundle, reconciliation["CANONICAL_MANIFEST"]))
     if validate_manifest(before) != reconciliation["CANONICAL_BEFORE_MANIFEST"]:
         raise ValueError("Reconciliation base manifest differs")
+    prior_manifest = None
     if reconciliation.get("PRIOR_LOCAL_RECONCILIATION"):
         prior_local = reconciliation["PRIOR_LOCAL_RECONCILIATION"]
         state_root = Path(prior_local["STATE_ROOT"]).resolve(strict=True)
@@ -1740,8 +1838,7 @@ def validate_reconciliation(bundle, reconciliation, *, historical_checkpoint=Fal
         prior_path = load_descriptor(state_root, prior_local["RECONCILIATION"])
         prior = read_json(prior_path)
         validate_reconciliation(prior_path.parent, prior, historical_checkpoint=True)
-        if prior["WINDOWS_GAMEDATA_MANIFEST"] != reconciliation["CANONICAL_BEFORE_MANIFEST"]:
-            raise ValueError("Approved reconciliation history does not bind the canonical baseline")
+        prior_manifest = prior["WINDOWS_GAMEDATA_MANIFEST"]
         snapshots = reconciliation["SOURCE_SNAPSHOTS"]
         if (snapshots["PRIVATE_CONTENT_UPSTREAM"]["BASE_SHA"] != prior["CONTENT_DUMP_SHA"]
                 or snapshots["PUBLIC_PRODUCT_DATA"]["BASE_SHA"] != prior["PUBLIC_MASTER_SHA"]):
@@ -1794,6 +1891,7 @@ def validate_reconciliation(bundle, reconciliation, *, historical_checkpoint=Fal
         raise ValueError("Canonical manifest loses or changes unrelated private content")
     if validate_manifest(after) != reconciliation["WINDOWS_GAMEDATA_MANIFEST"]:
         raise ValueError("Canonical result digest differs")
+    verify_already_present_checkpoint(bundle, reconciliation, before, after, prior_manifest, selected_patch=selected_patch)
     return after
 
 
@@ -1852,9 +1950,25 @@ def unchanged_patch_content(root, profile, bundle, public_sha, dump_sha, prior, 
     return plan
 
 
-def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_receipt=None, patch=None, reused_context=None):
+def canonical_content_source_worktree(root, selected):
+    source = Path(selected)
+    source = checked(root, source.relative_to(root).as_posix() if source.is_absolute() else source.as_posix())
+    if (source == root or Path(__file__).resolve() != checked(source, PATCH_TOOL)
+            or Path(git(source, "rev-parse", "--show-toplevel").decode().strip()).resolve() != source
+            or git(source, "rev-parse", "--path-format=absolute", "--git-common-dir").strip() !=
+                git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+            or not git(root, "check-ignore", "--", str(source)).strip()
+            or git(source, "status", "--porcelain=v1").strip()):
+        raise ValueError("Content-only source selection requires the exact running tool in a clean, local linked worktree")
+    return source
+
+
+def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_receipt=None, patch=None, reused_context=None,
+           *, already_present=None, source_root=None):
+    if patch is not None and (already_present is not None or source_root is not None):
+        raise ValueError("Already-present content and alternate source views are unavailable in selected-patch intake")
     attempt_id, started = uuid.uuid4().hex, now()
-    public_sha, dump_sha, public_fetch, dump_fetch = (fresh_sources(root, profile) if patch is None
+    public_sha, dump_sha, public_fetch, dump_fetch = (fresh_sources(source_root or root, profile) if patch is None
                                                     else fresh_sources(root, profile, patch))
     public_fetch["ATTEMPT_ID"] = dump_fetch["ATTEMPT_ID"] = attempt_id
     state_root = Path(profile["STATE_ROOT"])
@@ -1872,13 +1986,14 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
         if not baseline.get(key):
             raise ValueError("Canonical content baseline is unknown")
     rows, states = inventory(profile["CANONICAL_GAMEDATA_ROOT"])
-    if validate_manifest(rows) != baseline["WINDOWS_GAMEDATA_MANIFEST"]:
+    if validate_manifest(rows) != baseline["WINDOWS_GAMEDATA_MANIFEST"] and already_present is None:
         raise ValueError("Canonical GameData changed without approved reconciliation")
     bundle = state_root / ("attempt-" + uuid.uuid4().hex)
     bundle.mkdir()
     write_json(bundle / "before-manifest.json", rows)
     if patch is None:
-        plan, projected = reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, rows, resolutions, generated_receipt, surfaces_receipt)
+        plan, projected = reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, rows, resolutions,
+                                         generated_receipt, surfaces_receipt, already_present=already_present, source_root=source_root)
     else:
         plan, projected = unchanged_patch_content(root, profile, bundle, public_sha, dump_sha, reused_context, rows), {}
     validate_reconciliation(bundle, plan, selected_patch=patch is not None)
@@ -1891,7 +2006,7 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
                "PHASE_TIMINGS": {"GAMEDATA_INTAKE_SECONDS": round((timestamp(finished) - timestamp(started)).total_seconds(), 3)},
                "RECONCILIATION": descriptor(bundle, bundle / "reconciliation.json"),
                "CANONICAL_MANIFEST": descriptor(bundle, bundle / "manifest.json"),
-               "LAUNCHER_SHA256": digest((Path(root) / "start-engines.ps1").read_bytes())}
+               "LAUNCHER_SHA256": digest((Path(source_root or root) / "start-engines.ps1").read_bytes())}
     if patch is not None:
         path, expected, tooling_sha = patch
         selection = read_patch_selection(path, expected)
@@ -1907,17 +2022,22 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
     return bundle, attempt, plan, projected, states
 
 
-def apply_content(root, profile, approved_plan_sha256, resolutions=None, generated_receipt=None, surfaces_receipt=None):
-    bundle, attempt, plan, projected, states = intake(root, profile, resolutions, generated_receipt, surfaces_receipt)
+def apply_content(root, profile, approved_plan_sha256, resolutions=None, generated_receipt=None, surfaces_receipt=None,
+                  *, already_present=None, source_root=None):
+    bundle, attempt, plan, projected, states = intake(root, profile, resolutions, generated_receipt, surfaces_receipt,
+                                                       already_present=already_present, source_root=source_root)
     if digest(encoded(plan)) != approved_plan_sha256:
         raise ValueError("Fresh content plan differs from the approved plan")
     canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"])
     excluded = {row["PATH"]: row["CANONICAL_BEFORE"] for row in plan.get("RUNTIME_EXCLUSIONS", [])}
+    adopted = {row["PATH"] for row in plan.get("ALREADY_PRESENT_CONTENT", {}).get("FILES", [])}
     old = {}
     try:
         if {row["path"]: file_state(checked(canonical, row["path"])) for row in read_json(bundle / "before-manifest.json")} != states:
             raise ValueError("Canonical data changed before reconciliation")
         for path, data in projected.items():
+            if path in adopted:
+                continue
             target = checked(canonical, path, exists=False)
             old[path] = ("RUNTIME_EXCLUSION", excluded[path]) if path in excluded else target.read_bytes() if target.is_file() else None
             if data is None:
@@ -2402,6 +2522,10 @@ def summarize_reconciliation(bundle, reconciliation, *, selected_patch=False):
             **{key: content_identity(load_optional(bundle, row[key]), row["PATH"])
                for key in ("CANONICAL_BEFORE", "EXCLUDED_CONTENT")}}
             for row in reconciliation["RUNTIME_EXCLUSIONS"]]
+    if "ALREADY_PRESENT_CONTENT" in reconciliation:
+        proof = reconciliation["ALREADY_PRESENT_CONTENT"]
+        summary["ALREADY_PRESENT_CONTENT"] = {**proof,
+            "APPROVAL_INSTRUCTION": content_identity(load_optional(bundle, proof["APPROVAL_INSTRUCTION"]))}
     prior = reconciliation.get("PRIOR_LOCAL_RECONCILIATION")
     if prior:
         prior_path = load_descriptor(Path(prior["STATE_ROOT"]), prior["RECONCILIATION"])
@@ -2416,7 +2540,7 @@ def validate_reconciliation_summary(bundle, summary, *, selected_patch=False):
     required = {"FORMAT_VERSION", *TUPLE, "CANONICAL_BEFORE_MANIFEST", "SOURCE_SNAPSHOTS",
                 "PROTECTED_GENERATED_FILES", "BEFORE_MANIFEST", "CANONICAL_MANIFEST", "PROOF_KIND",
                 "CHANGES", "LOCAL_REPLAY_SHA256"}
-    optional = {"PRIOR_CHECKPOINT", "REQUIRED_CURRENT_CATALOGS", "CATALOG_RESTORATIONS", "GENERATED_ITEMS_PROVENANCE", "GENERATED_ITEMS_ADOPTION", "GENERATED_SURFACES_PROVENANCE", "GENERATED_SURFACES_ADOPTIONS", "PRIVATE_CATALOG_ADOPTIONS", "RUNTIME_EXCLUSIONS"}
+    optional = {"PRIOR_CHECKPOINT", "REQUIRED_CURRENT_CATALOGS", "CATALOG_RESTORATIONS", "GENERATED_ITEMS_PROVENANCE", "GENERATED_ITEMS_ADOPTION", "GENERATED_SURFACES_PROVENANCE", "GENERATED_SURFACES_ADOPTIONS", "PRIVATE_CATALOG_ADOPTIONS", "RUNTIME_EXCLUSIONS", "ALREADY_PRESENT_CONTENT"}
     if (not required <= set(summary) or set(summary) - required - optional or summary["FORMAT_VERSION"] != 1
             or summary["PROOF_KIND"] != "PORTABLE_MEASURED_RECONCILIATION_V1"
             or not re.fullmatch("[0-9a-f]{64}", summary["LOCAL_REPLAY_SHA256"])):
@@ -2449,7 +2573,7 @@ def validate_reconciliation_summary(bundle, summary, *, selected_patch=False):
         prior = summary["PRIOR_CHECKPOINT"]
         if (set(prior) != {*TUPLE, "LOCAL_REPLAY_SHA256"}
                 or not re.fullmatch("[0-9a-f]{64}", prior["LOCAL_REPLAY_SHA256"])
-                or prior["WINDOWS_GAMEDATA_MANIFEST"] != summary["CANONICAL_BEFORE_MANIFEST"]
+                or not patch_hash(prior["WINDOWS_GAMEDATA_MANIFEST"], 64)
                 or snapshots["PRIVATE_CONTENT_UPSTREAM"]["BASE_SHA"] != prior["CONTENT_DUMP_SHA"]
                 or snapshots["PUBLIC_PRODUCT_DATA"]["BASE_SHA"] != prior["PUBLIC_MASTER_SHA"]):
             raise ValueError("Measured canonical checkpoint/source identity differs")
@@ -2502,6 +2626,9 @@ def validate_reconciliation_summary(bundle, summary, *, selected_patch=False):
     validate_supplemental_content(bundle, summary, actual, portable=True, selected_patch=selected_patch)
     if seen != expected or sorted(actual.values(), key=lambda row: row["path"]) != after:
         raise ValueError("Complete A/M/D or unrelated canonical path preservation differs")
+    verify_already_present_checkpoint(bundle, summary, before, after,
+        summary.get("PRIOR_CHECKPOINT", {}).get("WINDOWS_GAMEDATA_MANIFEST"),
+        portable=True, selected_patch=selected_patch)
     return after
 
 
@@ -2913,6 +3040,8 @@ def main(argv=None):
     parser.add_argument("--patch-windows-baseline", type=Path)
     parser.add_argument("--patch-windows-baseline-sha256")
     parser.add_argument("--resolutions", type=Path)
+    parser.add_argument("--already-present-content", type=Path)
+    parser.add_argument("--content-source-worktree", type=Path)
     parser.add_argument("--generated-items-receipt", type=Path)
     parser.add_argument("--generated-surfaces-receipt", type=Path)
     parser.add_argument("--build-attempt")
@@ -2937,13 +3066,18 @@ def main(argv=None):
         if args.developer_build:
             release_arguments = (args.profile, args.approved_plan_sha256, args.resolutions,
                                  args.generated_items_receipt, args.generated_surfaces_receipt, args.build_attempt, args.windows_receipt,
-                                 args.acceptance_evidence, args.publishing, child, patch, reuse)
+                                 args.acceptance_evidence, args.publishing, child, patch, reuse,
+                                 args.already_present_content, args.content_source_worktree)
             if args.mode != "verify-build-token" or any(release_arguments):
                 raise ValueError("Developer compilation cannot replace a governed build, publishing or release validation")
             print("WINDOWS_BUILD_SCOPE=DEVELOPER; PRIVATE_RELEASE_PROFILE=NOT_REQUIRED")
             print("DEPLOYABLE=NO; WINDOWS_USER_ACCEPTED=NO")
             return 0
+        if (args.already_present_content or args.content_source_worktree) and (
+                patch or args.mode not in ("prepare-build", "reconcile-content")):
+            raise ValueError("Already-present content and alternate source views are limited to canonical preparation/reconciliation")
         profile = profile_for(root, args.profile)
+        source_root = canonical_content_source_worktree(root, args.content_source_worktree) if args.content_source_worktree else None
         if args.generated_items_receipt and args.mode not in ("prepare-build", "reconcile-content"):
             raise ValueError("Generated items may be adopted only through existing content preparation/reconciliation")
         if args.generated_surfaces_receipt and args.mode not in ("prepare-build", "reconcile-content"):
@@ -2967,18 +3101,21 @@ def main(argv=None):
         elif args.mode == "reconcile-content":
             if not args.approved_plan_sha256:
                 raise ValueError("Explicit hash-bound safe content-plan approval required")
-            apply_content(root, profile, args.approved_plan_sha256, read_json(args.resolutions) if args.resolutions else None, args.generated_items_receipt, args.generated_surfaces_receipt)
+            apply_content(root, profile, args.approved_plan_sha256, read_json(args.resolutions) if args.resolutions else None,
+                          args.generated_items_receipt, args.generated_surfaces_receipt,
+                          already_present=args.already_present_content, source_root=source_root)
         elif args.mode == "prepare-build":
             prior = load_windows_patch_baseline(read_patch_selection(patch[0], patch[1]), *reuse) if patch and reuse else None
             bundle, attempt, plan, _, _ = intake(root, profile, read_json(args.resolutions) if args.resolutions else None,
                                                 args.generated_items_receipt, args.generated_surfaces_receipt,
-                                                patch=patch, reused_context=prior)
+                                                patch=patch, reused_context=prior,
+                                                already_present=args.already_present_content, source_root=source_root)
             print("CONTENT_PLAN_SHA256=" + digest(encoded(plan)))
             print("BUILD_ATTEMPT_RECEIPT=" + (bundle / "prepared.json").relative_to(root).as_posix())
             catalog_rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
-            required_catalogs = release_catalog_contract().required_catalog_paths(root)
+            required_catalogs = release_catalog_contract().required_catalog_paths(source_root or root)
             catalog_manifest_validation(required_catalogs, catalog_rows, plan)
-            if plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"]:
+            if plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"] or plan.get("ALREADY_PRESENT_CONTENT"):
                 raise ValueError("Canonical content must be reconciled before build")
         elif args.mode == "record-startup":
             if not args.build_attempt or not args.windows_receipt:

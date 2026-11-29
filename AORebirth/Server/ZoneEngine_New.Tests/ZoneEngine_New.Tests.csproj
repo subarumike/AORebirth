@@ -146,6 +146,11 @@
     <Compile Include="PetPlacementTests.cs" />
     <Compile Include="NpcPetSummonsTests.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(KnubotTeleportFocusedTests)' == 'true'">
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs" />
+    <Compile Include="KnubotTeleportTests.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(RuntimeCatalogFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
     <Compile Include="GameDataContentProviderTests.cs" />
