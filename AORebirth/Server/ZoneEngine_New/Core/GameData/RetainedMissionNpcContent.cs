@@ -24,6 +24,9 @@ internal sealed class RetainedMissionNpcContent(string gameDataRoot)
 
     sealed record Reference(int SchemaVersion, string Sha256);
 
+    internal NpcTemplateCatalog ResolveStyleDependency(ReadOnlySpan<byte> linkJson)
+        => Resolve(ReadStyleDependency(linkJson));
+
     internal NpcTemplateCatalog Resolve(string identity) => _catalogs.Get(identity, Load);
 
     internal static string ReadStyleDependency(ReadOnlySpan<byte> linkJson)

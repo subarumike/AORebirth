@@ -5,11 +5,33 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using ZoneEngine_New.Core.Quests.Dungeons;
 
-internal static class DungeonGenerationContent
+/// <summary>Validated dungeon policy and retained private input identities, published by the shared GameData provider.</summary>
+internal sealed record DungeonGenerationContent(DungeonGenerationPolicy? Policy,
+    ImmutableDictionary<int, DungeonDoorStyle> Doors)
 {
+    internal const string ModuleId = "MissionDungeons";
+
+    static readonly ConditionalWeakTable<GameDataContentProvider, Lazy<ContentSlot<DungeonGenerationContent>>> Slots = new();
+
+    internal static ContentSlot<DungeonGenerationContent> Register(GameDataContentProvider provider)
+        => Slots.GetValue(provider, static owner => new(() =>
+            owner.Register(new ContentModule<DungeonGenerationContent>(ModuleId, 1,
+                [new(DungeonLayoutGenerator.GenerationFileName, Required: false),
+                 new(DungeonLayoutGenerator.DoorStylesFileName, Required: false)], [], Load)))).Value;
+
+    static DungeonGenerationContent Load(ContentInputs inputs)
+    {
+        var generation = inputs.Optional(DungeonLayoutGenerator.GenerationFileName);
+        var doors = inputs.Optional(DungeonLayoutGenerator.DoorStylesFileName);
+        var policy = generation is { } generationBytes ? DungeonGenerationPolicy.Parse(generationBytes.Span) : null;
+        var doorStyles = doors is { } doorBytes ? ParseDoors(doorBytes.Span) : ImmutableDictionary<int, DungeonDoorStyle>.Empty;
+        return new(policy, doorStyles);
+    }
+
     internal static ImmutableDictionary<int, DungeonDoorStyle> ParseDoors(ReadOnlySpan<byte> bytes)
     {
         var file = JsonSerializer.Deserialize<DoorStylesFile>(bytes, RetainedDungeonContent.JsonOptions)
@@ -36,9 +58,29 @@ internal static class DungeonGenerationContent
     sealed record DoorStyleRow(int Style, int DoorTemplate, int ExitTemplate);
 }
 
-/// <summary>Schema and validated references for the active dungeon archive index.</summary>
+/// <summary>The active dependency selector used only for acceptance; historical restoration does not depend on it.</summary>
 internal sealed record DungeonContentIndex(ImmutableDictionary<int, string> Bundles)
 {
+    const string ModuleId = "MissionDungeonActiveContent";
+    static readonly ConditionalWeakTable<GameDataContentProvider, Lazy<ContentSlot<DungeonContentIndex>>> Slots = new();
+
+    internal static ContentSlot<DungeonContentIndex> Register(GameDataContentProvider provider)
+    {
+        DungeonGenerationContent.Register(provider);
+        return Slots.GetValue(provider, static owner => new(() =>
+            owner.Register(new ContentModule<DungeonContentIndex>(ModuleId, 1,
+                [new(RetainedDungeonContent.CurrentFile, Required: false)], [DungeonGenerationContent.ModuleId], Load)))).Value;
+    }
+
+    static DungeonContentIndex Load(ContentInputs inputs)
+    {
+        if (inputs.Optional(RetainedDungeonContent.CurrentFile) is not { } bytes)
+            return new(ImmutableDictionary<int, string>.Empty);
+
+        var policy = inputs.RequireDependency<DungeonGenerationContent>(DungeonGenerationContent.ModuleId).Value.Policy;
+        return Parse(bytes.Span, policy);
+    }
+
     internal static DungeonContentIndex Parse(ReadOnlySpan<byte> bytes, DungeonGenerationPolicy? policy)
     {
         var value = JsonSerializer.Deserialize<BundleIndex>(bytes, RetainedDungeonContent.JsonOptions);
