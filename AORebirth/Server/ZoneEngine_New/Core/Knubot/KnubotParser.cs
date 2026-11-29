@@ -232,7 +232,7 @@ public static class KnubotParser
                         || !float.TryParse(words[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) || !float.IsFinite(x)
                         || !float.TryParse(words[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) || !float.IsFinite(y)
                         || !float.TryParse(words[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float z) || !float.IsFinite(z)
-                        || !KnubotTeleport.AuthoredPlayfieldExists(load.GameData.RootPath, playfieldId))
+                        || !KnubotTeleport.AuthoredPlayfieldExists(load.GameData, playfieldId))
                     {
                         errors.Add("expected {teleport PLAYFIELD X Y Z} with an authored playfield and finite coordinates: {" + body + "}");
                         break;
@@ -272,6 +272,10 @@ public static class KnubotParser
 
         if (emote)
             errors.Add("{emote} without {/emote}");
+
+        // A move can be refused after its destination loads. No other effect on the line may commit first.
+        if (parsed.Effects.Count > 1 && parsed.Effects.Any(effect => effect is KnubotTeleport))
+            errors.Add("{teleport} must be the sole effect on its line.");
 
         Flush();
         return parsed;

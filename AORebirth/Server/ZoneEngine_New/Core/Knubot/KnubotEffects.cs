@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-using AORebirth.Core.GameData;
 using AORebirth.Enums;
 using AORebirth.Modules.Events;
 
@@ -13,6 +12,7 @@ using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Modules;
 using ZoneEngine_New.Core.Network;
@@ -274,18 +274,29 @@ public sealed record KnubotUseItem(int ItemId) : KnubotEffect
 /// <summary>An authored one-way destination, dispatched through the existing playfield transfer path.</summary>
 public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) : KnubotEffect
 {
-    internal static bool AuthoredPlayfieldExists(string root, int playfieldId)
-        => playfieldId > 0 && File.Exists(Path.Combine(root,
-            GameDataPaths.PlayfieldRelativeDirectory(playfieldId), GameDataPaths.MetadataFileName));
+    internal static bool AuthoredPlayfieldExists(IGameData gameData, int playfieldId)
+    {
+        if (playfieldId <= 0)
+            return false;
+
+        try
+        {
+            return gameData.GetPlayfieldMetaData(playfieldId) != null;
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+    }
 
     public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
         => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z)
             && context.Player.Playfield is PlayfieldInstance source && context.Player.Session is IZoneSession session
             && Current(context.Player, source, session)
-            && AuthoredPlayfieldExists(source.GetRequiredService<GameData.IGameData>().RootPath, PlayfieldId);
+            && AuthoredPlayfieldExists(source.GetRequiredService<IGameData>(), PlayfieldId);
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
-        => ApplyChecked(context, services);
+        => TryApply(this, context, services);
 
     protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
     {
@@ -302,6 +313,9 @@ public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) 
             return true;
         }
 
+        // Prepare runs before World admits a remote transfer and therefore must leave the player's state intact.
+        var remote = new RemoteArrival(landing, Kind: AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport,
+            Prepare: () => Current(player, source, session));
         bool called = false;
         bool accepted = false;
         bool queued = source.GetRequiredService<PlayfieldManager>().WithPlayfield(PlayfieldId, player, destination =>
@@ -310,17 +324,14 @@ public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) 
             if (!Current(player, source, session))
                 return;
 
-            accepted = session.TransferToPlayfield(destination, destination.SnapFeetToFloor(landing));
+            Vector3 snapped = destination.SnapFeetToFloor(landing);
+            accepted = session is ZoneSession zone
+                ? zone.TransferToPlayfield(destination, snapped, player.Rotation,
+                    () => !player.IsDead && player.Inventory.IsHydrated)
+                : session.TransferToPlayfield(destination, snapped);
             if (accepted)
                 ForgetReturn(source, player);
-        }, new RemoteArrival(landing, Kind: AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport, Prepare: () =>
-        {
-            if (!Current(player, source, session))
-                return false;
-
-            ForgetReturn(source, player);
-            return true;
-        }));
+        }, remote);
 
         // A queued load/resolve is an accepted request, not a successful arrival. Existing transfer recovery owns failures.
         return queued && (!called || accepted);
@@ -328,7 +339,8 @@ public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) 
 
     static bool Current(Player player, PlayfieldInstance source, IZoneSession session)
         => !source.IsDisposed && ReferenceEquals(player.Playfield, source) && ReferenceEquals(player.Session, session)
-            && ReferenceEquals(session.Player, player) && session.State == SessionState.InPlay && !session.IsTransferring
+            && ReferenceEquals(session.Player, player) && session.State == SessionState.InPlay
+            && !session.IsClosed && !session.IsTransferring
             && !player.IsDead && !player.IsPersistenceQuarantined && player.Inventory.IsHydrated
             && source.IsAuthoritativePlayer(player);
 
