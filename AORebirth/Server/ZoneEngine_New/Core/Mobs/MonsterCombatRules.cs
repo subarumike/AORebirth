@@ -7,6 +7,8 @@ namespace ZoneEngine_New.Core.Mobs
     using System.Linq;
     using System.Text.Json;
 
+    using SmokeLounge.AOtomation.Messaging.GameData;
+
     using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Nanos;
@@ -153,16 +155,29 @@ namespace ZoneEngine_New.Core.Mobs
 
         static MonsterCombatRulesCatalog Load(string root)
         {
-            var rules = new Dictionary<string, MonsterCombatRules>(StringComparer.OrdinalIgnoreCase);
             string path = AORebirth.Core.GameData.GameDataPaths.ResolveFile(root, FileName);
             Dictionary<string, MonsterCombatRules>? file = File.Exists(path)
                 ? JsonSerializer.Deserialize<Dictionary<string, MonsterCombatRules>>(File.ReadAllText(path), JsonOptions)
                     ?? throw new InvalidDataException($"{FileName}: expected a combat rule object.")
                 : null;
+            return new MonsterCombatRulesCatalog(ValidateRules(file, path), NpcPetSummonProfile.LoadOptional(root));
+        }
+
+        internal static Dictionary<string, MonsterCombatRules> ParseRetainedRules(ReadOnlySpan<byte> bytes)
+            => ValidateRules(JsonSerializer.Deserialize<Dictionary<string, MonsterCombatRules>>(bytes, JsonOptions)
+                ?? throw new InvalidDataException($"{FileName}: expected a combat rule object."), FileName);
+
+        static Dictionary<string, MonsterCombatRules> ValidateRules(Dictionary<string, MonsterCombatRules>? file, string path)
+        {
+            var rules = new Dictionary<string, MonsterCombatRules>(StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, MonsterCombatRules> entry in file ?? new())
             {
                 if (string.IsNullOrWhiteSpace(entry.Key) || entry.Value == null || !rules.TryAdd(entry.Key.Trim(), entry.Value))
                     throw new InvalidDataException($"{FileName}: empty, invalid or duplicate NPC rule '{entry.Key}'.");
+
+                if (entry.Value.ExcludedProximityAggroTargetGender is { } gender
+                    && (gender == Gender.None || !Enum.IsDefined(gender)))
+                    throw new JsonException($"{FileName}: NPC '{entry.Key}' needs a valid ExcludedProximityAggroTargetGender.");
 
                 entry.Value.Pets?.Validate($"{FileName}: NPC '{entry.Key}'");
                 if (entry.Value.TriggeredSelfNanos is { } triggers)
@@ -182,7 +197,7 @@ namespace ZoneEngine_New.Core.Mobs
                 }
             }
 
-            return new MonsterCombatRulesCatalog(rules, NpcPetSummonProfile.LoadOptional(root));
+            return rules;
         }
 
         /// <summary>One root's current rules; the reference is swapped whole.</summary>
@@ -210,6 +225,9 @@ namespace ZoneEngine_New.Core.Mobs
 
         /// <summary>Behaviour switches: NoCombat, NoMove, Wander, Guard, Boss (<see cref="NpcFeature"/>).</summary>
         public List<NpcFeature>? Features { get; set; }
+
+        /// <summary>Base character gender skipped when the NPC looks for a player to attack on sight.</summary>
+        public Gender? ExcludedProximityAggroTargetGender { get; set; }
 
         /// <summary>
         /// NPCFamily (stat 455) values this NPC attacks on sight: an NPC of one of these families that comes within

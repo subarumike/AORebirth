@@ -806,29 +806,34 @@ namespace ZoneEngine_New.Core.Ai
             }
         }
 
-        /// <summary>
-        /// The NPC families this NPC attacks on sight (GameData MonsterCombatRules.json "Hates", by its spawn hash or
-        /// its template's); null when none. Looked up once.
-        /// </summary>
         IReadOnlySet<int>? HatedFamilies()
         {
-            if (_hatedLookedUp)
-                return _hated;
-            _hatedLookedUp = true;
-            if (Pet == null && Npc.Playfield?.GetService<GameData.IGameData>()?.RootPath is string root && root.Length > 0)
-            {
-                var catalog = Mobs.MonsterCombatRulesCatalog.For(root);
-                if (catalog.TryGet(Npc.SpawnHash, out Mobs.MonsterCombatRules rules) && rules.HatedFamilies is { } bySpawn)
-                    _hated = bySpawn;
-                else if (catalog.TryGet(Npc.MobTemplate?.Hash, out rules))
-                    _hated = rules.HatedFamilies;
-            }
-
+            LoadProximityRules();
             return _hated;
         }
 
+        /// <summary>
+        /// Resolve the NPC's authored proximity rules once. Each spawn rule takes precedence over its template rule.
+        /// </summary>
+        void LoadProximityRules()
+        {
+            if (_proximityRulesLoaded)
+                return;
+            _proximityRulesLoaded = true;
+            if (Pet == null && Npc.Playfield?.GetService<GameData.IGameData>()?.RootPath is string root && root.Length > 0)
+            {
+                var catalog = Mobs.MonsterCombatRulesCatalog.For(root);
+                var spawnRules = catalog.TryGet(Npc.SpawnHash, out var spawn) ? spawn : null;
+                var templateRules = catalog.TryGet(Npc.MobTemplate?.Hash, out var template) ? template : null;
+                _hated = spawnRules?.HatedFamilies ?? templateRules?.HatedFamilies;
+                _excludedProximityAggroTargetGender = spawnRules?.ExcludedProximityAggroTargetGender
+                    ?? templateRules?.ExcludedProximityAggroTargetGender;
+            }
+        }
+
         IReadOnlySet<int>? _hated;
-        bool _hatedLookedUp;
+        Gender? _excludedProximityAggroTargetGender;
+        bool _proximityRulesLoaded;
 
         /// <summary>The NPC this one was fighting started resetting and nobody else is left: reset as well.</summary>
         bool _resetForTargetReset;
@@ -886,6 +891,10 @@ namespace ZoneEngine_New.Core.Ai
             if (!hostile && !guard)
                 return;
             if (Hate.Contains(player.Identity))
+                return;
+            LoadProximityRules();
+            if (_excludedProximityAggroTargetGender is { } excluded
+                && player.Stats.GetOrZero(CharacterStat.Sex, StatDetail.Base) == (int)excluded)
                 return;
             int npcSide = Npc.Stats.GetOrZero(CharacterStat.Side);
             int playerSide = player.Stats.GetOrZero(CharacterStat.Side);
@@ -1379,7 +1388,7 @@ namespace ZoneEngine_New.Core.Ai
         /// from it, or its end is nearly reached, so the NPC neither re-announces its path constantly nor brakes
         /// at an end that is already stale.
         /// </summary>
-        public void PathTo(Vector3 destination, float? replanDeltaMeters)
+        public void PathTo(Vector3 destination, float? replanDeltaMeters, bool stopOnFailedRoute = false)
         {
             _replanDeltaMeters = replanDeltaMeters ?? NpcFollowTarget.MinAnnounceDeltaMeters;
             // Rooted, or a body that cannot move at all: settle where it stands; the stuck clock restarts once a root
@@ -1454,7 +1463,8 @@ namespace ZoneEngine_New.Core.Ai
                     _stuckWarps++;
                     active = false;
                 }
-                else if (active && !ShouldReplan(destination))
+                else if (active && !ShouldReplan(destination)
+                    && (!stopOnFailedRoute || Vector3.Abs(destination - _segmentDestination) < _replanDeltaMeters))
                     return;
                 else if (!active && (now - _segmentPlannedUtc).TotalSeconds < NpcFollowTarget.PathReplanSeconds)
                     return;
@@ -1466,7 +1476,11 @@ namespace ZoneEngine_New.Core.Ai
             if (PathEndsUnderNpc(
                 new System.Numerics.Vector3((float)start.x, (float)start.y, (float)start.z),
                 new System.Numerics.Vector3((float)routeEnd.x, (float)routeEnd.y, (float)routeEnd.z)))
+            {
+                if (stopOnFailedRoute)
+                    StopPathing();
                 return;
+            }
 
             // A direct scripted leg is one straight line with nothing to re-plan around: the whole leg goes out as one
             // segment (observers get the destination itself), not a lookahead's worth re-sent as the NPC walks.
@@ -1847,7 +1861,8 @@ namespace ZoneEngine_New.Core.Ai
         }
 
         /// <summary>A heal order: casts a heal on <paramref name="target"/> now if one can land.</summary>
-        internal HealOrderResult TryHeal(Character target) => _nanos.TryHeal(target, DateTime.UtcNow);
+        internal HealOrderResult TryHeal(Character target, bool trackReachWhileBusy)
+            => _nanos.TryHeal(target, DateTime.UtcNow, trackReachWhileBusy);
 
         internal void ObserveNanoHealth() => _nanos.ObserveHealth();
 

@@ -46,6 +46,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="ChatNetworkTests.cs;ClientSendTests.cs" />
+    <None Include="../../GameData/MonsterCombatRules.json" Link="Fixtures/MonsterCombatRules.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Explicit focused run: the clean baseline contains unrelated stale test types.
        The default/full suite remains unchanged and continues reporting those failures. -->
@@ -65,6 +66,18 @@
     <Compile Include="CryptDoorIntegrationTests.cs" />
     <Compile Include="DoorStateTests.cs" />
     <Compile Include="DoorNetworkIntegrationTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OrganizationNameFocusedTests)' == 'true'">
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs" />
+    <Compile Include="OrganizationNameSynchronizationTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BackpackNameFocusedTests)' == 'true'">
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs" />
+    <Compile Include="BackpackNamePublicationTests.cs" />
+    <Compile Include="InventoryActionTests.cs" />
+    <Compile Include="TradePersistenceTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(DailyLoginFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
@@ -121,6 +134,12 @@
     <Compile Include="CastNanoTests.cs" />
     <Compile Include="CastNanoTests.EncounterTriggers.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(NanoPerkRepairFocusedTests)' == 'true'">
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs;InventoryActionTests.cs;TriggerTestWorld.cs;CastNanoTests.cs;CastNanoTests.*.cs;HitProcTests.cs" />
+    <Compile Include="BuffTests.cs;BuffApplyRulesTests.cs;EnforcerAbsorbStackingTests.cs;NotumRingNanoEligibilityTests.cs" />
+    <Compile Include="Accumulator*Tests.cs;Sabretooth*Tests.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(PetPlacementFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
@@ -129,6 +148,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeCatalogFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
+    <Compile Include="GameDataContentProviderTests.cs" />
+    <Compile Include="MissionModuleDispatchTests.cs" />
     <Compile Include="TestDoubles.cs" />
     <Compile Include="RuntimeCatalogTests.cs" />
     <Compile Include="RuntimeStartupTests.cs" />
@@ -139,7 +160,7 @@
     <Compile Include="TestDoubles.cs" />
     <Compile Include="TeamServiceTests.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(HealthSynchronizationFocusedTests)' == 'true'">
+  <ItemGroup Condition="'$(HealthSynchronizationFocusedTests)' == 'true' Or '$(LostEdenRepairsFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
     <Compile Include="TriggerTestWorld.cs" />
@@ -155,6 +176,11 @@
     <Compile Include="StealthMultiplierAndSpecialAttackTests.cs" />
     <Compile Include="TeamVitalSynchronizationTests.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(LostEdenRepairsFocusedTests)' == 'true'">
+    <Compile Include="BossSpawnHealthTests*.cs;CampRefusalTests*.cs;EngineerPetGuardTests*.cs;ObserverMaxHealthPublicationTests*.cs;ScheolVicinityTrapTests*.cs" />
+    <Compile Include="AreaTriggerTests.cs;AreaTriggerSchedulerTests.cs;DoorStateTests.cs;PetPlacementTests.cs;NpcPetSummonsTests.cs" />
+    <Compile Include="InventoryActionTests.cs;TradePersistenceTests.cs;CharacterPersistenceOwnershipTests.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(HalloweenActivationFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
@@ -166,6 +192,7 @@
   <ItemGroup Condition="'$(NpcAiFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
+    <Compile Include="MedusaProximityAggroTests.cs" />
     <Compile Include="NpcBrainTests.cs" />
     <Compile Include="NpcPatrolTests.cs" />
     <Compile Include="NpcPetSummonProfileTests.cs" />
@@ -195,8 +222,11 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MissionChestFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
+    <Compile Include="GameDataContentProviderTests.cs" />
+    <Compile Include="MissionContentSnapshotTests.cs" />
     <Compile Include="TestDoubles.cs" />
     <Compile Include="InventoryActionTests.cs" />
+    <Compile Include="ChestCombatTests.cs" />
     <Compile Include="ItemsDatCompressionCompatibilityTests.cs" />
     <Compile Include="MissionChestLootTests.cs" />
     <Compile Include="MissionChestRKPolicyTests.cs" />
@@ -213,6 +243,7 @@
     <Compile Include="ExactSpawnVisibilityTests.cs" />
     <Compile Include="FindItemRewardTests.cs" />
     <Compile Include="QuestDungeonDestinationTests.cs" />
+    <Compile Include="DungeonArchiveAdmissionTests.cs" />
     <Compile Include="ProceduralDungeonFoundationTests.cs" />
     <Compile Include="HistoricalMissionV1Replay.cs" />
     <Compile Include="MissionDestinationIntegrationTests.cs" />

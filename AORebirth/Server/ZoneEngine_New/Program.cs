@@ -35,6 +35,7 @@ namespace ZoneEngine_New
     using ZoneEngine_New.Core.Organizations;
     using ZoneEngine_New.Core.Playfield;
     using ZoneEngine_New.Core.Playfield.Locality;
+    using ZoneEngine_New.Core.Quests;
     using ZoneEngine_New.Core.Quests.Dungeons;
     using ZoneEngine_New.Core.Trade;
     using ZoneEngine_New.Core.DebugMcp;
@@ -81,7 +82,8 @@ namespace ZoneEngine_New
                 bool skipPlayfieldPackagePin = RuntimeStartup.SkipPlayfieldPackagePin(args);
                 if (HasArgument(args, "--validate-startup"))
                 {
-                    RuntimeStartup.ValidatePackage(AppContext.BaseDirectory, skipPlayfieldPackagePin);
+                    RuntimeStartup.ValidatePackage(AppContext.BaseDirectory, skipPlayfieldPackagePin,
+                        validateRetainedDungeonContent: true);
                     Console.WriteLine("ZONEENGINE_NEW_STARTUP_VALIDATION_OK");
                     return 0;
                 }
@@ -111,15 +113,11 @@ namespace ZoneEngine_New
                 MonsterCombatRulesCatalog.For(gameData.RootPath).ValidateEncounterReferences(itemTemplates, gameData);
                 // NPC scripts compile now, so a bad program is reported at startup rather than at the first spawn.
                 rootServices.GetRequiredService<ZoneEngine_New.Core.NpcScripts.NpcScriptCatalog>();
-                var missionOffers = rootServices.GetRequiredService<GeneratedMissionRollService>().OfferCatalog;
-                _ = rootServices.GetRequiredService<Utility.GameData.Missions.MissionDestinationCatalog>();
-                _ = MissionLevelRuntime.SupportedQualities;
-                MissionRollEvidenceCatalog.ValidateCatalog();
-                MissionRewardEvidenceModel.ValidateCatalog();
-                MissionRollRewardItems.ValidateCatalog(itemTemplates);
-                _ = rootServices.GetRequiredService<MissionKeyPolicy>();
-                _ = MissionTextContent.Current;
-                _ = MissionGeographyContent.Current;
+                var mission = rootServices.GetRequiredService<ContentSnapshot<MissionContent>>();
+                var missionOffers = mission.Value.Offers;
+                var missionKeys = rootServices.GetRequiredService<ContentSnapshot<MissionKeyPolicy>>();
+                rootServices.GetRequiredService<GeneratedMissionRollService>().ValidateItemRewards(itemTemplates);
+                logger.Info($"Mission content ready roll={mission.Identity} keys={missionKeys.Identity}");
                 logger.Info($"Mission offers ready sha256={missionOffers.Sha256} sourceSha256={missionOffers.SourceSha256} responses={missionOffers.ResponseCount} definitions={missionOffers.DefinitionCount}");
                 // External modules load before any playfield or connection can raise into them, and before World
                 // registration, which says whether a module's handoff hook decides on logins to this zone.
@@ -366,6 +364,7 @@ namespace ZoneEngine_New
             }));
             services.AddSingleton<IMissionDao>(provider => provider.GetRequiredService<MySqlMissionDao>());
             services.AddSingleton<IGeneratedMissionDao>(provider => provider.GetRequiredService<MySqlMissionDao>());
+            services.AddSingleton<IGeneratedMissionOfferReader>(provider => provider.GetRequiredService<MySqlMissionDao>());
             services.AddSingleton<GeneratedMissionService>();
             services.AddSingleton(_ => AuthoredQuestCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Content")));
             services.AddSingleton<AuthoredQuestService>();
@@ -388,13 +387,23 @@ namespace ZoneEngine_New
             services.AddSingleton<ZoneEngine_New.Core.Quests.QuestRewardTable>();
             services.AddSingleton<ICharacterQuestStore, MySqlCharacterQuestStore>();
             services.AddSingleton<ZoneEngine_New.Core.Quests.QuestService>();
-            services.AddSingleton(_ => Utility.GameData.Missions.MissionDestinationCatalog.Load(
-                AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot()));
+            services.AddSingleton(_ => GameDataContentProvider.Runtime);
+            services.AddSingleton(_ => MissionContent.Shared);
+            services.AddSingleton(provider => provider.GetRequiredService<ContentSnapshot<MissionContent>>().Value.Destinations);
             services.AddSingleton(_ => GeneratedMissionRollService.Shared);
             services.AddSingleton<IGeneratedMissionOfferGenerator>(provider => provider.GetRequiredService<GeneratedMissionRollService>());
+            services.AddSingleton<IMissionTerminalModule, MissionTerminalModule>();
+            services.AddSingleton<IMissionAcceptanceModule, MissionAcceptanceModule>();
+            services.AddSingleton<IMissionObjectiveModule>(provider => provider.GetRequiredService<QuestService>().MissionObjectives);
+            services.AddSingleton<IGeneratedMissionLifecycleModule, GeneratedMissionLifecycleModule>();
             services.AddSingleton<ZoneEngine_New.Core.Quests.Dungeons.DungeonLayoutGenerator>();
-            services.AddSingleton(provider => ZoneEngine_New.Core.Quests.Dungeons.MissionKeyPolicy.Load(
-                provider.GetRequiredService<IGameData>().RootPath, provider.GetRequiredService<IItemTemplateCatalog>()));
+            services.AddSingleton(provider =>
+            {
+                _ = provider.GetRequiredService<ContentSnapshot<MissionContent>>();
+                return MissionContent.RegisterKeys(provider.GetRequiredService<GameDataContentProvider>(),
+                    provider.GetRequiredService<IItemTemplateCatalog>()).Current;
+            });
+            services.AddSingleton(provider => provider.GetRequiredService<ContentSnapshot<MissionKeyPolicy>>().Value);
             services.AddSingleton<ZoneEngine_New.Core.Quests.Dungeons.QuestDungeonService>();
 
             //NPC scripts (GameData/NpcScripts)
@@ -471,10 +480,7 @@ namespace ZoneEngine_New
             AddMessageHandler<RaidCmdMessageHandler>(services);
             AddMessageHandler<OrgClientMessageHandler>(services);
             AddMessageHandler<TeamChatMessageHandler>(services);
-            services.AddSingleton<IMessageHandler>(provider => new QuestAlternativeMessageHandler(
-                provider.GetRequiredService<IGeneratedMissionDao>(), provider.GetRequiredService<GeneratedMissionService>(),
-                provider.GetRequiredService<Utility.GameData.Missions.MissionDestinationCatalog>(),
-                provider.GetRequiredService<IGeneratedMissionOfferGenerator>()));
+            AddMessageHandler<QuestAlternativeMessageHandler>(services);
             AddMessageHandler<CreateQuestMessageHandler>(services);
             AddMessageHandler<QuestMessageHandler>(services);
             AddMessageHandler<PetCommandMessageHandler>(services);

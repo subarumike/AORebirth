@@ -728,7 +728,14 @@ namespace AORebirth.DungeonGenerator
         public static StyleRoomSet Load(string gameDataRoot, int styleId)
         {
             DungeonStyleCatalog catalog = DungeonStyleCatalog.Load(gameDataRoot, styleId);
-            DungeonEntranceMap map = DungeonEntranceMap.Load(gameDataRoot, styleId);
+            return Load(catalog, DungeonEntranceMap.Load(gameDataRoot, styleId));
+        }
+
+        public static StyleRoomSet Load(DungeonStyleCatalog catalog, DungeonEntranceMap map)
+        {
+            ArgumentNullException.ThrowIfNull(catalog);
+            ArgumentNullException.ThrowIfNull(map);
+            int styleId = catalog.StyleId;
             var shapes = catalog.Rooms
                 .Select(room => RoomShape.FromTemplate(room, catalog.Dcga, catalog.MapWidth, catalog.MapHeight).WithEntranceMap(map.ExitDoors))
                 .ToList();

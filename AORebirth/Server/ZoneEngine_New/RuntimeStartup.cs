@@ -12,6 +12,7 @@ namespace ZoneEngine_New
     using Utility.Config;
     using Utility.Network;
     using ZoneEngine_New.Core.Data;
+    using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Helpers;
 
     /// <summary>Read-only startup contracts shared by both OS entry points.</summary>
@@ -94,7 +95,8 @@ namespace ZoneEngine_New
             return configured == "1" || string.Equals(configured, "true", StringComparison.OrdinalIgnoreCase);
         }
 
-        public static void ValidatePackage(string baseDirectory, bool skipPlayfieldPackagePin = false)
+        public static void ValidatePackage(string baseDirectory, bool skipPlayfieldPackagePin = false,
+            bool validateRetainedDungeonContent = false)
         {
             string gameData = GameDataPaths.Resolve(baseDirectory);
             StealthMultiplierTable.Validate(gameData);
@@ -110,6 +112,8 @@ namespace ZoneEngine_New
                 Console.WriteLine("PLAYFIELD_PACKAGE_PIN_SKIPPED local GameData/Playfields is not checked against the pinned manifest.");
             using (FileStream items = File.OpenRead(Path.Combine(gameData, "items.dat")))
                 if (items.Length == 0) throw new InvalidDataException("Packaged item catalog is empty.");
+            if (validateRetainedDungeonContent)
+                RetainedDungeonContent.ValidatePackage(gameData);
         }
 
         public static void ValidatePort(int port)

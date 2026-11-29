@@ -961,6 +961,7 @@ namespace ZoneEngine_New.Core.Playfield
             // boundary. The complete locality activation below sends every remaining dynel.
             _playfield.GetRequiredService<PlayfieldLocality>().PrimeVendingMachineVisibility(player);
             SendRetailWorldEntryReadyBlock(session, player);
+            player.Inventory.ResetClientWeaponBindings(full.InventorySlots);
             session.Send(full);
             SendRetailWorldEntryCompletion(session, player);
             player.MarkServerInPlay(DateTime.UtcNow);
@@ -1066,6 +1067,7 @@ namespace ZoneEngine_New.Core.Playfield
             // Reconnect must use the same pre-FullCharacter vending boundary as initial entry.
             _playfield.GetRequiredService<PlayfieldLocality>().PrimeVendingMachineVisibility(player);
             SendRetailWorldEntryReadyBlock(session, player);
+            player.Inventory.ResetClientWeaponBindings(reconnectFull.InventorySlots);
             session.Send(reconnectFull);
             SendRetailWorldEntryCompletion(session, player);
             player.MarkServerInPlay(DateTime.UtcNow);
@@ -1132,34 +1134,7 @@ namespace ZoneEngine_New.Core.Playfield
                         player.Identity.Instance));
             }
 
-            try
-            {
-                _playfield.GetService<Quests.QuestService>()?.Restore(player);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(
-                    ex,
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Quest restore failed character={0}; continuing with world visibility",
-                        player.Identity.Instance));
-            }
-
-            try
-            {
-                // The inventory list only carries the key template's name; each key's full name comes separately.
-                _playfield.GetService<Quests.Dungeons.QuestDungeonService>()?.RestoreKeys(player);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(
-                    ex,
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Mission key restore failed character={0}; continuing with world visibility",
-                        player.Identity.Instance));
-            }
+            _playfield.GetService<Quests.IGeneratedMissionLifecycleModule>()?.Restore(player);
         }
 
         /// <summary>
@@ -1410,7 +1385,9 @@ namespace ZoneEngine_New.Core.Playfield
                 session.Send(wifu);
             foreach (MessageBody stance in player.BuildCombatStanceMessages())
                 session.Send(stance);
-            session.Send(player.BuildFullCharacterMessage());
+            FullCharacterMessage full = player.BuildFullCharacterMessage();
+            player.Inventory.ResetClientWeaponBindings(full.InventorySlots);
+            session.Send(full);
             player.SendPerkActions();
 
             SendGameTime(session, player);
