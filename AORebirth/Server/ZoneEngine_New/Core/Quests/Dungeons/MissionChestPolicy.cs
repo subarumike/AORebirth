@@ -22,7 +22,7 @@ public sealed class MissionChestPolicy
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MissionChestLockPolicy? Locking { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public MissionChestTrapResource? AttachedTrap { get; set; }
+    public MissionChestTrapPolicy? AttachedTrap { get; set; }
 
     [JsonIgnore]
     public bool IsValid => double.IsFinite(RoomDensity) && RoomDensity is >= 0 and <= 1
@@ -98,6 +98,15 @@ public sealed record MissionChestLockPolicy(int Version, Dictionary<int, int> Di
     [JsonIgnore]
     public bool IsValid => Version == CurrentVersion && DifficultyByMissionQuality is { Count: > 0 }
         && DifficultyByMissionQuality.All(rule => rule.Key is >= 1 and <= 250 && rule.Value > 0);
+}
+
+/// <summary>One explicit attachment. The same neutral wire binding is never copied to other chests.</summary>
+public sealed record MissionChestTrapPolicy(int Version, int ChestOrdinal, MissionChestTrapResource Resource)
+{
+    public const int CurrentVersion = 1;
+
+    [JsonIgnore]
+    public bool IsValid => Version == CurrentVersion && ChestOrdinal >= 0 && Resource?.IsValid == true;
 }
 
 /// <summary>Bounded placement checks over existing collision geometry; these are configurable AORebirth margins.</summary>

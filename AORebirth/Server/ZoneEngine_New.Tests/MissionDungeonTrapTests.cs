@@ -198,7 +198,7 @@ public sealed class MissionDungeonTrapTests
         using var run = new MissionChestObjectiveIntegrationTests.ObjectiveRun(2, overrideChestPolicy: input =>
         {
             MissionChestPolicy policy = input?.Clone() ?? throw new InvalidDataException("The generated layout requires a chest policy.");
-            policy.AttachedTrap = CapturedLowResource();
+            policy.AttachedTrap = new MissionChestTrapPolicy(MissionChestTrapPolicy.CurrentVersion, 0, CapturedLowResource());
             return policy;
         });
         var fixture = run.Fixture;
@@ -208,6 +208,7 @@ public sealed class MissionDungeonTrapTests
         int[] contents = chest.Loot.Content.Values.Select(item => item.InstanceId).Order().ToArray();
         MissionChestTrapSnapshot initial = SavedTrap(run, chest);
         var identity = new Identity { Type = IdentityType.Trap, Instance = initial.Instance };
+        Assert.AreEqual(1, registry.Dynels().Count(entity => entity.Identity.Type == IdentityType.Trap));
         Assert.IsFalse(initial.Triggered);
         Player actor = fixture.Player;
 

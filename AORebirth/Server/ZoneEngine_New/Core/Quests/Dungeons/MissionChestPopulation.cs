@@ -116,8 +116,9 @@ public sealed class MissionChestPopulation
                     _policy, random, diagnostics);
             int difficulty = 0;
             _policy.Locking?.DifficultyByMissionQuality.TryGetValue(_parameters.Quality, out difficulty);
-            foreach (MissionChestPosition point in positions)
+            for (int index = 0; index < positions.Count; index++)
             {
+                MissionChestPosition point = positions[index];
                 int container = ids.Allocate();
                 var snapshot = new MissionChestSnapshot
                 {
@@ -126,7 +127,8 @@ public sealed class MissionChestPopulation
                     CollisionRadius = sphere.Radius,
                     SpawnDefinition = _policy.SpawnDefinition,
                     Lock = difficulty > 0 ? new MissionChestLockSnapshot(MissionChestLockSnapshot.CurrentVersion, difficulty, true) : null,
-                    Trap = _policy.AttachedTrap == null ? null : _traps.Freeze(_policy.AttachedTrap, ids.Allocate, _items)
+                    Trap = _policy.AttachedTrap is { } attachment && attachment.ChestOrdinal == index
+                        ? _traps.Freeze(attachment.Resource, ids.Allocate, _items) : null
                 };
                 string json = JsonSerializer.Serialize(snapshot);
                 if (json.Length > 1024)

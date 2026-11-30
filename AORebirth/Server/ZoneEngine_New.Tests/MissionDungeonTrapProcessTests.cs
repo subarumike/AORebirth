@@ -1,0 +1,288 @@
+namespace ZoneEngine_New.Tests;
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+using AORebirth.Database.Domain.Quests;
+using AORebirth.Interfaces.Persistence.Missions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using ZoneEngine_New.Core.Data;
+using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.MessageHandlers;
+using ZoneEngine_New.Core.Playfield;
+using ZoneEngine_New.Core.Playfield.Locality;
+using ZoneEngine_New.Core.Quests.Dungeons;
+
+using Fixture = QuestDungeonDestinationTests.Fixture;
+using ObjectiveRun = MissionChestObjectiveIntegrationTests.ObjectiveRun;
+
+[TestClass]
+[DoNotParallelize]
+public sealed class MissionDungeonTrapProcessTests
+{
+    const int Owner = 111;
+    const int Format = 1;
+    const int MaximumBytes = 4 * 1024 * 1024;
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    [TestCategory("MissionDungeonTrapProcessCapture")]
+    public void CaptureSpentTrapInOriginalMultiFloorDungeon()
+    {
+        string baseline = RequiredDirectory("AO_REBIRTH_DUNGEON_TEST_ROOT");
+        using var measure = new DungeonColdPathPerformanceTests.Measurement { Phase = "trap_initial_generation" };
+        var generator = measure.Measure("generator_startup", () => MissionChestObjectiveIntegrationTests.CreateRetainedGenerator(baseline));
+        using var run = new ObjectiveRun(2, retainedLayouts: generator, performance: measure, seed: 42, quality: 22,
+            useMultiFloorProfile: true, overrideChestPolicy: input =>
+            {
+                MissionChestPolicy policy = input?.Clone() ?? throw new InvalidOperationException("The retained layout requires a chest policy.");
+                policy.AttachedTrap = new MissionChestTrapPolicy(MissionChestTrapPolicy.CurrentVersion, 0,
+                    MissionDungeonTrapTests.CapturedLowResource());
+                return policy;
+            });
+        QuestDungeonPlayfield world = run.World;
+        Assert.AreEqual(341, run.Fixture.Parameters().LayoutPlan!.StyleId);
+        Assert.AreEqual(2, run.Fixture.Parameters().LayoutPlan!.FloorCount);
+        DynelRegistry registry = world.GetRequiredService<DynelRegistry>();
+        FrozenTrap[] population = TrapPopulation(run.Dao);
+        FrozenTrap target = population.Single();
+        Chest[] chests = registry.Dynels().OfType<Chest>().ToArray();
+        Chest chest = chests.Single(chest => chest.Identity.Instance == target.Chest);
+        Assert.IsFalse(target.Triggered);
+        Identity trapIdentity = TrapIdentity(target.Trap);
+        LootEntry[] contents = Contents(chest);
+        Assert.IsTrue(contents.Length > 0);
+        int calls = run.Dao.Calls;
+        int reads = run.Dao.CharacterReads;
+
+        measure.Measure("open_to_durable_trap_and_effect", () =>
+        {
+            OnWorld(world, () =>
+            {
+                Attach(run.Fixture, world, registry, chest);
+                run.Fixture.Session.Sent.Clear();
+                Use(run.Fixture, world, chest);
+                Assert.AreEqual(1, run.Fixture.Session.Sent.OfType<InventoryUpdateMessage>().Count(packet => packet.BagIdentity == chest.Identity));
+                Assert.AreEqual(0, run.Fixture.Session.Sent.OfType<CastNanoSpellMessage>().Count(packet => packet.Caster == trapIdentity));
+            });
+            OnWorld(world, () =>
+            {
+                Assert.AreEqual(1, run.Fixture.Session.Sent.OfType<CastNanoSpellMessage>().Count(packet => packet.Caster == trapIdentity));
+                CollectionAssert.AreEqual(population.Select(entry => entry.Chest == target.Chest ? entry with { Triggered = true } : entry).ToArray(),
+                    TrapPopulation(run.Dao));
+                Leave(run.Fixture, world, registry);
+            });
+            return true;
+        });
+
+        var store = run.Fixture.Store;
+        var snapshot = new ReplaySnapshot(Format, Environment.ProcessId, store.Generated!, store.Character!,
+            store.Keys.ToArray(), store.Links, AuthoredMissionTestDao.CloneCharacterQuest(run.Dao.CharacterQuest)!,
+            run.Dao.Flags.Values.ToArray(), run.Dao.Objectives.Values.ToArray(), run.Dao.Observations.ToArray(),
+            run.Dao.Items.Values.OrderBy(item => item.InstanceId).ToArray(), world.Layout.GeneratorPayload,
+            chest.Identity.Instance, target.Trap, contents, DisabledTrapWire(registry, trapIdentity));
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot);
+        Assert.IsTrue(bytes.Length is > 0 and <= MaximumBytes);
+        using var output = new FileStream(SnapshotPath(), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        output.Write(bytes);
+        TestContext.WriteLine("MISSION_DUNGEON_TRAP_PROCESS_CAPTURE " + JsonSerializer.Serialize(new
+        {
+            snapshot.HostPid, snapshot.Chest, snapshot.Trap, Items = contents.Length, Chests = chests.Length, Traps = population.Length,
+            Size = bytes.Length, Sha256 = Digest(bytes), TriggerDaoTransactions = run.Dao.Calls - calls,
+            TriggerCharacterReads = run.Dao.CharacterReads - reads, run.Dao.Calls, run.Dao.CharacterReads, Samples = measure.Samples
+        }));
+    }
+
+    [TestMethod]
+    [TestCategory("MissionDungeonTrapProcessReplay")]
+    public void RebuildSpentTrapAndUnchangedLootInSeparateTestHost()
+    {
+        string path = SnapshotPath();
+        Assert.IsTrue(new FileInfo(path).Length is > 0 and <= MaximumBytes);
+        byte[] bytes = File.ReadAllBytes(path);
+        ReplaySnapshot? snapshot = JsonSerializer.Deserialize<ReplaySnapshot>(bytes);
+        Assert.IsNotNull(snapshot);
+        Assert.AreEqual(Format, snapshot.Schema);
+        Assert.AreNotEqual(snapshot.HostPid, Environment.ProcessId);
+        Assert.AreEqual(Owner, snapshot.Assignment.CharacterId);
+        Assert.IsTrue(QuestDungeonParameters.TryParse(snapshot.Generated.AcgBuildingGeneratorJson, out var accepted));
+        Assert.IsNotNull(accepted.Content);
+        Assert.AreEqual(341, accepted.LayoutPlan!.StyleId);
+        Assert.AreEqual(2, accepted.LayoutPlan.FloorCount);
+        Assert.IsTrue(snapshot.Generated.ExpiresAtUtcTicks > DateTime.UtcNow.Ticks);
+        var dao = new AuthoredMissionTestDao
+        {
+            CharacterQuest = snapshot.Completion,
+            Flags = snapshot.Flags.ToDictionary(row => new MissionKeyData(row.CharacterId, row.QuestId) + "|" + row.FlagKey),
+            Objectives = snapshot.Objectives.ToDictionary(row => new MissionObjectiveKeyData(
+                new MissionKeyData(row.CharacterId, row.QuestId), row.ObjectiveId)),
+            Observations = new HashSet<string>(snapshot.Observations, StringComparer.Ordinal),
+            Items = snapshot.Inventory.ToDictionary(item => item.InstanceId)
+        };
+        FrozenTrap[] initial = TrapPopulation(dao);
+        Assert.AreEqual(new FrozenTrap(snapshot.Chest, snapshot.Trap, Triggered: true), initial.Single());
+        string flags = FlagLedger(dao);
+        Identity trapIdentity = TrapIdentity(snapshot.Trap);
+
+        using var measure = new DungeonColdPathPerformanceTests.Measurement { Phase = "spent_trap_reconstruction" };
+        string replacement = RequiredDirectory("AO_REBIRTH_DUNGEON_TEST_RESTART_ROOT");
+        var generator = measure.Measure("generator_startup", () => MissionChestObjectiveIntegrationTests.CreateRetainedGenerator(replacement));
+        var ids = new StubInstanceIdAllocator();
+        var templates = MissionChestPlacementTests.Templates.Value;
+        using var fixture = new Fixture(dao, new ItemBuilder(templates, ids, new StubLogger()), templates: templates,
+            inventory: new MissionChestObjectiveIntegrationTests.ObjectiveInventory(dao), ids: ids, playerId: Owner,
+            enableMissionPopulationPersistence: true, layouts: generator, performance: measure);
+        fixture.OverrideChestPolicy = policy =>
+        {
+            MissionChestPolicy current = policy?.Clone() ?? throw new InvalidOperationException("The replacement layout requires a chest policy.");
+            current.AttachedTrap = null;
+            return current;
+        };
+        fixture.Store.Generated = snapshot.Generated;
+        fixture.Store.Character = snapshot.Assignment;
+        fixture.Store.Keys.AddRange(snapshot.Keys);
+        foreach (var link in snapshot.Links)
+            fixture.Store.Links.Add(link.Key, link.Value);
+        var result = measure.Measure("full_reconstruction", () => fixture.Service.ResolveLogin(accepted.DungeonPlayfield));
+        var world = (QuestDungeonPlayfield)result.Playfield;
+        Assert.AreEqual(accepted.Content, world.Layout.Content);
+        CollectionAssert.AreEqual(snapshot.Layout, world.Layout.GeneratorPayload);
+        DynelRegistry registry = world.GetRequiredService<DynelRegistry>();
+        Chest chest = registry.Dynels().OfType<Chest>().Single(candidate => candidate.Identity.Instance == snapshot.Chest);
+        CollectionAssert.AreEqual(snapshot.Contents, Contents(chest));
+        CollectionAssert.AreEqual(snapshot.DisabledWire, DisabledTrapWire(registry, trapIdentity));
+        CollectionAssert.AreEquivalent(initial.Select(entry => entry.Trap).ToArray(), registry.Dynels()
+            .Where(entity => entity.Identity.Type == IdentityType.Trap).Select(entity => entity.Identity.Instance).ToArray());
+
+        OnWorld(world, () =>
+        {
+            Attach(fixture, world, registry, chest);
+            TrapItemFullUpdateMessage child = fixture.Session.Sent.OfType<TrapItemFullUpdateMessage>()
+                .Single(packet => packet.Identity == trapIdentity);
+            Assert.AreEqual(chest.Identity, child.Parent);
+            Assert.AreEqual(0, child.TrapFlags & MissionChestTrapResource.Enabled);
+            fixture.Session.Sent.Clear();
+            Use(fixture, world, chest);
+            Assert.AreEqual(snapshot.Contents.Length, fixture.Session.Sent.OfType<InventoryUpdateMessage>()
+                .Single(packet => packet.BagIdentity == chest.Identity).Entries.Length);
+        });
+        OnWorld(world, () =>
+        {
+            Assert.IsFalse(fixture.Session.Sent.OfType<CastNanoSpellMessage>().Any(packet => packet.Caster == trapIdentity));
+            Assert.IsFalse(fixture.Session.Sent.OfType<ActionMessage>().Any(packet => packet.Identity == trapIdentity));
+            Assert.IsFalse(fixture.Player.Buffs.Any(buff => buff.Source == trapIdentity));
+            Leave(fixture, world, registry);
+        });
+        Assert.AreEqual(flags, FlagLedger(dao));
+        Assert.AreEqual(JsonSerializer.Serialize(snapshot.Inventory), JsonSerializer.Serialize(dao.Items.Values.OrderBy(item => item.InstanceId)));
+        Assert.AreEqual(0, fixture.Store.AcceptCalls);
+        Assert.AreEqual(0, fixture.Persistence.MutationCalls);
+
+        var newAdmission = new QuestDungeonParameters
+        {
+            Seed = accepted.Seed, Quality = accepted.Quality, DungeonPlayfield = accepted.DungeonPlayfield,
+            EntranceInstance = accepted.EntranceInstance
+        };
+        Assert.IsTrue(generator.ConfigureNewDungeon(newAdmission, accepted.IsTeam));
+        Assert.AreNotEqual(accepted.Content, newAdmission.Content, "The active replacement revision must differ.");
+        TestContext.WriteLine("MISSION_DUNGEON_TRAP_PROCESS_REPLAY " + JsonSerializer.Serialize(new
+        {
+            snapshot.HostPid, ReplayPid = Environment.ProcessId, snapshot.Chest, snapshot.Trap,
+            Items = snapshot.Contents.Length, Sha256 = Digest(bytes), dao.Calls, dao.CharacterReads, Samples = measure.Samples
+        }));
+    }
+
+    static FrozenTrap[] TrapPopulation(AuthoredMissionTestDao dao) =>
+        dao.Flags.Values.Where(row => row.FlagKey.Contains(":chest:", StringComparison.Ordinal))
+            .Select(row => JsonSerializer.Deserialize<MissionChestSnapshot>(row.Value)!)
+            .Where(row => row.Trap != null)
+            .Select(row => new FrozenTrap(row.ContainerInstance, row.Trap!.Instance, row.Trap.Triggered))
+            .OrderBy(row => row.Chest).ToArray();
+
+    static string FlagLedger(AuthoredMissionTestDao dao) => JsonSerializer.Serialize(dao.Flags.OrderBy(row => row.Key, StringComparer.Ordinal));
+
+    static LootEntry[] Contents(Chest chest) => chest.Loot.Content.OrderBy(row => row.Key)
+        .Select(row => new LootEntry(row.Key, row.Value.InstanceId, row.Value.LowId, row.Value.HighId, row.Value.Quality, row.Value.StackCount))
+        .ToArray();
+
+    static byte[] DisabledTrapWire(DynelRegistry registry, Identity trap)
+    {
+        Assert.IsTrue(registry.TryGet(trap, out Dynel? entity));
+        var message = (TrapItemFullUpdateMessage)entity.BuildSpawnMessage();
+        Assert.AreEqual(0, message.TrapFlags & MissionChestTrapResource.Enabled);
+        return MissionChestProtocolTests.Serialize(message);
+    }
+
+    static void Attach(Fixture fixture, QuestDungeonPlayfield world, DynelRegistry registry, Chest chest)
+    {
+        Player actor = fixture.Player;
+        actor.Session = fixture.Session;
+        fixture.Session.BindPlayer(actor);
+        actor.Position = chest.Position;
+        actor.Playfield = world;
+        Assert.IsTrue(registry.TryRegister(actor));
+        PlayfieldLocality locality = world.GetRequiredService<PlayfieldLocality>();
+        locality.RegisterDynel(actor);
+        locality.ActivatePlayerVisibility(actor);
+    }
+
+    static void Leave(Fixture fixture, QuestDungeonPlayfield world, DynelRegistry registry)
+    {
+        world.GetRequiredService<PlayfieldLocality>().UnregisterDynel(fixture.Player);
+        Assert.IsTrue(registry.UnregisterExact(fixture.Player));
+    }
+
+    static void Use(Fixture fixture, QuestDungeonPlayfield world, Chest chest)
+    {
+        var handler = new GenericCmdMessageHandler(world.GetRequiredService<IInventoryRepository>(), fixture.Items, fixture.Manager.AuthoredQuests);
+        Identity actor = fixture.Player.Identity;
+        handler.Handle(new GenericCmdMessage
+        {
+            Identity = actor, User = actor, Unknown = 1, Count = 43, Temp4 = 1,
+            Action = GenericCmdAction.Use, Target = [chest.Identity]
+        }, fixture.Session);
+    }
+
+    static void OnWorld(QuestDungeonPlayfield world, Action action)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.IsTrue(world.Dispatch(() =>
+        {
+            try { action(); completion.SetResult(); }
+            catch (Exception exception) { completion.SetException(exception); }
+        }));
+        completion.Task.WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+    }
+
+    static Identity TrapIdentity(int instance) => new() { Type = IdentityType.Trap, Instance = instance };
+
+    static string Digest(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
+
+    static string SnapshotPath() => Path.Combine(RequiredDirectory("AO_REBIRTH_DUNGEON_TRAP_REPLAY_SNAPSHOT_ROOT"), "replay-chest-trap.json");
+
+    static string RequiredDirectory(string setting)
+    {
+        string? path = Environment.GetEnvironmentVariable(setting);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(path), "Set " + setting + " to an owned, existing test directory.");
+        Assert.IsTrue(Directory.Exists(path));
+        return path!;
+    }
+
+    readonly record struct FrozenTrap(int Chest, int Trap, bool Triggered);
+
+    public sealed record LootEntry(int Slot, int Instance, int Low, int High, int Quality, int Count);
+
+    public sealed record ReplaySnapshot(int Schema, int HostPid, GeneratedQuestRow Generated, CharacterQuestRow Assignment,
+        QuestDungeonKeyItemRow[] Keys, Dictionary<int, string> Links, CharacterQuestCompletionSnapshotData Completion,
+        MissionFlagData[] Flags, MissionObjectiveProgressData[] Objectives, string[] Observations, MissionItemInstanceData[] Inventory,
+        byte[] Layout, int Chest, int Trap, LootEntry[] Contents, byte[] DisabledWire);
+}
