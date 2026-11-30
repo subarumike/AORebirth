@@ -329,6 +329,7 @@
     <Compile Include="Messages\N3Messages\TemplateActionType.cs" />
     <Compile Include="Messages\N3Messages\TradeAction.cs" />
     <Compile Include="Messages\N3Messages\TradeMessage.cs" />
+    <Compile Include="Messages\N3Messages\TrapItemFullUpdateMessage.cs" />
     <Compile Include="Messages\N3Messages\VendingMachineFullUpdateMessage.cs" />
     <Compile Include="Messages\N3Messages\WeaponItemFullUpdateMessage.cs" />
     <Compile Include="Messages\N3Messages\WeatherControlMessage.cs" />

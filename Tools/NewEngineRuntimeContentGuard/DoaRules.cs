@@ -19,6 +19,10 @@ internal static class DoaRules
         ["StyleId", "FloorCount", "FloorSize", "FloorHeight", "LockedDoorChancePercent", "SpawnPointChancePercent",
          "ItemHashes", "NpcHashes", "FindPersonNpcHashes", "RegularNpcHashes", "MinQuality", "MaxQuality", "MinItems", "MaxItems",
          "RoomDensity", "CountVariationFraction", "RarityWeights"];
+    private static readonly string[] MissionChestPolicyFields =
+        ["LockProbability", "LockChancePercent", "LockedChancePercent", "LockDifficulty", "DetectionDifficulty",
+         "DisarmDifficulty", "TrapProbability", "TrapChancePercent", "TriggerChancePercent", "TrapDamage",
+         "EffectNanoId", "EffectDurationCentiseconds", "EffectAmsModifier", "TemplateId"];
     private static readonly IReadOnlyDictionary<string, int> HistoricalLayoutFields = new Dictionary<string, int>(StringComparer.Ordinal)
     {
         ["TemporaryStyle"] = 324, ["TemporaryFloors"] = 2, ["TemporaryFloorSize"] = 16,
@@ -60,6 +64,8 @@ internal static class DoaRules
             yield return issue;
         foreach (var issue in DoaMissionDoorBoundary.SourceIssues(path, syntax))
             yield return issue;
+        foreach (var issue in DoaMissionChestBoundary.SourceIssues(path, syntax))
+            yield return issue;
 
         bool missions = path.StartsWith("AORebirth/Server/ZoneEngine_New/", StringComparison.Ordinal)
             && (path.Contains("/Missions/", StringComparison.Ordinal) || path.Contains("/Quests/", StringComparison.Ordinal));
@@ -67,6 +73,7 @@ internal static class DoaRules
             or "AORebirth/Server/ZoneEngine_New/Core/Missions/Content/MissionOfferCatalog.cs";
         bool historicalLayout = path == LayoutPath && IsHistoricalLayoutContract(syntax);
         bool missionDoors = path == DoaMissionDoorBoundary.ModulePath;
+        bool missionChests = DoaMissionChestBoundary.IsMissionChestRuntime(path);
         foreach (var name in syntax.DescendantNodes().OfType<SimpleNameSyntax>())
         {
             if (CapturedSymbols.Contains(name.Identifier.ValueText, StringComparer.Ordinal)
@@ -94,6 +101,17 @@ internal static class DoaRules
                 yield return (literal, "DOA_FIXED_MISSION_POLICY", "Use the existing door mechanics and validated mission door policy.");
 
             ExpressionSyntax operand = UnwrapParent(literal);
+            if (missionChests)
+            {
+                ExpressionSyntax chestOperand = operand.Parent is PrefixUnaryExpressionSyntax signed
+                    && signed.Kind() is SyntaxKind.UnaryMinusExpression or SyntaxKind.UnaryPlusExpression ? UnwrapParent(signed) : operand;
+                string? chestTarget = DirectTarget(chestOperand);
+                if (chestTarget != null && MissionChestPolicyFields.Contains(chestTarget, StringComparer.Ordinal))
+                    yield return (literal, "DOA_FIXED_MISSION_POLICY", "Resolve mission chest lock and trap policy from validated GameData.");
+                if (chestOperand.Parent is BinaryExpressionSyntax chestFallback && chestFallback.IsKind(SyntaxKind.CoalesceExpression)
+                    && chestFallback.Right == chestOperand && MissionChestPolicyFields.Contains(Name(chestFallback.Left), StringComparer.Ordinal))
+                    yield return (literal, "DOA_FALLBACK_CONTENT", "An absent mission chest policy cannot activate fixed content.");
+            }
             if (operand.Parent is ArgumentSyntax argument && argument.Parent is ArgumentListSyntax list
                 && list.Parent is InvocationExpressionSyntax call && ContentCalls.Contains(Name(call.Expression), StringComparer.Ordinal)
                 && list.Arguments.IndexOf(argument) == 0)

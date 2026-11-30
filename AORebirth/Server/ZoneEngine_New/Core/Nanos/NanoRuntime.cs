@@ -543,6 +543,35 @@ namespace ZoneEngine_New.Core.Nanos
             return LandImmediate(source, target, spell, inventory, items, nowUtc, gmApply, areaSpread);
         }
 
+        /// <summary>Applies a reviewed passive environment effect using existing NCU and announcement machinery.</summary>
+        internal static bool TryApplyEnvironmentalPassiveBuff(
+            Identity source, Character target, NanoSpell spell, DateTime nowUtc, Action publishTrigger)
+        {
+            if (source == Identity.None || target.IsDead)
+                return false;
+
+            target.TryApplyBuff(spell, source, nowUtc, out Buff? applied, out IReadOnlyList<Buff> replaced);
+            if (applied == null)
+                return false;
+
+            // The retained Smoke Bomb sequences use the trap for the cast and its instance for CA98.
+            Announce(target, new CastNanoSpellMessage
+            {
+                Identity = target.Identity, NanoId = spell.Id, Target = target.Identity,
+                Unknown = 0, Unknown1 = 1, Caster = source
+            });
+            publishTrigger();
+            AnnounceCastFinished(target, spell.Id, landed: true);
+            AnnounceReplaced(target, replaced, spell);
+            Announce(target, new CharacterActionMessage
+            {
+                Identity = target.Identity, Unknown = 0, Action = CharacterActionType.SetNanoDuration,
+                Target = new Identity { Type = IdentityType.NanoProgram, Instance = spell.Id },
+                Parameter1 = source.Instance, Parameter2 = applied.DurationCentiseconds
+            });
+            return true;
+        }
+
         /// <summary>
         /// Applies a child to a recipient selected by TeamCastNano. The Leadership, Governance and Director children
         /// are positive XP buffs with the hostile bit set. Keep their NCU and cancel semantics while landing them

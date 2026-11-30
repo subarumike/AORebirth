@@ -19,6 +19,10 @@ public sealed class MissionChestPolicy
     public Dictionary<string, double> RarityWeights { get; set; } = new(StringComparer.Ordinal);
     public ChestSpawnDefinition? SpawnDefinition { get; set; }
     public MissionChestPlacementPolicy? Placement { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MissionChestLockPolicy? Locking { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MissionChestTrapResource? AttachedTrap { get; set; }
 
     [JsonIgnore]
     public bool IsValid => double.IsFinite(RoomDensity) && RoomDensity is >= 0 and <= 1
@@ -29,7 +33,9 @@ public sealed class MissionChestPolicy
         && Enumerable.Range(1, 5).All(value => RarityWeights.ContainsKey(value.ToString(CultureInfo.InvariantCulture)))
         && RarityWeights.Values.All(weight => double.IsFinite(weight) && weight >= 0)
         && RarityWeights.Values.Sum() is > 0 and < double.PositiveInfinity
-        && (Placement == null || Placement.IsValid) && AppearanceValid();
+        && (Placement == null || Placement.IsValid)
+        && (Locking == null || Locking.IsValid) && (AttachedTrap == null || AttachedTrap.IsValid)
+        && AppearanceValid();
 
     bool AppearanceValid()
     {
@@ -74,8 +80,24 @@ public sealed class MissionChestPolicy
             Stats = SpawnDefinition.Stats.Select(stat => new ChestSpawnStat { StatId = stat.StatId, Value = stat.Value }).ToArray()
         },
         Placement = Placement?.Clone(),
+        Locking = Locking == null ? null : Locking with
+        {
+            DifficultyByMissionQuality = Locking.DifficultyByMissionQuality == null ? null!
+                : new Dictionary<int, int>(Locking.DifficultyByMissionQuality)
+        },
+        AttachedTrap = AttachedTrap,
         RarityWeights = new Dictionary<string, double>(RarityWeights, StringComparer.Ordinal)
     };
+}
+
+/// <summary>Explicit opt-in lock difficulties. An absent QL entry leaves existing chest generation unchanged.</summary>
+public sealed record MissionChestLockPolicy(int Version, Dictionary<int, int> DifficultyByMissionQuality)
+{
+    public const int CurrentVersion = 1;
+
+    [JsonIgnore]
+    public bool IsValid => Version == CurrentVersion && DifficultyByMissionQuality is { Count: > 0 }
+        && DifficultyByMissionQuality.All(rule => rule.Key is >= 1 and <= 250 && rule.Value > 0);
 }
 
 /// <summary>Bounded placement checks over existing collision geometry; these are configurable AORebirth margins.</summary>

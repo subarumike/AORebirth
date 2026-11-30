@@ -49,6 +49,9 @@ internal static class DoaMutationTests
             ("mission dungeon durable door ownership", CheckMissionDungeonDoorOwnership),
             ("versioned mission dungeon door identity", CheckMissionDungeonDoorIdentity),
             ("mission dungeon door policy authority", CheckMissionDungeonDoorPolicy),
+            ("mission chest and trap durable state ownership", CheckMissionChestOwnership),
+            ("versioned mission chest and trap snapshots", CheckMissionChestIdentity),
+            ("mission chest lock and trap policy authority", CheckMissionChestPolicy),
             ("internal module dependencies", CheckModuleDependencies),
             ("project dependency boundary", CheckProjects),
             ("unchanged and introduced findings", CheckDiff),
@@ -251,6 +254,93 @@ internal static class DoaMutationTests
             "DOA_FIXED_MISSION_POLICY"));
         Require(!DoaRules.SourceIssues(module,
             Parse("class Probe { int LockDifficulty(int quality) => Math.Max(1, quality); }")).Any());
+    }
+
+    private static void CheckMissionChestOwnership()
+    {
+        const string zone = "AORebirth/Server/ZoneEngine_New/Core/";
+        const string handler = zone + "MessageHandlers/GenericCmdMessageHandler.cs";
+        const string chest = zone + "Entities/Chest.cs";
+        const string movement = zone + "WorldSimulation/PlayfieldWorldSimulation.cs";
+        const string transaction = "class Probe(IMissionDao dao) { void Pick() => dao.Execute(owner, t => false); }";
+        const string flag = "object Key() => MissionChestPopulationFlags.Chest(assigned, index);";
+        foreach (var path in new[] { handler, chest, movement, DoaMissionChestBoundary.TrapPath })
+        {
+            Require(HasIssue(path, transaction, "DOA_TRANSACTION_BYPASS"));
+            Require(HasIssue(path, "class Probe { " + flag + " }", "DOA_TRANSACTION_BYPASS"));
+            Require(HasIssue(path, """class Probe { void Write() => db.Execute("UPDATE missionflags SET Value = ''"); }""",
+                "DOA_DIRECT_DATABASE_ACCESS"));
+        }
+        Require(HasIssue(handler, "class Probe(IMissionContainerInteractionModule state) { void Handle() => state.TryTriggerTrap(run, index, snapshot); }",
+            "DOA_GAMEPLAY_IN_DISPATCH"));
+        Require(HasIssue(handler, "class Probe(Chest target) { void Handle() => target.TryBreakAndEnter(player, rating); }",
+            "DOA_GAMEPLAY_IN_DISPATCH"));
+        Require(HasIssue(handler, "class Probe(Chest target) { void Handle() => target.RestoreMissionUnlock(); }",
+            "DOA_GAMEPLAY_IN_DISPATCH"));
+        Require(!DoaRules.SourceIssues(handler,
+            Parse("class Probe(IBreakAndEnterTarget target) { void Handle() => target.TryBreakAndEnter(player, rating); }")).Any());
+        Require(HasIssue(handler, "class Probe(MissionContainerInteractionModule state) { }", "DOA_UNAUTHORIZED_MODULE_DEPENDENCY"));
+        Require(HasIssue(chest, "class Probe(MissionDungeonTrapModule traps) { }", "DOA_UNAUTHORIZED_MODULE_DEPENDENCY"));
+        Require(HasIssue(movement, "class Probe(IMissionContainerInteractionModule state) { void Change() => state.TryUnlock(run, index, snapshot); }",
+            "DOA_TRANSACTION_BYPASS"));
+        Require(HasIssue(DoaMissionChestBoundary.InteractionPath, "interface IMissionChestStateRepository { void Save(); }",
+            "DOA_COMPETING_PERSISTENCE"));
+        Require(HasIssue(DoaMissionChestBoundary.PopulationPath,
+            "class MissionChestPopulation { void Replace(IMissionDaoTransaction t) => t.SaveFlag(owner, snapshot); }", "DOA_TRANSACTION_BYPASS"));
+        Require(!DoaRules.SourceIssues(DoaMissionChestBoundary.PopulationPath,
+            Parse("class MissionChestPopulation { " + flag + " }")).Any());
+        Require(!DoaRules.SourceIssues(DoaMissionChestBoundary.InteractionPath,
+            Parse("class MissionContainerInteractionModule { " + flag + " }")).Any());
+    }
+
+    private static void CheckMissionChestIdentity()
+    {
+        const string interaction = DoaMissionChestBoundary.InteractionPath;
+        const string trap = DoaMissionChestBoundary.SnapshotPath;
+        const string rule = DoaMissionChestBoundary.UnversionedIdentity;
+        const string lockSnapshot = """
+            sealed record MissionChestLockSnapshot([property: JsonRequired] int Version,
+                [property: JsonRequired] int Difficulty, [property: JsonRequired] bool IsLocked)
+            { public const int CurrentVersion = 1; }
+            """;
+        const string trapSnapshot = """
+            sealed record MissionChestTrapSnapshot([property: JsonRequired] int Version,
+                [property: JsonRequired] int Instance, [property: JsonRequired] MissionChestTrapResource Resource,
+                [property: JsonRequired] bool Triggered = false)
+            { public const int CurrentVersion = 1; }
+            """;
+        const string binding = """
+            sealed record MissionContainerBinding(int OwnerId, string QuestId, long AssignedAtUtcTicks,
+                string FrozenJson, int DungeonPlayfield);
+            """;
+        Require(!DoaRules.SourceIssues(interaction, Parse(lockSnapshot + "\n" + binding)).Any());
+        Require(!DoaRules.SourceIssues(trap, Parse(trapSnapshot)).Any());
+        Require(HasIssue(interaction, lockSnapshot.Replace("CurrentVersion = 1", "CurrentVersion = 0", StringComparison.Ordinal), rule));
+        Require(HasIssue(interaction, lockSnapshot.Replace("[property: JsonRequired] bool IsLocked", "bool IsLocked", StringComparison.Ordinal), rule));
+        Require(HasIssue(trap, trapSnapshot.Replace("int Instance", "int ArbitraryId", StringComparison.Ordinal), rule));
+        Require(HasIssue(interaction, binding.Replace("long AssignedAtUtcTicks", "int AssignedAtUtcTicks", StringComparison.Ordinal), rule));
+        Require(HasIssue(interaction, """class Probe { string Key() => "mission-chest:old:5"; }""", rule));
+    }
+
+    private static void CheckMissionChestPolicy()
+    {
+        const string population = DoaMissionChestBoundary.PopulationPath;
+        const string trap = DoaMissionChestBoundary.TrapPath;
+        Require(HasIssue(population, "class Probe { double LockChancePercent = 12; }", "DOA_FIXED_MISSION_POLICY"));
+        Require(HasIssue(population, "class Probe { int Pick() => new MissionChestLockSnapshot(version, 200, true); }",
+            "DOA_FIXED_MISSION_POLICY"));
+        Require(HasIssue(trap, "class Probe { object Trap() => new MissionChestTrapResource(300, effect, duration); }",
+            "DOA_LITERAL_CONTENT_IDENTITY"));
+        Require(HasIssue(trap, "class Probe { object Trap() => new Game.MissionChestTrapResource(template, effect, duration, -10); }",
+            "DOA_LITERAL_CONTENT_IDENTITY"));
+        Require(HasIssue(trap, "class Probe { int EffectAmsModifier = -10; }", "DOA_FIXED_MISSION_POLICY"));
+        Require(HasIssue(trap, "class Probe { float Effect() => policy.TrapDamage ?? 55f; }", "DOA_FALLBACK_CONTENT"));
+        Require(HasIssue(trap, """class Probe { object Read() => File.ReadAllText("TrapCatalog.json"); }""",
+            DoaContentBoundary.DirectSourceRule));
+        Require(!DoaRules.SourceIssues(population,
+            Parse("class Probe { object Pick() => new MissionChestLockSnapshot(version, policy.LockDifficulty, true); }")).Any());
+        Require(!DoaRules.SourceIssues(trap,
+            Parse("class Probe { const int ActivateWireAction = 0x73; public object Select() => gameData.MissionTrapProfile; }")).Any());
     }
 
     private static bool HasIssue(string path, string source, string rule)

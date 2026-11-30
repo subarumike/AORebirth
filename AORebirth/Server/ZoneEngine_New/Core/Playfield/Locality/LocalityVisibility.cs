@@ -373,6 +373,14 @@ namespace ZoneEngine_New.Core.Playfield.Locality
                 return false;
             }
 
+            // A parented FullUpdate has no independent transform. Raw candidate order
+            // doesn't guarantee the recipient has already received the exact parent.
+            if (source.VisibilityParent is { } parent
+                && (!_byIdentity.TryGetValue(parent.Identity.Long(), out Dynel? tracked)
+                    || !ReferenceEquals(parent, tracked)
+                    || (!IsVisibleToRecipient(recipient, parent) && !TryEnterVisibility(recipient, parent, observe, reason))))
+                return false;
+
             if (!MarkVisibleEntry(recipient, source))
             {
                 return false;

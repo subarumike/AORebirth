@@ -162,6 +162,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public virtual IEnumerable<MessageBody> BuildSpawnCompanionMessages() => [];
 
+        /// <summary>Exact dynel that must already be visible before this child can be sent.</summary>
+        internal virtual Dynel? VisibilityParent => null;
+
         public virtual void Tick(double deltaTime)
         {
             FlushDirtyStats();

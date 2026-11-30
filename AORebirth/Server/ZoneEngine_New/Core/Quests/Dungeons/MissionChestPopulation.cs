@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AORebirth.Interfaces.Persistence.Missions;
 using AORebirth.World.Collision;
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -32,6 +33,8 @@ public sealed class MissionChestPopulation
     readonly MissionChestPolicy? _policy;
     readonly IItemBuilder _items;
     readonly IZoneLogger _logger;
+    readonly IMissionContainerInteractionModule _interactions;
+    readonly IMissionDungeonTrapModule _traps;
     volatile bool _retired;
     bool _materialized;
 
@@ -39,7 +42,8 @@ public sealed class MissionChestPopulation
 
     public MissionChestPopulation(IMissionDao dao, int ownerId, string questId, long assigned,
         string frozenJson, QuestDungeonParameters parameters, MissionChestPolicy? policy,
-        IItemBuilder items, IZoneLogger logger)
+        IItemBuilder items, IZoneLogger logger, IMissionContainerInteractionModule? interactions = null,
+        IMissionDungeonTrapModule? traps = null)
     {
         ArgumentNullException.ThrowIfNull(dao);
         ArgumentNullException.ThrowIfNull(parameters);
@@ -56,6 +60,8 @@ public sealed class MissionChestPopulation
         _policy = policy?.Clone();
         _items = items;
         _logger = logger;
+        _interactions = interactions ?? new MissionContainerInteractionModule(dao, logger);
+        _traps = traps ?? new MissionDungeonTrapModule();
     }
 
     public void Retire() => _retired = true;
@@ -108,6 +114,8 @@ public sealed class MissionChestPopulation
             IReadOnlyList<MissionChestPosition> positions = _policy.RoomDensity == 0 ? []
                 : MissionChestPlacement.Plan(dungeon, world.Layout, simulation, data, templates, exclusions,
                     _policy, random, diagnostics);
+            int difficulty = 0;
+            _policy.Locking?.DifficultyByMissionQuality.TryGetValue(_parameters.Quality, out difficulty);
             foreach (MissionChestPosition point in positions)
             {
                 int container = ids.Allocate();
@@ -116,7 +124,9 @@ public sealed class MissionChestPopulation
                     ContainerInstance = container, RoomIndex = point.RoomIndex,
                     X = point.X, Y = point.Y, Z = point.Z, YawDegrees = point.YawDegrees,
                     CollisionRadius = sphere.Radius,
-                    SpawnDefinition = _policy.SpawnDefinition
+                    SpawnDefinition = _policy.SpawnDefinition,
+                    Lock = difficulty > 0 ? new MissionChestLockSnapshot(MissionChestLockSnapshot.CurrentVersion, difficulty, true) : null,
+                    Trap = _policy.AttachedTrap == null ? null : _traps.Freeze(_policy.AttachedTrap, ids.Allocate, _items)
                 };
                 string json = JsonSerializer.Serialize(snapshot);
                 if (json.Length > 1024)
@@ -176,11 +186,15 @@ public sealed class MissionChestPopulation
         IItemTemplateCatalog catalog = world.GetRequiredService<IItemTemplateCatalog>();
         var registry = world.GetRequiredService<DynelRegistry>();
         var locality = world.GetRequiredService<PlayfieldLocality>();
-        foreach (MissionChestSnapshot snapshot in stored)
+        var binding = new MissionContainerBinding(_ownerId, _questId, _assigned, _frozenJson, _parameters.DungeonPlayfield);
+        for (int index = 0; index < stored.Count; index++)
         {
+            int ordinal = index;
+            MissionChestSnapshot snapshot = stored[index];
             if (snapshot.RoomIndex < 0 || snapshot.RoomIndex >= dungeon.Placements.Count)
                 throw new InvalidDataException("A persisted chest names an unavailable frozen room.");
-            var chest = new Chest(new Identity { Type = IdentityType.Container, Instance = snapshot.ContainerInstance })
+            var chest = new Chest(new Identity { Type = IdentityType.Container, Instance = snapshot.ContainerInstance },
+                lockDifficulty: snapshot.Lock?.Difficulty ?? 0)
             {
                 Playfield = world,
                 Position = new AORebirth.Core.Vector.Vector3(snapshot.X, snapshot.Y, snapshot.Z),
@@ -189,14 +203,21 @@ public sealed class MissionChestPopulation
                 SpawnDefinition = snapshot.SpawnDefinition,
                 CollisionRadius = snapshot.CollisionRadius,
                 AccessValidator = player => !_retired,
+                CommitMissionUnlock = snapshot.Lock == null ? null
+                    : () => _interactions.TryUnlock(binding, ordinal, snapshot),
                 RefreshLoot = target => Refresh(target, inventory, catalog, allowlist),
                 LootItemValidator = item => MissionChestLootService.IsApproved(item, _parameters.Quality, allowlist)
             };
+            if (snapshot.Lock is { IsLocked: false })
+                chest.RestoreMissionUnlock();
             if (!Refresh(chest, inventory, catalog, allowlist))
                 throw new InvalidDataException("The persisted chest contents cannot be reconstructed.");
             // An empty chest is deliberately materialized too; its durable empty rows never reroll.
             if (!registry.TryRegister(chest))
                 throw new InvalidDataException("A persisted mission chest identity is already registered.");
+            if (snapshot.Trap is { } trap)
+                chest.MissionOpened = _traps.Register(world, chest, trap, () => _retired
+                    ? MissionContainerTransition.Rejected : _interactions.TryTriggerTrap(binding, ordinal, snapshot));
             locality.RegisterDynel(chest);
         }
         _materialized = true;
@@ -241,10 +262,19 @@ public sealed class MissionChestPopulation
         for (int index = 0; index < count; index++)
         {
             MissionFlagData? row = rows.SingleOrDefault(flag => flag.FlagKey == MissionChestPopulationFlags.Chest(_assigned, index));
-            MissionChestSnapshot? snapshot = row == null ? null : JsonSerializer.Deserialize<MissionChestSnapshot>(row.Value);
+            MissionChestSnapshot? snapshot;
+            try
+            {
+                snapshot = row?.Value == null ? null : JsonSerializer.Deserialize<MissionChestSnapshot>(row.Value);
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidDataException("A frozen mission chest snapshot cannot be read.", exception);
+            }
             if (snapshot == null || snapshot.ContainerInstance <= 0 || !identities.Add(snapshot.ContainerInstance)
                 || !float.IsFinite(snapshot.X) || !float.IsFinite(snapshot.Y) || !float.IsFinite(snapshot.Z)
                 || !float.IsFinite(snapshot.CollisionRadius) || snapshot.CollisionRadius <= 0
+                || snapshot.Lock is { IsValid: false } || snapshot.Trap is { IsValid: false }
                 || snapshot.SpawnDefinition == null)
                 throw new InvalidDataException("A frozen mission chest snapshot is invalid.");
             snapshot.SpawnDefinition.Validate();
@@ -301,4 +331,8 @@ public sealed class MissionChestSnapshot
     public int YawDegrees { get; set; }
     public float CollisionRadius { get; set; }
     public ChestSpawnDefinition? SpawnDefinition { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MissionChestLockSnapshot? Lock { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MissionChestTrapSnapshot? Trap { get; set; }
 }

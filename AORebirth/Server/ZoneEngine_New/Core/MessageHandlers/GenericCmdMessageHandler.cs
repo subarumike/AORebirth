@@ -154,8 +154,11 @@ namespace ZoneEngine_New.Core.MessageHandlers
                     {
                         // A pick that opens the lock gets "Lockpicking successful." from the server (the client has no
                         // success text of its own) and the ack; a failed pick (0x65, "Lockpicking failed.") is refused.
-                        switch (lockable.TryBreakAndEnter(player, PickRating(player, pick)))
+                        switch (lockable.TryBreakAndEnter(player, PickRating(player, pick),
+                            () => Acknowledge(session, message, Identity.None)))
                         {
+                            case BreakAndEnterResult.Acknowledged:
+                                break;
                             case BreakAndEnterResult.Unlocked:
                                 ClientFeedback.Send(player, ClientFeedback.LockpickingSuccessful);
                                 Acknowledge(session, message, message.Target[1]);

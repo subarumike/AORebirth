@@ -948,6 +948,7 @@ public sealed class QuestDungeonDestinationTests
         readonly QuestService _quests;
         readonly bool _enableMissionPopulationPersistence;
         internal Action<DungeonLayoutPlan>? ConfigureTestPlan { get; set; }
+        internal Func<MissionChestPolicy?, MissionChestPolicy?>? OverrideChestPolicy { get; set; }
         internal int? TestSeed { get; set; }
         internal QuestService Quests => _quests;
         internal IItemBuilder Items => _items;
@@ -1130,7 +1131,11 @@ public sealed class QuestDungeonDestinationTests
             public DungeonFindItemPolicy? ReturnItemPolicy => fixture.Layouts.ReturnItemPolicy;
             public DungeonRepairMachinePolicy? RepairMachinePolicy => fixture.Layouts.RepairMachinePolicy;
             public DungeonNpcObjectivePolicy? NpcObjectivePolicy => fixture.Layouts.NpcObjectivePolicy;
-            public MissionChestPolicy? ChestPolicy => fixture._enableMissionPopulationPersistence ? fixture.Layouts.ChestPolicy : null;
+            public MissionChestPolicy? ChestPolicy => fixture._enableMissionPopulationPersistence
+                ? ApplyChestPolicyOverride(fixture.Layouts.ChestPolicy) : null;
+
+            MissionChestPolicy? ApplyChestPolicyOverride(MissionChestPolicy? policy)
+                => fixture.OverrideChestPolicy is { } modify ? modify(policy) : policy;
 
             public bool ConfigureNewDungeon(QuestDungeonParameters parameters, bool team)
             {
@@ -1148,11 +1153,13 @@ public sealed class QuestDungeonDestinationTests
 
             public bool TryGenerate(QuestDungeonParameters parameters, out DungeonLayout layout)
             {
-                if (fixture._performance == null)
-                    return fixture.Layouts.TryGenerate(parameters, out layout);
                 DungeonLayout measured = null!;
-                bool ok = fixture._performance.Measure("generate_and_bind_retained_layout", () => fixture.Layouts.TryGenerate(parameters, out measured));
-                layout = measured;
+                bool ok = fixture._performance == null
+                    ? fixture.Layouts.TryGenerate(parameters, out measured)
+                    : fixture._performance.Measure("generate_and_bind_retained_layout", () => fixture.Layouts.TryGenerate(parameters, out measured));
+                layout = ok && parameters.Content != null && fixture.OverrideChestPolicy != null
+                    ? measured with { ChestPolicy = ApplyChestPolicyOverride(measured.ChestPolicy) }
+                    : measured;
                 return ok;
             }
         }

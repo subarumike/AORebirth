@@ -45,8 +45,10 @@ namespace ZoneEngine_New.Core.Quests
             IZoneLogger logger,
             AORebirth.Interfaces.Persistence.Missions.IMissionDao? completionDao = null,
             ZoneEngine_New.Core.Characters.CharacterSnapshotService? snapshot = null,
-            QuestRewardTable? rewards = null)
-            : this(catalog, store, items, flush, logger, () => DateTime.UtcNow, completionDao, snapshot, rewards)
+            QuestRewardTable? rewards = null, Dungeons.IMissionContainerInteractionModule? containerInteractions = null,
+            Dungeons.IMissionDungeonTrapModule? missionTraps = null)
+            : this(catalog, store, items, flush, logger, () => DateTime.UtcNow, completionDao, snapshot, rewards,
+                containerInteractions, missionTraps)
         {
         }
 
@@ -59,7 +61,8 @@ namespace ZoneEngine_New.Core.Quests
             Func<DateTime> now,
             AORebirth.Interfaces.Persistence.Missions.IMissionDao? completionDao = null,
             ZoneEngine_New.Core.Characters.CharacterSnapshotService? snapshot = null,
-            QuestRewardTable? rewards = null)
+            QuestRewardTable? rewards = null, Dungeons.IMissionContainerInteractionModule? containerInteractions = null,
+            Dungeons.IMissionDungeonTrapModule? missionTraps = null)
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -70,6 +73,8 @@ namespace ZoneEngine_New.Core.Quests
             _completionDao = completionDao;
             _snapshot = snapshot;
             _rewards = rewards;
+            _containerInteractions = containerInteractions;
+            _missionTraps = missionTraps;
             _missionObjectives = new MissionObjectiveModule(this, items, now);
         }
 

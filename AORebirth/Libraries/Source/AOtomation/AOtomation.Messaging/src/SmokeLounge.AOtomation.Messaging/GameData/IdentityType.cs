@@ -53,6 +53,9 @@ namespace SmokeLounge.AOtomation.Messaging.GameData
 
         Terminal = 0x0000C73D,
 
+        /// <summary>Original mission TrapItem identity from retail FullUpdate and Action packets.</summary>
+        Trap = 0x0000C740,
+
         Door = 0x0000C748,
 
         Container = 0x0000C749,

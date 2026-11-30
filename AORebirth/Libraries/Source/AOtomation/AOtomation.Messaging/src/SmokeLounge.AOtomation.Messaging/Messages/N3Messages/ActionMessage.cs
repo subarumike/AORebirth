@@ -25,5 +25,11 @@ namespace SmokeLounge.AOtomation.Messaging.Messages.N3Messages
         [AoMember(2)]
         public Identity Target { get; set; }
 
+        /// <summary>Original ActionIIR trap trigger. The target is the actor, separate from the trap object.</summary>
+        public static ActionMessage TrapTriggered(Identity trap, Identity actor)
+        {
+            return new ActionMessage { Identity = trap, Unknown = 0, ActionCode = 1, ActionIdentity = 109, Target = actor };
+        }
+
     }
 }
