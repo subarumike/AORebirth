@@ -144,12 +144,12 @@ namespace ZoneEngine_New.Core.Entities
         public bool TryUse(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
-            if (IsLocked || !CanInteract(player))
+            if (IsLocked || Playfield is not { } playfield || !CanInteract(player))
                 return false;
 
             Flags ^= OpenFlag;
-            Playfield.WorldAccess.Instance?.InvalidateLineOfSight();
-            var locality = Playfield.GetRequiredService<PlayfieldLocality>();
+            playfield.WorldAccess.Instance?.InvalidateLineOfSight();
+            var locality = playfield.GetRequiredService<PlayfieldLocality>();
             locality.Announce(this, BuildSpawnMessage(), includeSelf: true);
             // A client that already has the door ignores a second full update; the status update moves it.
             locality.Announce(this, StatusMessage(Identity, IsOpen, IsLocked, CloseInhibited), includeSelf: true);
@@ -230,12 +230,12 @@ namespace ZoneEngine_New.Core.Entities
 
         internal BreakAndEnterResult ApplyPlayerUnlock(Player player)
         {
-            if (!IsLocked)
+            if (!IsLocked || Playfield is not { } playfield)
                 return BreakAndEnterResult.Refused;
 
             Flags = (Flags & ~LockedFlag) | OpenFlag;
-            Playfield.WorldAccess.Instance?.InvalidateLineOfSight();
-            Playfield.GetRequiredService<PlayfieldLocality>().Announce(this,
+            playfield.WorldAccess.Instance?.InvalidateLineOfSight();
+            playfield.GetRequiredService<PlayfieldLocality>().Announce(this,
                 BreakAndEnterActions.Result(Identity, player.Identity, BreakAndEnterActions.Unlocked), includeSelf: true);
             return BreakAndEnterResult.Unlocked;
         }
