@@ -1,5 +1,11 @@
 # Mission Phase 5 locked containers and traps
 
+## Phase 5B follow-up
+
+Phase 5B recovered additional retail client and packet evidence. It also added an exact operation marker to new version 2 trap snapshots so a surviving request can finish its own committed activation after a lost reply. The existing DAO persists the marker and the spent bit together. Fresh processes restore the spent state without replaying an effect missed before application. Legacy version 1 rows retain their original behavior.
+
+The retail detection and disarm server rules and production selection remain unresolved. The single supported runtime variant remains the opt-in chest Smoke Bomb. The [Phase 5B report](MISSION_TRAP_RETAIL_RECOVERY_PHASE5B.md) records the new explosive effect evidence, restoration metrics and separate validation. The rest of this report records the Phase 5 baseline.
+
 **Starting master** `9764c0811cee8d6543ab900caf3fa7f663cd8343`
 
 **Earlier verified ordinary-door, chest-process and DAO input** `d4237b0d50dae0c84dcbdd0c9263aa2b6d0d4eca`
