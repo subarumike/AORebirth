@@ -75,6 +75,7 @@ namespace AORebirth.Tools.MissionDaoValidation
                 "chest-concurrent-first-materialization-one-population");
             ValidateUncertainChestInitialization(dao, quests, connectionString);
             ValidateSealedChestLockWrites(dao, quests, connectionString);
+            ValidateSealedTrapOperationWrites(dao, quests, connectionString);
             ValidateChestTransfers(quests, connectionString);
             ValidateAcceptedChestLifecycle(dao, quests, connectionString);
         }
@@ -236,6 +237,42 @@ namespace AORebirth.Tools.MissionDaoValidation
             }
         }
 
+        private static void ValidateSealedTrapOperationWrites(MySqlMissionDao dao, MySqlCharacterQuestDao quests, string connectionString)
+        {
+            // The gameplay module validates the full trap resource. This probes the existing DAO's opaque flag boundary.
+            string armed = $"\"t\":false,\"a\":\"{Guid.Empty:D}\"";
+            var fresh = new MySqlMissionDao(() => Open(connectionString));
+            string flag = MissionChestPopulationFlags.Chest(CompletionAssigned, 0);
+            foreach (string point in new[] { "commit-before", "commit-after" })
+            {
+                bool committed = point == "commit-after";
+                string quest = "chest.trap-" + point;
+                int container = committed ? 933050 : 933040;
+                SeedCompletionQuest(quests, quest);
+                var request = LockedChestRequest(quest, container);
+                MissionChestInitialData chest = request.Chests[0];
+                chest.SnapshotJson = chest.SnapshotJson[..^1] + $",\"Trap\":{{\"v\":2,\"i\":{container + 2},{armed}}}}}";
+                Require(InitializeChests(dao, request), "chest-trap-" + point + "-fixture-sealed");
+                var key = new MissionKeyData(CompletionOwner, quest);
+                string spent = $"\"t\":true,\"a\":\"{Guid.NewGuid():D}\"";
+                var transport = new FaultConnection(connectionString) { FailurePoint = point };
+                Expect<MissionCommitOutcomeUnknownException>(() => WriteSealedChestProbe(
+                    new MySqlMissionDao(() => transport), quest, container, armed, spent, false),
+                    "chest-trap-" + point + "-reports-uncertain");
+                MissionFlagData stored = fresh.Execute(CompletionOwner, tx => tx.GetFlag(key, flag));
+                string expected = committed ? chest.SnapshotJson.Replace(armed, spent, StringComparison.Ordinal) : chest.SnapshotJson;
+                Require(stored.Version == (committed ? 2 : 1) && stored.Value == expected
+                    && new MySqlCharacterPersistenceDao(() => Open(connectionString)).LoadContainerItems(container)
+                        .Select(row => row.InstanceId).SequenceEqual(new[] { container + 1 }),
+                    "chest-trap-" + point + "-operation-and-spent-bit-are-atomic");
+                string retry = $"\"t\":true,\"a\":\"{Guid.NewGuid():D}\"";
+                Require(WriteSealedChestProbe(fresh, quest, container, armed, retry, false) != committed
+                    && fresh.Execute(CompletionOwner, tx => tx.GetFlag(key, flag)).Value
+                        == (committed ? expected : chest.SnapshotJson.Replace(armed, retry, StringComparison.Ordinal)),
+                    "chest-trap-" + point + "-retry-cannot-overwrite-another-operation");
+            }
+        }
+
         private static MissionChestPopulationRequest LockedChestRequest(string quest, int container)
         {
             MissionChestPopulationRequest request = ChestRequest(quest, container, container + 1);
@@ -246,6 +283,9 @@ namespace AORebirth.Tools.MissionDaoValidation
 
         // Storage-boundary probe. The gameplay module checks accepted content and prepares the transition independently.
         private static bool WriteChestLockProbe(MySqlMissionDao dao, string quest, int container, bool failAfterWrite)
+            => WriteSealedChestProbe(dao, quest, container, "\"IsLocked\":true", "\"IsLocked\":false", failAfterWrite);
+
+        private static bool WriteSealedChestProbe(MySqlMissionDao dao, string quest, int container, string previous, string next, bool failAfterWrite)
             => dao.Execute(CompletionOwner, tx =>
             {
                 var key = new MissionKeyData(CompletionOwner, quest);
@@ -253,11 +293,11 @@ namespace AORebirth.Tools.MissionDaoValidation
                 var row = tx.GetFlag(key, MissionChestPopulationFlags.Chest(CompletionAssigned, 0));
                 if (seal.Value != "1" || MySqlMissionDao.ReadChestSnapshotContainer(row.Value) != container)
                     throw new InvalidOperationException("Expected the original sealed container.");
-                if (!row.Value.Contains("\"IsLocked\":true", StringComparison.Ordinal))
+                if (!row.Value.Contains(previous, StringComparison.Ordinal))
                     return false;
 
                 var update = row.Clone();
-                update.Value = row.Value.Replace("\"IsLocked\":true", "\"IsLocked\":false", StringComparison.Ordinal);
+                update.Value = row.Value.Replace(previous, next, StringComparison.Ordinal);
                 update.UpdatedAtUtcTicks = 2100;
                 tx.SaveFlag(key, update);
                 if (failAfterWrite)

@@ -33,7 +33,10 @@ public sealed class MissionDungeonTrapModule : IMissionDungeonTrapModule
             return null;
 
         ResolveEffect(resource, items);
-        var snapshot = new MissionChestTrapSnapshot(MissionChestTrapSnapshot.CurrentVersion, allocateIdentity(), resource);
+        var snapshot = new MissionChestTrapSnapshot(MissionChestTrapSnapshot.CurrentVersion, allocateIdentity(), resource)
+        {
+            TriggerOperation = Guid.Empty
+        };
         if (!snapshot.IsValid)
             throw new InvalidDataException("An authored chest trap could not be frozen.");
         return snapshot;

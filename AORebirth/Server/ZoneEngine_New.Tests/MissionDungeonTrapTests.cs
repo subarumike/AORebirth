@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 
+using AORebirth.Interfaces.Persistence.Missions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages;
@@ -38,6 +39,18 @@ public sealed class MissionDungeonTrapTests
         string json = JsonSerializer.Serialize(snapshot);
         Assert.AreEqual(json, JsonSerializer.Serialize(JsonSerializer.Deserialize<MissionChestTrapSnapshot>(json)));
         Assert.IsFalse((snapshot with { Version = 0 }).IsValid);
+        Assert.IsTrue((snapshot with { Triggered = true }).IsValid);
+        Assert.IsFalse((snapshot with { TriggerOperation = Guid.Empty }).IsValid);
+
+        var armed = snapshot with { Version = MissionChestTrapSnapshot.CurrentVersion, TriggerOperation = Guid.Empty };
+        var spent = armed with { Triggered = true, TriggerOperation = Guid.NewGuid() };
+        Assert.IsTrue(armed.IsValid);
+        Assert.IsTrue(spent.IsValid);
+        Assert.AreEqual(spent.TriggerOperation, JsonSerializer.Deserialize<MissionChestTrapSnapshot>(JsonSerializer.Serialize(spent))!.TriggerOperation);
+        Assert.IsTrue(JsonSerializer.Serialize(spent).Length <= JsonSerializer.Serialize(armed).Length);
+        Assert.IsFalse((armed with { TriggerOperation = null }).IsValid);
+        Assert.IsFalse((armed with { TriggerOperation = spent.TriggerOperation }).IsValid);
+        Assert.IsFalse((spent with { TriggerOperation = Guid.Empty }).IsValid);
         Assert.IsFalse((snapshot with { Resource = snapshot.Resource with { Identity78Instance = 0 } }).IsValid);
         Assert.ThrowsExactly<JsonException>(() =>
             JsonSerializer.Deserialize<MissionChestTrapSnapshot>(json.Replace(",\"t\":false", "", StringComparison.Ordinal)));
@@ -212,7 +225,9 @@ public sealed class MissionDungeonTrapTests
 
     [TestMethod]
     [TestCategory("MissionTrapPrivateEvidence")]
-    public void GeneratedChestPreservesItsSpentTrapAndContentsAcrossWorldReconstruction()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void GeneratedChestPreservesItsSpentTrapAndContentsAcrossWorldReconstruction(bool loseAcknowledgement)
     {
         using var run = new MissionChestObjectiveIntegrationTests.ObjectiveRun(2, overrideChestPolicy: input =>
         {
@@ -229,17 +244,31 @@ public sealed class MissionDungeonTrapTests
         var identity = new Identity { Type = IdentityType.Trap, Instance = initial.Instance };
         Assert.AreEqual(1, registry.Dynels().Count(entity => entity.Identity.Type == IdentityType.Trap));
         Assert.IsFalse(initial.Triggered);
+        Assert.AreEqual((Guid?)Guid.Empty, initial.TriggerOperation);
         Player actor = fixture.Player;
+        int transactions = run.Dao.Calls;
+        int attempts = 0;
 
         OnWorld(world, () =>
         {
             Attach(world, actor, fixture.Session, chest);
+            if (loseAcknowledgement)
+                run.Dao.BeforeCommit = _ => run.Dao.UnknownCommit = ++attempts == 1;
             Assert.IsTrue(chest.TryUse(actor));
         });
         OnWorld(world, () =>
         {
-            Assert.AreEqual(JsonSerializer.Serialize(initial with { Triggered = true }), JsonSerializer.Serialize(SavedTrap(run, chest)));
+            run.Dao.BeforeCommit = null;
+            run.Dao.UnknownCommit = false;
+            MissionChestTrapSnapshot saved = SavedTrap(run, chest);
+            Assert.IsTrue(saved.IsValid);
+            Assert.IsTrue(saved.Triggered);
+            Assert.AreNotEqual((Guid?)Guid.Empty, saved.TriggerOperation);
+            Assert.AreEqual(JsonSerializer.Serialize(initial),
+                JsonSerializer.Serialize(saved with { Triggered = false, TriggerOperation = Guid.Empty }));
+            Assert.AreEqual(loseAcknowledgement ? 2 : 1, run.Dao.Calls - transactions);
             Assert.AreEqual(1, fixture.Session.Sent.OfType<CastNanoSpellMessage>().Count(nano => nano.Caster == identity));
+            Assert.AreEqual(1, fixture.Session.Sent.OfType<ActionMessage>().Count(action => action.Identity == identity && action.ActionIdentity == 109));
             world.GetRequiredService<PlayfieldLocality>().UnregisterDynel(actor);
             Assert.IsTrue(registry.UnregisterExact(actor));
         });
@@ -269,6 +298,46 @@ public sealed class MissionDungeonTrapTests
             reconstructed.GetRequiredService<PlayfieldLocality>().UnregisterDynel(actor);
             Assert.IsTrue(restoredRegistry.UnregisterExact(actor));
         });
+    }
+
+    [TestMethod]
+    [TestCategory("MissionTrapPrivateEvidence")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TrapReadbackDistinguishesRollbackFromAnotherWinningOperation(bool competingCommit)
+    {
+        using var run = new MissionChestObjectiveIntegrationTests.ObjectiveRun(2, overrideChestPolicy: input =>
+        {
+            MissionChestPolicy policy = input?.Clone() ?? throw new InvalidDataException("The generated layout requires a chest policy.");
+            policy.AttachedTrap = new MissionChestTrapPolicy(MissionChestTrapPolicy.CurrentVersion, 0, CapturedLowResource());
+            return policy;
+        });
+        CharacterQuestCompletionSnapshotData quest = run.Dao.CharacterQuest!;
+        var binding = new MissionContainerBinding(quest.OwnerId, quest.QuestId, quest.AssignedAtUtcTicks,
+            quest.AcgBuildingGeneratorJson, run.Fixture.Parameters().DungeonPlayfield);
+        var key = new MissionKeyData(quest.OwnerId, quest.QuestId);
+        string flag = MissionChestPopulationFlags.Chest(quest.AssignedAtUtcTicks, 0);
+        MissionFlagData original = run.Dao.GetFlag(key, flag);
+        var expected = JsonSerializer.Deserialize<MissionChestSnapshot>(original.Value)!;
+        var interactions = new MissionContainerInteractionModule(run.Dao, new StubLogger());
+
+        run.Dao.BeforeCommit = _ =>
+        {
+            run.Dao.BeforeCommit = null;
+            if (competingCommit)
+                Assert.AreEqual(MissionContainerTransition.Applied, interactions.TryTriggerTrap(binding, 0, expected));
+            throw new MissionCommitOutcomeUnknownException(new IOException("Test failure before durable commit."));
+        };
+
+        Assert.AreEqual(competingCommit ? MissionContainerTransition.AlreadyApplied : MissionContainerTransition.Rejected,
+            interactions.TryTriggerTrap(binding, 0, expected));
+        MissionFlagData stored = run.Dao.GetFlag(key, flag);
+        Assert.AreEqual(original.Version + (competingCommit ? 1 : 0), stored.Version);
+        if (!competingCommit)
+            Assert.AreEqual(original.Value, stored.Value);
+        Assert.AreEqual(competingCommit ? MissionContainerTransition.AlreadyApplied : MissionContainerTransition.Applied,
+            interactions.TryTriggerTrap(binding, 0, expected));
+        Assert.AreEqual(original.Version + 1, run.Dao.GetFlag(key, flag).Version);
     }
 
     static MissionChestTrapSnapshot SavedTrap(MissionChestObjectiveIntegrationTests.ObjectiveRun run, Chest chest)

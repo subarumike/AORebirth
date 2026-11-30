@@ -307,7 +307,10 @@ internal static class DoaMutationTests
             sealed record MissionChestTrapSnapshot([property: JsonRequired] int Version,
                 [property: JsonRequired] int Instance, [property: JsonRequired] MissionChestTrapResource Resource,
                 [property: JsonRequired] bool Triggered = false)
-            { public const int CurrentVersion = 1; }
+            {
+                public const int CurrentVersion = 2;
+                [JsonPropertyName("a")] public Guid? TriggerOperation { get; init; }
+            }
             """;
         const string binding = """
             sealed record MissionContainerBinding(int OwnerId, string QuestId, long AssignedAtUtcTicks,
@@ -318,6 +321,8 @@ internal static class DoaMutationTests
         Require(HasIssue(interaction, lockSnapshot.Replace("CurrentVersion = 1", "CurrentVersion = 0", StringComparison.Ordinal), rule));
         Require(HasIssue(interaction, lockSnapshot.Replace("[property: JsonRequired] bool IsLocked", "bool IsLocked", StringComparison.Ordinal), rule));
         Require(HasIssue(trap, trapSnapshot.Replace("int Instance", "int ArbitraryId", StringComparison.Ordinal), rule));
+        Require(HasIssue(trap, trapSnapshot.Replace("Guid? TriggerOperation", "int? TriggerOperation", StringComparison.Ordinal), rule));
+        Require(HasIssue(trap, trapSnapshot.Replace("[JsonPropertyName(\"a\")]", "[JsonIgnore]", StringComparison.Ordinal), rule));
         Require(HasIssue(interaction, binding.Replace("long AssignedAtUtcTicks", "int AssignedAtUtcTicks", StringComparison.Ordinal), rule));
         Require(HasIssue(interaction, """class Probe { string Key() => "mission-chest:old:5"; }""", rule));
     }
@@ -334,6 +339,11 @@ internal static class DoaMutationTests
         Require(HasIssue(trap, "class Probe { object Trap() => new Game.MissionChestTrapResource(template, effect, duration, -10); }",
             "DOA_LITERAL_CONTENT_IDENTITY"));
         Require(HasIssue(trap, "class Probe { int EffectAmsModifier = -10; }", "DOA_FIXED_MISSION_POLICY"));
+        Require(HasIssue(trap, "class Probe { int MinimumDisarmSkill = 120; }", "DOA_FIXED_MISSION_POLICY"));
+        Require(HasIssue(trap, "class Probe { bool CanDisarmTrap(int skill) => skill >= 120; }", "DOA_FIXED_MISSION_POLICY"));
+        Require(HasIssue(trap, "class Probe { int CalculateTrapDetectionDifficulty(int quality) => quality * 3; }", "DOA_FIXED_MISSION_POLICY"));
+        Require(!DoaRules.SourceIssues(trap,
+            Parse("class Probe { bool CanDetectTrap(int skill) => skill >= policy.DetectionThreshold; }")).Any());
         Require(HasIssue(trap, "class Probe { float Effect() => policy.TrapDamage ?? 55f; }", "DOA_FALLBACK_CONTENT"));
         Require(HasIssue(trap, """class Probe { object Read() => File.ReadAllText("TrapCatalog.json"); }""",
             DoaContentBoundary.DirectSourceRule));

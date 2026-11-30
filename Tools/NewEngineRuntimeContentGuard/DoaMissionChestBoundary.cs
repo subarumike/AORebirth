@@ -76,7 +76,8 @@ internal static class DoaMissionChestBoundary
             "MissionChestLockSnapshot" => path == InteractionPath && HasSchemaVersion(type) && MatchesRecord(type, requireJsonFields: true,
                 ("int", "Version"), ("int", "Difficulty"), ("bool", "IsLocked")),
             "MissionChestTrapSnapshot" => path == SnapshotPath && HasSchemaVersion(type) && MatchesRecord(type, requireJsonFields: true,
-                ("int", "Version"), ("int", "Instance"), ("MissionChestTrapResource", "Resource"), ("bool", "Triggered")),
+                ("int", "Version"), ("int", "Instance"), ("MissionChestTrapResource", "Resource"), ("bool", "Triggered"))
+                && HasTrapTriggerOperation(type),
             _ => true
         };
 
@@ -88,6 +89,13 @@ internal static class DoaMissionChestBoundary
                 && (!requireJsonFields || pair.First.AttributeLists.Any(attributes =>
                     attributes.Target?.Identifier.ValueText == "property" && attributes.Attributes.Any(attribute =>
                         attribute.Name is IdentifierNameSyntax { Identifier.ValueText: "JsonRequired" }))));
+
+    private static bool HasTrapTriggerOperation(TypeDeclarationSyntax type)
+        => type.Members.OfType<PropertyDeclarationSyntax>().Any(property =>
+            property.Identifier.ValueText == "TriggerOperation" && property.Type.ToString() == "Guid?"
+            && property.AttributeLists.SelectMany(list => list.Attributes).Any(attribute =>
+                attribute.Name.ToString() == "JsonPropertyName" && attribute.ArgumentList?.Arguments.Count == 1
+                && attribute.ArgumentList.Arguments[0].Expression is LiteralExpressionSyntax { Token.ValueText: "a" }));
 
     private static bool HasSchemaVersion(TypeDeclarationSyntax type)
         => type.Members.OfType<FieldDeclarationSyntax>().Where(field => field.Modifiers.Any(SyntaxKind.ConstKeyword))

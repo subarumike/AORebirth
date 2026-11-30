@@ -1,5 +1,6 @@
 namespace ZoneEngine_New.Core.Quests.Dungeons;
 
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -54,8 +55,19 @@ public sealed record MissionChestTrapSnapshot(
     [property: JsonPropertyName("r"), JsonRequired] MissionChestTrapResource Resource,
     [property: JsonPropertyName("t"), JsonRequired] bool Triggered = false)
 {
-    public const int CurrentVersion = 1;
+    const int LegacyVersion = 1;
+    public const int CurrentVersion = 2;
+
+    // Keep a fixed-width slot in new armed rows so consuming a trap cannot outgrow the flag.
+    [JsonPropertyName("a")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? TriggerOperation { get; init; }
 
     [JsonIgnore]
-    public bool IsValid => Version == CurrentVersion && Instance > 0 && Resource?.IsValid == true;
+    public bool IsValid => Instance > 0 && Resource?.IsValid == true && (Version switch
+    {
+        LegacyVersion => TriggerOperation == null,
+        CurrentVersion => TriggerOperation is Guid operation && (Triggered == (operation != Guid.Empty)),
+        _ => false
+    });
 }

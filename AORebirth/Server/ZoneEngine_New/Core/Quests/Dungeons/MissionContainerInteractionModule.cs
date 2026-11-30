@@ -47,12 +47,13 @@ public sealed class MissionContainerInteractionModule(IMissionDao dao, IZoneLogg
     enum Operation { Unlock, TriggerTrap }
 
     public MissionContainerTransition TryUnlock(MissionContainerBinding binding, int index, MissionChestSnapshot expectedSnapshot)
-        => TryChange(binding, index, expectedSnapshot, Operation.Unlock);
+        => TryChange(binding, index, expectedSnapshot, Operation.Unlock, Guid.Empty);
 
     public MissionContainerTransition TryTriggerTrap(MissionContainerBinding binding, int index, MissionChestSnapshot expectedSnapshot)
-        => TryChange(binding, index, expectedSnapshot, Operation.TriggerTrap);
+        => TryChange(binding, index, expectedSnapshot, Operation.TriggerTrap, Guid.NewGuid());
 
-    MissionContainerTransition TryChange(MissionContainerBinding binding, int index, MissionChestSnapshot expected, Operation operation)
+    MissionContainerTransition TryChange(MissionContainerBinding binding, int index, MissionChestSnapshot expected,
+        Operation operation, Guid triggerOperation)
     {
         ArgumentNullException.ThrowIfNull(binding);
         ArgumentNullException.ThrowIfNull(expected);
@@ -64,15 +65,15 @@ public sealed class MissionContainerInteractionModule(IMissionDao dao, IZoneLogg
 
         try
         {
-            return dao.Execute(binding.OwnerId, tx => Change(tx, binding, index, expected, operation, write: true));
+            return dao.Execute(binding.OwnerId, tx => Change(tx, binding, index, expected, operation, triggerOperation, write: true));
         }
         catch (Exception exception) when (exception is MissionCommitOutcomeUnknownException || exception.Data.Contains(RollbackFailureKey))
         {
             logger.Error(exception, $"Uncertain mission chest interaction quest={binding.QuestId} chest={expected.ContainerInstance}");
             try
             {
-                // A committed row can be projected, but this request must not publish a second success or effect.
-                return dao.Execute(binding.OwnerId, tx => Change(tx, binding, index, expected, operation, write: false));
+                // Only the current trigger operation can recover the right to deliver its live effect.
+                return dao.Execute(binding.OwnerId, tx => Change(tx, binding, index, expected, operation, triggerOperation, write: false));
             }
             catch (Exception readFailure)
             {
@@ -88,7 +89,7 @@ public sealed class MissionContainerInteractionModule(IMissionDao dao, IZoneLogg
     }
 
     static MissionContainerTransition Change(IMissionDaoTransaction tx, MissionContainerBinding binding, int index,
-        MissionChestSnapshot expected, Operation operation, bool write)
+        MissionChestSnapshot expected, Operation operation, Guid triggerOperation, bool write)
     {
         if (tx is not ICharacterQuestCompletionTransaction completion)
             throw new InvalidOperationException("The mission DAO cannot validate accepted quest ownership.");
@@ -119,10 +120,10 @@ public sealed class MissionContainerInteractionModule(IMissionDao dao, IZoneLogg
             throw new InvalidDataException("The live mission chest does not match its sealed snapshot.");
 
         MissionContainerTransition transition = operation == Operation.Unlock
-            ? PrepareUnlock(document!, expected.Lock, current.Lock)
-            : PrepareTrigger(document!, expected.Trap, current.Trap);
+            ? PrepareUnlock(document!, expected.Lock, current.Lock, write)
+            : PrepareTrigger(document!, expected.Trap, current.Trap, triggerOperation, write);
         if (transition != MissionContainerTransition.Applied || !write)
-            return transition == MissionContainerTransition.Applied ? MissionContainerTransition.Rejected : transition;
+            return transition;
 
         string value = document!.ToJsonString();
         if (value.Length > MaximumSnapshotLength)
@@ -144,33 +145,45 @@ public sealed class MissionContainerInteractionModule(IMissionDao dao, IZoneLogg
         if (expected.Lock is { } expectedLock && current.Lock is { } currentLock)
             comparable[nameof(MissionChestSnapshot.Lock)] = JsonSerializer.SerializeToNode(expectedLock with { IsLocked = currentLock.IsLocked });
         if (expected.Trap is { } expectedTrap && current.Trap is { } currentTrap)
-            comparable[nameof(MissionChestSnapshot.Trap)] = JsonSerializer.SerializeToNode(expectedTrap with { Triggered = currentTrap.Triggered });
+        {
+            comparable[nameof(MissionChestSnapshot.Trap)] = JsonSerializer.SerializeToNode(expectedTrap with
+            {
+                Triggered = currentTrap.Triggered,
+                TriggerOperation = currentTrap.TriggerOperation
+            });
+        }
         return JsonNode.DeepEquals(document, comparable);
     }
 
-    static MissionContainerTransition PrepareUnlock(JsonObject document, MissionChestLockSnapshot? expected, MissionChestLockSnapshot? current)
+    static MissionContainerTransition PrepareUnlock(JsonObject document, MissionChestLockSnapshot? expected, MissionChestLockSnapshot? current, bool write)
     {
         if (expected?.IsValid != true || current == null)
             return MissionContainerTransition.Rejected;
         if (!current.IsLocked)
             return MissionContainerTransition.AlreadyApplied;
-        if (!expected.IsLocked)
+        if (!expected.IsLocked || !write)
             return MissionContainerTransition.Rejected;
 
         document[nameof(MissionChestSnapshot.Lock)] = JsonSerializer.SerializeToNode(current with { IsLocked = false });
         return MissionContainerTransition.Applied;
     }
 
-    static MissionContainerTransition PrepareTrigger(JsonObject document, MissionChestTrapSnapshot? expected, MissionChestTrapSnapshot? current)
+    static MissionContainerTransition PrepareTrigger(JsonObject document, MissionChestTrapSnapshot? expected,
+        MissionChestTrapSnapshot? current, Guid triggerOperation, bool write)
     {
         if (expected?.IsValid != true || current == null)
             return MissionContainerTransition.Rejected;
         if (current.Triggered)
-            return MissionContainerTransition.AlreadyApplied;
-        if (expected.Triggered)
+            return !write && current.TriggerOperation == triggerOperation
+                ? MissionContainerTransition.Applied : MissionContainerTransition.AlreadyApplied;
+        if (expected.Triggered || !write)
             return MissionContainerTransition.Rejected;
 
-        document[nameof(MissionChestSnapshot.Trap)] = JsonSerializer.SerializeToNode(current with { Triggered = true });
+        document[nameof(MissionChestSnapshot.Trap)] = JsonSerializer.SerializeToNode(current with
+        {
+            Triggered = true,
+            TriggerOperation = current.Version == MissionChestTrapSnapshot.CurrentVersion ? triggerOperation : null
+        });
         return MissionContainerTransition.Applied;
     }
 }

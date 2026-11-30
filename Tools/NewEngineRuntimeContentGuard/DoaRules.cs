@@ -21,8 +21,12 @@ internal static class DoaRules
          "RoomDensity", "CountVariationFraction", "RarityWeights"];
     private static readonly string[] MissionChestPolicyFields =
         ["LockProbability", "LockChancePercent", "LockedChancePercent", "LockDifficulty", "DetectionDifficulty",
-         "DisarmDifficulty", "TrapProbability", "TrapChancePercent", "TriggerChancePercent", "TrapDamage",
+         "DetectionThreshold", "DetectionChance", "DetectionInterval", "DetectionRange", "DisarmDifficulty", "DisarmThreshold",
+         "DisarmChance", "MinimumDisarmSkill", "TrapProbability", "TrapChancePercent", "TriggerChancePercent", "TrapDamage",
          "EffectNanoId", "EffectDurationCentiseconds", "EffectAmsModifier", "TemplateId"];
+    private static readonly string[] TrapPolicyCalculations =
+        ["CanDetectTrap", "CalculateTrapDetectionDifficulty", "CalculateTrapDetectionChance", "CanDisarmTrap",
+         "CalculateTrapDisarmDifficulty", "CalculateTrapDisarmChance"];
     private static readonly IReadOnlyDictionary<string, int> HistoricalLayoutFields = new Dictionary<string, int>(StringComparer.Ordinal)
     {
         ["TemporaryStyle"] = 324, ["TemporaryFloors"] = 2, ["TemporaryFloorSize"] = 16,
@@ -108,6 +112,10 @@ internal static class DoaRules
                 string? chestTarget = DirectTarget(chestOperand);
                 if (chestTarget != null && MissionChestPolicyFields.Contains(chestTarget, StringComparer.Ordinal))
                     yield return (literal, "DOA_FIXED_MISSION_POLICY", "Resolve mission chest lock and trap policy from validated GameData.");
+                if (literal.IsKind(SyntaxKind.NumericLiteralExpression)
+                    && literal.FirstAncestorOrSelf<MethodDeclarationSyntax>() is { } calculation
+                    && TrapPolicyCalculations.Contains(calculation.Identifier.ValueText, StringComparer.Ordinal))
+                    yield return (literal, "DOA_FIXED_MISSION_POLICY", "Trap detection and disarm tuning must come from validated GameData.");
                 if (chestOperand.Parent is BinaryExpressionSyntax chestFallback && chestFallback.IsKind(SyntaxKind.CoalesceExpression)
                     && chestFallback.Right == chestOperand && MissionChestPolicyFields.Contains(Name(chestFallback.Left), StringComparer.Ordinal))
                     yield return (literal, "DOA_FALLBACK_CONTENT", "An absent mission chest policy cannot activate fixed content.");

@@ -29,14 +29,20 @@ using ObjectiveRun = MissionChestObjectiveIntegrationTests.ObjectiveRun;
 public sealed class MissionDungeonTrapProcessTests
 {
     const int Owner = 111;
-    const int Format = 1;
+    const int Format = 2;
     const int MaximumBytes = 4 * 1024 * 1024;
 
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
     [TestCategory("MissionDungeonTrapProcessCapture")]
-    public void CaptureSpentTrapInOriginalMultiFloorDungeon()
+    public void CaptureSpentTrapInOriginalMultiFloorDungeon() => CaptureSpentTrap(failureAfterCommit: false);
+
+    [TestMethod]
+    [TestCategory("MissionDungeonTrapProcessCapture")]
+    public void CaptureDurableClaimWithEffectUnpublished() => CaptureSpentTrap(failureAfterCommit: true);
+
+    void CaptureSpentTrap(bool failureAfterCommit)
     {
         string baseline = RequiredDirectory("AO_REBIRTH_DUNGEON_TEST_ROOT");
         using var measure = new DungeonColdPathPerformanceTests.Measurement { Phase = "trap_initial_generation" };
@@ -58,13 +64,30 @@ public sealed class MissionDungeonTrapProcessTests
         Chest[] chests = registry.Dynels().OfType<Chest>().ToArray();
         Chest chest = chests.Single(chest => chest.Identity.Instance == target.Chest);
         Assert.IsFalse(target.Triggered);
+        Assert.AreEqual<Guid?>(Guid.Empty, target.TriggerOperation);
         Identity trapIdentity = TrapIdentity(target.Trap);
         LootEntry[] contents = Contents(chest);
         Assert.IsTrue(contents.Length > 0);
         int calls = run.Dao.Calls;
         int reads = run.Dao.CharacterReads;
+        int attempts = 0;
+        if (failureAfterCommit)
+        {
+            run.Dao.BeforeCommit = _ =>
+            {
+                if (++attempts == 1)
+                {
+                    // The existing test DAO publishes the row, then hides the commit acknowledgement.
+                    run.Dao.UnknownCommit = true;
+                    return;
+                }
 
-        measure.Measure("open_to_durable_trap_and_effect", () =>
+                throw new InvalidOperationException("Injected failure before authoritative trap readback returns.");
+            };
+        }
+
+        string interactionStage = failureAfterCommit ? "open_to_unconfirmed_durable_trap" : "open_to_durable_trap_and_effect";
+        measure.Measure(interactionStage, () =>
         {
             OnWorld(world, () =>
             {
@@ -76,27 +99,46 @@ public sealed class MissionDungeonTrapProcessTests
             });
             OnWorld(world, () =>
             {
-                Assert.AreEqual(1, run.Fixture.Session.Sent.OfType<CastNanoSpellMessage>().Count(packet => packet.Caster == trapIdentity));
-                CollectionAssert.AreEqual(population.Select(entry => entry.Chest == target.Chest ? entry with { Triggered = true } : entry).ToArray(),
-                    TrapPopulation(run.Dao));
+                int expectedEffects = failureAfterCommit ? 0 : 1;
+                Assert.AreEqual(expectedEffects, run.Fixture.Session.Sent.OfType<CastNanoSpellMessage>()
+                    .Count(packet => packet.Caster == trapIdentity));
+                Assert.AreEqual(expectedEffects, run.Fixture.Session.Sent.OfType<ActionMessage>()
+                    .Count(packet => packet.Identity == trapIdentity));
+                Assert.AreEqual(expectedEffects, run.Fixture.Player.Buffs.Count(buff => buff.Source == trapIdentity));
+                FrozenTrap[] persisted = TrapPopulation(run.Dao);
+                Guid? operation = persisted.Single().TriggerOperation;
+                Assert.IsTrue(operation.HasValue && operation.Value != Guid.Empty);
+                CollectionAssert.AreEqual(population.Select(entry => entry.Chest == target.Chest
+                    ? entry with { Triggered = true, TriggerOperation = operation } : entry).ToArray(), persisted);
+                if (failureAfterCommit)
+                {
+                    Assert.AreEqual(2, attempts);
+                    run.Dao.BeforeCommit = null;
+                    run.Dao.UnknownCommit = false;
+                }
+
                 Leave(run.Fixture, world, registry);
             });
             return true;
         });
 
+        Assert.AreEqual(failureAfterCommit ? 2 : 1, run.Dao.Calls - calls);
+        Assert.AreEqual(0, run.Dao.CharacterReads - reads);
         var store = run.Fixture.Store;
-        var snapshot = new ReplaySnapshot(Format, Environment.ProcessId, store.Generated!, store.Character!,
+        var snapshot = new ReplaySnapshot(Format, Environment.ProcessId, failureAfterCommit, store.Generated!, store.Character!,
             store.Keys.ToArray(), store.Links, AuthoredMissionTestDao.CloneCharacterQuest(run.Dao.CharacterQuest)!,
             run.Dao.Flags.Values.ToArray(), run.Dao.Objectives.Values.ToArray(), run.Dao.Observations.ToArray(),
             run.Dao.Items.Values.OrderBy(item => item.InstanceId).ToArray(), world.Layout.GeneratorPayload,
-            chest.Identity.Instance, target.Trap, contents, DisabledTrapWire(registry, trapIdentity));
+            chest.Identity.Instance, target.Trap, contents, DisabledTrapWire(registry, trapIdentity, failureAfterCommit));
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot);
         Assert.IsTrue(bytes.Length is > 0 and <= MaximumBytes);
-        using var output = new FileStream(SnapshotPath(), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using var output = new FileStream(SnapshotPath(failureAfterCommit), FileMode.CreateNew, FileAccess.Write, FileShare.None);
         output.Write(bytes);
-        TestContext.WriteLine("MISSION_DUNGEON_TRAP_PROCESS_CAPTURE " + JsonSerializer.Serialize(new
+        string measurePrefix = failureAfterCommit ? "MISSION_DUNGEON_TRAP_FAILURE_BOUNDARY_CAPTURE" : "MISSION_DUNGEON_TRAP_PROCESS_CAPTURE";
+        TestContext.WriteLine(measurePrefix + " " + JsonSerializer.Serialize(new
         {
-            snapshot.HostPid, snapshot.Chest, snapshot.Trap, Items = contents.Length, Chests = chests.Length, Traps = population.Length,
+            snapshot.HostPid, snapshot.Chest, snapshot.Trap, snapshot.FailureAfterCommit,
+            Items = contents.Length, Chests = chests.Length, Traps = population.Length,
             Size = bytes.Length, Sha256 = Digest(bytes), TriggerDaoTransactions = run.Dao.Calls - calls,
             TriggerCharacterReads = run.Dao.CharacterReads - reads, run.Dao.Calls, run.Dao.CharacterReads, Samples = measure.Samples
         }));
@@ -104,14 +146,21 @@ public sealed class MissionDungeonTrapProcessTests
 
     [TestMethod]
     [TestCategory("MissionDungeonTrapProcessReplay")]
-    public void RebuildSpentTrapAndUnchangedLootInSeparateTestHost()
+    public void RebuildSpentTrapAndUnchangedLootInSeparateTestHost() => RebuildSpentTrap(failureAfterCommit: false);
+
+    [TestMethod]
+    [TestCategory("MissionDungeonTrapProcessReplay")]
+    public void RebuildDurableClaimWithoutReplayingUnpublishedEffect() => RebuildSpentTrap(failureAfterCommit: true);
+
+    void RebuildSpentTrap(bool failureAfterCommit)
     {
-        string path = SnapshotPath();
+        string path = SnapshotPath(failureAfterCommit);
         Assert.IsTrue(new FileInfo(path).Length is > 0 and <= MaximumBytes);
         byte[] bytes = File.ReadAllBytes(path);
         ReplaySnapshot? snapshot = JsonSerializer.Deserialize<ReplaySnapshot>(bytes);
         Assert.IsNotNull(snapshot);
         Assert.AreEqual(Format, snapshot.Schema);
+        Assert.AreEqual(failureAfterCommit, snapshot.FailureAfterCommit);
         Assert.AreNotEqual(snapshot.HostPid, Environment.ProcessId);
         Assert.AreEqual(Owner, snapshot.Assignment.CharacterId);
         Assert.IsTrue(QuestDungeonParameters.TryParse(snapshot.Generated.AcgBuildingGeneratorJson, out var accepted));
@@ -129,7 +178,11 @@ public sealed class MissionDungeonTrapProcessTests
             Items = snapshot.Inventory.ToDictionary(item => item.InstanceId)
         };
         FrozenTrap[] initial = TrapPopulation(dao);
-        Assert.AreEqual(new FrozenTrap(snapshot.Chest, snapshot.Trap, Triggered: true), initial.Single());
+        FrozenTrap spent = initial.Single();
+        Assert.AreEqual(snapshot.Chest, spent.Chest);
+        Assert.AreEqual(snapshot.Trap, spent.Trap);
+        Assert.IsTrue(spent.Triggered);
+        Assert.IsTrue(spent.TriggerOperation.HasValue && spent.TriggerOperation.Value != Guid.Empty);
         string flags = FlagLedger(dao);
         Identity trapIdentity = TrapIdentity(snapshot.Trap);
 
@@ -194,9 +247,10 @@ public sealed class MissionDungeonTrapProcessTests
         };
         Assert.IsTrue(generator.ConfigureNewDungeon(newAdmission, accepted.IsTeam));
         Assert.AreNotEqual(accepted.Content, newAdmission.Content, "The active replacement revision must differ.");
-        TestContext.WriteLine("MISSION_DUNGEON_TRAP_PROCESS_REPLAY " + JsonSerializer.Serialize(new
+        string measurePrefix = failureAfterCommit ? "MISSION_DUNGEON_TRAP_FAILURE_BOUNDARY_REPLAY" : "MISSION_DUNGEON_TRAP_PROCESS_REPLAY";
+        TestContext.WriteLine(measurePrefix + " " + JsonSerializer.Serialize(new
         {
-            snapshot.HostPid, ReplayPid = Environment.ProcessId, snapshot.Chest, snapshot.Trap,
+            snapshot.HostPid, ReplayPid = Environment.ProcessId, snapshot.Chest, snapshot.Trap, snapshot.FailureAfterCommit,
             Items = snapshot.Contents.Length, Sha256 = Digest(bytes), dao.Calls, dao.CharacterReads, Samples = measure.Samples
         }));
     }
@@ -205,7 +259,7 @@ public sealed class MissionDungeonTrapProcessTests
         dao.Flags.Values.Where(row => row.FlagKey.Contains(":chest:", StringComparison.Ordinal))
             .Select(row => JsonSerializer.Deserialize<MissionChestSnapshot>(row.Value)!)
             .Where(row => row.Trap != null)
-            .Select(row => new FrozenTrap(row.ContainerInstance, row.Trap!.Instance, row.Trap.Triggered))
+            .Select(row => new FrozenTrap(row.ContainerInstance, row.Trap!.Instance, row.Trap.Triggered, row.Trap.TriggerOperation))
             .OrderBy(row => row.Chest).ToArray();
 
     static string FlagLedger(AuthoredMissionTestDao dao) => JsonSerializer.Serialize(dao.Flags.OrderBy(row => row.Key, StringComparer.Ordinal));
@@ -214,11 +268,14 @@ public sealed class MissionDungeonTrapProcessTests
         .Select(row => new LootEntry(row.Key, row.Value.InstanceId, row.Value.LowId, row.Value.HighId, row.Value.Quality, row.Value.StackCount))
         .ToArray();
 
-    static byte[] DisabledTrapWire(DynelRegistry registry, Identity trap)
+    static byte[] DisabledTrapWire(DynelRegistry registry, Identity trap, bool liveStateUnconfirmed = false)
     {
         Assert.IsTrue(registry.TryGet(trap, out Dynel? entity));
         var message = (TrapItemFullUpdateMessage)entity.BuildSpawnMessage();
-        Assert.AreEqual(0, message.TrapFlags & MissionChestTrapResource.Enabled);
+        Assert.AreEqual(liveStateUnconfirmed ? MissionChestTrapResource.Enabled : 0,
+            message.TrapFlags & MissionChestTrapResource.Enabled);
+        // Reconstruction must preserve the packet with only the enabled bit cleared.
+        message.TrapFlags = (byte)(message.TrapFlags & ~MissionChestTrapResource.Enabled);
         return MissionChestProtocolTests.Serialize(message);
     }
 
@@ -267,7 +324,9 @@ public sealed class MissionDungeonTrapProcessTests
 
     static string Digest(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
-    static string SnapshotPath() => Path.Combine(RequiredDirectory("AO_REBIRTH_DUNGEON_TRAP_REPLAY_SNAPSHOT_ROOT"), "replay-chest-trap.json");
+    static string SnapshotPath(bool failureAfterCommit) => Path.Combine(
+        RequiredDirectory("AO_REBIRTH_DUNGEON_TRAP_REPLAY_SNAPSHOT_ROOT"),
+        failureAfterCommit ? "replay-chest-trap-unpublished.json" : "replay-chest-trap.json");
 
     static string RequiredDirectory(string setting)
     {
@@ -277,11 +336,11 @@ public sealed class MissionDungeonTrapProcessTests
         return path!;
     }
 
-    readonly record struct FrozenTrap(int Chest, int Trap, bool Triggered);
+    readonly record struct FrozenTrap(int Chest, int Trap, bool Triggered, Guid? TriggerOperation);
 
     public sealed record LootEntry(int Slot, int Instance, int Low, int High, int Quality, int Count);
 
-    public sealed record ReplaySnapshot(int Schema, int HostPid, GeneratedQuestRow Generated, CharacterQuestRow Assignment,
+    public sealed record ReplaySnapshot(int Schema, int HostPid, bool FailureAfterCommit, GeneratedQuestRow Generated, CharacterQuestRow Assignment,
         QuestDungeonKeyItemRow[] Keys, Dictionary<int, string> Links, CharacterQuestCompletionSnapshotData Completion,
         MissionFlagData[] Flags, MissionObjectiveProgressData[] Objectives, string[] Observations, MissionItemInstanceData[] Inventory,
         byte[] Layout, int Chest, int Trap, LootEntry[] Contents, byte[] DisabledWire);
