@@ -105,6 +105,9 @@ public sealed class MissionDungeonTrapProcessTests
                 Assert.AreEqual(expectedEffects, run.Fixture.Session.Sent.OfType<ActionMessage>()
                     .Count(packet => packet.Identity == trapIdentity));
                 Assert.AreEqual(expectedEffects, run.Fixture.Player.Buffs.Count(buff => buff.Source == trapIdentity));
+                Assert.AreEqual(!failureAfterCommit, run.Fixture.Player.HasDirtyActiveNanos,
+                    "The live effect queues character persistence separately from the durable trap claim.");
+                Assert.AreEqual(0, run.Fixture.Persistence.MutationCalls);
                 FrozenTrap[] persisted = TrapPopulation(run.Dao);
                 Guid? operation = persisted.Single().TriggerOperation;
                 Assert.IsTrue(operation.HasValue && operation.Value != Guid.Empty);

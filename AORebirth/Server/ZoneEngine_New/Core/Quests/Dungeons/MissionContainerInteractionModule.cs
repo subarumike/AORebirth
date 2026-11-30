@@ -70,10 +70,18 @@ public sealed class MissionContainerInteractionModule(IMissionDao dao, IZoneLogg
         catch (Exception exception) when (exception is MissionCommitOutcomeUnknownException || exception.Data.Contains(RollbackFailureKey))
         {
             logger.Error(exception, $"Uncertain mission chest interaction quest={binding.QuestId} chest={expected.ContainerInstance}");
+            MissionContainerTransition observed = MissionContainerTransition.Uncertain;
             try
             {
-                // Only the current trigger operation can recover the right to deliver its live effect.
-                return dao.Execute(binding.OwnerId, tx => Change(tx, binding, index, expected, operation, triggerOperation, write: false));
+                // The owner-locked read performs no mutations and can prove only this request's exact operation.
+                return dao.Execute(binding.OwnerId, tx =>
+                    observed = Change(tx, binding, index, expected, operation, triggerOperation, write: false));
+            }
+            catch (MissionCommitOutcomeUnknownException) when (operation == Operation.TriggerTrap
+                && observed == MissionContainerTransition.Applied)
+            {
+                // The completed read already saw the durable marker. Its own commit has no data to lose.
+                return observed;
             }
             catch (Exception readFailure)
             {

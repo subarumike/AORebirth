@@ -225,9 +225,11 @@ public sealed class MissionDungeonTrapTests
 
     [TestMethod]
     [TestCategory("MissionTrapPrivateEvidence")]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void GeneratedChestPreservesItsSpentTrapAndContentsAcrossWorldReconstruction(bool loseAcknowledgement)
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public void GeneratedChestPreservesItsSpentTrapAndContentsAcrossWorldReconstruction(bool loseAcknowledgement,
+        bool loseReadAcknowledgement)
     {
         using var run = new MissionChestObjectiveIntegrationTests.ObjectiveRun(2, overrideChestPolicy: input =>
         {
@@ -253,7 +255,7 @@ public sealed class MissionDungeonTrapTests
         {
             Attach(world, actor, fixture.Session, chest);
             if (loseAcknowledgement)
-                run.Dao.BeforeCommit = _ => run.Dao.UnknownCommit = ++attempts == 1;
+                run.Dao.BeforeCommit = _ => run.Dao.UnknownCommit = ++attempts == 1 || loseReadAcknowledgement;
             Assert.IsTrue(chest.TryUse(actor));
         });
         OnWorld(world, () =>
