@@ -467,7 +467,7 @@ public sealed class MissionChestLockIntegrationTests
     static GenericCmdMessageHandler Handler(ObjectiveRun run) =>
         new(run.World.GetRequiredService<IInventoryRepository>(), run.Fixture.Items, run.Fixture.Manager.AuthoredQuests);
 
-    static GenericCmdMessage PickRequest(Player player, Chest chest, int skill)
+    internal static GenericCmdMessage PickRequest(Player player, Chest chest, int skill)
     {
         player.Stats.Set(CharacterStat.BreakingEntry, skill);
         int slot = player.Inventory.Inventory.FindFreeSlot();
@@ -481,7 +481,7 @@ public sealed class MissionChestLockIntegrationTests
         };
     }
 
-    static void AssertRetailActions(Session session, GenericCmdMessage request, int result, bool expectsContents)
+    internal static void AssertRetailActions(Session session, GenericCmdMessage request, int result, bool expectsContents)
     {
         var ack = session.Sent.OfType<GenericCmdMessage>().Single();
         Assert.AreEqual(1, ack.Temp1);
