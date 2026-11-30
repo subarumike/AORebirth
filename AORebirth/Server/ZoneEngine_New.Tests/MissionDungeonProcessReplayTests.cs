@@ -163,7 +163,7 @@ public sealed class DungeonProcessReplayTests
 
     [TestMethod]
     [TestCategory("MissionDungeonDoorProcessCapture")]
-    public void CaptureUnlockedDoorsOnTwoFloors()
+    public void CaptureUnlockedDoorsInMultiFloorDungeon()
     {
         var generator = MissionChestObjectiveIntegrationTests.CreateRetainedGenerator(
             RequiredDirectory("AO_REBIRTH_DUNGEON_TEST_ROOT"));
@@ -179,18 +179,14 @@ public sealed class DungeonProcessReplayTests
         Door[] doors = DoorEntities(world);
         var initial = doors.Select(DescribeDoor).ToArray();
         DungeonLayout layout = world.Layout;
-        Door[] picks = doors.Zip(layout.Geometry!.Doors)
-            .Where(pair => pair.First.IsLocked && pair.Second.Room >= 0)
-            .GroupBy(pair => layout.Generator.Rooms[pair.Second.Room].Floor)
-            .Select(floor => floor.First().First)
-            .ToArray();
-        Assert.AreEqual(2, picks.Length, "Exercise distinct original room doors on both floors.");
+        var picks = InteriorDoorsByFloor(layout, doors).Where(pick => pick.Door.IsLocked).Take(2).ToArray();
+        Assert.AreEqual(2, picks.Length, "Exercise two distinct original room doors in the two-floor layout.");
         Assert.AreEqual(0, dao.Flags.Count, "Initial dungeon construction must not write overrides.");
 
         var registry = world.GetRequiredService<DynelRegistry>();
         fixture.Player.Playfield = world;
         registry.Register(fixture.Player);
-        foreach (Door door in picks)
+        foreach (var (door, _) in picks)
         {
             fixture.Player.Position = door.Position;
             Assert.AreEqual(BreakAndEnterResult.Unlocked, door.TryBreakAndEnter(fixture.Player, door.LockDifficulty));
@@ -203,7 +199,8 @@ public sealed class DungeonProcessReplayTests
         Assert.AreEqual(MissionDungeonDoorFlag.Key(assignment.AssignedAtUtcTicks), flag.FlagKey);
         Assert.AreEqual(2L, flag.Version);
         var snapshot = new DoorReplaySnapshot(Format, Environment.ProcessId, generated, assignment, flag,
-            FingerprintCollision(layout.Geometry.Collision), initial, picks.Select(door => door.Identity.Instance).ToArray());
+            FingerprintCollision(layout.Geometry!.Collision), initial,
+            picks.Select(pick => new DoorReplayLock(pick.Door.Identity.Instance, pick.Floor)).ToArray());
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot);
         Assert.IsTrue(bytes.Length <= MaxSnapshotBytes);
         using (var file = new FileStream(DoorSnapshotPath(), FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -216,7 +213,7 @@ public sealed class DungeonProcessReplayTests
 
     [TestMethod]
     [TestCategory("MissionDungeonDoorProcessReplay")]
-    public void RestoreUnlockedDoorsOnTwoFloorsInFreshProcess()
+    public void RestoreUnlockedDoorsInMultiFloorDungeonInFreshProcess()
     {
         string path = DoorSnapshotPath();
         Assert.IsTrue(new FileInfo(path).Length is > 0 and <= MaxSnapshotBytes);
@@ -240,13 +237,18 @@ public sealed class DungeonProcessReplayTests
         QuestDungeonPlayfield world = CreateDoorReplayDungeon(fixture, generator, snapshot.Generated, snapshot.Assignment, accepted);
         Assert.AreEqual(snapshot.Geometry, FingerprintCollision(world.Layout.Geometry!.Collision));
         Assert.AreEqual(accepted.Content, world.Layout.Content);
-        var expected = snapshot.Initial.Select(door => snapshot.Unlocked.Contains(door.Instance)
+        var pickedIds = snapshot.Unlocked.Select(pick => pick.Instance).ToHashSet();
+        var expected = snapshot.Initial.Select(door => pickedIds.Contains(door.Instance)
             ? door with { Locked = false }
             : door).ToArray();
         Door[] doors = DoorEntities(world);
         CollectionAssert.AreEqual(expected, doors.Select(DescribeDoor).ToArray(),
             "Only the two recorded lock bits should differ from their initial state.");
-        foreach (Door door in doors.Where(door => snapshot.Unlocked.Contains(door.Identity.Instance)))
+        var restoredPicks = InteriorDoorsByFloor(world.Layout, doors)
+            .Where(pick => pickedIds.Contains(pick.Door.Identity.Instance)).ToArray();
+        CollectionAssert.AreEqual(snapshot.Unlocked, restoredPicks
+            .Select(pick => new DoorReplayLock(pick.Door.Identity.Instance, pick.Floor)).ToArray());
+        foreach (var (door, _) in restoredPicks)
         {
             Assert.IsFalse(door.IsOpen, "A previous live unlock must not make the restored door permanently open.");
             var spawn = (DoorFullUpdateMessage)door.BuildSpawnMessage();
@@ -294,6 +296,14 @@ public sealed class DungeonProcessReplayTests
 
     static Door[] DoorEntities(QuestDungeonPlayfield world) => world.GetRequiredService<DynelRegistry>().Dynels()
         .OfType<Door>().OrderBy(door => door.Identity.Instance).ToArray();
+
+    static IEnumerable<(Door Door, int Floor)> InteriorDoorsByFloor(DungeonLayout layout, Door[] doors)
+    {
+        var placements = layout.Geometry!.Doors;
+        Assert.AreEqual(placements.Count, doors.Length, "Every generated placement must retain its door.");
+        return doors.Zip(placements).Where(pair => pair.Second.Room >= 0)
+            .Select(pair => (pair.First, (int)layout.Generator.Rooms[pair.Second.Room].Floor));
+    }
 
     static DoorReplayDoor DescribeDoor(Door door) => new(door.Identity.Instance, door.TemplateId, door.RoomLink,
         door.Position.xf, door.Position.yf, door.Position.zf, door.IsLocked, door.IsOpen);
@@ -416,8 +426,9 @@ public sealed class DungeonProcessReplayTests
 
     public sealed record KilledBranch(string Point, int Ordinal, int TransformSeed);
     public sealed record DoorReplayDoor(int Instance, int TemplateId, int RoomLink, float X, float Y, float Z, bool Locked, bool Open);
+    public sealed record DoorReplayLock(int Instance, int Floor);
     public sealed record DoorReplaySnapshot(int Schema, int CapturePid, GeneratedQuestRow Generated, CharacterQuestCompletionSnapshotData Assignment,
-        MissionFlagData Flag, string Geometry, DoorReplayDoor[] Initial, int[] Unlocked);
+        MissionFlagData Flag, string Geometry, DoorReplayDoor[] Initial, DoorReplayLock[] Unlocked);
     public sealed record Snapshot(int Schema, int CapturePid, GeneratedQuestRow Generated, CharacterQuestRow Assignment,
         QuestDungeonKeyItemRow[] Keys, Dictionary<int, string> Links, CharacterQuestCompletionSnapshotData Completion,
         MissionFlagData[] Flags, MissionObjectiveProgressData[] Objectives, string[] Observations,
