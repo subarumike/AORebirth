@@ -118,6 +118,8 @@ public sealed class MissionDungeonTrapTests
         var fixture = run.Fixture;
         QuestDungeonPlayfield world = run.World;
         Player actor = fixture.Player;
+        Player observer = TestWorld.CreatePlayer(actor.Identity.Instance + 1);
+        var observerSession = new Session();
         DynelRegistry registry = world.GetRequiredService<DynelRegistry>();
         PlayfieldLocality locality = world.GetRequiredService<PlayfieldLocality>();
         IItemBuilder items = world.GetRequiredService<IItemBuilder>();
@@ -146,9 +148,11 @@ public sealed class MissionDungeonTrapTests
             Assert.AreEqual(parent.Identity, ((TrapItemFullUpdateMessage)spawn[trapIndex]).Parent);
             Assert.IsTrue(registry.TryGet(trapId, out Dynel? trapDynel));
             Assert.AreEqual(0D, trapDynel.GetCollisionRadius());
+            Attach(world, observer, observerSession, parent);
+            Assert.IsTrue(observerSession.Sent.OfType<TrapItemFullUpdateMessage>().Any(message => message.Identity == trapId));
 
             fixture.Session.Sent.Clear();
-            Use();
+            Use(actor, fixture.Session);
             Assert.AreEqual(0, claims, "The outbound Use acknowledgement precedes the durable trap claim.");
         });
 
@@ -159,9 +163,10 @@ public sealed class MissionDungeonTrapTests
             Assert.IsTrue(registry.TryGet(trapId, out Dynel? trapDynel));
             Assert.AreEqual(MissionChestTrapResource.Enabled,
                 (byte)(((TrapItemFullUpdateMessage)trapDynel.BuildSpawnMessage()).TrapFlags & MissionChestTrapResource.Enabled));
-            Use(); // Close: never a trap activation.
+            Use(actor, fixture.Session); // Close: never a trap activation.
             fixture.Session.Sent.Clear();
-            Use(); // Reopen and retry the uncertain claim.
+            observerSession.Sent.Clear();
+            Use(actor, fixture.Session); // Reopen and retry the uncertain claim.
             Assert.AreEqual(1, claims);
         });
 
@@ -180,15 +185,29 @@ public sealed class MissionDungeonTrapTests
                 && apply.Parameter1 == trapId.Instance);
             Assert.IsTrue(contents >= 0 && contents < ack && ack < cast && cast < action && action < finished && finished < duration);
             Assert.AreEqual(actor.Identity, ((ActionMessage)sent[action]).Target);
-            Use();
-            Use();
-            Assert.AreEqual(2, claims);
+            ActionMessage seen = observerSession.Sent.OfType<ActionMessage>()
+                .Single(message => message.Identity == trapId && message.ActionIdentity == 109);
+            Assert.AreEqual(actor.Identity, seen.Target);
+            Assert.IsFalse(observer.Buffs.Any(entry => entry.Source == trapId));
+
+            Use(actor, fixture.Session);
+            observerSession.Sent.Clear();
+            Use(observer, observerSession);
+            Assert.IsTrue(observerSession.Sent.OfType<InventoryUpdateMessage>().Any(message => message.BagIdentity == parent.Identity));
         });
 
-        void Use() => handler.Handle(new GenericCmdMessage
+        OnWorld(world, () =>
         {
-            Identity = actor.Identity, Action = GenericCmdAction.Use, Target = [parent.Identity]
-        }, fixture.Session);
+            Assert.AreEqual(2, claims);
+            Assert.IsFalse(observerSession.Sent.OfType<ActionMessage>().Any(message => message.Identity == trapId));
+            Assert.IsFalse(observerSession.Sent.OfType<CastNanoSpellMessage>().Any(message => message.Caster == trapId));
+            Assert.IsFalse(observer.Buffs.Any(entry => entry.Source == trapId));
+        });
+
+        void Use(Player user, Session session) => handler.Handle(new GenericCmdMessage
+        {
+            Identity = user.Identity, Action = GenericCmdAction.Use, Target = [parent.Identity]
+        }, session);
     }
 
     [TestMethod]
