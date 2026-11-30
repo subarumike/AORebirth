@@ -963,7 +963,8 @@ public sealed class QuestDungeonDestinationTests
             CharacterSnapshotService? snapshots = null, IItemTemplateCatalog? templates = null,
             IInventoryRepository? inventory = null, IItemInstanceIdAllocator? ids = null, int playerId = 77,
             bool enableMissionPopulationPersistence = false, GeneratedMissionOffer? rolledOffer = null,
-            DungeonLayoutGenerator? layouts = null, DungeonColdPathPerformanceTests.Measurement? performance = null)
+            DungeonLayoutGenerator? layouts = null, DungeonColdPathPerformanceTests.Measurement? performance = null,
+            IMissionDungeonDoorModule? dungeonDoors = null)
         {
             _performance = performance;
             _logger.BenchmarkInfo = performance == null ? null : performance.ObserveInfo;
@@ -1011,7 +1012,7 @@ public sealed class QuestDungeonDestinationTests
                 new InventoryMoveService(_logger, _flush, _actions), _flush,
                 new TradeService(_logger, RuntimeData.Value, _templates, minter, _ids, _flush, Persistence),
                 Blank<CharacterSnapshotService>(), new PlayfieldMetricsRegistry(), new TeamService(), authored, _templates, new Shops(), _quests,
-                dungeonPopulation: performance, dungeonObjectives: performance);
+                dungeonPopulation: performance, dungeonObjectives: performance, dungeonDoors: dungeonDoors);
             SetExteriorIdentity(Entrance.PlayfieldId);
             Player.Playfield = _exterior;
             Player.Position = new Vector3(Entrance.LocalX, Entrance.LocalY, Entrance.LocalZ);

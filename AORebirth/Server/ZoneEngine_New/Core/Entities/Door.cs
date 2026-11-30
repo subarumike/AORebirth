@@ -26,13 +26,22 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>How close a character must be to open or close a door (units).</summary>
         const float UseRange = 5f;
 
+        readonly Func<Door, Player, BreakAndEnterResult>? _tryMissionUnlock;
+
         public Door(Identity identity, int templateId, int flags, int roomLink, int lockDifficulty = 0)
+            : this(identity, templateId, flags, roomLink, lockDifficulty, null)
+        {
+        }
+
+        internal Door(Identity identity, int templateId, int flags, int roomLink, int lockDifficulty,
+            Func<Door, Player, BreakAndEnterResult>? tryMissionUnlock)
             : base(identity)
         {
             TemplateId = templateId;
             Flags = flags;
             RoomLink = roomLink;
             LockDifficulty = Math.Max(0, lockDifficulty);
+            _tryMissionUnlock = tryMissionUnlock;
         }
 
         /// <summary>Door item template (StaticInstance, stat 23).</summary>
@@ -135,8 +144,7 @@ namespace ZoneEngine_New.Core.Entities
         public bool TryUse(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
-            if (IsLocked || Playfield == null || player.IsDead || !ReferenceEquals(player.Playfield, Playfield)
-                || GetEdgeDistanceTo(player) > UseRange)
+            if (IsLocked || !CanInteract(player))
                 return false;
 
             Flags ^= OpenFlag;
@@ -201,8 +209,7 @@ namespace ZoneEngine_New.Core.Entities
         public BreakAndEnterResult TryBreakAndEnter(Player player, int pickRating)
         {
             ArgumentNullException.ThrowIfNull(player);
-            if (!IsLocked || Playfield == null || player.IsDead || !ReferenceEquals(player.Playfield, Playfield)
-                || GetEdgeDistanceTo(player) > UseRange)
+            if (!IsLocked || !CanInteract(player))
                 return BreakAndEnterResult.Refused;
 
             if (pickRating < LockDifficulty)
@@ -210,6 +217,21 @@ namespace ZoneEngine_New.Core.Entities
                 BreakAndEnterActions.SendFailed(this, player);
                 return BreakAndEnterResult.Failed;
             }
+
+            return _tryMissionUnlock == null ? ApplyPlayerUnlock(player) : _tryMissionUnlock(this, player);
+        }
+
+        internal bool CanInteract(Player player)
+            => Playfield != null && !player.IsDead && ReferenceEquals(player.Playfield, Playfield)
+                && !(GetEdgeDistanceTo(player) > UseRange);
+
+        // Reconstruction uses the authored initial open/closed state and only restores the durable lock bit.
+        internal void RestoreUnlocked() => Flags &= ~LockedFlag;
+
+        internal BreakAndEnterResult ApplyPlayerUnlock(Player player)
+        {
+            if (!IsLocked)
+                return BreakAndEnterResult.Refused;
 
             Flags = (Flags & ~LockedFlag) | OpenFlag;
             Playfield.WorldAccess.Instance?.InvalidateLineOfSight();

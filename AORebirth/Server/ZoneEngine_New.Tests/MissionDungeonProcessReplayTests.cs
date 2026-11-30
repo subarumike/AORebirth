@@ -14,6 +14,8 @@ using AORebirth.Database.Domain.Quests;
 using AORebirth.Interfaces.Persistence.Missions;
 using AORebirth.World.Collision;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Playfield;
@@ -159,6 +161,143 @@ public sealed class DungeonProcessReplayTests
         }));
     }
 
+    [TestMethod]
+    [TestCategory("MissionDungeonDoorProcessCapture")]
+    public void CaptureUnlockedDoorsOnTwoFloors()
+    {
+        var generator = MissionChestObjectiveIntegrationTests.CreateRetainedGenerator(
+            RequiredDirectory("AO_REBIRTH_DUNGEON_TEST_ROOT"));
+        using var run = new ObjectiveRun(2, retainedLayouts: generator, seed: 42, quality: 22, useMultiFloorProfile: true);
+        QuestDungeonParameters accepted = run.Fixture.Parameters();
+        ValidateCase(accepted, 341, 2, 42, 22);
+        var generated = run.Fixture.Store.Generated!;
+        var assignment = AuthoredMissionTestDao.CloneCharacterQuest(run.Dao.CharacterQuest)!;
+
+        var dao = new AuthoredMissionTestDao { CharacterQuest = assignment };
+        using var fixture = DoorFixture(dao, generator);
+        QuestDungeonPlayfield world = CreateDoorReplayDungeon(fixture, generator, generated, assignment, accepted);
+        Door[] doors = DoorEntities(world);
+        var initial = doors.Select(DescribeDoor).ToArray();
+        DungeonLayout layout = world.Layout;
+        Door[] picks = doors.Zip(layout.Geometry!.Doors)
+            .Where(pair => pair.First.IsLocked && pair.Second.Room >= 0)
+            .GroupBy(pair => layout.Generator.Rooms[pair.Second.Room].Floor)
+            .Select(floor => floor.First().First)
+            .ToArray();
+        Assert.AreEqual(2, picks.Length, "Exercise distinct original room doors on both floors.");
+        Assert.AreEqual(0, dao.Flags.Count, "Initial dungeon construction must not write overrides.");
+
+        var registry = world.GetRequiredService<DynelRegistry>();
+        fixture.Player.Playfield = world;
+        registry.Register(fixture.Player);
+        foreach (Door door in picks)
+        {
+            fixture.Player.Position = door.Position;
+            Assert.AreEqual(BreakAndEnterResult.Unlocked, door.TryBreakAndEnter(fixture.Player, door.LockDifficulty));
+            Assert.IsTrue(door.IsOpen, "Successful live lockpicking opens the door.");
+            Assert.IsFalse(door.IsLocked);
+        }
+        fixture.AssertNoErrors();
+
+        MissionFlagData flag = dao.Flags.Values.Single();
+        Assert.AreEqual(MissionDungeonDoorFlag.Key(assignment.AssignedAtUtcTicks), flag.FlagKey);
+        Assert.AreEqual(2L, flag.Version);
+        var snapshot = new DoorReplaySnapshot(Format, Environment.ProcessId, generated, assignment, flag,
+            FingerprintCollision(layout.Geometry.Collision), initial, picks.Select(door => door.Identity.Instance).ToArray());
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot);
+        Assert.IsTrue(bytes.Length <= MaxSnapshotBytes);
+        using (var file = new FileStream(DoorSnapshotPath(), FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            file.Write(bytes);
+        TestContext.WriteLine("MISSION_DUNGEON_DOOR_PROCESS_CAPTURE " + JsonSerializer.Serialize(new
+        {
+            snapshot.CapturePid, snapshot.Unlocked, rooms = layout.Generator.Rooms.Length, sha256 = Digest(bytes)
+        }));
+    }
+
+    [TestMethod]
+    [TestCategory("MissionDungeonDoorProcessReplay")]
+    public void RestoreUnlockedDoorsOnTwoFloorsInFreshProcess()
+    {
+        string path = DoorSnapshotPath();
+        Assert.IsTrue(new FileInfo(path).Length is > 0 and <= MaxSnapshotBytes);
+        byte[] bytes = File.ReadAllBytes(path);
+        DoorReplaySnapshot? snapshot = JsonSerializer.Deserialize<DoorReplaySnapshot>(bytes);
+        Assert.IsNotNull(snapshot);
+        Assert.AreEqual(Format, snapshot.Schema);
+        Assert.AreNotEqual(snapshot.CapturePid, Environment.ProcessId, "Replay must run in a separate test-host process.");
+        Assert.IsTrue(QuestDungeonParameters.TryParse(snapshot.Generated.AcgBuildingGeneratorJson, out var accepted));
+        ValidateCase(accepted, 341, 2, 42, 22);
+        Assert.AreEqual(Owner, snapshot.Assignment.CharacterId);
+        Assert.AreEqual(Owner, snapshot.Flag.CharacterId);
+        Assert.AreEqual(snapshot.Assignment.QuestId, snapshot.Flag.QuestId);
+        Assert.AreEqual(MissionDungeonDoorFlag.Key(snapshot.Assignment.AssignedAtUtcTicks), snapshot.Flag.FlagKey);
+
+        var dao = new AuthoredMissionTestDao { CharacterQuest = snapshot.Assignment };
+        dao.Flags.Add(new MissionKeyData(Owner, snapshot.Assignment.QuestId) + "|" + snapshot.Flag.FlagKey, snapshot.Flag);
+        var generator = MissionChestObjectiveIntegrationTests.CreateRetainedGenerator(
+            RequiredDirectory("AO_REBIRTH_DUNGEON_TEST_RESTART_ROOT"));
+        using var fixture = DoorFixture(dao, generator);
+        QuestDungeonPlayfield world = CreateDoorReplayDungeon(fixture, generator, snapshot.Generated, snapshot.Assignment, accepted);
+        Assert.AreEqual(snapshot.Geometry, FingerprintCollision(world.Layout.Geometry!.Collision));
+        Assert.AreEqual(accepted.Content, world.Layout.Content);
+        var expected = snapshot.Initial.Select(door => snapshot.Unlocked.Contains(door.Instance)
+            ? door with { Locked = false }
+            : door).ToArray();
+        Door[] doors = DoorEntities(world);
+        CollectionAssert.AreEqual(expected, doors.Select(DescribeDoor).ToArray(),
+            "Only the two recorded lock bits should differ from their initial state.");
+        foreach (Door door in doors.Where(door => snapshot.Unlocked.Contains(door.Identity.Instance)))
+        {
+            Assert.IsFalse(door.IsOpen, "A previous live unlock must not make the restored door permanently open.");
+            var spawn = (DoorFullUpdateMessage)door.BuildSpawnMessage();
+            Assert.AreEqual(0u, spawn.Stats.Single(stat => stat.Value1 == CharacterStat.Flags).Value2
+                & (uint)(Door.OpenFlag | Door.LockedFlag));
+            Assert.IsFalse(spawn.Stats.Any(stat => stat.Value1 == CharacterStat.LockDifficulty));
+        }
+        MissionFlagData retained = dao.Flags.Values.Single();
+        Assert.AreEqual(snapshot.Flag.Value, retained.Value);
+        Assert.AreEqual(snapshot.Flag.Version, retained.Version);
+        Assert.AreEqual(1, dao.Calls, "Reconstruction reads the assignment and flag once.");
+        fixture.AssertNoErrors();
+        TestContext.WriteLine("MISSION_DUNGEON_DOOR_PROCESS_REPLAY " + JsonSerializer.Serialize(new
+        {
+            snapshot.CapturePid, replayPid = Environment.ProcessId, snapshot.Unlocked, snapshot.Geometry,
+            flagVersion = retained.Version, dao.Calls, snapshotSha256 = Digest(bytes)
+        }));
+    }
+
+    static Fixture DoorFixture(AuthoredMissionTestDao dao, DungeonLayoutGenerator generator)
+    {
+        var templates = MissionChestPlacementTests.Templates.Value;
+        var ids = new StubInstanceIdAllocator();
+        return new Fixture(dao, new ItemBuilder(templates, ids, new StubLogger()), templates: templates,
+            ids: ids, playerId: Owner, layouts: generator, dungeonDoors: new MissionDungeonDoorModule(dao));
+    }
+
+    static QuestDungeonPlayfield CreateDoorReplayDungeon(Fixture fixture, DungeonLayoutGenerator generator,
+        GeneratedQuestRow generated, CharacterQuestCompletionSnapshotData assignment, QuestDungeonParameters accepted)
+    {
+        Assert.IsTrue(generated.ExpiresAtUtcTicks > DateTime.UtcNow.Ticks, "Use a fresh accepted mission fixture.");
+        Assert.IsTrue(generator.TryGenerate(accepted, out DungeonLayout layout));
+        Assert.IsNotNull(layout.Doors);
+        Assert.IsNotNull(layout.Geometry);
+        Assert.AreEqual(0, layout.Doors.LockedChancePercent, "The accepted production profile stays untouched.");
+        // The retained production profile has no initially locked doors. Override only this test's
+        // constructed layout, after generating its original room geometry and retained content.
+        layout = layout with { Doors = layout.Doors with { LockedChancePercent = 100 } };
+        var binding = new MissionDungeonDoorBinding(assignment.OwnerId, assignment.QuestId,
+            assignment.AssignedAtUtcTicks, accepted.DungeonPlayfield, generated.AcgBuildingGeneratorJson!);
+        return fixture.Manager.GetOrCreateQuestDungeon(accepted.DungeonPlayfield, generated.QuestId, layout, fixture.Entrance,
+            quality: accepted.Quality, objectiveItem: accepted.ObjectiveItem, collectObjective: static (_, _) => false,
+            acceptedParameters: accepted, doorBinding: binding);
+    }
+
+    static Door[] DoorEntities(QuestDungeonPlayfield world) => world.GetRequiredService<DynelRegistry>().Dynels()
+        .OfType<Door>().OrderBy(door => door.Identity.Instance).ToArray();
+
+    static DoorReplayDoor DescribeDoor(Door door) => new(door.Identity.Instance, door.TemplateId, door.RoomLink,
+        door.Position.xf, door.Position.yf, door.Position.zf, door.IsLocked, door.IsOpen);
+
     // The snapshot is fixture-only data. Use the existing test DAO transaction to seed one already
     // recorded ordinary kill, so replay covers both persisted observations and suppression.
     static KilledBranch SeedDurableOrdinaryKill(AuthoredMissionTestDao dao, QuestDungeonPlayfield world, int seed)
@@ -262,6 +401,9 @@ public sealed class DungeonProcessReplayTests
     static string SnapshotPath(int style) => Path.Combine(RequiredDirectory("AO_REBIRTH_DUNGEON_REPLAY_SNAPSHOT_ROOT"),
         "replay-" + style.ToString(CultureInfo.InvariantCulture) + ".json");
 
+    static string DoorSnapshotPath() => Path.Combine(RequiredDirectory("AO_REBIRTH_DUNGEON_DOOR_REPLAY_SNAPSHOT_ROOT"),
+        "replay-341-doors.json");
+
     static void ValidateCase(QuestDungeonParameters accepted, int style, int floors, int seed, int quality)
     {
         Assert.AreEqual(style, accepted.LayoutPlan!.StyleId);
@@ -273,6 +415,9 @@ public sealed class DungeonProcessReplayTests
     }
 
     public sealed record KilledBranch(string Point, int Ordinal, int TransformSeed);
+    public sealed record DoorReplayDoor(int Instance, int TemplateId, int RoomLink, float X, float Y, float Z, bool Locked, bool Open);
+    public sealed record DoorReplaySnapshot(int Schema, int CapturePid, GeneratedQuestRow Generated, CharacterQuestCompletionSnapshotData Assignment,
+        MissionFlagData Flag, string Geometry, DoorReplayDoor[] Initial, int[] Unlocked);
     public sealed record Snapshot(int Schema, int CapturePid, GeneratedQuestRow Generated, CharacterQuestRow Assignment,
         QuestDungeonKeyItemRow[] Keys, Dictionary<int, string> Links, CharacterQuestCompletionSnapshotData Completion,
         MissionFlagData[] Flags, MissionObjectiveProgressData[] Objectives, string[] Observations,
