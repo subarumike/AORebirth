@@ -3,8 +3,10 @@ namespace ZoneEngine_New.Tests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 
 using AORebirth.Enums;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
@@ -19,6 +21,18 @@ using ZoneEngine_New.Core.Quests.Dungeons;
 [TestClass]
 public sealed class ChestCommandTests
 {
+    [TestMethod]
+    public void ProductionContainerRegistersEveryChestCommandDependency()
+    {
+        var buildServices = typeof(Program).GetMethod("BuildRootServices", BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.IsNotNull(buildServices);
+        using var provider = (ServiceProvider)buildServices.Invoke(null, null)!;
+        var registrations = provider.GetRequiredService<IServiceProviderIsService>();
+        foreach (var dependency in typeof(ChestCommand).GetConstructors().Single().GetParameters())
+            Assert.IsTrue(registrations.IsService(dependency.ParameterType),
+                $"Chest command dependency {dependency.ParameterType.Name} is missing from the zone service provider.");
+    }
+
     [TestMethod]
     public void RollParsingUsesNpcStyleInvariantIntegerBoundsAndRejectsExtraArguments()
     {

@@ -21,7 +21,7 @@ public sealed class ChestCommand : IGmCommand
     readonly Func<MissionChestLootService> _createSelector;
 
     public ChestCommand(IGameData gameData, IItemTemplateCatalog templates, IItemBuilder items,
-        DungeonLayoutGenerator dungeons)
+        IMissionDungeonGenerator dungeons)
     {
         ArgumentNullException.ThrowIfNull(gameData);
         ArgumentNullException.ThrowIfNull(templates);
