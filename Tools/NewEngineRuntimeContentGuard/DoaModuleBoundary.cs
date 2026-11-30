@@ -14,6 +14,8 @@ internal static class DoaModuleBoundary
     private const string DungeonService = Core + "Quests/Dungeons/QuestDungeonService.cs";
     private const string DungeonGeneratorModule = Core + "Quests/Dungeons/DungeonLayoutGenerator.cs";
     private const string DungeonPlayfield = Core + "Playfield/QuestDungeonPlayfield.cs";
+    private const string DoorEntity = Core + "Entities/Door.cs";
+    private const string DoorHandler = Core + "MessageHandlers/GenericCmdMessageHandler.cs";
     private const string AcceptanceModule = Core + "Quests/MissionAcceptanceModule.cs";
     private const string ObjectiveModule = Core + "Quests/MissionObjectiveModule.cs";
 
@@ -50,6 +52,7 @@ internal static class DoaModuleBoundary
         ["MissionObjectiveModule"] = "Quest",
         ["GeneratedMissionLifecycleModule"] = "Quest",
         ["MissionDungeonPopulationModule"] = "Quest",
+        [DoaMissionDoorBoundary.Module] = "Quest",
         ["DungeonObjectivePlacement"] = "Quest",
         ["DungeonLayoutGenerator"] = "Quest",
         ["InventoryActionService"] = "Inventory",
@@ -121,22 +124,25 @@ internal static class DoaModuleBoundary
         }
 
         string? owner = OwnerOfPath(path);
-        if (owner != null || handlers)
+        bool doorRuntime = path is DoorEntity or DoorHandler or DungeonPlayfield
+            || path.StartsWith(Core + "WorldSimulation/", StringComparison.Ordinal);
+        bool gameplayConsumer = owner != null || handlers;
+        if (gameplayConsumer || doorRuntime)
         {
             foreach (var type in syntax.DescendantNodes().OfType<TypeSyntax>()
                 .Where(type => type.Parent is ParameterSyntax or VariableDeclarationSyntax or PropertyDeclarationSyntax or TypeArgumentListSyntax))
             {
                 string name = Name(type);
-                if (IsType(name, IsConcreteDao))
+                if (gameplayConsumer && IsType(name, IsConcreteDao))
                     yield return (type, "DOA_CONCRETE_DAO", "Gameplay and network consumers depend on DAO interfaces.");
-                if (IsType(name, candidate => ForeignModule(owner, candidate)))
+                if (IsType(name, IsUnauthorizedDependency))
                     yield return (type, "DOA_UNAUTHORIZED_MODULE_DEPENDENCY", "Access another gameplay owner through its module contract.");
             }
             foreach (var creation in syntax.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
-                if (IsType(Name(creation.Type), candidate => ForeignModule(owner, candidate)))
+                if (IsType(Name(creation.Type), IsUnauthorizedDependency))
                     yield return (creation, "DOA_UNAUTHORIZED_MODULE_DEPENDENCY", "Gameplay modules receive other owners through their declared contracts.");
 
-            foreach (var import in imports)
+            foreach (var import in gameplayConsumer ? imports : [])
             {
                 string[] parts = (import.Name?.ToString() ?? "").Split('.');
                 int core = Array.IndexOf(parts, "Core");
@@ -152,9 +158,18 @@ internal static class DoaModuleBoundary
             string method = Name(call.Expression);
             if (!daoOwner && IsDatabaseCall(call, method))
                 yield return (call, "DOA_DIRECT_DATABASE_ACCESS", "Execute database commands and open transactions in the DAO implementation.");
+            if (doorRuntime && (method is "Execute" or "GetFlag" or "SaveFlag")
+                && call.Expression is MemberAccessExpressionSyntax receiverOfDoorDao
+                && IsType(ReceiverType(call, receiverOfDoorDao.Expression, unwrapNullable: true) ?? "",
+                    type => type is "IMissionDao" or "IMissionDaoTransaction"))
+                yield return (call, "DOA_TRANSACTION_BYPASS", "Use the mission door module for durable door interactions.");
 
             if ((handlers || composition) && GameplayOperations.Contains(method, StringComparer.Ordinal))
                 yield return (call, "DOA_GAMEPLAY_IN_DISPATCH", "Delegate gameplay operations to the owning module from a handler or composition root.");
+            if (handlers && (method is "ApplyFlags" or "OpenByTouch" or "CloseAfterTouch" or "ApplyPlayerUnlock" or "RestoreUnlocked")
+                && call.Expression is MemberAccessExpressionSyntax receiverOfDoor
+                && IsType(ReceiverType(call, receiverOfDoor.Expression, unwrapNullable: true) ?? "", type => type == "Door"))
+                yield return (call, "DOA_GAMEPLAY_IN_DISPATCH", "Dispatch door interactions through the existing target contracts.");
 
             if (path is DungeonService or DungeonPlayfield && method is "BuildLayout" or "LoadStyle"
                 && call.Expression is MemberAccessExpressionSyntax receiverOfLayout
@@ -210,6 +225,9 @@ internal static class DoaModuleBoundary
 
         bool IsType(string type, Func<string, bool> predicate) => predicate(type)
             || aliases.TryGetValue(type, out string[]? targets) && targets.Any(predicate);
+
+        bool IsUnauthorizedDependency(string type) => gameplayConsumer
+            ? ForeignModule(owner, type) : type == DoaMissionDoorBoundary.Module;
     }
 
     private static string? MissionWorkflowIssue(string path, InvocationExpressionSyntax call, string method)

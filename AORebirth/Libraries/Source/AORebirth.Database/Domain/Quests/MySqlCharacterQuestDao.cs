@@ -531,7 +531,7 @@ namespace AORebirth.Database.Domain.Quests
                 var parameters = new List<object>();
                 string list = InList(ids, "@Q", parameters);
                 foreach (string questId in ids)
-                    PurgeChestContents(c, t, questId);
+                    PurgeDungeonContents(c, t, questId);
                 Execute(c, t, "DELETE FROM characterquests WHERE QuestId IN (" + list + ")", parameters.ToArray());
                 Execute(c, t, "DELETE FROM generatedquests WHERE QuestId IN (" + list + ")", parameters.ToArray());
                 return ids.Count;
@@ -545,7 +545,7 @@ namespace AORebirth.Database.Domain.Quests
             public string Value;
         }
 
-        static void PurgeChestContents(IDbConnection c, IDbTransaction t, string questId)
+        static void PurgeDungeonContents(IDbConnection c, IDbTransaction t, string questId)
         {
             int owner;
             long assigned;
@@ -563,6 +563,9 @@ namespace AORebirth.Database.Domain.Quests
             // Older quests cannot carry this capability's strictly positive accepted-run keys.
             if (assigned <= 0)
                 return;
+            Execute(c, t, "DELETE FROM missionflags WHERE CharacterId=@Owner AND QuestId=@Quest AND FlagKey=@Key",
+                "@Owner", owner, "@Quest", questId, "@Key", MissionDungeonDoorFlag.Key(assigned));
+
             string prefix = MissionChestPopulationFlags.Prefix(assigned);
             var flags = new List<ChestCleanupFlag>();
             using (IDbCommand command = Prepare(c, t,

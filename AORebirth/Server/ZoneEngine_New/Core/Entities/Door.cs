@@ -26,13 +26,22 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>How close a character must be to open or close a door (units).</summary>
         const float UseRange = 5f;
 
+        readonly Func<Door, Player, BreakAndEnterResult>? _tryMissionUnlock;
+
         public Door(Identity identity, int templateId, int flags, int roomLink, int lockDifficulty = 0)
+            : this(identity, templateId, flags, roomLink, lockDifficulty, null)
+        {
+        }
+
+        internal Door(Identity identity, int templateId, int flags, int roomLink, int lockDifficulty,
+            Func<Door, Player, BreakAndEnterResult>? tryMissionUnlock)
             : base(identity)
         {
             TemplateId = templateId;
             Flags = flags;
             RoomLink = roomLink;
             LockDifficulty = Math.Max(0, lockDifficulty);
+            _tryMissionUnlock = tryMissionUnlock;
         }
 
         /// <summary>Door item template (StaticInstance, stat 23).</summary>
@@ -135,13 +144,12 @@ namespace ZoneEngine_New.Core.Entities
         public bool TryUse(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
-            if (IsLocked || Playfield == null || player.IsDead || !ReferenceEquals(player.Playfield, Playfield)
-                || GetEdgeDistanceTo(player) > UseRange)
+            if (IsLocked || Playfield is not { } playfield || !CanInteract(player))
                 return false;
 
             Flags ^= OpenFlag;
-            Playfield.WorldAccess.Instance?.InvalidateLineOfSight();
-            var locality = Playfield.GetRequiredService<PlayfieldLocality>();
+            playfield.WorldAccess.Instance?.InvalidateLineOfSight();
+            var locality = playfield.GetRequiredService<PlayfieldLocality>();
             locality.Announce(this, BuildSpawnMessage(), includeSelf: true);
             // A client that already has the door ignores a second full update; the status update moves it.
             locality.Announce(this, StatusMessage(Identity, IsOpen, IsLocked, CloseInhibited), includeSelf: true);
@@ -201,8 +209,7 @@ namespace ZoneEngine_New.Core.Entities
         public BreakAndEnterResult TryBreakAndEnter(Player player, int pickRating)
         {
             ArgumentNullException.ThrowIfNull(player);
-            if (!IsLocked || Playfield == null || player.IsDead || !ReferenceEquals(player.Playfield, Playfield)
-                || GetEdgeDistanceTo(player) > UseRange)
+            if (!IsLocked || !CanInteract(player))
                 return BreakAndEnterResult.Refused;
 
             if (pickRating < LockDifficulty)
@@ -211,9 +218,24 @@ namespace ZoneEngine_New.Core.Entities
                 return BreakAndEnterResult.Failed;
             }
 
+            return _tryMissionUnlock == null ? ApplyPlayerUnlock(player) : _tryMissionUnlock(this, player);
+        }
+
+        internal bool CanInteract(Player player)
+            => Playfield != null && !player.IsDead && ReferenceEquals(player.Playfield, Playfield)
+                && !(GetEdgeDistanceTo(player) > UseRange);
+
+        // Reconstruction uses the authored initial open/closed state and only restores the durable lock bit.
+        internal void RestoreUnlocked() => Flags &= ~LockedFlag;
+
+        internal BreakAndEnterResult ApplyPlayerUnlock(Player player)
+        {
+            if (!IsLocked || Playfield is not { } playfield)
+                return BreakAndEnterResult.Refused;
+
             Flags = (Flags & ~LockedFlag) | OpenFlag;
-            Playfield.WorldAccess.Instance?.InvalidateLineOfSight();
-            Playfield.GetRequiredService<PlayfieldLocality>().Announce(this,
+            playfield.WorldAccess.Instance?.InvalidateLineOfSight();
+            playfield.GetRequiredService<PlayfieldLocality>().Announce(this,
                 BreakAndEnterActions.Result(Identity, player.Identity, BreakAndEnterActions.Unlocked), includeSelf: true);
             return BreakAndEnterResult.Unlocked;
         }

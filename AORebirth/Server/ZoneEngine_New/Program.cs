@@ -399,6 +399,7 @@ namespace ZoneEngine_New
             services.AddSingleton<IMissionDungeonGenerator, DungeonLayoutGenerator>();
             services.AddSingleton<IMissionDungeonPopulationModule>(_ => MissionDungeonPopulationModule.Shared);
             services.AddSingleton<IMissionDungeonObjectivePlacement, DungeonObjectivePlacement>();
+            services.AddSingleton<IMissionDungeonDoorModule, MissionDungeonDoorModule>();
             services.AddSingleton(provider =>
             {
                 _ = provider.GetRequiredService<ContentSnapshot<MissionContent>>();

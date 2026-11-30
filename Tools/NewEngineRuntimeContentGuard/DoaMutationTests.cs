@@ -46,6 +46,9 @@ internal static class DoaMutationTests
             ("mission acceptance and objective transaction owners", CheckMissionTransactionOwners),
             ("mission module access boundaries", CheckMissionModuleAccess),
             ("dungeon generation and reconstruction ownership", CheckDungeonModuleBoundaries),
+            ("mission dungeon durable door ownership", CheckMissionDungeonDoorOwnership),
+            ("versioned mission dungeon door identity", CheckMissionDungeonDoorIdentity),
+            ("mission dungeon door policy authority", CheckMissionDungeonDoorPolicy),
             ("internal module dependencies", CheckModuleDependencies),
             ("project dependency boundary", CheckProjects),
             ("unchanged and introduced findings", CheckDiff),
@@ -172,6 +175,86 @@ internal static class DoaMutationTests
         Require(!DoaRules.SourceIssues(service, Parse("class Probe(IMissionDungeonGenerator generator) { bool Open() => generator.TryGenerate(accepted, out _); }"))
             .Any());
     }
+
+    private static void CheckMissionDungeonDoorOwnership()
+    {
+        const string core = "AORebirth/Server/ZoneEngine_New/Core/";
+        const string handler = core + "MessageHandlers/GenericCmdMessageHandler.cs";
+        const string door = core + "Entities/Door.cs";
+        const string contact = core + "WorldSimulation/DoorOcclusion.cs";
+        const string playfield = core + "Playfield/QuestDungeonPlayfield.cs";
+        const string transaction = "class Probe(IMissionDao dao) { bool Use() => dao.Execute(owner, tx => true); }";
+        const string typedKey = "object Key() => MissionDungeonDoorFlag.Key(assigned);";
+        const string rawKey = """class Probe { string Key() => "mission-doors:v1:" + assigned; }""";
+
+        foreach (string path in new[] { handler, door, contact, playfield })
+        {
+            Require(HasIssue(path, transaction, "DOA_TRANSACTION_BYPASS"));
+            Require(HasIssue(path, "class Probe { " + typedKey + " }", "DOA_TRANSACTION_BYPASS"));
+            Require(HasIssue(path, "class Probe(MissionDungeonDoorModule doors) { }", "DOA_UNAUTHORIZED_MODULE_DEPENDENCY"));
+            Require(!DoaRules.SourceIssues(path, Parse("class Probe(IMissionDungeonDoorModule doors) { }")).Any());
+        }
+        Require(HasIssue(contact, """class Probe { object Read() => db.Execute("SELECT * FROM missionflags"); }""",
+            "DOA_DIRECT_DATABASE_ACCESS"));
+        Require(HasIssue(contact, "using Tx = IMissionDaoTransaction; class Probe(Tx tx) { object Read() => tx.GetFlag(owner, key); }",
+            "DOA_TRANSACTION_BYPASS"));
+        Require(HasIssue(handler, "class Probe(Door door) { void Open() => door.ApplyFlags(flags); }", "DOA_GAMEPLAY_IN_DISPATCH"));
+        Require(HasIssue(handler, "class Probe(Door door) { void Unlock() => door.ApplyPlayerUnlock(player); }", "DOA_GAMEPLAY_IN_DISPATCH"));
+        Require(!DoaRules.SourceIssues(handler,
+            Parse("class Probe(IBreakAndEnterTarget target) { object Pick() => target.TryBreakAndEnter(player, rating); }")).Any());
+        Require(HasIssue(MissionPath, "interface IMissionDungeonDoorRepository { void Save(); }", "DOA_COMPETING_PERSISTENCE"));
+        Require(HasIssue(handler, rawKey, DoaMissionDoorBoundary.UnversionedIdentity));
+        Require(HasIssue(DoaMissionDoorBoundary.ModulePath, rawKey, DoaMissionDoorBoundary.UnversionedIdentity));
+        Require(!DoaRules.SourceIssues(DoaMissionDoorBoundary.ModulePath,
+            Parse("class MissionDungeonDoorModule { " + typedKey + " }")).Any());
+        Require(!DoaRules.SourceIssues(DoaMissionDoorBoundary.CleanupDao,
+            Parse("class MySqlCharacterQuestDao { " + typedKey + " }")).Any());
+    }
+
+    private static void CheckMissionDungeonDoorIdentity()
+    {
+        const string records = """
+            sealed record MissionDungeonDoorBinding(int OwnerId, string QuestId, long AssignedAtUtcTicks,
+                int DungeonPlayfield, string FrozenJson);
+            sealed record MissionDungeonDoorSnapshot(int Version, string BindingSha256, string UnlockedDoors);
+            """;
+        const string key = """
+            public static class MissionDungeonDoorFlag {
+                public const int Version = 1;
+                public const string Prefix = "mission-doors:v1:";
+                public static string Key(long assignment) => Prefix + assignment.ToString();
+            }
+            """;
+        string module = DoaMissionDoorBoundary.ModulePath;
+        string flagContract = DoaMissionDoorBoundary.FlagContract;
+        string rule = DoaMissionDoorBoundary.UnversionedIdentity;
+        Require(!DoaRules.SourceIssues(module, Parse(records)).Any());
+        Require(!DoaRules.SourceIssues(flagContract, Parse(key)).Any());
+        Require(HasIssue(module, records.Replace("int Version, ", "", StringComparison.Ordinal), rule));
+        Require(HasIssue(module, records.Replace("string FrozenJson", "string ClientDoorId", StringComparison.Ordinal), rule));
+        Require(HasIssue(module, records.Replace("long AssignedAtUtcTicks", "int AssignedAtUtcTicks", StringComparison.Ordinal), rule));
+        Require(HasIssue(flagContract, key.Replace("const int Version = 1", "const int Version = 0", StringComparison.Ordinal), rule));
+        Require(HasIssue(flagContract, key.Replace("mission-doors:v1:", "mission-doors:", StringComparison.Ordinal), rule));
+        Require(HasIssue(flagContract, key.Replace("Prefix + assignment.ToString()", "Prefix", StringComparison.Ordinal), rule));
+        Require(HasIssue(module, key, rule));
+    }
+
+    private static void CheckMissionDungeonDoorPolicy()
+    {
+        string module = DoaMissionDoorBoundary.ModulePath;
+        Require(HasIssue(module, "class Probe { int LockDifficulty = 42; }", "DOA_FIXED_MISSION_POLICY"));
+        Require(HasIssue(module, "class Probe { float Range() => profile.UseRange ?? 12f; }", "DOA_FALLBACK_CONTENT"));
+        Require(HasIssue(module, "class Probe { int DoorTemplateId = 4040; }", "DOA_LITERAL_CONTENT_IDENTITY"));
+        Require(HasIssue(module, "class Probe { object Open() => new Door(id, 41557, flags, link, 99); }",
+            "DOA_LITERAL_CONTENT_IDENTITY"));
+        Require(HasIssue(module, "class Probe { object Open() => new Door(id, template, flags, link, lockDifficulty: 99); }",
+            "DOA_FIXED_MISSION_POLICY"));
+        Require(!DoaRules.SourceIssues(module,
+            Parse("class Probe { int LockDifficulty(int quality) => Math.Max(1, quality); }")).Any());
+    }
+
+    private static bool HasIssue(string path, string source, string rule)
+        => DoaRules.SourceIssues(path, Parse(source)).Any(issue => issue.Rule == rule);
 
     private static void CheckMissionDispatch()
     {

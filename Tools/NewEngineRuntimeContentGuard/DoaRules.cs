@@ -58,12 +58,15 @@ internal static class DoaRules
             yield return issue;
         foreach (var issue in DoaModuleBoundary.SourceIssues(path, syntax))
             yield return issue;
+        foreach (var issue in DoaMissionDoorBoundary.SourceIssues(path, syntax))
+            yield return issue;
 
         bool missions = path.StartsWith("AORebirth/Server/ZoneEngine_New/", StringComparison.Ordinal)
             && (path.Contains("/Missions/", StringComparison.Ordinal) || path.Contains("/Quests/", StringComparison.Ordinal));
         bool offerGeneration = path is "AORebirth/Server/ZoneEngine_New/Core/Missions/GeneratedMissionRollService.cs"
             or "AORebirth/Server/ZoneEngine_New/Core/Missions/Content/MissionOfferCatalog.cs";
         bool historicalLayout = path == LayoutPath && IsHistoricalLayoutContract(syntax);
+        bool missionDoors = path == DoaMissionDoorBoundary.ModulePath;
         foreach (var name in syntax.DescendantNodes().OfType<SimpleNameSyntax>())
         {
             if (CapturedSymbols.Contains(name.Identifier.ValueText, StringComparer.Ordinal)
@@ -87,6 +90,8 @@ internal static class DoaRules
                     || HistoricalLayoutFields.ContainsKey(target))
                 && !(historicalLayout && HistoricalLayoutFields.ContainsKey(target)))
                 yield return (literal, "DOA_FIXED_MISSION_POLICY", "Mission selection, QL or generation parameters belong in validated GameData.");
+            if (missionDoors && target != null && IsDoorPolicyMember(target))
+                yield return (literal, "DOA_FIXED_MISSION_POLICY", "Use the existing door mechanics and validated mission door policy.");
 
             ExpressionSyntax operand = UnwrapParent(literal);
             if (operand.Parent is ArgumentSyntax argument && argument.Parent is ArgumentListSyntax list
@@ -100,7 +105,8 @@ internal static class DoaRules
                 yield return (literal, "DOA_FIXED_MISSION_POLICY", "A caller selects an old seed-only layout instead of reading the persisted generator version.");
             if (operand.Parent is BinaryExpressionSyntax fallback && fallback.IsKind(SyntaxKind.CoalesceExpression)
                 && fallback.Right == operand && (IsContentIdentity(Name(fallback.Left))
-                    || missions && MissionPolicyFields.Contains(Name(fallback.Left), StringComparer.Ordinal)))
+                    || missions && MissionPolicyFields.Contains(Name(fallback.Left), StringComparer.Ordinal)
+                    || missionDoors && IsDoorPolicyMember(Name(fallback.Left))))
                 yield return (literal, "DOA_FALLBACK_CONTENT", "Missing gameplay content silently selects a fixed replacement.");
             if (operand.Parent is ConstantPatternSyntax pattern && (pattern.Parent is IsPatternExpressionSyntax condition
                     && IsContentIdentity(Name(condition.Expression)) || pattern.Parent is SwitchExpressionArmSyntax arm
@@ -323,6 +329,9 @@ internal static class DoaRules
         || name.EndsWith("HighId", StringComparison.OrdinalIgnoreCase) || name.EndsWith("ItemId", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith("TemplateId", StringComparison.OrdinalIgnoreCase)
         || name is "NpcHash" or "NPCId" or "NpcId" or "WorldItem" or "SpecItem";
+
+    private static bool IsDoorPolicyMember(string name) => name.Equals("LockDifficulty", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("UseRange", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsAuthoredLiteral(LiteralExpressionSyntax node) => node.Token.Value switch
     {

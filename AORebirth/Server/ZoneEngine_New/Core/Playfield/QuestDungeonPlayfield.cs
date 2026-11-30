@@ -31,11 +31,8 @@ using ZoneEngine_New.Core.Trade;
 using ZoneEngine_New.Core.WorldSimulation;
 
 /// <summary>
-/// A quest's ACG dungeon, generated from the quest's seed when someone enters. It holds no persistent world
-/// state: when released it is simply built again from the same seed, doors included. Its doors are placed from
-/// the layout's room connections, and its NPC spawn points from the style's district spawn points, moved and
-/// turned into each placed room. A kill-target quest's target is placed at a spawn point in one of the rooms farthest
-/// from the entrance.
+/// An accepted quest's ACG dungeon, reconstructed from its frozen layout with durable mission interactions
+/// restored before admission.
 /// </summary>
 public sealed class QuestDungeonPlayfield : Playfield
 {
@@ -48,6 +45,8 @@ public sealed class QuestDungeonPlayfield : Playfield
     readonly bool _spawnNpcObjective;
     readonly IMissionDungeonPopulationModule _population;
     readonly IMissionDungeonObjectivePlacement _objectives;
+    readonly IMissionDungeonDoorModule? _doors;
+    readonly MissionDungeonDoorBinding? _doorBinding;
     readonly QuestDungeonParameters? _acceptedParameters;
     readonly Func<Player, MissionObjectiveItem, bool>? _collectObjective;
 
@@ -59,7 +58,8 @@ public sealed class QuestDungeonPlayfield : Playfield
         Func<Player, MissionObjectiveItem, bool>? collectObjective = null, MissionNpcObjectiveBinding? npcObjective = null,
         MissionTokenProgress? tokenProgress = null, bool spawnNpcObjective = true, MissionChestPopulation? chestPopulation = null,
         IMissionDungeonPopulationModule? population = null, IMissionDungeonObjectivePlacement? objectives = null,
-        QuestDungeonParameters? acceptedParameters = null)
+        QuestDungeonParameters? acceptedParameters = null, IMissionDungeonDoorModule? doors = null,
+        MissionDungeonDoorBinding? doorBinding = null)
         : base(new Identity { Type = IdentityType.Playfield, Instance = playfieldId }, logger, router,
             manager, hydrator, data, items, hashItems, inventory, ids, moves, flush, trades, snapshot, metrics, shopDao)
     {
@@ -80,6 +80,8 @@ public sealed class QuestDungeonPlayfield : Playfield
         _spawnNpcObjective = spawnNpcObjective;
         _population = population ?? MissionDungeonPopulationModule.Shared;
         _objectives = objectives ?? new DungeonObjectivePlacement();
+        _doors = doors;
+        _doorBinding = doorBinding;
         _acceptedParameters = acceptedParameters;
         TokenProgress = tokenProgress;
         TokenProgress?.Attach(this, logger);
@@ -133,6 +135,11 @@ public sealed class QuestDungeonPlayfield : Playfield
             SpawnFloorTransitions(locality);
             _population.Populate(this, dungeon, districts, _objectiveNpc, _spawnNpcObjective, GameData, Logger, roomDistances);
             SpawnObjectiveItem(roomDistances, locality);
+        }
+        else if (_doorBinding != null && _doors != null)
+        {
+            // Historical dungeons with no geometry may have no doors. An existing nonempty snapshot must still validate.
+            _doors.CreateDoors(this, [], _doorBinding);
         }
 
         EnsureChestPopulation();
@@ -264,60 +271,21 @@ public sealed class QuestDungeonPlayfield : Playfield
         }
     }
 
-    /// <summary>First door instance; doors are numbered in layout order, exit first, as live dungeons do.</summary>
-    const int FirstDoorInstance = 0x10000001;
-
-    /// <summary>
-    /// One Door per layout doorway, from the style's door templates (the exit has its own). The exit always starts
-    /// open; interior doors roll locked (<see cref="AORebirth.DungeonGenerator.DungeonDoorLocks"/>) or open from the
-    /// dungeon seed, so a rebuilt dungeon gets the same doors.
-    /// </summary>
-    void SpawnDoors(IReadOnlyList<AORebirth.World.Collision.DungeonDoorPlacement> placements, PlayfieldLocality locality)
+    void SpawnDoors(IReadOnlyList<DungeonDoorPlacement> placements, PlayfieldLocality locality)
     {
-        DungeonDoorStyle? style = Layout.Doors;
-        if (style == null || placements.Count == 0)
-            return;
-
+        IReadOnlyList<Door?> doors = _doors?.CreateDoors(this, placements, _doorBinding)
+            ?? MissionDungeonDoorModule.CreateInitialDoors(this, placements);
         var registry = GetRequiredService<DynelRegistry>();
-        for (int i = 0; i < placements.Count; i++)
+        for (int i = 0; i < doors.Count; i++)
         {
-            AORebirth.World.Collision.DungeonDoorPlacement placement = placements[i];
-            int templateId = placement.IsExit ? style.ExitTemplate : style.DoorTemplate;
-            if (!ItemTemplates.TryGet(templateId, out ItemTemplate? template) || template == null)
-            {
-                if (Layout.Content != null)
-                    throw new InvalidDataException("Accepted dungeon door template is unavailable: " + templateId);
-                Logger.Warn("Dungeon door template " + templateId + " is not in items.dat; door skipped");
+            if (doors[i] is not { } door)
                 continue;
-            }
-
-            int flags = template.Stats.TryGetValue(CharacterStat.Flags, out int baseFlags) ? baseFlags : 0;
-            flags &= ~(Door.OpenFlag | Door.LockedFlag);
-            if (placement.IsExit)
-                flags |= Door.OpenFlag;
-            else
-            {
-                // Same seed and door index as the generator (and its viewer), so both agree on which doors are locked.
-                var roll = new Random(unchecked((Layout.Seed * 397) ^ (i + 1)));
-                if (AORebirth.DungeonGenerator.DungeonDoorLocks.IsLocked(Layout.Seed, i, style.LockedChancePercent))
-                    flags |= Door.LockedFlag;
-                else if (roll.Next(100) < style.OpenChancePercent)
-                    flags |= Door.OpenFlag;
-            }
-
-            var door = new Door(new Identity { Type = IdentityType.Door, Instance = FirstDoorInstance + i }, templateId, flags,
-                (placement.Room << 16) | (placement.LinkedRoom & 0xFFFF), lockDifficulty: Math.Max(1, Quality))
-            {
-                Playfield = this,
-                Position = new AORebirth.Core.Vector.Vector3(placement.Position.X, placement.Position.Y, placement.Position.Z),
-                Rotation = Door.Heading(placement.YawDegrees)
-            };
             registry.Register(door);
             locality.RegisterDynel(door);
             if (_simulation != null && !_simulation.RegisterDoorBlocker(door))
-                Logger.Warn("Dungeon door template " + templateId + " has no collision sphere; it does not block sight");
+                Logger.Warn("Dungeon door template " + door.TemplateId + " has no collision sphere; it does not block sight");
 
-            if (placement.IsExit)
+            if (placements[i].IsExit)
                 RegisterExit(door);
         }
     }

@@ -398,7 +398,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                         world = _playfields.Value.GetOrCreateQuestDungeon(dungeon.Parameters.DungeonPlayfield, questId, layout, entrance,
                             dungeon.TargetHash, dungeon.Parameters.Quality, UncollectedObjective(dungeon.Parameters), TryCollectObjective,
                             tokenProgress == null ? unfinishedNpc : dungeon.Parameters.ObjectiveNpc, tokenProgress,
-                            spawnNpcObjective: unfinishedNpc != null, chestPopulation: CreateChestPopulation(questId, dungeon, layout), acceptedParameters: dungeon.Parameters);
+                            spawnNpcObjective: unfinishedNpc != null, chestPopulation: CreateChestPopulation(questId, dungeon, layout),
+                            acceptedParameters: dungeon.Parameters, doorBinding: DoorBinding(questId, dungeon));
                     }
                     catch (ZoneEngine_New.Core.World.PlayfieldHostedElsewhereException)
                     {
@@ -406,7 +407,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                         return _playfields.Value.CrossInstance?.Start(player, dungeon.Parameters.DungeonPlayfield, layout.Spawn,
                             player.Rotation, AORebirth.World.Contracts.V1.ArrivalKind.ArrivalDungeon) == true;
                     }
-                    catch (InvalidDataException exception) when (layout.Content != null)
+                    catch (InvalidDataException exception)
                     {
                         _logger.Error(exception, $"Mission {questId} dungeon reconstruction failed");
                         SendText(player, "This mission's accepted dungeon could not be restored.");
@@ -516,13 +517,14 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                         return (playfields.GetOrCreateQuestDungeon(storedPlayfield, questId, layout, entrance, dungeon.TargetHash,
                             dungeon.Parameters.Quality, UncollectedObjective(dungeon.Parameters), TryCollectObjective,
                             tokenProgress == null ? unfinishedNpc : dungeon.Parameters.ObjectiveNpc, tokenProgress,
-                            spawnNpcObjective: unfinishedNpc != null, chestPopulation: CreateChestPopulation(questId, dungeon, layout), acceptedParameters: dungeon.Parameters), layout.Spawn, null);
+                            spawnNpcObjective: unfinishedNpc != null, chestPopulation: CreateChestPopulation(questId, dungeon, layout),
+                            acceptedParameters: dungeon.Parameters, doorBinding: DoorBinding(questId, dungeon)), layout.Spawn, null);
                     }
                     catch (ZoneEngine_New.Core.World.PlayfieldHostedElsewhereException)
                     {
                         throw new ZoneEngine_New.Core.World.LoginRelocationException(storedPlayfield, layout.Spawn);
                     }
-                    catch (InvalidDataException exception) when (layout.Content != null)
+                    catch (InvalidDataException exception)
                     {
                         _logger.Error(exception, $"Mission {questId} login dungeon reconstruction failed");
                     }
@@ -923,6 +925,9 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         MissionChestPopulation? CreateChestPopulation(string questId, CachedDungeon dungeon, DungeonLayout layout)
             => _quests.CreateChestPopulation(dungeon.OwnerId, questId, dungeon.AssignedAtUtcTicks,
                 dungeon.FrozenJson, dungeon.Parameters, layout.Content == null ? _layouts.ChestPolicy : layout.ChestPolicy);
+
+        static MissionDungeonDoorBinding DoorBinding(string questId, CachedDungeon dungeon)
+            => new(dungeon.OwnerId, questId, dungeon.AssignedAtUtcTicks, dungeon.Parameters.DungeonPlayfield, dungeon.FrozenJson);
 
         string? PrepareObjectives(Player player, string questId, GeneratedMissionOffer offer,
             QuestDungeonParameters parameters, DungeonLayout layout, QuestTemplate template)

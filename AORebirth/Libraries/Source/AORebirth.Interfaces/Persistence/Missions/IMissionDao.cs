@@ -2,6 +2,7 @@ namespace AORebirth.Interfaces.Persistence.Missions
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
 
     public enum MissionLifecycleState
@@ -238,6 +239,21 @@ namespace AORebirth.Interfaces.Persistence.Missions
         public MissionFlagData Clone()
         {
             return (MissionFlagData)this.MemberwiseClone();
+        }
+    }
+
+    /// <summary>Versioned key for the durable door state of one generated mission assignment.</summary>
+    public static class MissionDungeonDoorFlag
+    {
+        public const int Version = 1;
+        public const string Prefix = "mission-doors:v1:";
+
+        public static string Key(long assignedAtUtcTicks)
+        {
+            if (assignedAtUtcTicks <= 0)
+                throw new ArgumentOutOfRangeException(nameof(assignedAtUtcTicks));
+
+            return Prefix + assignedAtUtcTicks.ToString(CultureInfo.InvariantCulture);
         }
     }
 
