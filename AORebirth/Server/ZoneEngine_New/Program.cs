@@ -400,6 +400,8 @@ namespace ZoneEngine_New
             services.AddSingleton<IMissionDungeonPopulationModule>(_ => MissionDungeonPopulationModule.Shared);
             services.AddSingleton<IMissionDungeonObjectivePlacement, DungeonObjectivePlacement>();
             services.AddSingleton<IMissionDungeonDoorModule, MissionDungeonDoorModule>();
+            services.AddSingleton<IMissionContainerInteractionModule, MissionContainerInteractionModule>();
+            services.AddSingleton<IMissionDungeonTrapModule, MissionDungeonTrapModule>();
             services.AddSingleton(provider =>
             {
                 _ = provider.GetRequiredService<ContentSnapshot<MissionContent>>();

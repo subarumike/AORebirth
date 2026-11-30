@@ -15,6 +15,7 @@ internal static class DoaModuleBoundary
     private const string DungeonGeneratorModule = Core + "Quests/Dungeons/DungeonLayoutGenerator.cs";
     private const string DungeonPlayfield = Core + "Playfield/QuestDungeonPlayfield.cs";
     private const string DoorEntity = Core + "Entities/Door.cs";
+    private const string ChestEntity = Core + "Entities/Chest.cs";
     private const string DoorHandler = Core + "MessageHandlers/GenericCmdMessageHandler.cs";
     private const string AcceptanceModule = Core + "Quests/MissionAcceptanceModule.cs";
     private const string ObjectiveModule = Core + "Quests/MissionObjectiveModule.cs";
@@ -53,6 +54,8 @@ internal static class DoaModuleBoundary
         ["GeneratedMissionLifecycleModule"] = "Quest",
         ["MissionDungeonPopulationModule"] = "Quest",
         [DoaMissionDoorBoundary.Module] = "Quest",
+        [DoaMissionChestBoundary.InteractionModule] = "Quest",
+        [DoaMissionChestBoundary.TrapModule] = "Quest",
         ["DungeonObjectivePlacement"] = "Quest",
         ["DungeonLayoutGenerator"] = "Quest",
         ["InventoryActionService"] = "Inventory",
@@ -126,8 +129,9 @@ internal static class DoaModuleBoundary
         string? owner = OwnerOfPath(path);
         bool doorRuntime = path is DoorEntity or DoorHandler or DungeonPlayfield
             || path.StartsWith(Core + "WorldSimulation/", StringComparison.Ordinal);
+        bool chestRuntime = path is ChestEntity or DoaMissionChestBoundary.TrapPath || doorRuntime;
         bool gameplayConsumer = owner != null || handlers;
-        if (gameplayConsumer || doorRuntime)
+        if (gameplayConsumer || chestRuntime)
         {
             foreach (var type in syntax.DescendantNodes().OfType<TypeSyntax>()
                 .Where(type => type.Parent is ParameterSyntax or VariableDeclarationSyntax or PropertyDeclarationSyntax or TypeArgumentListSyntax))
@@ -163,6 +167,12 @@ internal static class DoaModuleBoundary
                 && IsType(ReceiverType(call, receiverOfDoorDao.Expression, unwrapNullable: true) ?? "",
                     type => type is "IMissionDao" or "IMissionDaoTransaction"))
                 yield return (call, "DOA_TRANSACTION_BYPASS", "Use the mission door module for durable door interactions.");
+            if (chestRuntime && (!doorRuntime || method == "ReadCharacterQuest")
+                && (method is "Execute" or "GetFlag" or "SaveFlag" or "ReadCharacterQuest")
+                && call.Expression is MemberAccessExpressionSyntax receiverOfChestDao
+                && IsType(ReceiverType(call, receiverOfChestDao.Expression, unwrapNullable: true) ?? "",
+                    type => type is "IMissionDao" or "IMissionDaoTransaction" or "ICharacterQuestCompletionTransaction"))
+                yield return (call, "DOA_TRANSACTION_BYPASS", "Use the mission container interaction module for durable chest state.");
 
             if ((handlers || composition) && GameplayOperations.Contains(method, StringComparer.Ordinal))
                 yield return (call, "DOA_GAMEPLAY_IN_DISPATCH", "Delegate gameplay operations to the owning module from a handler or composition root.");
@@ -170,6 +180,16 @@ internal static class DoaModuleBoundary
                 && call.Expression is MemberAccessExpressionSyntax receiverOfDoor
                 && IsType(ReceiverType(call, receiverOfDoor.Expression, unwrapNullable: true) ?? "", type => type == "Door"))
                 yield return (call, "DOA_GAMEPLAY_IN_DISPATCH", "Dispatch door interactions through the existing target contracts.");
+            if ((handlers || composition) && (method is "TryTriggerTrap" or "TryUnlock" or "CommitMissionUnlock" or "RestoreMissionUnlock"
+                    || method == "TryBreakAndEnter" && call.Expression is MemberAccessExpressionSyntax pickTarget
+                    && IsType(ReceiverType(call, pickTarget.Expression, unwrapNullable: true) ?? "", type => type == "Chest")))
+                yield return (call, "DOA_GAMEPLAY_IN_DISPATCH", "Dispatch lockpicking through IBreakAndEnterTarget and leave mission trap state to its owning module.");
+            if (zone && !handlers && !composition
+                && path is not (DoaMissionChestBoundary.InteractionPath or DoaMissionChestBoundary.PopulationPath)
+                && (method is "TryTriggerTrap" or "TryUnlock") && call.Expression is MemberAccessExpressionSyntax interaction
+                && IsType(ReceiverType(call, interaction.Expression, unwrapNullable: true) ?? "",
+                    type => type is "IMissionContainerInteractionModule" or DoaMissionChestBoundary.InteractionModule))
+                yield return (call, "DOA_TRANSACTION_BYPASS", "Submit a durable chest transition through the owning sealed population.");
 
             if (path is DungeonService or DungeonPlayfield && method is "BuildLayout" or "LoadStyle"
                 && call.Expression is MemberAccessExpressionSyntax receiverOfLayout
@@ -227,7 +247,8 @@ internal static class DoaModuleBoundary
             || aliases.TryGetValue(type, out string[]? targets) && targets.Any(predicate);
 
         bool IsUnauthorizedDependency(string type) => gameplayConsumer
-            ? ForeignModule(owner, type) : type == DoaMissionDoorBoundary.Module;
+            ? ForeignModule(owner, type)
+            : type is DoaMissionDoorBoundary.Module or DoaMissionChestBoundary.InteractionModule or DoaMissionChestBoundary.TrapModule;
     }
 
     private static string? MissionWorkflowIssue(string path, InvocationExpressionSyntax call, string method)

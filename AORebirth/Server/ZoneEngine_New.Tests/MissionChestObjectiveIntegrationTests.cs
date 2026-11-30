@@ -676,7 +676,7 @@ public sealed class MissionChestObjectiveIntegrationTests
 
         internal ObjectiveRun(int missionType, bool fromRoll = false, DungeonLayoutGenerator? retainedLayouts = null,
             DungeonColdPathPerformanceTests.Measurement? performance = null, int? seed = null, int? quality = null,
-            bool useMultiFloorProfile = false)
+            bool useMultiFloorProfile = false, Func<MissionChestPolicy?, MissionChestPolicy?>? overrideChestPolicy = null)
         {
             var ids = new StubInstanceIdAllocator();
             IItemTemplateCatalog templates = MissionChestPlacementTests.Templates.Value;
@@ -689,6 +689,7 @@ public sealed class MissionChestObjectiveIntegrationTests
             Fixture = new Fixture(Dao, new ItemBuilder(templates, ids, new StubLogger()),
                 snapshots: _snapshots, templates: templates, inventory: new ObjectiveInventory(Dao), ids: ids, playerId: RolledOwner,
                 enableMissionPopulationPersistence: true, rolledOffer: roll?.Offer, layouts: retainedLayouts, performance: performance);
+            Fixture.OverrideChestPolicy = overrideChestPolicy;
             Assert.IsTrue(Fixture.Layouts.ChestPolicy?.RoomDensity > 0);
             if (retainedLayouts == null)
                 ConfigureRepresentativeSoloProfile(Fixture);

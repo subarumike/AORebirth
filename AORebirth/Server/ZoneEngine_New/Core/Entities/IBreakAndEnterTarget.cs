@@ -1,13 +1,13 @@
 namespace ZoneEngine_New.Core.Entities
 {
+    using System;
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
     /// <summary>
     /// Something a Break and Enter item (CanFlags.BreakAndEnter, e.g. Lock Pick 95577) can open: doors and chests now,
-    /// traps later. The client only lets a pick be tried on a target that carries LockDifficulty (stat 299)
-    /// (Gamecode.dll 0x10081a0d, "You can't pick this lock" otherwise), then sends GenericCmd UseItemOnItem with the
-    /// item's inventory slot and the target.
+    /// traps later. The client consults the lock difficulty, then sends GenericCmd UseItemOnItem with the item's
+    /// inventory slot and the target. Retail chest updates need not expose the server threshold in their stat array.
     /// </summary>
     public interface IBreakAndEnterTarget
     {
@@ -15,7 +15,7 @@ namespace ZoneEngine_New.Core.Entities
 
         bool IsLocked { get; }
 
-        /// <summary>Stat 299 the client needs on a lockable target; 0 when the target has no lock.</summary>
+        /// <summary>Server-side target difficulty. Individual spawn protocols determine which stats they publish.</summary>
         int LockDifficulty { get; }
 
         /// <summary>
@@ -24,6 +24,9 @@ namespace ZoneEngine_New.Core.Entities
         /// succeeds (and unlocks) once the rating reaches <see cref="LockDifficulty"/> or fails.
         /// </summary>
         BreakAndEnterResult TryBreakAndEnter(Player player, int pickRating);
+
+        BreakAndEnterResult TryBreakAndEnter(Player player, int pickRating, Action acknowledge)
+            => TryBreakAndEnter(player, pickRating);
     }
 
     public enum BreakAndEnterResult
@@ -31,6 +34,7 @@ namespace ZoneEngine_New.Core.Entities
         Refused,
         Failed,
         Unlocked,
+        Acknowledged,
     }
 
     /// <summary>
@@ -43,6 +47,9 @@ namespace ZoneEngine_New.Core.Entities
         public const int Unlocked = 0x64;
 
         public const int Failed = 0x65;
+
+        /// <summary>Retail ActionIIR clears the lock bit without implicitly opening the container.</summary>
+        public const int LockCleared = 0x73;
 
         /// <summary>
         /// A failed pick: 0x65 to the picker alone ("Lockpicking failed"; every observer would show it otherwise).

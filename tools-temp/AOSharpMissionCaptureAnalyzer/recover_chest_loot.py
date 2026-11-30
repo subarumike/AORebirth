@@ -485,10 +485,11 @@ def validate_known_answer(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("index", "correlate", "known-answer"), default="index")
+    parser.add_argument("--mode", choices=("index", "correlate", "known-answer", "trap-evidence"), default="index")
     parser.add_argument("--captures")
     parser.add_argument("--work", required=True)
     parser.add_argument("--decoded")
+    parser.add_argument("--native", action="append", default=[], help="Retained JSON native mechanics export for trap-evidence mode")
     args = parser.parse_args()
     if args.mode == "index":
         if not args.captures:
@@ -499,6 +500,13 @@ def main():
             parser.error("--decoded is required for correlation")
         work = Path(args.work)
         result = correlate(work / "correlation", args.decoded, index_path=work / "capture-index.sqlite")
+    elif args.mode == "trap-evidence":
+        if not args.captures:
+            parser.error("--captures is required for trap correlation")
+        from correlate_trap_evidence import read_trap_evidence
+
+        result = read_trap_evidence(args.captures, args.work, args.native,
+                                    sha=sha, integer=integer, number=number, dump=dump)
     else:
         result = validate_known_answer(args.work)
     print(json.dumps(result, sort_keys=True))
