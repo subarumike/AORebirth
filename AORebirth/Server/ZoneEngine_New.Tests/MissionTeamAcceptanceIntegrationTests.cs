@@ -12,6 +12,8 @@ using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Quests;
+using ZoneEngine_New.Core.Quests.Dungeons;
+using ZoneEngine_New.Core.Teams;
 using Fixture = QuestDungeonDestinationTests.Fixture;
 using Session = QuestDungeonDestinationTests.Session;
 
@@ -185,6 +187,20 @@ public sealed class MissionTeamAcceptanceIntegrationTests
             Assert.AreEqual(committed ? 1 : 0, player.Inventory.Inventory.Content.Count);
             Assert.AreEqual(committed ? 1 : 0, session.Sent.OfType<QuestFullUpdateMessage>().Count());
         }
+    }
+
+    [TestMethod]
+    public void NewlyEarnedTeamRewardRequiresTheAcceptingCharacterInTheSameTeam()
+    {
+        var accepted = new AcceptedMissionTeamRoster(AcceptedMissionTeamRoster.CurrentVersion,
+            75, 77, [78, 77], [20001, 20002]);
+        var current = new TeamSnapshot(75, 78, [78, 77, 79], false);
+        Assert.IsTrue(QuestService.IsSupportedTeamRewardRecipient(accepted, 77, current));
+        Assert.IsFalse(QuestService.IsSupportedTeamRewardRecipient(accepted, 78, current));
+        Assert.IsFalse(QuestService.IsSupportedTeamRewardRecipient(accepted, 79, current));
+        Assert.IsFalse(QuestService.IsSupportedTeamRewardRecipient(accepted, 77, null));
+        Assert.IsFalse(QuestService.IsSupportedTeamRewardRecipient(accepted, 77, current with { MemberIds = [78, 79] }));
+        Assert.IsFalse(QuestService.IsSupportedTeamRewardRecipient(accepted, 77, current with { TeamId = 76 }));
     }
 
     private static IReadOnlyList<(Player Player, Session Session)> AttachTeam(Fixture f, int count)
