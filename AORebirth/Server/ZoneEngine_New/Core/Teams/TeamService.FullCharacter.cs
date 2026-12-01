@@ -13,6 +13,7 @@ namespace ZoneEngine_New.Core.Teams
     {
         const int FullCharacterInTeam = 1;
         const int FullCharacterInRaid = 2;
+        const int TeamMemberLimit = 6;
         const int RaidTeamLists = 6;
 
         /// <summary>
@@ -34,9 +35,10 @@ namespace ZoneEngine_New.Core.Teams
                 // Live 20261104T005758Z zoning: another raid subgroup has no ordinary-team leader in this field.
                 WriteIdentity(stream, !team.IsRaid || RaidListOf(team, viewer.Identity.Instance) == RaidListOf(team, team.Leader)
                     ? CharacterIdentity(team.Leader) : Identity.None);
+                IReadOnlyList<int> roster = ClientRoster(team, viewer.Identity.Instance);
                 if (!team.IsRaid)
                 {
-                    WriteMembers(stream, viewer, team.Members);
+                    WriteMembers(stream, viewer, roster);
                     return stream.ToArray();
                 }
 
@@ -44,7 +46,7 @@ namespace ZoneEngine_New.Core.Teams
                 var lists = new List<int>[RaidTeamLists];
                 for (int i = 0; i < lists.Length; i++)
                     lists[i] = new List<int>();
-                foreach (int id in team.Members)
+                foreach (int id in roster)
                     lists[RaidListOf(team, id)].Add(id);
 
                 WriteInt(stream, RaidListOf(team, viewer.Identity.Instance));
@@ -57,13 +59,63 @@ namespace ZoneEngine_New.Core.Teams
         static int RaidListOf(Team team, int characterId)
             => team.RaidTeamIndex.GetValueOrDefault(characterId, -1) is int index and >= 0 and < RaidTeamLists ? index : 0;
 
+        static int AvailableGroup(Team team)
+        {
+            if (!team.IsRaid) return team.Members.Count < TeamMemberLimit ? 0 : -1;
+
+            System.Span<int> counts = stackalloc int[RaidTeamLists];
+            counts.Clear();
+            foreach (int id in team.Members)
+                counts[RaidListOf(team, id)]++;
+            for (int group = 0; group < counts.Length; group++)
+                if (counts[group] < TeamMemberLimit) return group;
+            return -1;
+        }
+
+        // World can restore a group formed before the limits were enforced. Keep all its members authoritative
+        // and transmit at most six rows per subgroup to each viewer, including their own row and the leader.
+        static IReadOnlyList<int> ClientRoster(Team team, int viewerId)
+        {
+            if (team.Members.Count <= TeamMemberLimit) return team.Members;
+
+            System.Span<int> counts = stackalloc int[RaidTeamLists];
+            counts.Clear();
+            foreach (int id in team.Members)
+                counts[team.IsRaid ? RaidListOf(team, id) : 0]++;
+            bool oversized = false;
+            foreach (int count in counts)
+                oversized |= count > TeamMemberLimit;
+            if (!oversized) return team.Members;
+
+            counts.Clear();
+            counts[team.IsRaid ? RaidListOf(team, viewerId) : 0]++;
+            if (team.Leader != viewerId)
+                counts[team.IsRaid ? RaidListOf(team, team.Leader) : 0]++;
+
+            var roster = new List<int>();
+            foreach (int id in team.Members)
+            {
+                int group = team.IsRaid ? RaidListOf(team, id) : 0;
+                if (id == viewerId || id == team.Leader)
+                {
+                    roster.Add(id);
+                }
+                else if (counts[group] < TeamMemberLimit)
+                {
+                    roster.Add(id);
+                    counts[group]++;
+                }
+            }
+            return roster;
+        }
+
         /// <summary>
         /// A 3F1 count, then per member: Identity, short-length name, int organization, byte side, short level, short
         /// profession. The client drops the whole packet for an entry that is not 50000-typed, has no name, a side above 7,
         /// a level above 999 or a profession above 15 (FUN_101260bd), so a member without a known row is left out. Only
         /// the viewer's own organization and side are read here: other members' stats belong to their own playfield.
         /// </summary>
-        void WriteMembers(MemoryStream stream, Player viewer, List<int> members)
+        void WriteMembers(MemoryStream stream, Player viewer, IReadOnlyList<int> members)
         {
             var rows = new List<(int Id, MemberData Data)>();
             foreach (int id in members)

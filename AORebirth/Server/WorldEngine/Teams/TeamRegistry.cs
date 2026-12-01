@@ -22,6 +22,8 @@ namespace WorldEngine.Teams
     {
         const int FirstTeamId = 0x02800000;
         const int RaidTeamIdentityCount = 6;
+        const int TeamMemberLimit = 6;
+        const string TeamFullFeedback = "Feedback_TargetTeamFull";
         static readonly TimeSpan DeclineCooldown = TimeSpan.FromSeconds(30);
         static readonly TimeSpan InvitationLifetime = TimeSpan.FromMinutes(2);
 
@@ -153,7 +155,7 @@ namespace WorldEngine.Teams
                     team.Members.Clear();
                     team.Members.AddRange(members);
                     foreach (TeamMember member in asserted.Members)
-                        if (members.Contains(member.CharacterId) && member.RaidTeam >= 0)
+                        if (members.Contains(member.CharacterId) && member.RaidTeam is >= 0 and < RaidTeamIdentityCount)
                             team.RaidTeamIndex[member.CharacterId] = member.RaidTeam;
                     _teams[team.Id] = team;
                     foreach (int id in members) _membership[id] = team;
@@ -193,6 +195,7 @@ namespace WorldEngine.Teams
                 return Refused("Team invite target is not available.");
             if (_membership.ContainsKey(targetId)) return Feedback("Feedback_AlreadyTeamMember");
             _membership.TryGetValue(inviter.CharacterId, out Team? team);
+            if (team != null && AvailableGroup(team) < 0) return Feedback(TeamFullFeedback);
             if (_invitations.TryGetValue(targetId, out Invitation? pending) && Now < pending.ExpiresMs)
                 return Refused("Team invite already pending for " + target.Value.Card.Name + ".");
             if (_declinedUntilMs.TryGetValue(targetId, out long until) && Now < until)
@@ -264,6 +267,8 @@ namespace WorldEngine.Teams
                 return Ok();
             }
 
+            int group = team == null ? 0 : AvailableGroup(team);
+            if (group < 0) return Feedback(TeamFullFeedback);
             if (team == null)
             {
                 if (_nextTeamId > int.MaxValue - RaidTeamIdentityCount) return Refused("Team identity space is exhausted.");
@@ -278,6 +283,7 @@ namespace WorldEngine.Teams
             }
 
             team.Members.Add(inviteeId);
+            if (group > 0) team.RaidTeamIndex[inviteeId] = group;
             _membership[inviteeId] = team;
             // Any outstanding invite sent/received under pre-join ownership is now stale.
             CancelInvitations(inviteeId);
@@ -312,7 +318,7 @@ namespace WorldEngine.Teams
                 || team.Leader != leader.CharacterId || !team.Members.Contains(targetId)
                 || _state.View(targetId) is not { LinkDead: false })
                 return Refused("Team leadership transfer target is not available or you are not the leader.");
-            if (team.IsRaid && team.RaidTeamIndex.GetValueOrDefault(targetId, 0) > 0)
+            if (team.IsRaid && RaidGroup(team, targetId) > 0)
                 return Refused("Only a member of Team 1 can be promoted to raid leader.");
             team.Leader = targetId;
             team.ExplicitLeadershipTransfer = true;
@@ -326,6 +332,20 @@ namespace WorldEngine.Teams
             if (team.Leader != leader.CharacterId) return Feedback("Feedback_NeedToBeTeamLeader");
             if (team.IsRaid) return Refused("Your team is already a raid.");
             if (team.Members.Count < 2) return Refused("You need at least one other team member to convert to raid.");
+            if (team.Members.Count > TeamMemberLimit * RaidTeamIdentityCount) return Feedback(TeamFullFeedback);
+
+            // A leader may explicitly convert a grandfathered team. Keep the leader and the first five peers
+            // in group zero, then assign any excess members to the remaining groups in roster order.
+            if (team.Members.Count > TeamMemberLimit)
+            {
+                int slot = 1;
+                foreach (int id in team.Members)
+                {
+                    if (id == team.Leader) continue;
+                    int group = slot++ / TeamMemberLimit;
+                    if (group > 0) team.RaidTeamIndex[id] = group;
+                }
+            }
             team.IsRaid = true;
             Publish(team, new TeamUpdate());
             return new TeamCommandReply { Ok = true, Feedback = "Feedback_RaidCreated" };
@@ -340,9 +360,31 @@ namespace WorldEngine.Teams
             if (_state.View(targetId) is not { LinkDead: false } || !_membership.TryGetValue(targetId, out Team? targetTeam)
                 || !ReferenceEquals(targetTeam, team))
                 return Refused("That player is not in your raid.");
+            if (raidTeam is < 0 or >= RaidTeamIdentityCount) return Refused("That raid team does not exist.");
+            if (raidTeam == RaidGroup(team, targetId)) return Ok();
+            if (team.Members.Count(id => RaidGroup(team, id) == raidTeam) >= TeamMemberLimit)
+                return Feedback(TeamFullFeedback);
+
             team.RaidTeamIndex[targetId] = raidTeam;
             Publish(team, new TeamUpdate());
             return Ok();
+        }
+
+        static int RaidGroup(Team team, int memberId) =>
+            team.RaidTeamIndex.GetValueOrDefault(memberId) is int group and >= 0 and < RaidTeamIdentityCount ? group : 0;
+
+        static int AvailableGroup(Team team)
+        {
+            if (!team.IsRaid) return team.Members.Count < TeamMemberLimit ? 0 : -1;
+
+            // The existing raid invite fills group zero while it has room. Overflow takes the first free group.
+            Span<int> counts = stackalloc int[RaidTeamIdentityCount];
+            counts.Clear();
+            foreach (int id in team.Members)
+                counts[RaidGroup(team, id)]++;
+            for (int group = 0; group < counts.Length; group++)
+                if (counts[group] < TeamMemberLimit) return group;
+            return -1;
         }
 
         /// <summary>The member arrived on another instance: that instance mirrors its team now.</summary>
