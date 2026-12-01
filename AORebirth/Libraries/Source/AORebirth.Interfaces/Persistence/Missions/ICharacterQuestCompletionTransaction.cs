@@ -67,11 +67,22 @@ namespace AORebirth.Interfaces.Persistence.Missions
         public IList<MissionStatValueData> ExpectedStatValues { get; set; } = new MissionStatValueData[0];
     }
 
+    /// <summary>Previous inventory location of an item retired by the exact generated quest transaction.</summary>
+    public sealed class MissionRetiredDungeonItem
+    {
+        public int KeyInstanceId { get; set; }
+        public int ContainerType { get; set; }
+        public int ContainerInstance { get; set; }
+        public int ParentContainerType { get; set; }
+        public int ParentContainerInstance { get; set; }
+    }
+
     public sealed class CharacterQuestCompletionResult
     {
         public CharacterQuestCompletionStatus Status { get; set; }
         public CharacterQuestCompletionSnapshotData Quest { get; set; }
         public IList<MissionStatValueData> StatValues { get; set; } = new MissionStatValueData[0];
+        public IList<MissionRetiredDungeonItem> RetiredDungeonItems { get; set; } = new MissionRetiredDungeonItem[0];
         public string Reason { get; set; }
     }
 }

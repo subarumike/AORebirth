@@ -18,8 +18,10 @@ namespace ZoneEngine_New.Core.Missions
             IReadOnlyList<MissionPlacementIdentity> selectedEntrances, MissionRollPolicy? policy = null)
         {
             policy ??= MissionRollPolicy.Current;
-            if (response.QuestInfos == null || response.QuestInfos.Length != 5)
-                throw new InvalidOperationException("The accepted mission generator must supply exactly five offers.");
+            if (!GeneratedMissionWire.TryReadRequestMode(request, out var mode)
+                || !GeneratedMissionWire.TryReadResponseMode(response, out var responseMode) || mode != responseMode)
+                throw new InvalidOperationException("The generator must supply five offers in the requested mission mode.");
+            bool team = mode == GeneratedMissionMode.Team;
             if (selectedEntrances == null || selectedEntrances.Count != response.QuestInfos.Length)
                 throw new InvalidOperationException("Every generated offer must retain its selected entrance identity.");
             if (!MissionRollSliders.TryCreate(request, out var sliders, out string error, policy))
@@ -34,13 +36,15 @@ namespace ZoneEngine_New.Core.Missions
                 QuestInfo offer = response.QuestInfos[index];
                 if (!MissionOfferCompatibility.TryDescribe(offer, out var description, out string failure, policy)
                     || offer.QuestActions == null || offer.QuestActions.Length != 1
-                    || offer.QuestActions[0] == null || offer.ItemRewards?.Length > 1)
+                    || offer.QuestActions[0] == null
+                    || (team ? offer.ItemRewards is not { Length: >= 2 } : offer.ItemRewards?.Length > 1))
                     throw new InvalidOperationException("Unsupported generated offer projection: " + failure);
                 QuestActionList destination = offer.QuestActions[0];
                 MissionPlacementIdentity entrance = selectedEntrances[index];
                 if (entrance.IdentityType != 0xDAC6 || entrance.IdentityInstance == 0)
                     throw new InvalidOperationException("A complete ACGEntrance placement identity is required.");
-                QuestItemShort? reward = offer.ItemRewards?.Length == 1 ? offer.ItemRewards[0] : null;
+                // The scalar fields drive the existing single-player award. Team choices live in the frozen offer.
+                QuestItemShort? reward = !team && offer.ItemRewards?.Length == 1 ? offer.ItemRewards[0] : null;
                 offers.Add(new GeneratedMissionOffer
                 {
                     OwnerId = response.Identity.Instance, BatchIdentity = batchIdentity, OfferIndex = index,

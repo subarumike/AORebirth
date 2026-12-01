@@ -13,7 +13,7 @@ internal interface IGeneratedMissionOfferGenerator
 {
     QuestAlternativeMessage Roll(QuestAlternativeMessage request, Identity character, int characterLevel,
         int terminalPlayfield, int clientClockSeconds, int seed, int nonce, Func<int> durableIds,
-        MissionDestinationCatalog destinations, out IReadOnlyList<MissionPlacementIdentity> selectedEntrances);
+        MissionDestinationCatalog destinations, out IReadOnlyList<MissionPlacementIdentity> selectedEntrances, int teamMemberCount = 0);
 }
 
 /// <summary>Composes validated mission content before the DAO publishes and charges the roll.</summary>
@@ -33,18 +33,23 @@ internal sealed class GeneratedMissionRollService(MissionContent content) : IGen
         int terminalPlayfield, float terminalX, float terminalZ, MissionLocationSide side,
         int clientClockSeconds, int seed, int nonce, Func<int> durableIds,
         MissionDestinationCatalog catalog, int breed, int profession,
-        out IReadOnlyList<MissionPlacementIdentity> selectedEntrances)
+        out IReadOnlyList<MissionPlacementIdentity> selectedEntrances, int teamMemberCount = 0)
         => Shared.Roll(request, character, characterLevel, terminalPlayfield, clientClockSeconds, seed, nonce, durableIds,
-            catalog, out selectedEntrances);
+            catalog, out selectedEntrances, teamMemberCount);
 
     public QuestAlternativeMessage Roll(QuestAlternativeMessage request, Identity character, int characterLevel,
         int terminalPlayfield, int clientClockSeconds, int seed, int nonce, Func<int> durableIds,
-        MissionDestinationCatalog destinations, out IReadOnlyList<MissionPlacementIdentity> selectedEntrances)
+        MissionDestinationCatalog destinations, out IReadOnlyList<MissionPlacementIdentity> selectedEntrances, int teamMemberCount = 0)
     {
         selectedEntrances = Array.Empty<MissionPlacementIdentity>();
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(durableIds);
         ArgumentNullException.ThrowIfNull(destinations);
+        if (!GeneratedMissionWire.TryReadRequestMode(request, out var mode))
+            throw new ArgumentException("Unsupported mission roll selector.", nameof(request));
+        bool team = mode == GeneratedMissionMode.Team;
+        if (team && teamMemberCount < 2)
+            throw new ArgumentException("A team roll requires an authoritative team roster.", nameof(teamMemberCount));
         if (!MissionRollSliders.TryCreate(request, out var sliders, out var error, content.Policy)) throw new ArgumentException(error, nameof(request));
         int level = content.Levels.Clamp(characterLevel);
         int quality = content.Levels.Quality(characterLevel, request.LevelSlider);
@@ -55,6 +60,11 @@ internal sealed class GeneratedMissionRollService(MissionContent content) : IGen
         var random = new Random(seed);
         var policy = content.Policy;
         var response = content.Offers.CreateResponse(nonce, character, request.MissionTerminalIdentity);
+        if (team)
+        {
+            response.Unknown5 = (byte)mode;
+            response.LevelSlider = request.LevelSlider;
+        }
         var types = content.Cohorts.SelectTypeMix(level, request.LevelSlider, quality, sliders, random);
         if (types.Length != MissionOfferCatalog.OfferCount)
             throw new InvalidOperationException("A mission offer cohort must contain five entries.");
@@ -66,6 +76,8 @@ internal sealed class GeneratedMissionRollService(MissionContent content) : IGen
             var type = types[index];
             var eligible = content.Offers.Select(type, random);
             var offer = eligible.Definition.Create();
+            if (team)
+                offer.Unknown4 |= QuestInfo.TeamMissionFlag;
             int identity = durableIds();
             if (identity <= 0 || !identities.Add(identity)) throw new InvalidOperationException("Durable mission identities must be positive and unique.");
             offer.QuestIdentity = new() { Type = IdentityType.Mission, Instance = identity };
@@ -88,9 +100,16 @@ internal sealed class GeneratedMissionRollService(MissionContent content) : IGen
             action.Unknown18 = worldPosition.WorldOffsetX; action.Unknown19 = worldPosition.WorldOffsetZ;
             offer.Quality = quality;
             content.NumericRewards.Apply(offer, type, level, request.LevelSlider, quality, sliders, destination.PlayfieldId, random);
-            var reward = _rewardItems.Select(quality, random);
-            reward.Unknown1 = offer.ItemRewards[0].Unknown1;
-            offer.ItemRewards[0] = reward;
+            int rewardFlags = offer.ItemRewards[0].Unknown1;
+            if (team)
+                offer.ItemRewards = new QuestItemShort[teamMemberCount];
+            // These are offered choices. Roster eligibility and any award are later decisions.
+            for (int rewardIndex = 0; rewardIndex < offer.ItemRewards.Length; rewardIndex++)
+            {
+                var reward = _rewardItems.Select(quality, random);
+                reward.Unknown1 = rewardFlags;
+                offer.ItemRewards[rewardIndex] = reward;
+            }
             MissionOfferTextBuilder.Apply(offer, eligible.Descriptor, eligible.Text, content.Text, content.Geography);
             if (!MissionOfferCompatibility.TryValidateGenerated(offer, eligible.Descriptor, sliders, request.MissionTerminalIdentity, out var descriptor, out var failure, policy, content.Text)
                 || descriptor.Type != type) throw new InvalidOperationException("Invalid composed mission: " + failure);

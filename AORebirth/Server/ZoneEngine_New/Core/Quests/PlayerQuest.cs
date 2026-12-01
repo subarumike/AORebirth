@@ -56,6 +56,10 @@ namespace ZoneEngine_New.Core.Quests
         /// <summary>Serialized ACG building generator data for quests that own a generated building.</summary>
         public string? AcgBuildingGeneratorJson { get; set; }
 
+        internal Dungeons.AcceptedMissionTeamRoster? AcceptedTeam { get; set; }
+
+        internal IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionRetiredDungeonItem> RetiredTeamItems { get; set; } = [];
+
         public bool IsActive => State == QuestState.Active;
 
         public bool IsRewardPending => IsActive && Progress >= RequiredCount;

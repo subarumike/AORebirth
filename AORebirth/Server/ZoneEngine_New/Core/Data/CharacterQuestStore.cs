@@ -30,6 +30,18 @@ namespace ZoneEngine_New.Core.Data
                 ? TryAcceptOfferQuest(ownerId, offerType, offerInstance, quest, characterRow, key, nowUtcTicks)
                 : throw new NotSupportedException("The quest store does not support atomic mission source-item acceptance.");
 
+        bool TryAcceptTeamOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks)
+            => throw new NotSupportedException("The quest store does not implement atomic team acceptance.");
+
+        TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
+            GeneratedQuestRow quest, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem)
+            => TeamMissionAcceptanceCommitState.Inconsistent;
+
+        IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow? artifact,
+            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)
+            => throw new NotSupportedException("The quest store does not implement atomic team retirement.");
+
         string? TryAddDuplicateKey(int sourceKeyInstanceId, QuestDungeonKeyItemRow copy, int maxKeys, long nowUtcTicks);
 
         IDictionary<int, string> LoadKeyQuests(IReadOnlyCollection<int> keyInstanceIds);
@@ -81,6 +93,18 @@ namespace ZoneEngine_New.Core.Data
         public bool TryAcceptOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
             CharacterQuestRow characterRow, QuestDungeonKeyItemRow key, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks)
             => Run(() => _dao.TryAcceptOfferQuest(ownerId, offerType, offerInstance, quest, characterRow, key, sourceItem, nowUtcTicks), _logger);
+
+        public bool TryAcceptTeamOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks)
+            => Run(() => _dao.TryAcceptTeamOfferQuest(ownerId, offerType, offerInstance, quest, assignments, sourceItem, nowUtcTicks), _logger);
+
+        public TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
+            GeneratedQuestRow quest, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem)
+            => Run(() => _dao.ReadTeamOfferAcceptance(ownerId, offerType, offerInstance, quest, assignments, sourceItem), _logger);
+
+        public IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow? artifact,
+            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)
+            => Run(() => _dao.EndTeamQuest(questId, state, nowUtcTicks, artifact, actingCharacterId, expectedAssignedAtUtcTicks), _logger);
 
         public string? TryAddDuplicateKey(int sourceKeyInstanceId, QuestDungeonKeyItemRow copy, int maxKeys, long nowUtcTicks)
             => Run(() => _dao.TryAddDuplicateKey(sourceKeyInstanceId, copy, maxKeys, nowUtcTicks), _logger);

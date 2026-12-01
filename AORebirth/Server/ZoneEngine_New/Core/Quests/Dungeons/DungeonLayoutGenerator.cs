@@ -278,15 +278,22 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                             + retained.Reference.Sha256 + ".");
                 }
 
+                Identity? teamModel = parameters.TeamRoster is { IsValid: true }
+                    ? QuestDungeonIds.TeamGeneratorIdentity(parameters.DungeonPlayfield) : null;
                 var request = new AORebirth.DungeonGenerator.DungeonGenerationRequest
                 {
                     StyleId = plan.StyleId, Seed = parameters.Seed, FloorCount = plan.FloorCount,
                     FloorSize = plan.FloorSize, FloorHeight = plan.FloorHeight, BossFloor = plan.BossFloor,
                     DescendingFloors = plan.DescendingFloors, UseFloorTransitions = true,
-                    LockedDoorChancePercent = plan.LockedDoorChancePercent, BuildingInstance = parameters.EntranceInstance
+                    LockedDoorChancePercent = plan.LockedDoorChancePercent, BuildingInstance = teamModel?.Instance ?? parameters.EntranceInstance
                 };
                 var result = retained is null
                     ? _generator!.Generate(request) : ProceduralGenerator.Generate(request, retained.RoomSet);
+                if (teamModel is Identity generatorIdentity)
+                {
+                    // Retail team missions reference the same ACG generator in QuestFullUpdate and PlayfieldAnarchyF.
+                    result.Generator.Identity = generatorIdentity;
+                }
                 var doors = retained?.Doors ?? LegacyDoor(plan.StyleId);
                 DungeonWorldLayout? geometry = retained == null ? null : DungeonCollisionBuilder.BuildLayout(retained.Catalog, result.Generator);
                 if (geometry is not null && !geometry.Collision.HasCollision)

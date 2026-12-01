@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Threading;
 using AORebirth.Core.GameData;
 using AORebirth.Database.Domain.Quests;
@@ -759,6 +760,54 @@ public sealed class QuestDungeonDestinationTests
     }
 
     [TestMethod]
+    public void TeamDungeonsAtOneEntrancePublishDistinctModelsAndReconstructTheOriginalLayout()
+    {
+        using var f = new Fixture();
+        QuestDungeonParameters first = Parameters(100);
+        QuestDungeonParameters second = Parameters(101);
+
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        Assert.IsTrue(f.Layouts.TryGenerate(first, out DungeonLayout earlier));
+        double generatedMs = elapsed.Elapsed.TotalMilliseconds;
+        Assert.IsTrue(f.Layouts.TryGenerate(second, out DungeonLayout later));
+        Assert.IsTrue(QuestDungeonParameters.TryParse(first.ToJson(), out QuestDungeonParameters restored));
+        elapsed.Restart();
+        Assert.IsTrue(f.Layouts.TryGenerate(restored, out DungeonLayout rebuilt));
+        TestContext.WriteLine("Team dungeon style {0}, rooms {1}, first generation {2:F2} ms, reconstruction {3:F2} ms",
+            earlier.Generator.Style, earlier.Generator.Rooms.Length, generatedMs, elapsed.Elapsed.TotalMilliseconds);
+
+        Assert.AreEqual(IdentityType.AcgBuildingGenerator, earlier.Generator.Identity.Type);
+        Assert.AreEqual(first.DungeonPlayfield, earlier.Generator.Identity.Instance);
+        Assert.AreEqual(IdentityType.AcgBuildingGenerator, later.Generator.Identity.Type);
+        Assert.AreEqual(second.DungeonPlayfield, later.Generator.Identity.Instance);
+        Assert.AreNotEqual(earlier.Generator.Identity, later.Generator.Identity);
+        Assert.AreEqual(earlier.Generator.Identity, rebuilt.Generator.Identity);
+        CollectionAssert.AreEqual(earlier.GeneratorPayload, rebuilt.GeneratorPayload);
+        Assert.AreEqual(first.EntranceInstance, second.EntranceInstance);
+
+        QuestDungeonParameters Parameters(int allocation)
+        {
+            Assert.IsTrue(QuestDungeonIds.TryCreate(allocation, out string questId, out int dungeonId));
+            int acceptor = f.Player.Identity.Instance;
+            var parameters = new QuestDungeonParameters
+            {
+                Seed = 42, Quality = 25, EntranceInstance = f.Offer.EntranceInstance, DungeonPlayfield = dungeonId,
+                MissionType = 1,
+                TeamRoster = new AcceptedMissionTeamRoster(AcceptedMissionTeamRoster.CurrentVersion, 5, acceptor,
+                    [acceptor, acceptor + 1], [1000 + allocation * 2, 1001 + allocation * 2]),
+                TeamRewardChoices = [new QuestRewardItem { Id = 100003, HighId = 100003, Quality = 25 }],
+                ObjectiveNpc = new MissionNpcObjectiveBinding
+                {
+                    QuestId = questId, OwnerId = acceptor, Instance = 10100 + allocation, NpcHash = "TEST",
+                    Quality = 25, RoomIndex = 1, MissionType = 1
+                }
+            };
+            Assert.IsTrue(f.Layouts.ConfigureNewDungeon(parameters, team: true));
+            return parameters;
+        }
+    }
+
+    [TestMethod]
     [DataRow(321)]
     [DataRow(324)]
     [DataRow(341)]
@@ -957,6 +1006,7 @@ public sealed class QuestDungeonDestinationTests
         internal IGameData GameData => RuntimeData.Value;
         internal MissionKeyPolicy Keys => KeyPolicy.Value;
         readonly Playfield _exterior = Blank<Playfield>();
+        readonly Lock? _teamTick;
         readonly DungeonColdPathPerformanceTests.Measurement? _performance;
         internal bool TestMultiFloorProfile;
 
@@ -965,8 +1015,16 @@ public sealed class QuestDungeonDestinationTests
             IInventoryRepository? inventory = null, IItemInstanceIdAllocator? ids = null, int playerId = 77,
             bool enableMissionPopulationPersistence = false, GeneratedMissionOffer? rolledOffer = null,
             DungeonLayoutGenerator? layouts = null, DungeonColdPathPerformanceTests.Measurement? performance = null,
-            IMissionDungeonDoorModule? dungeonDoors = null)
+            IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false)
         {
+            if (teamTest)
+            {
+                // This fixture uses a shell exterior. Hold the real tick gate so grant publication
+                // runs synchronously without starting an exterior heartbeat.
+                _teamTick = new Lock();
+                typeof(Playfield).GetField("_tickSync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(_exterior, _teamTick);
+            }
             _performance = performance;
             _logger.BenchmarkInfo = performance == null ? null : performance.ObserveInfo;
             _enableMissionPopulationPersistence = enableMissionPopulationPersistence;
@@ -996,6 +1054,8 @@ public sealed class QuestDungeonDestinationTests
                     MissionType = 1, Quality = 10, Title = "Destination fixture", Description = "Destination integration test"
                 };
             }
+            if (rolledOffer == null)
+                FreezeFixtureOffer(mode: GeneratedMissionMode.Solo, teamMembers: 0);
             Offers.Offer = Offer;
             Store.Offer = Offer;
             var lazyManager = new Lazy<PlayfieldManager>(() => Manager ?? throw new InvalidOperationException("Fixture manager is not initialized."));
@@ -1012,7 +1072,8 @@ public sealed class QuestDungeonDestinationTests
                 RuntimeData.Value, _items, minter, inventory ?? new StubInventoryRepository(), _ids,
                 new InventoryMoveService(_logger, _flush, _actions), _flush,
                 new TradeService(_logger, RuntimeData.Value, _templates, minter, _ids, _flush, Persistence),
-                Blank<CharacterSnapshotService>(), new PlayfieldMetricsRegistry(), new TeamService(), authored, _templates, new Shops(), _quests,
+                Blank<CharacterSnapshotService>(), new PlayfieldMetricsRegistry(),
+                new TeamService(dispatchOnOwner: teamTest ? (_, action) => action() : null), authored, _templates, new Shops(), _quests,
                 dungeonPopulation: performance, dungeonObjectives: performance, dungeonDoors: dungeonDoors);
             SetExteriorIdentity(Entrance.PlayfieldId);
             Player.Playfield = _exterior;
@@ -1025,18 +1086,61 @@ public sealed class QuestDungeonDestinationTests
             RestartService();
         }
 
+        internal void FreezeFixtureOffer(GeneratedMissionMode mode, int teamMembers)
+        {
+            bool team = mode == GeneratedMissionMode.Team;
+            var body = new QuestAlternativeMessage
+            {
+                Identity = Player.Identity,
+                VersionId = 4,
+                Unknown5 = team ? (byte)mode : (byte)3,
+                QuestInfos = Enumerable.Range(0, MissionOfferCatalog.OfferCount).Select(index => new QuestInfo
+                {
+                    QuestIdentity = new Identity { Type = (IdentityType)Offer.OfferType, Instance = Offer.OfferInstance + index },
+                    Unknown4 = team ? QuestInfo.TeamMissionFlag : 0,
+                    ShortInfo = new string('T', 31),
+                    Info = "Synthetic mission test offer.\0",
+                    UnknownIdentities1 = [],
+                    UnknownIdentities2 = [],
+                    ItemRewards = Enumerable.Range(0, teamMembers).Select(_ => new QuestItemShort
+                        { LowId = 100341, HighId = 100341, Quality = 1 }).ToArray(),
+                    QuestActions = [],
+                    Unknown17 = [],
+                    Unknown18 = [],
+                    Unknown19 = [],
+                    CharInfos = [],
+                    UnknownIdentities20 = [],
+                    QuestIdentities = [],
+                    FactionInfo = []
+                }).ToArray()
+            };
+            Offer.FrozenWireBody = GeneratedMissionWire.Write(body);
+            Offer.FrozenWireSha256 = Convert.ToHexStringLower(SHA256.HashData(Offer.FrozenWireBody));
+        }
+
         internal Identity Target => new() { Type = (IdentityType)Entrance.IdentityType, Instance = unchecked((int)Entrance.IdentityInstance) };
         internal bool Abandon(int journalInstance) => Lifecycle.TryAbandon(Player, journalInstance);
         internal void AssertNoErrors() => Assert.AreEqual(string.Empty, _logger.Errors);
         internal string? Accept()
         {
-            string? result = Service.AcceptOffer(Player, new Identity { Type = (IdentityType)Offer.OfferType, Instance = Offer.OfferInstance });
+            string? AcceptOffer() => Service.AcceptOffer(Player, new Identity
+                { Type = (IdentityType)Offer.OfferType, Instance = Offer.OfferInstance });
+
+            string? result;
+            if (_teamTick == null)
+                result = AcceptOffer();
+            else
+                lock (_teamTick)
+                    result = AcceptOffer();
             if (result == null)
             {
                 QuestDungeonParameters parameters = Parameters();
                 Assert.IsTrue(Layouts.TryGenerate(parameters, out var layout));
                 Assert.IsNotNull(layout.Doors, "Existing style data must provide its door templates.");
                 AddFixtureTemplates(layout.Doors.DoorTemplate, layout.Doors.ExitTemplate);
+                foreach (var transition in layout.FloorTransitions)
+                    foreach (var endpoint in new[] { transition.From, transition.To })
+                        AddFixtureTemplates(endpoint.PlatformTemplateId, endpoint.ButtonTemplateId);
             }
             return result;
         }
@@ -1120,7 +1224,9 @@ public sealed class QuestDungeonDestinationTests
                 Layouts = layouts;
             Service = new QuestDungeonService(Store, _quests, Catalog.Value, new TestDungeonGenerator(this), Offers, _items, _ids,
                 _flush, _actions, new Lazy<PlayfieldManager>(() => Manager), RuntimeData.Value, Keys, _logger,
-                new HashItemMinter(RuntimeData.Value, _templates, _items), objectivePlacement: _performance);
+                new HashItemMinter(RuntimeData.Value, _templates, _items), objectivePlacement: _performance,
+                teamAcceptance: _teamTick == null ? null
+                    : new MissionTeamAcceptanceModule(Manager.Teams, new Lazy<PlayfieldManager>(() => Manager)));
             Lifecycle = new GeneratedMissionLifecycleModule(_quests, Service, Offers, new Lazy<PlayfieldManager>(() => Manager), _logger);
         }
         // Test-only adjustments are made to the accepted plan. A shared provider snapshot is never mutated.
@@ -1261,6 +1367,49 @@ public sealed class QuestDungeonDestinationTests
             return true;
         }
         internal readonly List<QuestDungeonKeyItemRow> SourceItems = [];
+        internal readonly List<TeamMissionAssignment> TeamAssignments = [];
+        internal Action? BeforeTeamCommit;
+        internal Action? AfterTeamCommit;
+        internal int TeamReconciliationReads;
+
+        public bool TryAcceptTeamOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks)
+        {
+            AcceptCalls++;
+            Assert.AreEqual(Offer.OwnerId, ownerId);
+            Assert.AreEqual(Offer.OfferType, offerType);
+            Assert.AreEqual(Offer.OfferInstance, offerInstance);
+            if (Offer.State != GeneratedMissionState.Offered)
+                return false;
+
+            BeforeTeamCommit?.Invoke();
+            Offer.State = GeneratedMissionState.Active;
+            Generated = quest;
+            TeamAssignments.AddRange(assignments);
+            foreach (var assignment in assignments)
+            {
+                Keys.Add(assignment.Key);
+                Links.Add(assignment.Key.InstanceId, quest.QuestId);
+            }
+
+            if (sourceItem != null)
+                SourceItems.Add(sourceItem);
+            AfterTeamCommit?.Invoke();
+            return true;
+        }
+
+        public TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
+            GeneratedQuestRow quest, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem)
+        {
+            TeamReconciliationReads++;
+            if (Offer.State == GeneratedMissionState.Offered && Generated == null && TeamAssignments.Count == 0)
+                return TeamMissionAcceptanceCommitState.NotCommitted;
+            return Offer.State == GeneratedMissionState.Active && Generated?.QuestId == quest.QuestId
+                && TeamAssignments.SequenceEqual(assignments)
+                ? TeamMissionAcceptanceCommitState.Committed
+                : TeamMissionAcceptanceCommitState.Inconsistent;
+        }
+
         public bool TryAcceptOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
             CharacterQuestRow characterRow, QuestDungeonKeyItemRow key, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks)
         {
@@ -1282,12 +1431,17 @@ public sealed class QuestDungeonDestinationTests
         public IList<CharacterQuestRow> Load(int characterId)
         {
             QuestReads++;
-            return Character != null ? [Character] : [];
+            return TeamAssignments.Count > 0
+                ? TeamAssignments.Where(row => row.CharacterQuest.CharacterId == characterId)
+                    .Select(row => row.CharacterQuest).ToArray()
+                : Character != null ? [Character] : [];
         }
         public IList<GeneratedQuestRow> LoadGeneratedFor(int characterId)
         {
             GeneratedReads++;
-            return Generated != null ? [Generated] : [];
+            return Generated != null && (TeamAssignments.Count == 0
+                || TeamAssignments.Any(row => row.CharacterQuest.CharacterId == characterId))
+                ? [Generated] : [];
         }
         public GeneratedQuestRow? LoadGenerated(string questId)
         {

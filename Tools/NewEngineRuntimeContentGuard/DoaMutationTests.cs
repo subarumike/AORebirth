@@ -44,6 +44,7 @@ internal static class DoaMutationTests
             ("competing persistence contract", CheckCompetingPersistence),
             ("mission transaction service boundary", CheckTransactionBoundary),
             ("mission acceptance and objective transaction owners", CheckMissionTransactionOwners),
+            ("team mission participant gates and roster version", CheckTeamMissionOwnership),
             ("mission module access boundaries", CheckMissionModuleAccess),
             ("dungeon generation and reconstruction ownership", CheckDungeonModuleBoundaries),
             ("mission dungeon durable door ownership", CheckMissionDungeonDoorOwnership),
@@ -455,6 +456,32 @@ internal static class DoaMutationTests
             "partial class QuestService(OtherService _completionDao)", StringComparison.Ordinal)))
             .Any(issue => issue.Rule == "DOA_TRANSACTION_BYPASS"));
         Block("class Probe(QuestService quests) { void Run() => quests.TryCommitObjectivePickup(request); }", "DOA_TRANSACTION_BYPASS");
+    }
+
+    private static void CheckTeamMissionOwnership()
+    {
+        const string owner = "AORebirth/Server/ZoneEngine_New/Core/Quests/Dungeons/QuestDungeonService.TeamAcceptance.cs";
+        const string valid = """
+            partial class QuestDungeonService {
+                void CommitTeamOffer() {
+                    if (!Monitor.IsEntered(player.PersistenceGate)) throw new InvalidOperationException();
+                    if (keys.Any(grant => !Monitor.IsEntered(grant.Member.PersistenceGate))) throw new InvalidOperationException();
+                    _store.TryAcceptTeamOfferQuest(request);
+                    _store.ReadTeamOfferAcceptance(request);
+                }
+            }
+            """;
+        Require(!DoaRules.SourceIssues(owner, Parse(valid)).Any());
+        Require(HasIssue(owner, valid.Replace("grant.Member.PersistenceGate", "player.PersistenceGate",
+            StringComparison.Ordinal), "DOA_TRANSACTION_BYPASS"));
+        Require(HasIssue(owner, valid.Replace("if (!Monitor.IsEntered(player.PersistenceGate)) throw new InvalidOperationException();",
+            string.Empty, StringComparison.Ordinal), "DOA_TRANSACTION_BYPASS"));
+        Require(HasIssue(MissionPath, valid, "DOA_TRANSACTION_BYPASS"));
+        Block("class Probe(ICharacterQuestStore quests) { void Run() => quests.EndTeamQuest(request); }", "DOA_TRANSACTION_BYPASS");
+        const string roster = "record AcceptedMissionTeamRoster(int Version, int TeamId, int AcceptingCharacterId, int[] CharacterIds, int[] KeyInstanceIds);";
+        Require(!DoaRules.SourceIssues(DoaModuleBoundary.TeamRoster, Parse(roster)).Any());
+        Require(HasIssue(DoaModuleBoundary.TeamRoster, roster.Replace("int Version, ", string.Empty,
+            StringComparison.Ordinal), "DOA_UNVERSIONED_TEAM_MISSION"));
     }
 
     private static void CheckMissionModuleAccess()

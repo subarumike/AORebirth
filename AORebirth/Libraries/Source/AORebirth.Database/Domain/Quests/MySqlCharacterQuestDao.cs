@@ -6,6 +6,11 @@ namespace AORebirth.Database.Domain.Quests
     using System.Collections.Generic;
     using System.Data;
     using System.Globalization;
+    using System.IO;
+    using System.Linq;
+    using System.Runtime.Serialization;
+    using System.Runtime.Serialization.Json;
+    using System.Text;
     using AORebirth.Database.Domain.Missions;
     using AORebirth.Interfaces.Persistence.Missions;
 
@@ -93,6 +98,37 @@ namespace AORebirth.Database.Domain.Quests
         public int ParentContainerType { get; set; }
 
         public int ParentContainerInstance { get; set; }
+    }
+
+    public sealed class TeamMissionAssignment
+    {
+        public CharacterQuestRow CharacterQuest { get; set; }
+        public QuestDungeonKeyItemRow Key { get; set; }
+    }
+
+    public enum TeamMissionAcceptanceCommitState { NotCommitted, Committed, Inconsistent }
+
+    [DataContract]
+    internal sealed class FrozenTeamMissionRoster
+    {
+        [DataMember(IsRequired = true)] public int Version { get; set; }
+        [DataMember(IsRequired = true)] public int TeamId { get; set; }
+        [DataMember(IsRequired = true)] public int AcceptingCharacterId { get; set; }
+        [DataMember(IsRequired = true)] public int[] CharacterIds { get; set; }
+        [DataMember(IsRequired = true)] public int[] KeyInstanceIds { get; set; }
+
+        public bool MatchesAcceptor(int ownerId)
+            => Version == 1 && TeamId > 0 && AcceptingCharacterId == ownerId
+                && CharacterIds != null && KeyInstanceIds != null && CharacterIds.Length >= 2
+                && CharacterIds.Length == KeyInstanceIds.Length && CharacterIds.Contains(ownerId)
+                && CharacterIds.All(id => id > 0) && CharacterIds.Distinct().Count() == CharacterIds.Length
+                && KeyInstanceIds.All(id => id > 0) && KeyInstanceIds.Distinct().Count() == KeyInstanceIds.Length;
+    }
+
+    [DataContract]
+    internal sealed class FrozenTeamMissionParameters
+    {
+        [DataMember] public FrozenTeamMissionRoster TeamRoster { get; set; }
     }
 
     /// <summary>
@@ -252,10 +288,7 @@ namespace AORebirth.Database.Domain.Quests
 
             return Transaction((c, t) =>
             {
-                // Offered = 1, Active = 2 (GeneratedMissionState). The state guard makes a second accept a no-op.
-                if (Execute(c, t, "UPDATE generatedmissionoffers SET State=2,Version=Version+1 "
-                        + "WHERE OwnerId=@Owner AND OfferType=@Type AND OfferInstance=@Instance AND State=1 AND ExpiresAtUtcTicks>@Now",
-                        "@Owner", ownerId, "@Type", offerType, "@Instance", offerInstance, "@Now", nowUtcTicks) != 1)
+                if (!TryClaimOffer(c, t, ownerId, offerType, offerInstance, nowUtcTicks))
                     return false;
 
                 InsertGenerated(c, t, quest);
@@ -265,6 +298,205 @@ namespace AORebirth.Database.Domain.Quests
                     InsertQuestItem(c, t, sourceItem);
                 return true;
             }, reportUnknownCommit: true);
+        }
+
+        /// <summary>Claims an exact offer and grants one linked key and journal assignment per frozen roster member.</summary>
+        public bool TryAcceptTeamOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow sourceItem, long nowUtcTicks)
+        {
+            TeamMissionAssignment[] ordered = ValidateTeamAcceptance(ownerId, quest, assignments, sourceItem);
+            if (nowUtcTicks < quest.CreatedAtUtcTicks || nowUtcTicks >= quest.ExpiresAtUtcTicks)
+                return false;
+
+            return Transaction((c, t) =>
+            {
+                if (!TryLockCharacters(c, t, ordered))
+                    return false;
+                if (!TryClaimOffer(c, t, ownerId, offerType, offerInstance, nowUtcTicks))
+                    return false;
+
+                InsertGenerated(c, t, quest);
+                foreach (TeamMissionAssignment assignment in ordered)
+                {
+                    InsertCharacterQuest(c, t, assignment.CharacterQuest);
+                    InsertKey(c, t, assignment.Key, quest.QuestId);
+                }
+                if (sourceItem != null)
+                    InsertQuestItem(c, t, sourceItem);
+                return true;
+            }, reportUnknownCommit: true);
+        }
+
+        /// <summary>Resolves one ambiguous commit against its planned quest, assignments and exact item grants.</summary>
+        public TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
+            GeneratedQuestRow expected, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow sourceItem)
+        {
+            TeamMissionAssignment[] ordered = ValidateTeamAcceptance(ownerId, expected, assignments, sourceItem);
+            return Transaction((c, t) =>
+            {
+                if (!TryLockCharacters(c, t, ordered))
+                    return TeamMissionAcceptanceCommitState.Inconsistent;
+
+                GeneratedQuestRow stored;
+                using (IDbCommand command = Prepare(c, t, "SELECT " + GeneratedColumns
+                    + " FROM generatedquests WHERE QuestId=@Quest FOR UPDATE", new object[] { "@Quest", expected.QuestId }))
+                using (IDataReader reader = command.ExecuteReader())
+                    stored = reader.Read() ? ReadGenerated(reader) : null;
+
+                using (IDbCommand command = Prepare(c, t, "SELECT State FROM generatedmissionoffers "
+                    + "WHERE OwnerId=@Owner AND OfferType=@Type AND OfferInstance=@Instance FOR UPDATE",
+                    new object[] { "@Owner", ownerId, "@Type", offerType, "@Instance", offerInstance }))
+                {
+                    object state = command.ExecuteScalar();
+                    if (stored != null && (state == null || Convert.ToInt32(state, CultureInfo.InvariantCulture) != (int)GeneratedMissionState.Active))
+                        return TeamMissionAcceptanceCommitState.Inconsistent;
+                }
+
+                var actual = new List<CharacterQuestRow>();
+                using (IDbCommand command = Prepare(c, t, "SELECT " + CharacterColumns
+                    + " FROM characterquests WHERE QuestId=@Quest ORDER BY CharacterId FOR UPDATE", new object[] { "@Quest", expected.QuestId }))
+                using (IDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                        actual.Add(ReadCharacter(reader));
+
+                if (stored == null)
+                {
+                    if (actual.Count != 0 || ordered.Any(assignment => TeamGrantExists(c, t, assignment.Key.InstanceId))
+                        || (sourceItem != null && TeamGrantExists(c, t, sourceItem.InstanceId)))
+                        return TeamMissionAcceptanceCommitState.Inconsistent;
+                    return TeamMissionAcceptanceCommitState.NotCommitted;
+                }
+
+                if (stored.OwnerType != expected.OwnerType || stored.OwnerId != expected.OwnerId
+                    || stored.CreatedAtUtcTicks != expected.CreatedAtUtcTicks || stored.ExpiresAtUtcTicks != expected.ExpiresAtUtcTicks
+                    || !string.Equals(stored.DefinitionJson, expected.DefinitionJson, StringComparison.Ordinal)
+                    || !string.Equals(stored.AcgBuildingGeneratorJson, expected.AcgBuildingGeneratorJson, StringComparison.Ordinal)
+                    || actual.Count != ordered.Length)
+                    return TeamMissionAcceptanceCommitState.Inconsistent;
+
+                for (int i = 0; i < ordered.Length; i++)
+                {
+                    CharacterQuestRow row = actual[i];
+                    CharacterQuestRow assignment = ordered[i].CharacterQuest;
+                    if (row.CharacterId != assignment.CharacterId || row.Source != assignment.Source
+                        || row.State != assignment.State || row.Progress != assignment.Progress
+                        || row.RequiredCount != assignment.RequiredCount || row.AssignedAtUtcTicks != assignment.AssignedAtUtcTicks
+                        || !TeamGrantMatches(c, t, ordered[i].Key, expected.QuestId))
+                        return TeamMissionAcceptanceCommitState.Inconsistent;
+                }
+                return sourceItem == null || TeamGrantMatches(c, t, sourceItem, null)
+                    ? TeamMissionAcceptanceCommitState.Committed : TeamMissionAcceptanceCommitState.Inconsistent;
+            });
+        }
+
+        static TeamMissionAssignment[] ValidateTeamAcceptance(int ownerId, GeneratedQuestRow quest,
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow sourceItem)
+        {
+            if (quest == null) throw new ArgumentNullException(nameof(quest));
+            if (assignments == null) throw new ArgumentNullException(nameof(assignments));
+            if (ownerId <= 0 || quest.OwnerType != 0 || quest.OwnerId != ownerId || string.IsNullOrEmpty(quest.QuestId)
+                || quest.QuestId.Length > 32 || string.IsNullOrEmpty(quest.DefinitionJson) || quest.CreatedAtUtcTicks <= 0
+                || quest.ExpiresAtUtcTicks <= quest.CreatedAtUtcTicks || quest.UpdatedAtUtcTicks != quest.CreatedAtUtcTicks)
+                throw new ArgumentException("Team acceptance requires one exact accepting character's generated quest.", nameof(quest));
+
+            FrozenTeamMissionRoster roster = ReadTeamRoster(quest.AcgBuildingGeneratorJson);
+            if (roster == null || !roster.MatchesAcceptor(ownerId) || assignments.Count != roster.CharacterIds.Length
+                || assignments.Any(assignment => assignment?.CharacterQuest == null || assignment.Key == null))
+                throw new ArgumentException("Team assignments must match the complete versioned roster.", nameof(assignments));
+
+            var keyByOwner = new Dictionary<int, int>();
+            for (int i = 0; i < roster.CharacterIds.Length; i++)
+                keyByOwner.Add(roster.CharacterIds[i], roster.KeyInstanceIds[i]);
+
+            var characters = new HashSet<int>();
+            foreach (TeamMissionAssignment assignment in assignments)
+            {
+                CharacterQuestRow row = assignment.CharacterQuest;
+                ValidateAcceptedQuestItem(assignment.Key, row.CharacterId);
+                if (!characters.Add(row.CharacterId) || !keyByOwner.TryGetValue(row.CharacterId, out int keyId)
+                    || keyId != assignment.Key.InstanceId || assignment.Key.CreatedAtUtcTicks != quest.CreatedAtUtcTicks
+                    || row.QuestId != quest.QuestId || row.Source != 1 || row.State != 1 || row.Progress != 0
+                    || row.RequiredCount <= 0 || row.RequiredCount != assignments[0].CharacterQuest.RequiredCount
+                    || row.AssignedAtUtcTicks != quest.CreatedAtUtcTicks || row.UpdatedAtUtcTicks != quest.CreatedAtUtcTicks)
+                    throw new ArgumentException("A team assignment or its key conflicts with the frozen quest.", nameof(assignments));
+            }
+            if (sourceItem != null)
+            {
+                ValidateAcceptedQuestItem(sourceItem, ownerId);
+                QuestDungeonKeyItemRow ownerKey = assignments.Single(assignment => assignment.CharacterQuest.CharacterId == ownerId).Key;
+                if (roster.KeyInstanceIds.Contains(sourceItem.InstanceId) || ownerKey.ContainerPlacement == sourceItem.ContainerPlacement
+                    || sourceItem.CreatedAtUtcTicks != quest.CreatedAtUtcTicks)
+                    throw new ArgumentException("A team objective tool must occupy its own accepting-character slot.", nameof(sourceItem));
+            }
+            return assignments.OrderBy(assignment => assignment.CharacterQuest.CharacterId).ToArray();
+        }
+
+        internal static FrozenTeamMissionRoster ReadTeamRoster(string parameters)
+        {
+            if (string.IsNullOrEmpty(parameters))
+                return null;
+            try
+            {
+                var serializer = new DataContractJsonSerializer(typeof(FrozenTeamMissionParameters));
+                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(parameters)))
+                    return (serializer.ReadObject(stream) as FrozenTeamMissionParameters)?.TeamRoster;
+            }
+            catch (SerializationException)
+            {
+                return null;
+            }
+        }
+
+        static bool TryLockCharacters(IDbConnection c, IDbTransaction t, IEnumerable<TeamMissionAssignment> ordered)
+        {
+            foreach (TeamMissionAssignment assignment in ordered)
+            {
+                using (IDbCommand owner = Prepare(c, t, "SELECT Id FROM characters WHERE Id=@Id FOR UPDATE",
+                    new object[] { "@Id", assignment.CharacterQuest.CharacterId }))
+                    if (owner.ExecuteScalar() == null)
+                        return false;
+            }
+            return true;
+        }
+
+        static bool TryClaimOffer(IDbConnection c, IDbTransaction t, int ownerId, int offerType, int offerInstance, long nowUtcTicks)
+            => Execute(c, t, "UPDATE generatedmissionoffers SET State=2,Version=Version+1 "
+                + "WHERE OwnerId=@Owner AND OfferType=@Type AND OfferInstance=@Instance AND State=1 AND ExpiresAtUtcTicks>@Now",
+                "@Owner", ownerId, "@Type", offerType, "@Instance", offerInstance, "@Now", nowUtcTicks) == 1;
+
+        static bool TeamGrantExists(IDbConnection c, IDbTransaction t, int instanceId)
+        {
+            using (IDbCommand command = Prepare(c, t, "SELECT InstanceId FROM item_instances WHERE InstanceId=@Id FOR UPDATE",
+                new object[] { "@Id", instanceId }))
+                if (command.ExecuteScalar() != null)
+                    return true;
+            using (IDbCommand command = Prepare(c, t, "SELECT KeyInstanceId FROM questdungeonkeys WHERE KeyInstanceId=@Id FOR UPDATE",
+                new object[] { "@Id", instanceId }))
+                return command.ExecuteScalar() != null;
+        }
+
+        static bool TeamGrantMatches(IDbConnection c, IDbTransaction t, QuestDungeonKeyItemRow item, string questId)
+        {
+            using (IDbCommand command = Prepare(c, t, "SELECT i.ContainerType,i.ContainerInstance,i.ContainerPlacement,i.ItemType,"
+                + "i.LowId,i.HighId,i.Quality,i.StackCount,i.Source,k.QuestId,k.CreatedAtUtcTicks FROM item_instances i "
+                + "LEFT JOIN questdungeonkeys k ON k.KeyInstanceId=i.InstanceId WHERE i.InstanceId=@Id FOR UPDATE",
+                new object[] { "@Id", item.InstanceId }))
+            using (IDataReader reader = command.ExecuteReader())
+            {
+                int linkQuest = reader.GetOrdinal(nameof(GeneratedQuestRow.QuestId));
+                return reader.Read() && reader.GetInt32(reader.GetOrdinal(nameof(item.ContainerType))) == item.ContainerType
+                    && reader.GetInt32(reader.GetOrdinal(nameof(item.ContainerInstance))) == item.ContainerInstance
+                    && reader.GetInt32(reader.GetOrdinal(nameof(item.ContainerPlacement))) == item.ContainerPlacement
+                    && reader.GetInt32(reader.GetOrdinal(nameof(item.ItemType))) == item.ItemType
+                    && reader.GetInt32(reader.GetOrdinal(nameof(item.LowId))) == item.LowId
+                    && reader.GetInt32(reader.GetOrdinal(nameof(item.HighId))) == item.HighId
+                    && reader.GetInt32(reader.GetOrdinal(nameof(item.Quality))) == item.Quality
+                    && reader.GetInt32(reader.GetOrdinal(nameof(MissionItemInstanceData.StackCount))) == 1
+                    && reader.GetByte(reader.GetOrdinal(nameof(item.Source))) == item.Source
+                    && (questId == null ? reader.IsDBNull(linkQuest) : !reader.IsDBNull(linkQuest)
+                        && reader.GetString(linkQuest) == questId
+                        && reader.GetInt64(reader.GetOrdinal(nameof(item.CreatedAtUtcTicks))) == item.CreatedAtUtcTicks);
+            }
         }
 
         /// <summary>
@@ -327,47 +559,133 @@ namespace AORebirth.Database.Domain.Quests
         public IList<RetiredDungeonKey> EndQuestKeys(string questId, QuestDungeonKeyItemRow artifact)
         {
             if (string.IsNullOrEmpty(questId)) throw new ArgumentException("Quest id is required.", nameof(questId));
+            ValidateRetiredQuestArtifact(artifact);
+
+            return Transaction((c, t) => RetireQuestKeys(c, t, questId, artifact));
+        }
+
+        /// <summary>Reconciles an ended or expired team run and retires its remaining exact artifacts.</summary>
+        public IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow artifact,
+            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)
+        {
+            if (string.IsNullOrEmpty(questId) || nowUtcTicks <= 0 || state < 2 || state > 5
+                || actingCharacterId < 0 || expectedAssignedAtUtcTicks < 0
+                || (actingCharacterId == 0) != (expectedAssignedAtUtcTicks == 0))
+                throw new ArgumentException("An ended team quest, terminal state and time are required.");
+            ValidateRetiredQuestArtifact(artifact);
+
+            return Transaction((c, t) =>
+            {
+                int ownerId;
+                using (IDbCommand command = Prepare(c, t, "SELECT OwnerId FROM generatedquests WHERE QuestId=@Quest AND OwnerType=0",
+                    new object[] { "@Quest", questId }))
+                {
+                    object owner = command.ExecuteScalar();
+                    if (owner == null)
+                        throw new InvalidOperationException("The specified team mission is unavailable.");
+                    ownerId = Convert.ToInt32(owner, CultureInfo.InvariantCulture);
+                }
+                using (IDbCommand owner = Prepare(c, t, "SELECT Id FROM characters WHERE Id=@Id FOR UPDATE",
+                    new object[] { "@Id", ownerId }))
+                    if (owner.ExecuteScalar() == null)
+                        throw new InvalidOperationException("The team mission accepting character is unavailable.");
+
+                long expiresAt;
+                string parameters;
+                using (IDbCommand command = Prepare(c, t, "SELECT ExpiresAtUtcTicks,AcgBuildingGeneratorJson "
+                    + "FROM generatedquests WHERE QuestId=@Quest AND OwnerType=0 AND OwnerId=@Owner FOR UPDATE",
+                    new object[] { "@Quest", questId, "@Owner", ownerId }))
+                using (IDataReader reader = command.ExecuteReader())
+                {
+                    if (!reader.Read() || reader.IsDBNull(1))
+                        throw new InvalidOperationException("The exact team mission ownership changed.");
+                    expiresAt = reader.GetInt64(0);
+                    parameters = reader.GetString(1);
+                }
+                FrozenTeamMissionRoster roster = ReadTeamRoster(parameters);
+                if (roster == null || !roster.MatchesAcceptor(ownerId))
+                    throw new InvalidOperationException("The exact versioned team mission roster is unavailable.");
+                CharacterQuestRow ownerQuest;
+                using (IDbCommand command = Prepare(c, t, "SELECT " + CharacterColumns + " FROM characterquests WHERE "
+                    + "CharacterId=@Owner AND QuestId=@Quest AND Source=1 FOR UPDATE", new object[] { "@Owner", ownerId, "@Quest", questId }))
+                using (IDataReader reader = command.ExecuteReader())
+                {
+                    if (!reader.Read())
+                        throw new InvalidOperationException("The team mission accepting-character assignment is unavailable.");
+                    ownerQuest = ReadCharacter(reader);
+                }
+                if (nowUtcTicks < ownerQuest.AssignedAtUtcTicks || (actingCharacterId != 0
+                    && (actingCharacterId != ownerId || expectedAssignedAtUtcTicks != ownerQuest.AssignedAtUtcTicks)))
+                    throw new InvalidOperationException("The acting character or assigned mission changed before termination.");
+                if (ownerQuest.State >= 2 && ownerQuest.State <= 5)
+                    state = ownerQuest.State;
+                else if (state == 3 || state == 5)
+                {
+                    if (actingCharacterId == 0 || ownerQuest.State != 1 || ownerQuest.RequiredCount <= 0
+                        || ownerQuest.Progress >= ownerQuest.RequiredCount)
+                        throw new InvalidOperationException("Only the accepting character can end an unearned active team mission.");
+                }
+                else if (state != 4 || expiresAt > nowUtcTicks)
+                    throw new InvalidOperationException("The accepting character has not ended this team mission.");
+
+                CloseTeamQuestRows(c, t, questId, roster, state, nowUtcTicks);
+                return RetireQuestKeys(c, t, questId, state == 2 ? null : artifact);
+            }, reportUnknownCommit: true);
+        }
+
+        internal static void CloseTeamQuestRows(IDbConnection c, IDbTransaction t, string questId,
+            FrozenTeamMissionRoster roster, int state, long nowUtcTicks)
+        {
+            var parameters = new List<object> { "@Quest", questId, "@State", state, "@Now", nowUtcTicks };
+            string members = InList(roster.CharacterIds, "@Member", parameters);
+            Execute(c, t, "UPDATE characterquests SET State=@State,UpdatedAtUtcTicks=@Now "
+                + "WHERE QuestId=@Quest AND Source=1 AND CharacterId IN (" + members + ") AND State=1 "
+                + "AND (RequiredCount<=0 OR Progress<RequiredCount)", parameters.ToArray());
+        }
+
+        static void ValidateRetiredQuestArtifact(QuestDungeonKeyItemRow artifact)
+        {
             if (artifact != null && (artifact.InstanceId <= 0 || artifact.ContainerInstance <= 0 || artifact.ItemType <= 0
                 || artifact.LowId <= 0 || artifact.HighId <= 0 || artifact.Quality <= 0
                 || artifact.Source < 0 || artifact.Source > byte.MaxValue))
                 throw new ArgumentException("Mission artifact retirement requires its exact identity, owner and item definition.", nameof(artifact));
+        }
 
-            return Transaction((c, t) =>
+        internal static IList<RetiredDungeonKey> RetireQuestKeys(IDbConnection c, IDbTransaction t, string questId, QuestDungeonKeyItemRow artifact)
+        {
+            var keys = new List<RetiredDungeonKey>();
+            using (IDbCommand command = Prepare(c, t,
+                "SELECT k.KeyInstanceId,i.ContainerType,i.ContainerInstance,p.ContainerType,p.ContainerInstance "
+                + "FROM questdungeonkeys k LEFT JOIN item_instances i ON i.InstanceId=k.KeyInstanceId "
+                + "LEFT JOIN item_instances p ON p.InstanceId=i.ContainerInstance "
+                + "WHERE k.QuestId=@Quest FOR UPDATE",
+                new object[] { "@Quest", questId }))
+            using (IDataReader reader = command.ExecuteReader())
             {
-                var keys = new List<RetiredDungeonKey>();
-                using (IDbCommand command = Prepare(c, t,
-                    "SELECT k.KeyInstanceId,i.ContainerType,i.ContainerInstance,p.ContainerType,p.ContainerInstance "
-                    + "FROM questdungeonkeys k LEFT JOIN item_instances i ON i.InstanceId=k.KeyInstanceId "
-                    + "LEFT JOIN item_instances p ON p.InstanceId=i.ContainerInstance "
-                    + "WHERE k.QuestId=@Quest FOR UPDATE",
-                    new object[] { "@Quest", questId }))
-                using (IDataReader reader = command.ExecuteReader())
-                {
-                    while (reader.Read())
-                        keys.Add(new RetiredDungeonKey
-                        {
-                            KeyInstanceId = reader.GetInt32(0),
-                            ContainerType = reader.IsDBNull(1) ? 0 : reader.GetInt32(1),
-                            ContainerInstance = reader.IsDBNull(2) ? 0 : reader.GetInt32(2),
-                            ParentContainerType = reader.IsDBNull(3) ? 0 : reader.GetInt32(3),
-                            ParentContainerInstance = reader.IsDBNull(4) ? 0 : reader.GetInt32(4)
-                        });
-                }
+                while (reader.Read())
+                    keys.Add(new RetiredDungeonKey
+                    {
+                        KeyInstanceId = reader.GetInt32(0),
+                        ContainerType = reader.IsDBNull(1) ? 0 : reader.GetInt32(1),
+                        ContainerInstance = reader.IsDBNull(2) ? 0 : reader.GetInt32(2),
+                        ParentContainerType = reader.IsDBNull(3) ? 0 : reader.GetInt32(3),
+                        ParentContainerInstance = reader.IsDBNull(4) ? 0 : reader.GetInt32(4)
+                    });
+            }
 
-                RetiredDungeonKey retiredArtifact = artifact == null ? null : ReadQuestArtifact(c, t, questId, artifact);
-                if (retiredArtifact != null)
-                    keys.Add(retiredArtifact);
+            RetiredDungeonKey retiredArtifact = artifact == null ? null : ReadQuestArtifact(c, t, questId, artifact);
+            if (retiredArtifact != null)
+                keys.Add(retiredArtifact);
 
-                if (keys.Count == 0)
-                    return keys;
-
-                Execute(c, t, "DELETE FROM questdungeonkeys WHERE QuestId=@Quest", "@Quest", questId);
-                var parameters = new List<object>();
-                string list = InList(keys.ConvertAll(key => key.KeyInstanceId), "@K", parameters);
-                Execute(c, t, "UPDATE item_instances SET ContainerType=0,ContainerInstance=0,ContainerPlacement=InstanceId "
-                    + "WHERE InstanceId IN (" + list + ") AND ContainerType<>0", parameters.ToArray());
+            if (keys.Count == 0)
                 return keys;
-            });
+
+            Execute(c, t, "DELETE FROM questdungeonkeys WHERE QuestId=@Quest", "@Quest", questId);
+            var parameters = new List<object>();
+            string list = InList(keys.ConvertAll(key => key.KeyInstanceId), "@K", parameters);
+            Execute(c, t, "UPDATE item_instances SET ContainerType=0,ContainerInstance=0,ContainerPlacement=InstanceId "
+                + "WHERE InstanceId IN (" + list + ") AND ContainerType<>0", parameters.ToArray());
+            return keys;
         }
 
         static RetiredDungeonKey ReadQuestArtifact(IDbConnection c, IDbTransaction t, string questId, QuestDungeonKeyItemRow artifact)

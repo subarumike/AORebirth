@@ -12,6 +12,8 @@ internal static class DoaModuleBoundary
     private const string AcceptanceHandler = Core + "MessageHandlers/CreateQuestMessageHandler.cs";
     private const string JournalHandler = Core + "MessageHandlers/QuestMessageHandler.cs";
     private const string DungeonService = Core + "Quests/Dungeons/QuestDungeonService.cs";
+    private const string TeamAcceptance = Core + "Quests/Dungeons/QuestDungeonService.TeamAcceptance.cs";
+    internal const string TeamRoster = Core + "Quests/Dungeons/AcceptedMissionTeamRoster.cs";
     private const string DungeonGeneratorModule = Core + "Quests/Dungeons/DungeonLayoutGenerator.cs";
     private const string DungeonPlayfield = Core + "Playfield/QuestDungeonPlayfield.cs";
     private const string DoorEntity = Core + "Entities/Door.cs";
@@ -50,6 +52,7 @@ internal static class DoaModuleBoundary
         ["GeneratedMissionService"] = "Mission",
         ["QuestDungeonService"] = "Quest",
         ["MissionAcceptanceModule"] = "Quest",
+        ["MissionTeamAcceptanceModule"] = "Quest",
         ["MissionObjectiveModule"] = "Quest",
         ["GeneratedMissionLifecycleModule"] = "Quest",
         ["MissionDungeonPopulationModule"] = "Quest",
@@ -73,6 +76,14 @@ internal static class DoaModuleBoundary
         bool enforcePersistence = zone || path.StartsWith("AORebirth/Libraries/Source/", StringComparison.Ordinal)
             && !path.Contains("/AOtomation/", StringComparison.Ordinal);
         if (!enforcePersistence) yield break;
+
+        if (path == TeamRoster)
+        {
+            var roster = syntax.DescendantNodes().OfType<RecordDeclarationSyntax>().FirstOrDefault();
+            if (roster?.ParameterList?.Parameters is not { } fields
+                || !fields.Any(field => field.Identifier.ValueText == "Version" && field.Type?.ToString() == "int"))
+                yield return (syntax, "DOA_UNVERSIONED_TEAM_MISSION", "Persist the frozen team roster as a versioned mission identity.");
+        }
 
         var imports = syntax.DescendantNodes().OfType<UsingDirectiveSyntax>().ToArray();
         var aliases = imports.Where(import => import.Alias != null && import.Name != null)
@@ -265,10 +276,19 @@ internal static class DoaModuleBoundary
                 return "Read the exact current offer instead of traversing offer history during acceptance.";
             case "TryAcceptOfferQuest":
                 if (path == DungeonService && IsMember(call, "QuestDungeonService", "AcceptOffer") && HoldsPlayerGate(call)
-                    || path == Core + "Data/CharacterQuestStore.cs" && IsMember(call, "MySqlCharacterQuestStore", method)
-                    || path == Core + "Data/CharacterQuestStore.cs" && IsMember(call, "ICharacterQuestStore", method))
+                    || path == DungeonService && IsMember(call, "QuestDungeonService", "AcceptSelectedOffer") && RequiresHeldPlayerGate(call)
+                    || IsQuestStoreForwarder(path, call, method))
                     return null;
                 return "Persist accepted missions only through the existing character-quest store and gated acceptance workflow.";
+            case "TryAcceptTeamOfferQuest":
+            case "ReadTeamOfferAcceptance":
+                return IsQuestStoreForwarder(path, call, method)
+                    || path == TeamAcceptance && IsMember(call, "QuestDungeonService", "CommitTeamOffer") && RequiresHeldTeamGates(call)
+                    ? null : "Commit or reconcile team acceptance through the quest store under every inventory owner's persistence gate.";
+            case "EndTeamQuest":
+                return IsQuestStoreForwarder(path, call, method)
+                    || path == DungeonService && IsMember(call, "QuestDungeonService", "EndDungeon")
+                    ? null : "Retire a team mission through its shared dungeon lifecycle and existing quest store.";
             case "TryEarnCharacterQuest":
                 return path == Core + "Quests/QuestService.Tokens.cs" && IsMember(call, "QuestService", "EarnWithToken")
                     ? null : "Earn mission completion through the existing transaction and token-freeze owner.";
@@ -287,6 +307,32 @@ internal static class DoaModuleBoundary
                 return null;
         }
     }
+
+    private static bool IsQuestStoreForwarder(string path, InvocationExpressionSyntax call, string method)
+        => path == Core + "Data/CharacterQuestStore.cs"
+            && (IsMember(call, "MySqlCharacterQuestStore", method) || IsMember(call, "ICharacterQuestStore", method));
+
+    private static bool RequiresHeldTeamGates(InvocationExpressionSyntax call)
+        => RequiresHeldPlayerGate(call)
+            && call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Body?.Statements.Skip(1).FirstOrDefault()
+                is IfStatementSyntax
+                {
+                    Condition: InvocationExpressionSyntax
+                    {
+                        Expression: MemberAccessExpressionSyntax list,
+                        ArgumentList.Arguments: [ArgumentSyntax { Expression: SimpleLambdaExpressionSyntax lambda }]
+                    },
+                    Statement: ThrowStatementSyntax,
+                    Else: null
+                }
+            && Name(list.Expression) == "keys" && Name(list) == "Any"
+            && lambda.Body is PrefixUnaryExpressionSyntax { Operand: InvocationExpressionSyntax check } negation
+            && negation.OperatorToken.ValueText == "!"
+            && check.Expression is MemberAccessExpressionSyntax monitor && Name(monitor.Expression) == "Monitor"
+            && Name(monitor) == "IsEntered"
+            && check.ArgumentList.Arguments is [ArgumentSyntax { Expression: MemberAccessExpressionSyntax gate }]
+            && Name(gate) == "PersistenceGate" && gate.Expression is MemberAccessExpressionSyntax receiver
+            && Name(receiver) == "Member" && Name(receiver.Expression) == lambda.Parameter.Identifier.ValueText;
 
     private static bool HoldsPlayerGate(SyntaxNode node)
         => node.Ancestors().OfType<LockStatementSyntax>().Any(scope => scope.Expression

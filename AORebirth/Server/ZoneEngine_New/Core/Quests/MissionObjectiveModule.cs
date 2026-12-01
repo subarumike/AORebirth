@@ -61,7 +61,7 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
             if (!quests.CanProgressObjective(player) || !quest.IsActive || quest.IsRewardPending
                 || !QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
                 || parameters.ObjectiveNpc is not { IsValid: true } binding
-                || binding.MissionType != (int)type || binding.OwnerId != player.Identity.Instance
+                || binding.MissionType != (int)type || !HoldsObjectiveAuthority(player, parameters, binding.OwnerId)
                 || binding.QuestId != quest.QuestId || npc.Identity != binding.Identity
                 || npc.Playfield is not QuestDungeonPlayfield world
                 || !ReferenceEquals(player.Playfield, world) || world.Identity.Instance != parameters.DungeonPlayfield
@@ -88,7 +88,8 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
         {
             quest.NextRewardRetryUtcTicks = now().AddSeconds(5).Ticks;
             if (QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
-                && parameters.ObjectiveNpc is { IsValid: true } binding && binding.MissionType == (int)MissionRollType.KillPerson)
+                && parameters.ObjectiveNpc is { IsValid: true } binding && binding.MissionType == (int)MissionRollType.KillPerson
+                && HoldsObjectiveAuthority(player, parameters, binding.OwnerId))
                 quests.TryEarnBoundObjective(player, quest, parameters, null);
         }
     }
@@ -123,7 +124,7 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
                     continue;
                 handled = true;
                 if (!quest.IsActive || quest.IsRewardPending || source == null || source.Locked || !source.IsPersisted
-                    || binding.OwnerId != player.Identity.Instance || binding.QuestId != quest.QuestId
+                    || !HoldsObjectiveAuthority(player, parameters, binding.OwnerId) || binding.QuestId != quest.QuestId
                     || source.Identity != binding.Identity || source.InstanceId != binding.Instance
                     || source.LowId != binding.LowId || source.HighId != binding.HighId || source.Quality != binding.Quality
                     || source.StackCount != 1)
@@ -160,6 +161,11 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
         => quest.Progress == 1 && parameters.OriginPlayfield == world.Identity.Instance
             && parameters.OriginTerminal == target && destination is MissionTerminal terminal
             && !(player.GetEdgeDistanceTo(terminal) > LootableDynel.OpenRange);
+
+    // Exact item custody and the observed payout belong to the accepting character. Team admission does not confer either.
+    static bool HoldsObjectiveAuthority(Player player, QuestDungeonParameters parameters, int ownerId)
+        => ownerId == player.Identity.Instance
+            && (parameters.TeamRoster == null || parameters.TeamRoster.AcceptingCharacterId == ownerId);
 
     bool UseAcceptedItem(Player player, PlayerQuest quest, QuestDungeonParameters parameters, Identity sourceSlot, Item source)
     {
@@ -215,6 +221,7 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
                 || ObjectiveType(quest.Template) is not (MissionRollType.FindItem or MissionRollType.FindItemReturn)
                 || quest.Progress != 0
                 || !QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
+                || !HoldsObjectiveAuthority(player, parameters, objective.Binding.OwnerId)
                 || parameters.DungeonPlayfield != world.Identity.Instance
                 || parameters.ObjectiveItem?.SameAs(objective.Binding) != true
                 || player.GetEdgeDistanceTo(objective) > LootableDynel.OpenRange

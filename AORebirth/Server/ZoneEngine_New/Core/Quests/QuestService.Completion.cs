@@ -124,7 +124,8 @@ public sealed partial class QuestService
     {
         lock (player.PersistenceGate)
         {
-            if (!CanDeliver(player) || _completionDao == null || !quest.IsActive)
+            if (!CanDeliver(player) || _completionDao == null || !quest.IsActive
+                || quest.AcceptedTeam is { } team && team.AcceptingCharacterId != player.Identity.Instance)
                 return;
             quest.NextRewardRetryUtcTicks = _now().AddSeconds(5).Ticks;
             bool committed = false;
@@ -261,10 +262,16 @@ public sealed partial class QuestService
                     StatId = (int)pair.Key, StatValue = pair.Value
                 }).ToArray(), location: null);
                 quest.State = QuestState.Completed;
+                quest.RetiredTeamItems = result.RetiredDungeonItems.ToArray();
                 // Local playtest: AddTemplate fills the first free client slot, so publish before key deletion opens a hole.
                 try
                 {
                     grant.PublishAfterCommit();
+                    if (quest.AcceptedTeam != null)
+                    {
+                        QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);
+                        QuestJournal.Delete(player, quest);
+                    }
                 }
                 finally
                 {
@@ -278,8 +285,11 @@ public sealed partial class QuestService
                 if (used.Count > 0 && player.Playfield?.GetService<IInventoryRepository>() is IInventoryRepository inventory)
                     foreach (Item item in used)
                         item.Definition.ExecuteOnUseSpells(player, inventory, _items, source: player);
-                QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);
-                QuestJournal.Delete(player, quest);
+                if (quest.AcceptedTeam == null)
+                {
+                    QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);
+                    QuestJournal.Delete(player, quest);
+                }
                 _logger.Info("Quest completed and rewards committed char=" + player.Identity.Instance + " quest=" + quest.QuestId
                     + (tokenReward == null ? string.Empty : " tokenWon=" + tokenReward.Won + " tokenItem=" + tokenReward.ItemId
                         + " tokenKills=" + tokenReward.Killed + "/" + tokenReward.Total));

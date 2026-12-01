@@ -227,6 +227,9 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MissionChestFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
+    <Compile Include="TeamMissionRollTests.cs" />
+    <Compile Include="TeamMissionJournalTests.cs" />
+    <Compile Include="MissionTeamAcceptanceIntegrationTests.cs" />
     <Compile Include="GameDataContentProviderTests.cs" />
     <Compile Include="MissionContentSnapshotTests.cs" />
     <Compile Include="TestDoubles.cs" />

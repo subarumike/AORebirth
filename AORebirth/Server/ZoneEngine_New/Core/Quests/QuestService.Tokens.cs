@@ -11,13 +11,13 @@ using ZoneEngine_New.Core.Quests.Dungeons;
 public sealed partial class QuestService
 {
     internal MissionTokenProgress? CreateTokenProgress(int ownerId, string questId, long assignedAtTicks,
-        MissionTokenRewardPolicy? policy)
+        MissionTokenRewardPolicy? policy, AcceptedMissionTeamRoster? team = null)
     {
         if (policy == null)
             return null;
         if (_completionDao == null || !policy.IsValid)
             throw new InvalidOperationException("Mission token persistence or accepted policy is unavailable.");
-        return new MissionTokenProgress(_completionDao, ownerId, questId, assignedAtTicks, policy);
+        return new MissionTokenProgress(_completionDao, ownerId, questId, assignedAtTicks, policy, team);
     }
 
     sealed class FrozenMissionTokenReward
@@ -52,7 +52,7 @@ public sealed partial class QuestService
     {
         if (quest.Source != QuestSource.Generated
             || !QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var parameters)
-            || parameters.TokenReward is not { } policy)
+            || parameters.TeamRoster != null || parameters.TokenReward is not { } policy)
             return;
         var key = new MissionKeyData(player.Identity.Instance, quest.QuestId);
         string flagKey = TokenRewardFlag(stored.AssignedAtUtcTicks);
@@ -85,7 +85,7 @@ public sealed partial class QuestService
     {
         if (quest.Source != QuestSource.Generated
             || !QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var parameters)
-            || parameters.TokenReward is not { } policy)
+            || parameters.TeamRoster != null || parameters.TokenReward is not { } policy)
             return null;
         var flag = transaction.GetFlag(new MissionKeyData(player.Identity.Instance, quest.QuestId),
             TokenRewardFlag(stored.AssignedAtUtcTicks));

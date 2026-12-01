@@ -12,6 +12,7 @@ namespace ZoneEngine_New.Core.Quests
     using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Missions;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.Quests.Dungeons;
 
     /// <summary>
     /// Client journal entries for Quests.json quests, laid out like the retail Rubi-Ka tutorial chain
@@ -31,8 +32,8 @@ namespace ZoneEngine_New.Core.Quests
     /// </summary>
     internal static class QuestJournal
     {
-        /// <summary>Quest flags bit for a team mission (Quest_t +0xa4).</summary>
-        const int TeamMissionFlag = 0x100;
+        // Retail team QuestFullUpdate (October 11 and 28 acceptance and resends).
+        const int TeamUnknown27 = 2;
 
         /// <summary>
         /// Quest flags bit that makes the client refuse deletion: N3Msg_RemoveQuest shows client text 0x66 instead of
@@ -120,10 +121,10 @@ namespace ZoneEngine_New.Core.Quests
         /// </summary>
         internal static void Send(Player player, PlayerQuest quest, bool announce)
         {
-            if (player.Session == null)
-                return;
-
-            player.Session.Send(Build(player, quest, announce));
+            if (player.Session is { } session && Build(player, quest, announce) is { } message)
+            {
+                session.Send(message);
+            }
         }
 
         /// <summary>
@@ -158,7 +159,7 @@ namespace ZoneEngine_New.Core.Quests
             });
         }
 
-        static QuestFullUpdateMessage Build(Player player, PlayerQuest quest, bool announce)
+        static QuestFullUpdateMessage? Build(Player player, PlayerQuest quest, bool announce)
         {
             QuestTemplate template = quest.Template;
             QuestReward? reward = template.Reward;
@@ -172,7 +173,13 @@ namespace ZoneEngine_New.Core.Quests
 
             // Dungeon quests (accepted terminal missions): the terminal's icon, and an action whatever the objective,
             // because the action carries the waypoint to the dungeon entrance.
-            bool isDungeon = Dungeons.QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out Dungeons.QuestDungeonParameters dungeon);
+            bool isDungeon = QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var dungeon);
+            var team = isDungeon ? dungeon.TeamRoster : null;
+            bool teamScope = string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase);
+            if ((team != null && (player.Identity.Type != IdentityType.CanbeAffected || !team.Includes(player.Identity.Instance)))
+                || (quest.Source == QuestSource.Generated && teamScope && team == null))
+                return null;
+
             if (isDungeon)
                 layout = new ActionLayout(MissionRollPolicy.Current.Action((MissionRollType)dungeon.MissionType),
                     DefaultIconId, dungeon.MissionType == (int)MissionRollType.FindPerson ? 0xD2F1 : 0xD2FC, TargetInSlot3: false);
@@ -184,9 +191,12 @@ namespace ZoneEngine_New.Core.Quests
             int flags = 2;
             if (template.IsNoDelete)
                 flags |= NoDeleteFlag;
-            if (string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase))
-                flags |= TeamMissionFlag;
+            if (teamScope || team != null)
+                flags |= QuestInfo.TeamMissionFlag;
 
+            Identity[] participants = team == null
+                ? [Copy(player.Identity)]
+                : Array.ConvertAll(team.CharacterIds, id => new Identity { Type = IdentityType.CanbeAffected, Instance = id });
             var entry = new Quest
             {
                 QuestId = new Identity { Type = IdentityType.Mission, Instance = journalInstance },
@@ -201,7 +211,7 @@ namespace ZoneEngine_New.Core.Quests
                 ExperienceReward = reward?.Xp ?? 0,
                 Unknown9 = 0x3F1,
                 Unknown10 = 0x3F1,
-                MissionItemData = RewardItems(player, quest),
+                MissionItemData = RewardItems(player, quest, team != null ? dungeon.TeamRewardChoices ?? [] : null),
                 UnknownHash1 = reward?.Hash ?? string.Empty,
                 Unknown14 = 220,
                 UnknownId2 = Copy(player.Identity),
@@ -211,21 +221,18 @@ namespace ZoneEngine_New.Core.Quests
                 Unknown20 = 7200,
                 Unknown21 = 7200,
                 QuestActions = layout == null ? [] : [Action(player, layout, template, quest, slot, isDungeon ? dungeon : null)],
-                PlayerIds = [Copy(player.Identity)],
+                PlayerIds = participants,
                 UnknownArray1 = [slot],
                 UnknownArray2 = [],
                 CharacterInfos = [],
                 Unknown22 = 6,
-                PlayerIds2 = [Copy(player.Identity)],
+                PlayerIds2 = (Identity[])participants.Clone(),
                 Unknown23 = string.Equals(template.Action, QuestTemplate.KillMultipleAction, StringComparison.Ordinal)
                     ? template.RequiredCount : 0,
                 Unknown24 = template.QasInstance,
-                UnknownId3 = new Identity(),
-                // Original Find Person capture 20261011-215642, IN32: the exact person is also listed with flag 64.
-                QuestIdentities = isDungeon && dungeon.MissionType == (int)MissionRollType.FindPerson && dungeon.ObjectiveNpc != null
-                    ? [new QuestIdentity { Unknown1 = dungeon.ObjectiveNpc.Identity, Unknown2 = 64 }]
-                    : [],
-                Unknown27 = 7,
+                UnknownId3 = team == null ? new Identity() : QuestDungeonIds.TeamGeneratorIdentity(dungeon.DungeonPlayfield),
+                QuestIdentities = JournalReferences(isDungeon ? dungeon : null, team),
+                Unknown27 = team == null ? 7 : TeamUnknown27,
                 FactionInfos = [],
                 Unknown28 = announce ? (byte)1 : (byte)0
             };
@@ -236,6 +243,55 @@ namespace ZoneEngine_New.Core.Quests
                 Unknown = 1,
                 Quests = [entry]
             };
+        }
+
+        static QuestIdentity[] JournalReferences(QuestDungeonParameters? dungeon, AcceptedMissionTeamRoster? team)
+        {
+            if (dungeon == null)
+                return [];
+
+            // Original Find Person capture 20261011-215642, IN32: the exact person is also listed with flag 64.
+            var target = dungeon.MissionType == (int)MissionRollType.FindPerson ? dungeon.ObjectiveNpc : null;
+            if (team == null)
+                return target == null ? [] : [new QuestIdentity { Unknown1 = target.Identity, Unknown2 = 64 }];
+
+            var entries = new List<QuestIdentity>();
+            // The acceptor's key is first in both captures, even when the acceptor is second in the roster.
+            AddReferences(entries, new Identity { Type = IdentityType.MissionKey, Instance = team.KeyFor(team.AcceptingCharacterId) }, [8, 4, 2]);
+            foreach (int characterId in team.CharacterIds)
+            {
+                if (characterId == team.AcceptingCharacterId)
+                    continue;
+                AddReferences(entries, new Identity { Type = IdentityType.MissionKey, Instance = team.KeyFor(characterId) }, [8, 4, 2]);
+            }
+
+            if (target != null)
+            {
+                AddReferences(entries, target.Identity, [64]);
+            }
+            if (dungeon.ObjectiveItem is { } item)
+            {
+                if (dungeon.ObjectiveTool is { } tool)
+                {
+                    // October 11 062013 IN87 and October 28 033816 IN102 list the repair tool, then the machine.
+                    AddReferences(entries, tool.Identity, [8, 4, 2, 1]);
+                    AddReferences(entries, item.Identity, [8, 4, 2, 1]);
+                }
+                else
+                {
+                    AddReferences(entries, item.Identity, [4, 1]);
+                }
+            }
+
+            return entries.ToArray();
+        }
+
+        static void AddReferences(List<QuestIdentity> entries, Identity identity, ReadOnlySpan<int> flags)
+        {
+            foreach (int flag in flags)
+            {
+                entries.Add(new QuestIdentity { Unknown1 = identity, Unknown2 = flag });
+            }
         }
 
         static QuestActionInfo Action(Player player, ActionLayout layout, QuestTemplate template, PlayerQuest quest, int slot,
@@ -444,12 +500,12 @@ namespace ZoneEngine_New.Core.Quests
         }
 
         /// <summary>The reward items the journal shows: what completing the quest would pay this player now.</summary>
-        static MissionItemReward[] RewardItems(Player player, PlayerQuest quest)
+        static MissionItemReward[] RewardItems(Player player, PlayerQuest quest, QuestRewardItem[]? teamChoices)
         {
             IReadOnlyList<QuestRewardItem> shown;
             try
             {
-                shown = player.Playfield?.GetService<QuestService>()?.RewardItemsFor(player, quest) ?? [];
+                shown = teamChoices ?? player.Playfield?.GetService<QuestService>()?.RewardItemsFor(player, quest) ?? [];
             }
             catch (InvalidOperationException)
             {

@@ -10,6 +10,9 @@ namespace SmokeLounge.AOtomation.Messaging.GameData
     
     public class QuestInfo
     {
+        // Quest flag observed in every offer of the original two- and four-member team rolls.
+        public const int TeamMissionFlag = 0x100;
+
         // Unique identity for this quest
         [AoMember(0)]
         public Identity QuestIdentity { get; set; }
@@ -24,6 +27,7 @@ namespace SmokeLounge.AOtomation.Messaging.GameData
         [AoMember(3)]
         public int Unknown3 { get; set; }
 
+        // Contains TeamMissionFlag on original team offers.
         [AoMember(4)]
         public int Unknown4 { get; set; }
 

@@ -3,6 +3,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
     using System;
     using System.Globalization;
 
+    using SmokeLounge.AOtomation.Messaging.GameData;
+
     /// <summary>
     /// A dungeon quest takes one number from the durable item-instance allocator (unique forever). Its quest id and
     /// its dungeon's Playfield2 id are both derived from that number, so login can find the quest from the stored
@@ -51,6 +53,10 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
             return TryCreate(number, out _, out playfieldId);
         }
+
+        /// <summary>The team journal and generated playfield reference the same allocated ACG model identity.</summary>
+        internal static Identity TeamGeneratorIdentity(int dungeonPlayfield)
+            => new() { Type = IdentityType.AcgBuildingGenerator, Instance = dungeonPlayfield };
 
         static string FormatQuestId(int number)
             => PersistedDungeonDiscriminator + number.ToString(CultureInfo.InvariantCulture);

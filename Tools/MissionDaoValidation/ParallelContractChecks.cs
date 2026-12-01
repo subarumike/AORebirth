@@ -273,6 +273,8 @@ namespace AORebirth.Tools.MissionDaoValidation
                     StringComparison.Ordinal)) throw this.owner.OperationFailure;
                 if (this.owner.FailurePoint == "quest-completion" && this.CommandText.StartsWith("UPDATE characterquests SET State=2",
                     StringComparison.Ordinal)) throw this.owner.OperationFailure;
+                if (this.owner.FailurePoint == "team-retirement" && this.CommandText.StartsWith("DELETE FROM questdungeonkeys",
+                    StringComparison.Ordinal)) throw this.owner.OperationFailure;
                 return this.inner.ExecuteNonQuery();
             }
             public IDataReader ExecuteReader() { return this.ExecuteReader(CommandBehavior.Default); }
