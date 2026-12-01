@@ -138,10 +138,10 @@ static partial class ConnectedAcceptanceSmoke
 
         using (var full = Authenticate(TeamOutsider))
         {
+            GeneratedMissionOffer blocked = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record));
             FormTeam(lead, full, fixture);
-            GeneratedMissionOffer blocked = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 3, Record));
             VerifyConnectedTeamRefusal(lead, [lead, peer, full], blocked, missions, quests, inventory,
-                "A teammate has no room for the mission items.", "inventory-full-acceptance-refused", Record);
+                "A teammate has no room for the mission items.", "roster-changed-to-full-inventory-member-acceptance-refused", Record);
             full.Wire.Send(new CharacterActionMessage { Identity = full.Character, Action = CharacterActionType.LeaveTeam }, full.Owner);
             lead.Wire.Wait<CharacterActionMessage>(message => message.Action == CharacterActionType.TeamMemberLeft
                 && message.Target == full.Character);
@@ -154,6 +154,15 @@ static partial class ConnectedAcceptanceSmoke
         FormTeam(lead, fourth, fixture);
         Record("four-player-world-team", new { ids = new[] { lead.Owner, peer.Owner, third.Owner, fourth.Owner }, zonePid = zoneA.Id });
 
+        GeneratedMissionOffer cross = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 4, Record, repairProfile: true));
+        fourth.Wire.Dispose();
+        WaitForTeamWorldStatus(fixture, state => state.GetProperty("leases").EnumerateArray().Any(lease =>
+                lease.GetProperty("character").GetInt32() == fourth.Owner && lease.GetProperty("linkDead").GetBoolean())
+            ? "link-dead" : null, "team-mission-preaccept-disconnect-did-not-reach-world");
+        VerifyConnectedTeamRefusal(lead, [lead, peer, third, fourth], cross, missions, quests, inventory,
+            "Each teammate must be available to receive a mission key", "disconnected-member-acceptance-refused", Record);
+        fourth.Reconnect(fixture, password);
+
         // Reuse the measured exterior on the second host whenever available. Otherwise
         // route to PF4582 through ordinary World selection using its proven fixture landing.
         QuestDungeonParameters exterior = pair.Parameters;
@@ -163,7 +172,6 @@ static partial class ConnectedAcceptanceSmoke
         MoveTeamFixture(fourth, fixture, secondHostExterior.Field, secondHostExterior.X, secondHostExterior.Y,
             secondHostExterior.Z, checkWrongTarget: true);
         Require(fourth.Port == fixture.SecondZonePort, "team-mission-peer-not-admitted-to-second-zone");
-        GeneratedMissionOffer cross = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 4, Record, repairProfile: true));
         VerifyConnectedTeamRefusal(lead, [lead, peer, third, fourth], cross, missions, quests, inventory,
             "Each teammate must be available to receive a mission key", "cross-zone-acceptance-refused", Record);
 
@@ -204,6 +212,19 @@ static partial class ConnectedAcceptanceSmoke
         WaitForTeamMemberCount(lead, 2);
         foreach (TeamMissionClient participant in new[] { lead, peer })
             MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+        ValidateConnectedSecondaryObjectives(lead, peer, terminal, fixture, connection, world, zoneA, zoneB, gameData,
+            missions, quests, inventory, Record);
+        TeamAcceptedMission expiry = AcceptConnectedTeam([lead, peer],
+            SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
+        ValidateSharedTeamEntry([lead, peer], expiry, fixture, world, zoneA, zoneB, gameData, Record);
+        ExpireConnectedTeam([lead, peer], expiry, connection, quests, inventory, Record);
+        foreach (TeamMissionClient participant in new[] { lead, peer })
+        {
+            FollowTeamDungeonExit(participant, fixture, expiry.Parameters);
+            MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+        }
+        ValidateConnectedTeamKills(lead, peer, terminal, fixture, connection, password, world, zoneA, zoneB, gameData,
+            missions, quests, inventory, Record);
         TeamAcceptedMission recovery = AcceptConnectedTeam([lead, peer],
             SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
         PlayfieldAnarchyFMessage beforeHostLoss = ValidateSharedTeamEntry([lead, peer], recovery, fixture, world, zoneA, zoneB, gameData, Record);
@@ -414,7 +435,7 @@ static partial class ConnectedAcceptanceSmoke
                 && quests.LoadGeneratedForCharacter(member.Owner).Count(value => value.QuestId == row.QuestId) == 1,
                 "team-mission-individual-durable-assignment-and-key-ownership");
             Quest entry = journals[member.Owner].Quests.Single();
-            Require(entry.QuestId == journal && (entry.Flags & 0x100) != 0 && entry.Unknown27 == 2
+            Require(entry.QuestId == journal && entry.Flags == 0x102 && entry.Unknown27 == 2
                 && entry.PlayerIds.All(id => id.Type == IdentityType.CanbeAffected)
                 && entry.PlayerIds.Select(id => id.Instance).SequenceEqual(roster.CharacterIds)
                 && entry.PlayerIds2.SequenceEqual(entry.PlayerIds)
@@ -453,7 +474,7 @@ static partial class ConnectedAcceptanceSmoke
                 Require(toolIndex >= 0 && toolIndex + 1 < localKey && packets[toolIndex + 1] is ContainerAddItemMessage,
                     "team-mission-captured-repair-tool-before-keys");
             }
-            record("accepted-participant-wire", new { member.Owner, keyId, localKey, moved, journalIndex,
+            record("accepted-participant-wire", new { member.Owner, keyId, localKey, moved, journalIndex, entry.Flags,
                 playerIds = entry.PlayerIds.Select(id => id.Instance), model = entry.UnknownId3.Instance,
                 keyPublications = packets.OfType<SimpleItemFullUpdateMessage>().Count(message => roster.KeyInstanceIds.Contains(message.Identity.Instance)) });
         }
@@ -631,6 +652,39 @@ static partial class ConnectedAcceptanceSmoke
     {
         member.Wire.Wait<N3TeleportMessage>(message => message.Playfield.Instance == parameters.EntrancePlayfield);
         member.Follow(member.Wire.Wait<ZoneRedirectionMessage>(), fixture, parameters.EntrancePlayfield);
+    }
+
+    static void ExpireConnectedTeam(TeamMissionClient[] members, TeamAcceptedMission accepted, MySqlConnection fixtureConnection,
+        MySqlCharacterQuestDao quests, MySqlCharacterPersistenceDao inventory, Action<string, object> record)
+    {
+        // Alter only the expiry of this fixture's accepted quest. The running production
+        // scheduler must discover it and carry out its normal multi-character cleanup.
+        using (var command = new MySqlCommand("UPDATE generatedquests SET ExpiresAtUtcTicks=@expired "
+            + "WHERE QuestId=@quest AND OwnerId=@owner AND ExpiresAtUtcTicks=@expected", fixtureConnection))
+        {
+            command.Parameters.AddWithValue("@expired", DateTime.UtcNow.AddSeconds(-1).Ticks);
+            command.Parameters.AddWithValue("@quest", accepted.Row.QuestId);
+            command.Parameters.AddWithValue("@owner", accepted.Row.OwnerId);
+            command.Parameters.AddWithValue("@expected", accepted.Row.ExpiresAtUtcTicks);
+            Require(command.ExecuteNonQuery() == 1, "team-fixture-expired-only-its-accepted-generated-quest");
+        }
+        var timer = Stopwatch.StartNew();
+        bool Expired() => members.All(member => quests.LoadForCharacter(member.Owner)
+            .Single(row => row.QuestId == accepted.Row.QuestId).State == (int)QuestState.Expired);
+        // The production dungeon sweep runs once per minute, so cover a complete cycle.
+        while (!Expired() && timer.Elapsed < TimeSpan.FromSeconds(75))
+            Thread.Sleep(150);
+        Require(Expired(), "team-mission-periodic-expiration-did-not-close-frozen-roster");
+        var roster = accepted.Parameters.TeamRoster!;
+        foreach (TeamMissionClient member in members)
+        {
+            member.Wire.Wait<QuestMessage>(message => message.Action == QuestAction.Delete && message.Mission == accepted.Journal);
+            Require(inventory.LoadCarriedItems(member.Owner).All(item => item.InstanceId != roster.KeyFor(member.Owner)),
+                "team-mission-expired-keys-not-retired");
+        }
+        Require(quests.LoadKeyQuests(roster.KeyInstanceIds).Count == 0, "team-mission-expiry-retires-all-designated-links");
+        record("team-expiration", new { accepted.Row.QuestId, keys = roster.KeyInstanceIds, expiredRows = members.Length,
+            elapsedMs = timer.Elapsed.TotalMilliseconds });
     }
 
     static void VerifyEndedTeamEntrance(TeamMissionClient member, TeamAcceptedMission accepted,
