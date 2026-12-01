@@ -18,7 +18,7 @@ namespace WorldEngine.Teams
     /// this registry hands back before confirming an invite.
     /// Lock order: this registry's lock, then <see cref="WorldState"/>'s, never the reverse.
     /// </summary>
-    public sealed class TeamRegistry
+    public sealed partial class TeamRegistry
     {
         const int FirstTeamId = 0x02800000;
         const int RaidTeamIdentityCount = 6;

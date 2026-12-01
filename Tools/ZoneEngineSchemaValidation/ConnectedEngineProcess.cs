@@ -16,7 +16,9 @@ sealed class ConnectedEngineProcess : IDisposable
     readonly string? artifactDirectory;
     const int TeamInitialLogCharacters = 1_500_000;
     const int TeamRecentLogCharacters = 500_000;
+    const string QuestDungeonRelease = "Quest dungeon released playfield=";
     readonly Queue<string> recentOutput = new();
+    readonly Queue<string> releasedQuestDungeons = new();
     int recentOutputCharacters;
     bool outputLimitReached;
     bool disposed;
@@ -32,6 +34,13 @@ sealed class ConnectedEngineProcess : IDisposable
         string marker = "Assigned playfield " + playfield.ToString(System.Globalization.CultureInfo.InvariantCulture) + " to ";
         lock (output)
             return output.ToString().Contains(marker, StringComparison.Ordinal);
+    }
+
+    public bool HasQuestDungeonRelease(int playfield, string quest)
+    {
+        string marker = FormattableString.Invariant($"{QuestDungeonRelease}{playfield} quest={quest}");
+        lock (output)
+            return releasedQuestDungeons.Contains(marker);
     }
 
     public void WaitForPlayfieldAssignment(int playfield)
@@ -121,7 +130,8 @@ sealed class ConnectedEngineProcess : IDisposable
         throw new FixtureFailure("position-runtime-snapshot-log-timeout");
     }
     public ConnectedEngineProcess(string assembly, bool login, DisposableSchemaDatabase fixture, string? gameDataRoot = null,
-        bool world = false, bool chat = false, int? zonePort = null, string? instanceName = null, string? artifactDirectory = null)
+        bool world = false, bool chat = false, int? zonePort = null, string? instanceName = null, string? artifactDirectory = null,
+        int? worldHandoffSeconds = null)
     {
         this.fixture = fixture;
         this.artifactDirectory = artifactDirectory;
@@ -139,6 +149,8 @@ sealed class ConnectedEngineProcess : IDisposable
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
             RedirectStandardError = true, WorkingDirectory = workingDirectory };
         FixtureEnvironment.ClearInheritedRuntimeSettings(start);
+        if (world && worldHandoffSeconds is int seconds)
+            start.Environment["AO_REBIRTH_LOGIN_HANDOFF_TIMEOUT_SECONDS"] = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (Port == 0)
             throw new FixtureFailure("connected-engine-requires-fixture-owned-endpoint-" + Name);
         if (role == "zone" && zonePort.HasValue)
@@ -212,6 +224,13 @@ sealed class ConnectedEngineProcess : IDisposable
             return;
         lock (output)
         {
+            int releaseMarker = artifactDirectory != null ? line.IndexOf(QuestDungeonRelease, StringComparison.Ordinal) : -1;
+            if (releaseMarker >= 0)
+            {
+                releasedQuestDungeons.Enqueue(line[releaseMarker..].TrimEnd());
+                if (releasedQuestDungeons.Count > 32)
+                    releasedQuestDungeons.Dequeue();
+            }
             if (artifactDirectory == null || (!outputLimitReached
                 && output.Length + line.Length + Environment.NewLine.Length <= TeamInitialLogCharacters))
             {

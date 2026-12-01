@@ -26,6 +26,11 @@ static partial class ConnectedAcceptanceSmoke
     const int TeamFourth = 9964;
     const int TeamOutsider = 9965;
     const int TeamOriginPlayfield = ChestOriginPlayfield;
+    const int TeamRemotePlayfield = 4582;
+    static readonly (float X, float Y, float Z) TeamRemoteLanding = (3283f, 68f, 951f);
+    // Keep the existing guard longer than one 60-second Zone quest-dungeon sweep
+    // so the fixture can reliably observe an unload during protection.
+    const int TeamWorldHandoffSeconds = 90;
     const string TeamZoneA = "team-fixture-a";
     const string TeamZoneB = "team-fixture-b";
 
@@ -63,17 +68,18 @@ static partial class ConnectedAcceptanceSmoke
             var gameData = new GameDataStore(new SilentLogger());
             Identity terminal = SeedTeamPlayers(connection, password, gameData);
             Console.WriteLine($"CONNECTED_TEAM_FIXTURE={fixture.FixtureId} ARTIFACT_DIRECTORY={artifactDirectory}");
-            Console.WriteLine("CONNECTED_TEAM_TEST_TIMEOUTS ENGINE_READY_SECONDS=60 ENGINE_STOP_SECONDS=30 WORLD_STATUS_SECONDS=15 WIRE_WAIT_SECONDS=30");
+            Console.WriteLine($"CONNECTED_TEAM_TEST_TIMEOUTS ENGINE_READY_SECONDS=60 ENGINE_STOP_SECONDS=30 WORLD_STATUS_SECONDS=15 WIRE_WAIT_SECONDS=30 ROUTE_RELEASE_SECONDS={TeamWorldHandoffSeconds + 15}");
             Console.WriteLine($"CONNECTED_TEAM_MYSQL LOOPBACK_PORT={new MySqlConnectionStringBuilder(fixture.ConnectionString).Port} LABEL=zone-schema-disposable");
 
-            using var world = new ConnectedEngineProcess(worldBinary, false, fixture, gameDataRoot, world: true, artifactDirectory: artifactDirectory);
+            using var world = new ConnectedEngineProcess(worldBinary, false, fixture, gameDataRoot, world: true,
+                artifactDirectory: artifactDirectory, worldHandoffSeconds: TeamWorldHandoffSeconds);
             using var login = new ConnectedEngineProcess(loginBinary, true, fixture, gameDataRoot, artifactDirectory: artifactDirectory);
             using var chat = new ConnectedEngineProcess(chatBinary, false, fixture, gameDataRoot, chat: true, artifactDirectory: artifactDirectory);
             using var zoneA = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot, zonePort: fixture.ZonePort,
                 instanceName: TeamZoneA, artifactDirectory: artifactDirectory);
 
             // Login/World choose the initial shared fixture playfield while only A serves zones.
-            Authorize(fixture, password, TeamFixtureAccount(TeamOutsider), TeamOutsider);
+            Authorize(fixture, password, TeamFixtureAccount(TeamThird), TeamThird);
             Require(TeamPlayfieldPort(fixture, TeamOriginPlayfield) == zoneA.Port, "team-initial-playfield-owner");
 
             using var zoneB = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot, zonePort: fixture.SecondZonePort,
@@ -99,8 +105,10 @@ static partial class ConnectedAcceptanceSmoke
                 engineProcesses = engines.Select(engine => new { engine.Name, engine.Id, engine.Port, engine.BinarySha256 }),
                 worldRegistrations = registrations,
                 worldStatusPort = fixture.WorldStatusPort,
+                worldHandoffSeconds = TeamWorldHandoffSeconds,
                 mysqlPort = new MySqlConnectionStringBuilder(fixture.ConnectionString).Port,
                 originPlayfield = TeamOriginPlayfield,
+                remotePlayfield = TeamRemotePlayfield,
                 terminal = new { type = (int)terminal.Type, terminal.Instance }
             }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("CONNECTED_TEAM_TOPOLOGY=READY WORLD=1 LOGIN=1 CHAT=1 ZONES=2 MYSQL=1");
@@ -172,12 +180,13 @@ static partial class ConnectedAcceptanceSmoke
         instance.GetProperty("name").GetString() == engine.Name
         && instance.GetProperty("endpoint").GetString() == $"127.0.0.1:{engine.Port}";
 
-    static T WaitForTeamWorldStatus<T>(DisposableSchemaDatabase fixture, Func<JsonElement, T?> select, string failure)
+    static T WaitForTeamWorldStatus<T>(DisposableSchemaDatabase fixture, Func<JsonElement, T?> select, string failure,
+        TimeSpan? timeout = null)
         where T : class
     {
         Require(fixture.WorldStatusPort > 0, "team-world-status-port-not-configured");
         using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var deadline = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(15));
         var endpoint = new Uri($"http://127.0.0.1:{fixture.WorldStatusPort}/status");
         try
         {
@@ -220,6 +229,9 @@ static partial class ConnectedAcceptanceSmoke
     }
 
     static ConnectedWireClient EnterTeamTicket(ZoneLoginMessage ticket, int port) => EnterChestTicket(ticket, port);
+
+    static int TeamInitialPlayfield(int owner)
+        => owner is TeamPeer or TeamOutsider ? TeamRemotePlayfield : TeamOriginPlayfield;
 
     static (WorldVector Landing, float HorizontalDistance, float TriggerRadius) TeamEntranceApproach(
         GameDataStore gameData, QuestDungeonParameters parameters)
@@ -303,10 +315,13 @@ static partial class ConnectedAcceptanceSmoke
             character.Parameters.AddWithValue("@owner", owner);
             character.Parameters.AddWithValue("@account", TeamFixtureAccount(owner));
             character.Parameters.AddWithValue("@name", "TeamF" + owner);
-            character.Parameters.AddWithValue("@pf", TeamOriginPlayfield);
-            character.Parameters.AddWithValue("@x", terminal.Position.X);
-            character.Parameters.AddWithValue("@y", terminal.Position.Y);
-            character.Parameters.AddWithValue("@z", terminal.Position.Z);
+            int playfield = TeamInitialPlayfield(owner);
+            (float X, float Y, float Z) landing = playfield == TeamRemotePlayfield
+                ? TeamRemoteLanding : (terminal.Position.X, terminal.Position.Y, terminal.Position.Z);
+            character.Parameters.AddWithValue("@pf", playfield);
+            character.Parameters.AddWithValue("@x", landing.X);
+            character.Parameters.AddWithValue("@y", landing.Y);
+            character.Parameters.AddWithValue("@z", landing.Z);
             character.ExecuteNonQuery();
 
             stats[CharacterStat.GmLevel] = gm;

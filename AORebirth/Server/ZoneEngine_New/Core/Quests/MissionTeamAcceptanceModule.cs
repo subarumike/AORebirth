@@ -78,14 +78,16 @@ internal sealed class MissionTeamAcceptanceModule(TeamService teams, Lazy<Playfi
         }
     }
 
-    static bool CanParticipate(Player member) => member.Identity.Type == IdentityType.CanbeAffected
+    internal static bool CanParticipate(Player member) => member.Identity.Type == IdentityType.CanbeAffected
         && !member.IsDead && !member.IsPersistenceQuarantined && member.Inventory.IsHydrated
         && member.Playfield != null && member.Session is { State: SessionState.InPlay } session
         && ReferenceEquals(session.Player, member);
 
     static bool LevelsCanShareExperience(IReadOnlyList<Player> members)
+        => LevelsCanShareExperience(members.Select(member => member.Stats.GetOrZero(CharacterStat.Level)).ToArray());
+
+    internal static bool LevelsCanShareExperience(IReadOnlyList<int> levels)
     {
-        int[] levels = members.Select(member => member.Stats.GetOrZero(CharacterStat.Level)).ToArray();
         if (levels.Any(level => level <= 0))
             return false;
         int lowest = levels.Min();

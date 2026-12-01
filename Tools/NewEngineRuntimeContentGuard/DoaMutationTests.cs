@@ -45,6 +45,8 @@ internal static class DoaMutationTests
             ("mission transaction service boundary", CheckTransactionBoundary),
             ("mission acceptance and objective transaction owners", CheckMissionTransactionOwners),
             ("team mission participant gates and roster version", CheckTeamMissionOwnership),
+            ("cross-zone team commit requires an acknowledged seal and the original deadline", CheckCrossZoneTeamCommit),
+            ("cross-zone team recovery stays within the planned operation or its recipient", CheckCrossZoneTeamRecovery),
             ("mission module access boundaries", CheckMissionModuleAccess),
             ("dungeon generation and reconstruction ownership", CheckDungeonModuleBoundaries),
             ("mission dungeon durable door ownership", CheckMissionDungeonDoorOwnership),
@@ -482,6 +484,89 @@ internal static class DoaMutationTests
         Require(!DoaRules.SourceIssues(DoaModuleBoundary.TeamRoster, Parse(roster)).Any());
         Require(HasIssue(DoaModuleBoundary.TeamRoster, roster.Replace("int Version, ", string.Empty,
             StringComparison.Ordinal), "DOA_UNVERSIONED_TEAM_MISSION"));
+    }
+
+    private static void CheckCrossZoneTeamCommit()
+    {
+        const string owner = DoaModuleBoundary.CrossZoneTeamAcceptance;
+        const string rule = "DOA_TRANSACTION_BYPASS";
+        const string valid = """
+            partial class QuestDungeonService {
+                async Task CoordinateTeamAcceptanceAsync(WorldLink world) {
+                    string operation = Guid.NewGuid().ToString("N");
+                    long started = Stopwatch.GetTimestamp();
+                    try {
+                        MissionTeamOpened open = await world.OpenMissionAcceptanceAsync(operation, owner, roster.TeamId, members);
+                        long deadline = TeamDeadline(started, open.CommitWindowMilliseconds);
+                        Ack seal = await world.SealMissionAcceptanceAsync(operation);
+                        if (!seal.Ok || Stopwatch.GetTimestamp() >= deadline)
+                            return;
+                        long commitStarted = Stopwatch.GetTimestamp();
+                        try {
+                            bool settled = false;
+                            committed = _store.TryAcceptTeamOfferQuest(owner, offer.OfferType, offer.OfferInstance,
+                                quest, assignments, plan.Tool, DateTime.UtcNow.Ticks, deadline);
+                        } catch (Exception) { throw; }
+                    } finally { }
+                }
+            }
+            """;
+        Require(!HasIssue(owner, valid, rule));
+        foreach ((string before, string after) in new[]
+        {
+            ("await world.SealMissionAcceptanceAsync(operation)", "new Ack { Ok = true }"),
+            ("await world.SealMissionAcceptanceAsync(operation)", "await world.SealMissionAcceptanceAsync(otherOperation)"),
+            ("!seal.Ok || Stopwatch.GetTimestamp() >= deadline", "!seal.Ok"),
+            ("!seal.Ok || Stopwatch.GetTimestamp() >= deadline", "!seal.Ok && Stopwatch.GetTimestamp() >= deadline"),
+            ("!seal.Ok || Stopwatch.GetTimestamp() >= deadline", "!seal.Ok || Stopwatch.GetTimestamp() < deadline"),
+            ("return;", "Warn();"),
+            ("long commitStarted", "deadline = long.MaxValue; long commitStarted"),
+            ("long commitStarted", "seal.Ok = true; long commitStarted"),
+            ("TeamDeadline(started, open.CommitWindowMilliseconds)", "long.MaxValue"),
+            ("DateTime.UtcNow.Ticks, deadline", "DateTime.UtcNow.Ticks"),
+            ("DateTime.UtcNow.Ticks, deadline", "DateTime.UtcNow.Ticks, laterDeadline"),
+            ("_store.", "_unrelatedStore."),
+            ("CoordinateTeamAcceptanceAsync", "Bypass")
+        })
+            Require(HasIssue(owner, valid.Replace(before, after, StringComparison.Ordinal), rule));
+        Require(HasIssue(MissionPath, valid, rule));
+    }
+
+    private static void CheckCrossZoneTeamRecovery()
+    {
+        const string owner = DoaModuleBoundary.CrossZoneTeamAcceptance;
+        const string rule = "DOA_TRANSACTION_BYPASS";
+        const string coordinator = """
+            partial class QuestDungeonService {
+                TeamMissionAcceptanceCommitState ReadTeamCommit(TeamCommitPlan plan)
+                    => _store.ReadTeamOfferAcceptance(plan.Quest.OwnerId, plan.OfferType, plan.OfferInstance,
+                        plan.Quest, plan.Assignments, plan.Tool);
+            }
+            """;
+        const string participant = """
+            partial class QuestDungeonService {
+                async Task ResolveTeamGrantAsync(RemoteTeamGrant grant, bool abort) {
+                    int character = grant.Request.CharacterId;
+                    if (!_remoteTeamGrants.TryGetValue(character, out RemoteTeamGrant? current) || !ReferenceEquals(current, grant))
+                        return TeamReply(true);
+                    TeamCommitPlan? commit = grant.Commit;
+                    try {
+                        state = commit == null ? TeamMissionAcceptanceCommitState.NotCommitted
+                            : await Task.Run(() => _store.ReadTeamOfferAcceptance(commit.Quest.OwnerId, commit.OfferType,
+                                commit.OfferInstance, commit.Quest, commit.Assignments, commit.Tool, character));
+                    } catch (Exception) { throw; }
+                }
+            }
+            """;
+        Require(!HasIssue(owner, coordinator, rule));
+        Require(!HasIssue(owner, participant, rule));
+        Require(HasIssue(MissionPath, coordinator, rule));
+        Require(HasIssue(MissionPath, participant, rule));
+        Require(HasIssue(owner, coordinator.Replace("plan.Assignments", "other.Assignments", StringComparison.Ordinal), rule));
+        Require(HasIssue(owner, participant.Replace(", character)", ")", StringComparison.Ordinal), rule));
+        Require(HasIssue(owner, participant.Replace("grant.Request.CharacterId", "otherCharacter", StringComparison.Ordinal), rule));
+        Require(HasIssue(owner, participant.Replace("grant.Commit", "otherCommit", StringComparison.Ordinal), rule));
+        Require(HasIssue(owner, participant.Replace("!ReferenceEquals(current, grant)", "false", StringComparison.Ordinal), rule));
     }
 
     private static void CheckMissionModuleAccess()

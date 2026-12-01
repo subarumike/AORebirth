@@ -85,6 +85,8 @@ message Register {
   string previous_session = 10;
   // True when a module on this zone decides on handoffs; World then asks it (AdmitClient) at character select.
   bool handoff_hook = 11;
+  // Exact mission dungeon assignments disposed under last_epoch; never reclaimed on a new World epoch.
+  repeated PlayfieldAssertion dungeon_releases = 12;
 }
 
 message LeaseAssertion {
@@ -124,6 +126,9 @@ message Heartbeat {
   uint64 sequence = 1;
   int32 players = 2;
   repeated PlayfieldLoad playfields = 3;
+  // Assignments disposed under this registry stream's World epoch.
+  repeated PlayfieldAssertion dungeon_releases = 4;
+  bool playfield_load_unavailable = 5;
 }
 
 message PlayfieldLoad {
@@ -149,6 +154,7 @@ message ServiceRequest {
     ReleaseCharacter release_character = 2;
     LocateCharacter locate_character = 3;
     AdmitClient admit_client = 4;
+    MissionTeamRequest mission_team = 5;
   }
 }
 
@@ -158,6 +164,7 @@ message ServiceReply {
     ReleaseCharacterReply release_character = 2;
     LocateCharacterReply locate_character = 3;
     AdmitClientReply admit_client = 4;
+    MissionTeamResponse mission_team = 5;
   }
 }
 
@@ -510,6 +517,63 @@ message ShiftGameClockRequest {
 
 service Teams {
   rpc Command(TeamCommand) returns (TeamCommandReply);
+  rpc OpenMissionAcceptance(MissionTeamOpen) returns (MissionTeamOpened);
+  rpc SendMissionAcceptance(MissionTeamSend) returns (MissionTeamResponse);
+  rpc SealMissionAcceptance(MissionTeamOperation) returns (Ack);
+  rpc FinishMissionAcceptance(MissionTeamOperation) returns (Ack);
+}
+
+// Internal server coordination. World derives the actor, roster, ownership and deadline.
+message MissionTeamOpen {
+  string operation_id = 1;
+  int32 actor = 2;
+  int32 team_id = 3;
+  repeated int32 members = 4;
+}
+
+message MissionTeamOpened {
+  bool ok = 1;
+  string reason = 2;
+  int64 commit_deadline_utc_ticks = 3;
+  int32 commit_window_milliseconds = 4;
+}
+
+message MissionTeamOperation {
+  string operation_id = 1;
+}
+
+enum MissionTeamStep {
+  MISSION_TEAM_STEP_UNSPECIFIED = 0;
+  MISSION_TEAM_STEP_PREPARE = 1;
+  MISSION_TEAM_STEP_ARM = 2;
+  MISSION_TEAM_STEP_PUBLISH = 3;
+  MISSION_TEAM_STEP_ABORT = 4;
+}
+
+message MissionTeamSend {
+  string operation_id = 1;
+  int32 character_id = 2;
+  MissionTeamStep step = 3;
+  string payload = 4;
+}
+
+message MissionTeamRequest {
+  string operation_id = 1;
+  int32 actor = 2;
+  int32 team_id = 3;
+  int32 character_id = 4;
+  MissionTeamStep step = 5;
+  string payload = 6;
+  LeaseToken token = 7;
+  int64 commit_deadline_utc_ticks = 8;
+  repeated int32 members = 9;
+  int32 commit_window_milliseconds = 10;
+}
+
+message MissionTeamResponse {
+  bool ok = 1;
+  string reason = 2;
+  string payload = 3;
 }
 
 // What another instance needs to show a character: the inspect card and the team row.

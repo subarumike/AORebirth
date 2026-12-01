@@ -5,6 +5,7 @@ namespace AORebirth.Database.Domain.Quests
     using System;
     using System.Collections.Generic;
     using System.Data;
+    using System.Diagnostics;
     using System.Globalization;
     using System.IO;
     using System.Linq;
@@ -302,7 +303,8 @@ namespace AORebirth.Database.Domain.Quests
 
         /// <summary>Claims an exact offer and grants one linked key and journal assignment per frozen roster member.</summary>
         public bool TryAcceptTeamOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
-            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow sourceItem, long nowUtcTicks)
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow sourceItem, long nowUtcTicks,
+            long? commitDeadlineTimestamp = null)
         {
             TeamMissionAssignment[] ordered = ValidateTeamAcceptance(ownerId, quest, assignments, sourceItem);
             if (nowUtcTicks < quest.CreatedAtUtcTicks || nowUtcTicks >= quest.ExpiresAtUtcTicks)
@@ -312,6 +314,14 @@ namespace AORebirth.Database.Domain.Quests
             {
                 if (!TryLockCharacters(c, t, ordered))
                     return false;
+                // Recovery and ownership hydration use the same character row locks. After the
+                // deadline a new transaction cannot start acceptance behind a completed recovery read.
+                if (commitDeadlineTimestamp.HasValue)
+                {
+                    nowUtcTicks = DateTime.UtcNow.Ticks;
+                    if (Stopwatch.GetTimestamp() >= commitDeadlineTimestamp.Value || nowUtcTicks >= quest.ExpiresAtUtcTicks)
+                        return false;
+                }
                 if (!TryClaimOffer(c, t, ownerId, offerType, offerInstance, nowUtcTicks))
                     return false;
 
@@ -329,9 +339,20 @@ namespace AORebirth.Database.Domain.Quests
 
         /// <summary>Resolves one ambiguous commit against its planned quest, assignments and exact item grants.</summary>
         public TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
-            GeneratedQuestRow expected, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow sourceItem)
+            GeneratedQuestRow expected, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow sourceItem,
+            int recipientId = 0)
         {
             TeamMissionAssignment[] ordered = ValidateTeamAcceptance(ownerId, expected, assignments, sourceItem);
+            // A participant with an unpublished reservation can only reconcile its own grant.
+            // Other participants may have already received their grants and moved or used them.
+            if (recipientId != 0)
+            {
+                ordered = ordered.Where(assignment => assignment.CharacterQuest.CharacterId == recipientId).ToArray();
+                if (ordered.Length != 1)
+                    throw new ArgumentException("The recovery recipient must belong to the frozen roster.", nameof(recipientId));
+                if (recipientId != ownerId)
+                    sourceItem = null;
+            }
             return Transaction((c, t) =>
             {
                 if (!TryLockCharacters(c, t, ordered))
@@ -354,7 +375,9 @@ namespace AORebirth.Database.Domain.Quests
 
                 var actual = new List<CharacterQuestRow>();
                 using (IDbCommand command = Prepare(c, t, "SELECT " + CharacterColumns
-                    + " FROM characterquests WHERE QuestId=@Quest ORDER BY CharacterId FOR UPDATE", new object[] { "@Quest", expected.QuestId }))
+                    + " FROM characterquests WHERE QuestId=@Quest" + (recipientId == 0 ? "" : " AND CharacterId=@Recipient")
+                    + " ORDER BY CharacterId FOR UPDATE", recipientId == 0 ? new object[] { "@Quest", expected.QuestId }
+                        : new object[] { "@Quest", expected.QuestId, "@Recipient", recipientId }))
                 using (IDataReader reader = command.ExecuteReader())
                     while (reader.Read())
                         actual.Add(ReadCharacter(reader));

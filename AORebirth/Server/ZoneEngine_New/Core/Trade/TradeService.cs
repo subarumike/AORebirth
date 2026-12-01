@@ -799,6 +799,9 @@ namespace ZoneEngine_New.Core.Trade
             {
                 int slot = page.Offset;
                 while (slot < page.Offset + page.Capacity && occupied.Contains(slot)) slot++;
+                // The client can still see a server-reserved slot as its first empty slot.
+                if (page.IsReserved(slot))
+                    return false;
                 if (slot == page.Offset + page.Capacity)
                 {
                     // No inventory room: the next free overflow slot, as the client fills it (trimmed after the commit).

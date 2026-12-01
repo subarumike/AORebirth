@@ -34,9 +34,18 @@ namespace ZoneEngine_New.Core.Data
             IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks)
             => throw new NotSupportedException("The quest store does not implement atomic team acceptance.");
 
+        bool TryAcceptTeamOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks,
+            long commitDeadlineTimestamp)
+            => throw new NotSupportedException("The quest store does not implement expiring team acceptance.");
+
         TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
             GeneratedQuestRow quest, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem)
             => TeamMissionAcceptanceCommitState.Inconsistent;
+
+        TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
+            GeneratedQuestRow quest, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem,
+            int recipientId) => TeamMissionAcceptanceCommitState.Inconsistent;
 
         IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow? artifact,
             int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)
@@ -98,9 +107,20 @@ namespace ZoneEngine_New.Core.Data
             IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks)
             => Run(() => _dao.TryAcceptTeamOfferQuest(ownerId, offerType, offerInstance, quest, assignments, sourceItem, nowUtcTicks), _logger);
 
+        public bool TryAcceptTeamOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
+            IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem, long nowUtcTicks,
+            long commitDeadlineTimestamp)
+            => Run(() => _dao.TryAcceptTeamOfferQuest(ownerId, offerType, offerInstance, quest, assignments, sourceItem,
+                nowUtcTicks, commitDeadlineTimestamp), _logger);
+
         public TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
             GeneratedQuestRow quest, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem)
             => Run(() => _dao.ReadTeamOfferAcceptance(ownerId, offerType, offerInstance, quest, assignments, sourceItem), _logger);
+
+        public TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,
+            GeneratedQuestRow quest, IReadOnlyList<TeamMissionAssignment> assignments, QuestDungeonKeyItemRow? sourceItem,
+            int recipientId)
+            => Run(() => _dao.ReadTeamOfferAcceptance(ownerId, offerType, offerInstance, quest, assignments, sourceItem, recipientId), _logger);
 
         public IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow? artifact,
             int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)

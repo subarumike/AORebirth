@@ -5,6 +5,7 @@ namespace AORebirth.Tools.MissionDaoValidation
     using System.Diagnostics;
     using System.Globalization;
     using System.Linq;
+    using System.Threading;
     using System.Threading.Tasks;
     using AORebirth.Database.Domain.Missions;
     using AORebirth.Database.Domain.Quests;
@@ -32,6 +33,12 @@ namespace AORebirth.Tools.MissionDaoValidation
             Require(quests.LoadGeneratedForCharacter(102).Single(row => row.QuestId == first.Quest.QuestId)
                 .AcgBuildingGeneratorJson == first.Quest.AcgBuildingGeneratorJson,
                 "team-two-members-reload-the-same-frozen-dungeon");
+            using (var connection = Open(connectionString))
+            using (var command = new MySqlCommand("UPDATE item_instances SET ContainerPlacement=87 WHERE InstanceId=973000", connection))
+                command.ExecuteNonQuery();
+            Require(quests.ReadTeamOfferAcceptance(CompletionOwner, OfferType, 695001, first.Quest,
+                first.Assignments, tool, 102) == TeamMissionAcceptanceCommitState.Committed,
+                "team-recipient-recovery-tolerates-another-recipients-already-published-key-move");
             Require(!AcceptTeam(quests, 695001, first, tool), "team-repeat-acceptance-does-not-grant-again");
             Require(Scalar(connectionString, "SELECT COUNT(*) FROM item_instances WHERE (InstanceId=973000 AND ContainerInstance=103) "
                 + "OR (InstanceId=973001 AND ContainerInstance=102) OR (InstanceId=973010 AND ContainerInstance=103)") == 3
@@ -145,6 +152,45 @@ namespace AORebirth.Tools.MissionDaoValidation
                 "team-termination-retry-cannot-pay-again-or-revive-keys");
             MeasureTeamAcceptance(dao, quests, connectionString, two, 695010);
             MeasureTeamAcceptance(dao, quests, connectionString, four, 695020);
+            VerifyTeamReservationDeadline(dao, quests, connectionString, two);
+        }
+
+        private static void VerifyTeamReservationDeadline(MySqlMissionDao dao, MySqlCharacterQuestDao quests,
+            string connectionString, int[] members)
+        {
+            const int offer = 695007;
+            PublishTeamOffer(dao, connectionString, offer);
+            var plan = TeamPlan("phase6a.reservation-deadline", members, 973100, 89);
+            plan.Quest.ExpiresAtUtcTicks = DateTime.UtcNow.AddMinutes(1).Ticks;
+            using var observed = new ManualResetEventSlim();
+            using var connection = Open(connectionString);
+            using var transaction = connection.BeginTransaction();
+            int firstCharacter = members.Min();
+            using var hold = new MySqlCommand("SELECT Id FROM characters WHERE Id=@Id FOR UPDATE", connection, transaction);
+            hold.Parameters.AddWithValue("@Id", firstCharacter);
+            hold.ExecuteScalar();
+            using var measurement = new FaultConnection(connectionString)
+            {
+                BeforeScalar = sql =>
+                {
+                    if (sql.StartsWith("SELECT Id FROM characters", StringComparison.Ordinal))
+                        observed.Set();
+                }
+            };
+            var delayed = new MySqlCharacterQuestDao(() => measurement);
+            long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency;
+            Task<bool> acceptance = Task.Run(() => delayed.TryAcceptTeamOfferQuest(CompletionOwner, OfferType,
+                offer, plan.Quest, plan.Assignments, null, TeamAcceptedAt, deadline));
+            bool reachedLock = observed.Wait(TimeSpan.FromSeconds(5));
+            TimeSpan timeLeft = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadline);
+            if (timeLeft > TimeSpan.Zero)
+                Task.Delay(timeLeft + TimeSpan.FromMilliseconds(25)).GetAwaiter().GetResult();
+            transaction.Commit();
+            Require(reachedLock && !acceptance.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult()
+                && measurement.CommandCount == members.Length
+                && TeamReadback(quests, offer, plan) == TeamMissionAcceptanceCommitState.NotCommitted
+                && dao.ReadCurrentOffer(CompletionOwner, OfferType, offer, TeamAcceptedAt) != null,
+                "team-reservation-expiry-after-character-lock-leaves-the-offer-and-all-grants-untouched");
         }
 
         private static void MeasureTeamAcceptance(MySqlMissionDao dao, MySqlCharacterQuestDao quests,

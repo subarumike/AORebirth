@@ -202,6 +202,7 @@ namespace AORebirth.Tools.MissionDaoValidation
             internal bool FailRollback;
             internal bool Disposed;
             internal int CommandCount;
+            internal Action<string> BeforeScalar;
             internal FaultTransaction LastTransaction;
             internal readonly InjectedPersistenceException OperationFailure = new InjectedPersistenceException();
             internal readonly InjectedPersistenceException RollbackFailure = new InjectedPersistenceException();
@@ -279,7 +280,12 @@ namespace AORebirth.Tools.MissionDaoValidation
             }
             public IDataReader ExecuteReader() { return this.ExecuteReader(CommandBehavior.Default); }
             public IDataReader ExecuteReader(CommandBehavior behavior) { this.owner.Fail("execute"); return this.inner.ExecuteReader(behavior); }
-            public object ExecuteScalar() { this.owner.Fail("execute"); return this.inner.ExecuteScalar(); }
+            public object ExecuteScalar()
+            {
+                this.owner.Fail("execute");
+                this.owner.BeforeScalar?.Invoke(this.CommandText);
+                return this.inner.ExecuteScalar();
+            }
             public void Dispose() { this.inner.Dispose(); }
         }
     }

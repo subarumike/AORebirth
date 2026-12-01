@@ -57,6 +57,8 @@ namespace WorldEngine.State
 
         public int Players { get; set; }
 
+        public bool HasPlayfieldLoadSnapshot { get; set; }
+
         public Dictionary<int, int> PlayfieldLoads { get; } = new();
 
         public ChannelReader<WorldToService> Outbound => _outbound.Reader;

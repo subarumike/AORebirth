@@ -733,6 +733,7 @@ namespace ZoneEngine_New.Core.Playfield
 
                     _playfields.Add(playfieldId, created);
                     _dungeonEmptySince.Remove(playfieldId);
+                    World?.QuestDungeonLoaded(playfieldId);
                 }
             }
             catch
@@ -833,7 +834,12 @@ namespace ZoneEngine_New.Core.Playfield
                 try
                 {
                     dungeon.Dispose();
-                    World?.PlayfieldUnloaded(dungeon.Identity.Instance);
+                    lock (_sync)
+                    {
+                        int playfieldId = dungeon.Identity.Instance;
+                        if (!_playfields.ContainsKey(playfieldId))
+                            World?.QuestDungeonUnloaded(playfieldId);
+                    }
                     _logger.Info(string.Format(CultureInfo.InvariantCulture, "Quest dungeon released playfield={0} quest={1}",
                         dungeon.Identity.Instance, dungeon.QuestId));
                 }
