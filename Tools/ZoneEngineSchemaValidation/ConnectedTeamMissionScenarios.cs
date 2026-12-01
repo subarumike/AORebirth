@@ -72,14 +72,14 @@ static partial class ConnectedAcceptanceSmoke
             Wire = EnterTeamTicket(ticket, Port);
         }
 
-        public void ClaimRetiredDungeonHandoff(ZoneRedirectionMessage redirect, DisposableSchemaDatabase fixture,
+        public bool ClaimRetiredDungeonHandoff(ZoneRedirectionMessage redirect, DisposableSchemaDatabase fixture,
             MySqlConnection connection, string password, QuestDungeonParameters parameters)
         {
             int entrancePort = TeamPlayfieldPort(fixture, parameters.EntrancePlayfield);
             if (redirect.ServerPort == entrancePort)
             {
                 Follow(redirect, fixture, parameters.EntrancePlayfield);
-                return;
+                return false;
             }
 
             // The old World ticket still belongs to the exact dungeon host. That host claims
@@ -95,16 +95,18 @@ static partial class ConnectedAcceptanceSmoke
             Playfield = parameters.EntrancePlayfield;
             SignIn(fixture, password);
             Require(Port == entrancePort, "team-mission-retired-handoff-returned-to-wrong-zone");
+            return true;
         }
 
         public void Dispose() => Wire.Dispose();
     }
 
     sealed record TeamAcceptedMission(GeneratedQuestRow Row, QuestDungeonParameters Parameters, Identity Journal);
+    delegate ConnectedEngineProcess RestartTeamZone(int port, Action? afterStop = null);
 
     static void RunTeamMissionScenarios(DisposableSchemaDatabase fixture, MySqlConnection connection,
         ConnectedEngineProcess world, ConnectedEngineProcess zoneA, ConnectedEngineProcess zoneB,
-        string password, Identity terminal, string artifactDirectory, Func<int, ConnectedEngineProcess> restartZone, GameDataStore gameData)
+        string password, Identity terminal, string artifactDirectory, RestartTeamZone restartZone, GameDataStore gameData)
     {
         string evidencePath = Path.Combine(artifactDirectory, "team-mission-scenarios.jsonl");
         using var evidence = new StreamWriter(evidencePath) { AutoFlush = true };
@@ -164,7 +166,7 @@ static partial class ConnectedAcceptanceSmoke
         FollowTeamDungeonExit(lead, fixture, pair.Parameters);
         double physicalReleaseMs = ObserveTeamReleaseWithHeldHandoff(fixture, pair, pairRoute, pairHost, peer,
             heldDungeonTicket.ServerPort, releaseObservation, Record);
-        peer.ClaimRetiredDungeonHandoff(heldDungeonTicket, fixture, connection, password, pair.Parameters);
+        bool freshPeerLease = peer.ClaimRetiredDungeonHandoff(heldDungeonTicket, fixture, connection, password, pair.Parameters);
         WaitForOwnedTeamLeases([lead, peer], fixture);
         Require(!peer.Wire.Received.OfType<PlayfieldAnarchyFMessage>().Any(
             message => message.PlayfieldId2.Instance == pair.Parameters.DungeonPlayfield),
@@ -178,6 +180,10 @@ static partial class ConnectedAcceptanceSmoke
         }
         MoveTeamFixture(lead, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
         MoveTeamFixture(peer, fixture, TeamRemotePlayfield, TeamRemoteLanding.X, TeamRemoteLanding.Y, TeamRemoteLanding.Z);
+        // A failed dungeon login that relocated to another instance released the old World
+        // lease. World removes the departed member, as on logout, before this next roll.
+        if (freshPeerLease)
+            FormTeam(lead, peer, fixture);
 
         using (var full = Authenticate(TeamOutsider))
         {
@@ -286,6 +292,14 @@ static partial class ConnectedAcceptanceSmoke
         foreach (TeamMissionClient participant in new[] { peer, lead })
         {
             VerifyEndedTeamEntrance(participant, recovery, fixture, Record);
+        }
+        MoveTeamFixture(lead, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+        MoveTeamFixture(peer, fixture, TeamRemotePlayfield, TeamRemoteLanding.X, TeamRemoteLanding.Y, TeamRemoteLanding.Z);
+        FormTeam(lead, peer, fixture);
+        ValidateTeamCrashBeforePublication(lead, peer, terminal, fixture, connection, password, restartZone, missions, quests,
+            inventory, Record);
+        foreach (TeamMissionClient participant in new[] { peer, lead })
+        {
             ChestLogout(participant.Wire, connection, participant.Owner);
         }
         Record("team-connections-closed", new { authenticatedCharacters = 5, maximumSimultaneous = 4 });
@@ -383,7 +397,13 @@ static partial class ConnectedAcceptanceSmoke
             Unknown5 = requestedMode, QuestInfos = []
         };
         lead.Wire.Send(request, lead.Owner);
-        QuestAlternativeMessage response = lead.Wire.Wait<QuestAlternativeMessage>();
+        MessageBody reply = lead.Wire.Wait<MessageBody>(message => message is QuestAlternativeMessage
+            || message is ChatTextMessage feedback && (feedback.Text.Contains("No credits were deducted", StringComparison.Ordinal)
+                || feedback.Text.Contains("mission roll was not committed", StringComparison.Ordinal)
+                || feedback.Text.Contains("mission terminal could not issue", StringComparison.Ordinal)));
+        if (reply is ChatTextMessage refusal)
+            throw new FixtureFailure("team-mission-terminal-roll-refused-" + refusal.Text);
+        var response = (QuestAlternativeMessage)reply;
         byte[] sent = lead.Wire.LastMissionRollRequest;
         byte[] raw = lead.Wire.Packets[^1];
         byte expectedResponseMode = requestedMode == 2 ? (byte)2 : (byte)3;
@@ -840,7 +860,7 @@ static partial class ConnectedAcceptanceSmoke
             && message.Stats.Any(stat => stat.Value1 == CharacterStat.NumberOfTeamMembers && stat.Value2 == count));
 
     static ConnectedEngineProcess RecoverConnectedDungeon(TeamMissionClient[] members, TeamAcceptedMission accepted, PlayfieldAnarchyFMessage layout,
-        DisposableSchemaDatabase fixture, MySqlConnection connection, string password, Func<int, ConnectedEngineProcess> restartZone,
+        DisposableSchemaDatabase fixture, MySqlConnection connection, string password, RestartTeamZone restartZone,
         ConnectedEngineProcess zoneA, ConnectedEngineProcess zoneB, MySqlMissionDao missions, MySqlCharacterQuestDao quests,
         MySqlCharacterPersistenceDao inventory, Action<string, object> record)
     {

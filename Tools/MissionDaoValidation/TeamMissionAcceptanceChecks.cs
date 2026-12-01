@@ -152,28 +152,37 @@ namespace AORebirth.Tools.MissionDaoValidation
                 "team-termination-retry-cannot-pay-again-or-revive-keys");
             MeasureTeamAcceptance(dao, quests, connectionString, two, 695010);
             MeasureTeamAcceptance(dao, quests, connectionString, four, 695020);
-            VerifyTeamReservationDeadline(dao, quests, connectionString, two);
+            VerifyTeamReservationDeadline(dao, quests, connectionString, two, lockOffer: false);
+            VerifyTeamReservationDeadline(dao, quests, connectionString, two, lockOffer: true);
         }
 
         private static void VerifyTeamReservationDeadline(MySqlMissionDao dao, MySqlCharacterQuestDao quests,
-            string connectionString, int[] members)
+            string connectionString, int[] members, bool lockOffer)
         {
-            const int offer = 695007;
+            int offer = lockOffer ? 695008 : 695007;
+            string scope = lockOffer ? "offer" : "character";
             PublishTeamOffer(dao, connectionString, offer);
-            var plan = TeamPlan("phase6a.reservation-deadline", members, 973100, 89);
+            var plan = TeamPlan("phase6a.deadline-" + scope, members, lockOffer ? 973102 : 973100, 89);
             plan.Quest.ExpiresAtUtcTicks = DateTime.UtcNow.AddMinutes(1).Ticks;
             using var observed = new ManualResetEventSlim();
             using var connection = Open(connectionString);
             using var transaction = connection.BeginTransaction();
-            int firstCharacter = members.Min();
-            using var hold = new MySqlCommand("SELECT Id FROM characters WHERE Id=@Id FOR UPDATE", connection, transaction);
-            hold.Parameters.AddWithValue("@Id", firstCharacter);
+            using var hold = new MySqlCommand(lockOffer
+                ? "SELECT OfferInstance FROM generatedmissionoffers WHERE OwnerId=@Owner AND OfferType=@Type AND OfferInstance=@Id FOR UPDATE"
+                : "SELECT Id FROM characters WHERE Id=@Id FOR UPDATE", connection, transaction);
+            if (lockOffer)
+            {
+                hold.Parameters.AddWithValue("@Owner", CompletionOwner);
+                hold.Parameters.AddWithValue("@Type", OfferType);
+            }
+            hold.Parameters.AddWithValue("@Id", lockOffer ? offer : members.Min());
             hold.ExecuteScalar();
             using var measurement = new FaultConnection(connectionString)
             {
-                BeforeScalar = sql =>
+                BeforeExecute = sql =>
                 {
-                    if (sql.StartsWith("SELECT Id FROM characters", StringComparison.Ordinal))
+                    string statement = lockOffer ? "UPDATE generatedmissionoffers" : "SELECT Id FROM characters";
+                    if (sql.StartsWith(statement, StringComparison.Ordinal))
                         observed.Set();
                 }
             };
@@ -187,10 +196,10 @@ namespace AORebirth.Tools.MissionDaoValidation
                 Task.Delay(timeLeft + TimeSpan.FromMilliseconds(25)).GetAwaiter().GetResult();
             transaction.Commit();
             Require(reachedLock && !acceptance.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult()
-                && measurement.CommandCount == members.Length
+                && measurement.CommandCount == members.Length + (lockOffer ? 1 : 0)
                 && TeamReadback(quests, offer, plan) == TeamMissionAcceptanceCommitState.NotCommitted
                 && dao.ReadCurrentOffer(CompletionOwner, OfferType, offer, TeamAcceptedAt) != null,
-                "team-reservation-expiry-after-character-lock-leaves-the-offer-and-all-grants-untouched");
+                "team-reservation-expiry-after-" + scope + "-lock-leaves-the-offer-and-all-grants-untouched");
         }
 
         private static void MeasureTeamAcceptance(MySqlMissionDao dao, MySqlCharacterQuestDao quests,
@@ -223,7 +232,7 @@ namespace AORebirth.Tools.MissionDaoValidation
             Console.WriteLine(FormattableString.Invariant($"TEAM_MISSION_ACCEPTANCE_PERF members={members.Length} samples={samples.Count} median_ms={Median(samples):F3} max_ms={samples.Max():F3} sql_commands={maxCommands}"));
         }
 
-        private static void PublishTeamOffer(MySqlMissionDao dao, string connectionString, int offer)
+        private static void PublishTeamOffer(MySqlMissionDao dao, string connectionString, int offer, long? expires = null)
         {
             ResetCompletionStats(connectionString);
             string run = "team-mission-offer-" + offer.ToString(CultureInfo.InvariantCulture);
@@ -231,6 +240,8 @@ namespace AORebirth.Tools.MissionDaoValidation
             batch.OwnerId = CompletionOwner;
             batch.CurrentCash = 100;
             batch.Offers[0].OwnerId = CompletionOwner;
+            if (expires.HasValue)
+                batch.ExpiresAtUtcTicks = batch.Offers[0].ExpiresAtUtcTicks = expires.Value;
             Require(dao.PublishOffers(batch).Status == GeneratedMissionResultStatus.Applied, "team-disposable-offer-published");
         }
 

@@ -310,32 +310,49 @@ namespace AORebirth.Database.Domain.Quests
             if (nowUtcTicks < quest.CreatedAtUtcTicks || nowUtcTicks >= quest.ExpiresAtUtcTicks)
                 return false;
 
-            return Transaction((c, t) =>
+            try
             {
-                if (!TryLockCharacters(c, t, ordered))
-                    return false;
-                // Recovery and ownership hydration use the same character row locks. After the
-                // deadline a new transaction cannot start acceptance behind a completed recovery read.
-                if (commitDeadlineTimestamp.HasValue)
+                return Transaction((c, t) =>
                 {
-                    nowUtcTicks = DateTime.UtcNow.Ticks;
-                    if (Stopwatch.GetTimestamp() >= commitDeadlineTimestamp.Value || nowUtcTicks >= quest.ExpiresAtUtcTicks)
+                    if (!TryLockCharacters(c, t, ordered))
                         return false;
-                }
-                if (!TryClaimOffer(c, t, ownerId, offerType, offerInstance, nowUtcTicks))
-                    return false;
+                    // Recovery and login serialize against the same character row locks.
+                    if (commitDeadlineTimestamp.HasValue)
+                    {
+                        nowUtcTicks = DateTime.UtcNow.Ticks;
+                        if (Expired() || nowUtcTicks >= quest.ExpiresAtUtcTicks)
+                            return false;
+                    }
+                    if (!TryClaimOffer(c, t, ownerId, offerType, offerInstance, nowUtcTicks))
+                        return false;
 
-                InsertGenerated(c, t, quest);
-                foreach (TeamMissionAssignment assignment in ordered)
-                {
-                    InsertCharacterQuest(c, t, assignment.CharacterQuest);
-                    InsertKey(c, t, assignment.Key, quest.QuestId);
-                }
-                if (sourceItem != null)
-                    InsertQuestItem(c, t, sourceItem);
-                return true;
-            }, reportUnknownCommit: true);
+                    // The offer update and item writes can also wait for MySQL locks. Expiry
+                    // after a write must unwind the transaction so the offer stays available.
+                    if (Expired())
+                        throw new TeamAcceptanceExpiredException();
+                    InsertGenerated(c, t, quest);
+                    foreach (TeamMissionAssignment assignment in ordered)
+                    {
+                        InsertCharacterQuest(c, t, assignment.CharacterQuest);
+                        InsertKey(c, t, assignment.Key, quest.QuestId);
+                    }
+                    if (sourceItem != null)
+                        InsertQuestItem(c, t, sourceItem);
+                    if (Expired())
+                        throw new TeamAcceptanceExpiredException();
+                    return true;
+                }, reportUnknownCommit: true);
+            }
+            catch (TeamAcceptanceExpiredException)
+            {
+                return false;
+            }
+
+            bool Expired() => commitDeadlineTimestamp.HasValue
+                && Stopwatch.GetTimestamp() >= commitDeadlineTimestamp.Value;
         }
+
+        sealed class TeamAcceptanceExpiredException : Exception { }
 
         /// <summary>Resolves one ambiguous commit against its planned quest, assignments and exact item grants.</summary>
         public TeamMissionAcceptanceCommitState ReadTeamOfferAcceptance(int ownerId, int offerType, int offerInstance,

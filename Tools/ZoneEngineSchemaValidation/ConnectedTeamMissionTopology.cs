@@ -113,7 +113,7 @@ static partial class ConnectedAcceptanceSmoke
             }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("CONNECTED_TEAM_TOPOLOGY=READY WORLD=1 LOGIN=1 CHAT=1 ZONES=2 MYSQL=1");
 
-            ConnectedEngineProcess RestartZone(int port)
+            ConnectedEngineProcess RestartZone(int port, Action? afterStop)
             {
                 int position = Array.FindIndex(engines, engine => engine.Port == port
                     && (engine.Name is TeamZoneA or TeamZoneB));
@@ -122,6 +122,7 @@ static partial class ConnectedAcceptanceSmoke
                 var timer = Stopwatch.StartNew();
                 Console.WriteLine($"CONNECTED_TEAM_INJECTED_ZONE_LOSS NAME={previous.Name} PID={previous.Id}");
                 previous.Dispose();
+                afterStop?.Invoke();
                 WaitForTeamWorldStatus(fixture, state => state.GetProperty("instances").EnumerateArray().Any(instance =>
                     TeamWorldInstance(instance, previous) && instance.GetProperty("connected").GetBoolean())
                     ? null : "disconnected", "team-restart-world-did-not-observe-zone-loss");
