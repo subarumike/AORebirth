@@ -27,7 +27,7 @@ namespace WorldEngine.Teams
         static readonly TimeSpan DeclineCooldown = TimeSpan.FromSeconds(30);
         static readonly TimeSpan InvitationLifetime = TimeSpan.FromMinutes(2);
 
-        sealed class Team(int id, int leader)
+        sealed class Team(int id, int leader, long now, int level = TeamCoordination.MinimumLevel)
         {
             public int Id { get; } = id;
             public int Leader = leader;
@@ -35,6 +35,7 @@ namespace WorldEngine.Teams
             public bool IsRaid;
             public bool ExplicitLeadershipTransfer;
             public Dictionary<int, int> RaidTeamIndex { get; } = new();
+            public TeamCoordination Coordination { get; } = new(now, level);
             public ulong Version;
         }
 
@@ -59,6 +60,16 @@ namespace WorldEngine.Teams
         }
 
         long Now => _clock();
+
+        public void AdvanceTeamLevels()
+        {
+            lock (_sync)
+            {
+                long now = Now;
+                foreach (Team team in _teams.Values)
+                    if (team.Coordination.Advance(now)) Publish(team, new TeamUpdate());
+            }
+        }
 
         public TeamCommandReply Command(ServiceInstance caller, TeamCommand command)
         {
@@ -151,11 +162,16 @@ namespace WorldEngine.Teams
                         .Where(id => id > 0 && !_membership.ContainsKey(id) && _state.View(id) != null).Distinct().ToList();
                     if (members.Count < 2) continue;
                     int leader = members.Contains(asserted.Leader) ? asserted.Leader : members[0];
-                    var team = new Team(asserted.TeamId, leader) { IsRaid = asserted.Raid, ExplicitLeadershipTransfer = asserted.ExplicitLeader };
+                    var team = new Team(asserted.TeamId, leader, Now, asserted.CoordinationLevel)
+                    {
+                        IsRaid = asserted.Raid,
+                        ExplicitLeadershipTransfer = asserted.ExplicitLeader
+                    };
                     team.Members.Clear();
                     team.Members.AddRange(members);
                     foreach (TeamMember member in asserted.Members)
-                        if (members.Contains(member.CharacterId) && member.RaidTeam is >= 0 and < RaidTeamIdentityCount)
+                        if (asserted.Raid && members.Contains(member.CharacterId)
+                            && member.RaidTeam is >= 0 and < RaidTeamIdentityCount)
                             team.RaidTeamIndex[member.CharacterId] = member.RaidTeam;
                     _teams[team.Id] = team;
                     foreach (int id in members) _membership[id] = team;
@@ -177,6 +193,7 @@ namespace WorldEngine.Teams
                         id = t.Id,
                         leader = t.Leader,
                         raid = t.IsRaid,
+                        coordinationLevel = t.Coordination.Level,
                         members = t.Members.ToList(),
                         version = t.Version
                     }).ToList(),
@@ -273,7 +290,7 @@ namespace WorldEngine.Teams
             {
                 if (_nextTeamId > int.MaxValue - RaidTeamIdentityCount) return Refused("Team identity space is exhausted.");
                 // Live raid subgroups use consecutive team identities; reserve all six before a possible conversion.
-                team = new Team(_nextTeamId + 1, invitation.Inviter);
+                team = new Team(_nextTeamId + 1, invitation.Inviter, Now);
                 _nextTeamId += RaidTeamIdentityCount;
                 _teams[team.Id] = team;
                 _membership[invitation.Inviter] = team;
@@ -412,6 +429,7 @@ namespace WorldEngine.Teams
 
             team.Members.Remove(memberId);
             team.RaidTeamIndex.Remove(memberId);
+            team.Coordination.MemberLeft(Now);
             if (team.Members.Count == 1)
             {
                 int last = team.Members[0];
@@ -472,7 +490,8 @@ namespace WorldEngine.Teams
                 Version = team.Version,
                 Leader = team.Leader,
                 Raid = team.IsRaid,
-                ExplicitLeader = team.ExplicitLeadershipTransfer
+                ExplicitLeader = team.ExplicitLeadershipTransfer,
+                CoordinationLevel = team.Coordination.Level
             };
             foreach (int id in team.Members)
             {

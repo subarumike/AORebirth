@@ -225,6 +225,7 @@ namespace WorldEngine
                 {
                     state.Sweep();
                     teams.MembersGone(state.DrainGone());
+                    teams.AdvanceTeamLevels();
                 }
                 catch (Exception exception) { log.LogError(exception, "World sweep failed"); }
             }
