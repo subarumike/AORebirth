@@ -218,7 +218,13 @@ static partial class ConnectedAcceptanceSmoke
     static ConnectedWireClient Enter(DisposableSchemaDatabase fixture, string password)
         => EnterWithHandoff(fixture, Authorize(fixture, password));
 
-    static ZoneLoginMessage Authorize(DisposableSchemaDatabase fixture, string password, string account = Account, int owner = Owner)
+    static ZoneLoginMessage Authorize(DisposableSchemaDatabase fixture, string password, string account = Account,
+        int owner = Owner, int? expectedZonePort = null, bool awaitLoginOnlineClear = true)
+        => Authorize(fixture, password, account, owner, port => port == (expectedZonePort ?? fixture.ZonePort),
+            out _, awaitLoginOnlineClear);
+
+    static ZoneLoginMessage Authorize(DisposableSchemaDatabase fixture, string password, string account, int owner,
+        Func<int, bool> ownedZonePort, out int issuedZonePort, bool awaitLoginOnlineClear)
     {
         using var login = new ConnectedWireClient(fixture.LoginPort, paddedLoginFrames: true);
         login.Send(new UserLoginMessage { UserName = account, ClientVersion = "18.8.53_EP1" });
@@ -229,17 +235,21 @@ static partial class ConnectedAcceptanceSmoke
         Require(characters.Characters.Any(c => c.Id == owner), "authenticated-character-list");
         login.Send(new SelectCharacterMessage { CharacterId = owner });
         var zone = login.Wait<ZoneInfoMessage>();
+        issuedZonePort = zone.ServerPort;
         Require(zone.CharacterId == owner && zone.ServerIpAddress.Equals(System.Net.IPAddress.Loopback)
-            && zone.ServerPort == fixture.ZonePort, "authenticated-character-selection-endpoint");
+            && ownedZonePort(issuedZonePort), "authenticated-character-selection-endpoint");
         Require(zone.EventServerType == 1 && zone.PlayerId == 0
             && login.Packets.Any(packet => packet.Length == 46), "retail-zoneinfo-26-byte-body");
         Console.WriteLine("AUTHENTICATED_LOGIN=PASS CHARACTER_LIST=PASS CHARACTER_SELECTION=PASS");
         Require(zone.Cookie1 != 0 || zone.Cookie2 != 0, "issued-handoff");
         login.Dispose();
-        // Wait for the legitimate LoginEngine disconnect cleanup before measuring
-        // a rejected zone attempt; otherwise its Online write races the snapshot.
-        using (var connection = fixture.Open())
+        // A first login writes Online for handoff and clears it when LoginEngine disconnects.
+        // An already owned LinkDead character keeps its zone-owned Online state.
+        if (awaitLoginOnlineClear)
+        {
+            using var connection = fixture.Open();
             Until(() => FixtureSql.Scalar(connection, $"SELECT Online FROM characters WHERE Id={owner}") == 0, "login-disconnect-cleanup");
+        }
         return new ZoneLoginMessage { CharacterId = owner, Cookie1 = zone.Cookie1, Cookie2 = zone.Cookie2 };
     }
     static ConnectedWireClient EnterWithHandoff(DisposableSchemaDatabase fixture, ZoneLoginMessage handoff)

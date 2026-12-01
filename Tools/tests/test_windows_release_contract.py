@@ -1557,7 +1557,8 @@ class ReleaseContractTests(unittest.TestCase):
         paths = ("Tools/run_mission_dao_validation.cmd", "Tools/run_newengine_connected_acceptance.cmd",
                  "Tools/MissionDaoValidation/MissionDaoValidation.csproj", "Tools/ZoneEngineSchemaValidation/ZoneEngineSchemaValidation.csproj",
                  "AORebirth/Built/Debug/ZoneEngine_New/ZoneEngine_New.dll", "AORebirth/Built/Debug/LoginEngine.exe",
-                 "AORebirth/Built/Debug/WorldEngine/WorldEngine.dll")
+                 "AORebirth/Built/Debug/WorldEngine/WorldEngine.dll",
+                 "AORebirth/Built/Debug/ChatEngine.exe", "AORebirth/Built/Debug/ChatEngine.dll")
         for name in paths:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1570,8 +1571,18 @@ class ReleaseContractTests(unittest.TestCase):
         connected = [*prefix, str(self.root / paths[1]), "--engine", str(self.root / paths[4]),
                      "--login-engine", str(self.root / paths[5]), "--chests-only", "--world-engine", str(self.root / paths[6])]
         self.assertEqual(gate.feature_command(self.root, connected), self.root / paths[3])
+        team = [*connected[:8], "--team-missions", *connected[9:], "--chat-engine"]
+        for chat_path in paths[7:]:
+            self.assertEqual(gate.feature_command(self.root, [*team, str(self.root / chat_path)]), self.root / paths[3])
+        with tempfile.TemporaryDirectory() as external:
+            foreign_chat = Path(external) / "ChatEngine.exe"
+            foreign_chat.write_bytes(b"synthetic foreign engine")
+            with self.assertRaises(ValueError):
+                gate.feature_command(self.root, [*team, str(foreign_chat)])
         for child in ([*dao, "extra"], [*acceptance, "extra"], [*prefix, str(self.root / paths[0]), "--isolated-sources"],
-                      [*connected[:5], str(self.root / paths[5]), *connected[6:]], [*connected, "extra"]):
+                      [*connected[:5], str(self.root / paths[5]), *connected[6:]], [*connected, "extra"],
+                      team[:-1], [*team, str(self.root / paths[5])], [*team, paths[7]],
+                      [*team, str(self.root / paths[7]), "extra"]):
             with self.assertRaises(ValueError):
                 gate.feature_command(self.root, child)
 

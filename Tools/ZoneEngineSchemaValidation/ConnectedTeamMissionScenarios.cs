@@ -1,0 +1,726 @@
+#if MISSION_CHEST_CONNECTED_TESTS
+using System.Diagnostics;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text.Json;
+using AORebirth.Database.Domain.Characters;
+using AORebirth.Database.Domain.Missions;
+using AORebirth.Database.Domain.Quests;
+using AORebirth.Interfaces.Persistence.Characters;
+using AORebirth.Interfaces.Persistence.Missions;
+using MySqlConnector;
+using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using SmokeLounge.AOtomation.Messaging.Messages.SystemMessages;
+using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Quests;
+using ZoneEngine_New.Core.Quests.Dungeons;
+
+static partial class ConnectedAcceptanceSmoke
+{
+    sealed class TeamMissionClient(int owner, ZoneLoginMessage ticket, int port) : IDisposable
+    {
+        public int Owner { get; } = owner;
+        public Identity Character => ChestCharacter(Owner);
+        public ConnectedWireClient Wire { get; private set; } = EnterTeamTicket(ticket, port);
+        public int Port { get; private set; } = port;
+        public int Playfield { get; private set; } = TeamOriginPlayfield;
+
+        public void Follow(ZoneRedirectionMessage redirect, DisposableSchemaDatabase fixture, int playfield,
+            bool checkWrongTarget = false, int? expectedEarlyDungeon = null)
+        {
+            Require(redirect.ServerIpAddress.Equals(IPAddress.Loopback)
+                && (redirect.ServerPort == fixture.ZonePort || redirect.ServerPort == fixture.SecondZonePort),
+                "team-mission-unowned-redirect");
+            Wire.Dispose();
+            if (checkWrongTarget)
+            {
+                Require(Port != redirect.ServerPort, "team-mission-wrong-target-test-requires-cross-zone-route");
+                using var wrongEndpoint = new ConnectedWireClient(Port);
+                wrongEndpoint.Send(ticket);
+                Require(wrongEndpoint.AdmissionRejected(Owner), "team-mission-wrong-target-handoff-must-fail");
+                Console.WriteLine($"TEAM_MISSION_WRONG_ZONE_HANDOFF=REFUSED CHARACTER={Owner} WRONG_PORT={Port} ADMITTED_PORT={redirect.ServerPort}");
+            }
+            Port = redirect.ServerPort;
+            Playfield = playfield;
+            if (expectedEarlyDungeon is not int dungeon)
+            {
+                Wire = EnterTeamTicket(ticket, Port);
+                return;
+            }
+            var (stagedWire, early) = EnterTeamStagingTicket(ticket, Port, dungeon);
+            Wire = stagedWire;
+            if (early != null)
+                Follow(early, fixture, dungeon);
+        }
+
+        public void Reconnect(DisposableSchemaDatabase fixture, string password)
+        {
+            Wire.Dispose();
+            WaitForTeamWorldStatus(fixture, state => state.GetProperty("leases").EnumerateArray().Any(lease =>
+                lease.GetProperty("character").GetInt32() == Owner && lease.GetProperty("linkDead").GetBoolean())
+                ? "link-dead" : null, "team-mission-disconnected-before-reconnect");
+            int previousPort = Port;
+            SignIn(fixture, password, awaitLoginOnlineClear: false);
+            Require(Port == previousPort, "team-mission-ordinary-reconnect-owner-changed");
+        }
+
+        public void SignIn(DisposableSchemaDatabase fixture, string password, bool awaitLoginOnlineClear = true)
+        {
+            (ticket, Port) = AuthorizeTeam(fixture, password, Owner, awaitLoginOnlineClear);
+            Wire = EnterTeamTicket(ticket, Port);
+        }
+
+        public void Dispose() => Wire.Dispose();
+    }
+
+    sealed record TeamAcceptedMission(GeneratedQuestRow Row, QuestDungeonParameters Parameters, Identity Journal);
+
+    static void RunTeamMissionScenarios(DisposableSchemaDatabase fixture, MySqlConnection connection,
+        ConnectedEngineProcess world, ConnectedEngineProcess zoneA, ConnectedEngineProcess zoneB,
+        string password, Identity terminal, string artifactDirectory, Func<int, ConnectedEngineProcess> restartZone, GameDataStore gameData)
+    {
+        string evidencePath = Path.Combine(artifactDirectory, "team-mission-scenarios.jsonl");
+        using var evidence = new StreamWriter(evidencePath) { AutoFlush = true };
+        void Record(string phase, object detail)
+        {
+            string record = JsonSerializer.Serialize(new { phase, detail });
+            evidence.WriteLine(record);
+            Console.WriteLine("TEAM_MISSION_EVIDENCE=" + record);
+        }
+
+        MySqlMissionDao missions = new(() => fixture.Open());
+        MySqlCharacterQuestDao quests = new(() => fixture.Open());
+        MySqlCharacterPersistenceDao inventory = new(() => fixture.Open());
+        TeamMissionClient Authenticate(int id)
+        {
+            ZoneLoginMessage ticket = Authorize(fixture, password, TeamFixtureAccount(id), id);
+            return new TeamMissionClient(id, ticket, fixture.ZonePort);
+        }
+
+        using var lead = Authenticate(TeamLead);
+        using var peer = Authenticate(TeamPeer);
+        Record("two-authenticated-zone-connections", new { lead = lead.Owner, peer = peer.Owner, zonePid = zoneA.Id, lead.Playfield });
+        FormTeam(lead, peer, fixture);
+        Record("two-player-world-team", new { lead = lead.Owner, peer = peer.Owner, zonePid = zoneA.Id });
+
+        (float X, float Y, float Z) origin;
+        using (var position = new MySqlCommand("SELECT X,Y,Z FROM characters WHERE Id=@id", connection))
+        {
+            position.Parameters.AddWithValue("@id", lead.Owner);
+            using var reader = position.ExecuteReader();
+            Require(reader.Read(), "team-mission-origin-position");
+            origin = (reader.GetFloat(0), reader.GetFloat(1), reader.GetFloat(2));
+        }
+
+        RollTeamOffers(lead, terminal, missions, connection, 1, 1, Record);
+        TeamAcceptedMission pair = AcceptConnectedTeam([lead, peer],
+            SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
+        PlayfieldAnarchyFMessage pairLayout = ValidateSharedTeamEntry([lead, peer], pair, fixture, world, zoneA, zoneB, gameData, Record);
+        peer.Reconnect(fixture, password);
+        PlayfieldAnarchyFMessage reconnectedLayout = TeamWireLayout(peer, pair.Parameters.DungeonPlayfield);
+        Require(reconnectedLayout.PlayfieldId1 == pairLayout.PlayfieldId1
+            && reconnectedLayout.GeneratorPayload.SequenceEqual(pairLayout.GeneratorPayload),
+            "team-mission-dungeon-layout-identical-on-fresh-peer-login");
+        if (!peer.Wire.Received.OfType<QuestFullUpdateMessage>().Any(
+            message => message.Quests.Any(quest => quest.QuestId == pair.Journal && quest.Unknown28 == 0)))
+            peer.Wire.Wait<QuestFullUpdateMessage>(message => message.Quests.Any(quest => quest.QuestId == pair.Journal && quest.Unknown28 == 0));
+        Record("team-dungeon-disconnect-recovery", new { peer.Owner, peer.Port, peer.Playfield, pair.Row.QuestId,
+            sameLayout = true, journalAnnouncement = false });
+        AbandonConnectedTeam(lead, [lead, peer], pair, quests, inventory, Record);
+        foreach (TeamMissionClient participant in new[] { lead, peer })
+        {
+            FollowTeamDungeonExit(participant, fixture, pair.Parameters);
+            VerifyEndedTeamEntrance(participant, pair, fixture, Record);
+            MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+        }
+
+        using (var full = Authenticate(TeamOutsider))
+        {
+            FormTeam(lead, full, fixture);
+            GeneratedMissionOffer blocked = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 3, Record));
+            VerifyConnectedTeamRefusal(lead, [lead, peer, full], blocked, missions, quests, inventory,
+                "A teammate has no room for the mission items.", "inventory-full-acceptance-refused", Record);
+            full.Wire.Send(new CharacterActionMessage { Identity = full.Character, Action = CharacterActionType.LeaveTeam }, full.Owner);
+            lead.Wire.Wait<CharacterActionMessage>(message => message.Action == CharacterActionType.TeamMemberLeft
+                && message.Target == full.Character);
+            ChestLogout(full.Wire, connection, full.Owner);
+        }
+
+        using var third = Authenticate(TeamThird);
+        using var fourth = Authenticate(TeamFourth);
+        FormTeam(lead, third, fixture);
+        FormTeam(lead, fourth, fixture);
+        Record("four-player-world-team", new { ids = new[] { lead.Owner, peer.Owner, third.Owner, fourth.Owner }, zonePid = zoneA.Id });
+
+        // Reuse the measured exterior on the second host whenever available. Otherwise
+        // route to PF4582 through ordinary World selection using its proven fixture landing.
+        QuestDungeonParameters exterior = pair.Parameters;
+        var secondHostExterior = TeamPlayfieldPort(fixture, exterior.EntrancePlayfield) == fixture.SecondZonePort
+            ? (Field: exterior.EntrancePlayfield, X: exterior.EntranceX, Y: exterior.EntranceY, Z: exterior.EntranceZ)
+            : (Field: 4582, X: 3283f, Y: 68f, Z: 951f);
+        MoveTeamFixture(fourth, fixture, secondHostExterior.Field, secondHostExterior.X, secondHostExterior.Y,
+            secondHostExterior.Z, checkWrongTarget: true);
+        Require(fourth.Port == fixture.SecondZonePort, "team-mission-peer-not-admitted-to-second-zone");
+        GeneratedMissionOffer cross = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 4, Record, repairProfile: true));
+        VerifyConnectedTeamRefusal(lead, [lead, peer, third, fourth], cross, missions, quests, inventory,
+            "Each teammate must be available to receive a mission key", "cross-zone-acceptance-refused", Record);
+
+        MoveTeamFixture(fourth, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+        Require(fourth.Port == fixture.ZonePort, "team-mission-peer-not-restored-to-first-zone");
+        TeamAcceptedMission group = AcceptConnectedTeam([lead, peer, third, fourth], cross, missions, quests, inventory, Record);
+        ValidateSharedTeamEntry([lead, peer, third, fourth], group, fixture, world, zoneA, zoneB, gameData, Record);
+        if (group.Parameters.MissionType == 3 && group.Parameters.ObjectiveTool != null && group.Parameters.ObjectiveItem != null)
+        {
+            // Exercise the same accepted roster's cleanup while one companion remains
+            // connected to the other Zone and is outside the mission.
+            if (lead.Port == fixture.SecondZonePort)
+                MoveTeamFixture(fourth, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+            else
+                MoveTeamFixture(fourth, fixture, secondHostExterior.Field, secondHostExterior.X,
+                    secondHostExterior.Y, secondHostExterior.Z);
+            Require(fourth.Port != lead.Port && fourth.Playfield != group.Parameters.DungeonPlayfield,
+                "team-mission-remote-companion-repair-cleanup-fixture");
+            Record("team-completion-companion-outside", new { fourth.Owner, fourth.Port, fourth.Playfield, dungeonPort = lead.Port });
+        }
+        if (!TryCompleteConnectedTeam(lead, [lead, peer, third, fourth], group, quests, inventory, Record))
+        {
+            AbandonConnectedTeam(lead, [lead, peer, third, fourth], group, quests, inventory, Record);
+            foreach (TeamMissionClient participant in new[] { lead, peer, third, fourth })
+                FollowTeamDungeonExit(participant, fixture, group.Parameters);
+        }
+        else
+        {
+            // A completed dungeon remains accessible to its existing occupants until they leave.
+            foreach (TeamMissionClient participant in new[] { lead, peer, third, fourth })
+                MoveTeamFixture(participant, fixture, group.Parameters.EntrancePlayfield, group.Parameters.EntranceX,
+                    group.Parameters.EntranceY, group.Parameters.EntranceZ);
+        }
+        VerifyEndedTeamEntrance(lead, group, fixture, Record);
+        foreach (TeamMissionClient participant in new[] { fourth, third })
+            ChestLogout(participant.Wire, connection, participant.Owner);
+
+        WaitForTeamMemberCount(lead, 2);
+        foreach (TeamMissionClient participant in new[] { lead, peer })
+            MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+        TeamAcceptedMission recovery = AcceptConnectedTeam([lead, peer],
+            SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
+        PlayfieldAnarchyFMessage beforeHostLoss = ValidateSharedTeamEntry([lead, peer], recovery, fixture, world, zoneA, zoneB, gameData, Record);
+        RecoverConnectedDungeon([lead, peer], recovery, beforeHostLoss, fixture, connection, password, restartZone,
+            zoneA, zoneB, missions, quests, inventory, Record);
+        AbandonConnectedTeam(lead, [lead, peer], recovery, quests, inventory, Record);
+        foreach (TeamMissionClient participant in new[] { peer, lead })
+        {
+            FollowTeamDungeonExit(participant, fixture, recovery.Parameters);
+            ChestLogout(participant.Wire, connection, participant.Owner);
+        }
+        Record("team-connections-closed", new { authenticatedCharacters = 5, maximumSimultaneous = 4 });
+    }
+
+    static void FormTeam(TeamMissionClient lead, TeamMissionClient joining, DisposableSchemaDatabase fixture)
+    {
+        // Login claims precede the hydrated character card. World rejects invitations whose target
+        // has no level yet. Its lease gets the real name and level in the same presence update.
+        var participants = new[] { lead, joining };
+        WaitForTeamWorldStatus(fixture, state => participants.All(member => state.GetProperty("leases").EnumerateArray()
+            .Any(lease => lease.GetProperty("character").GetInt32() == member.Owner
+                && lease.GetProperty("name").GetString() == $"TeamF{member.Owner}"
+                && lease.GetProperty("owner").GetString() == (member.Port == fixture.ZonePort ? TeamZoneA : TeamZoneB)
+                && lease.GetProperty("state").GetString() == "InPlay"
+                && !lease.GetProperty("linkDead").GetBoolean()
+                && lease.GetProperty("playfield").GetInt32() == member.Playfield))
+            ? "hydrated-world-cards" : null, "team-formation-world-presence-not-ready");
+        lead.Wire.Send(new CharacterActionMessage
+        {
+            Identity = lead.Character,
+            Action = CharacterActionType.TeamRequestInvite,
+            Target = joining.Character
+        }, lead.Owner);
+        try
+        {
+            joining.Wire.Wait<CharacterActionMessage>(message => message.Action == CharacterActionType.TeamRequestInvite
+                && message.Target == lead.Character);
+        }
+        catch (FixtureFailure failure)
+        {
+            try
+            {
+                ChatTextMessage refusal = lead.Wire.Wait<ChatTextMessage>(message =>
+                    message.Text.Contains("team", StringComparison.OrdinalIgnoreCase)
+                    || message.Text.Contains("level", StringComparison.OrdinalIgnoreCase));
+                Console.WriteLine($"TEAM_MISSION_FORMATION_REFUSAL INVITER={lead.Owner} INVITEE={joining.Owner} TEXT={refusal.Text}");
+            }
+            catch (FixtureFailure)
+            {
+                Console.WriteLine($"TEAM_MISSION_FORMATION_REFUSAL INVITER={lead.Owner} INVITEE={joining.Owner} TEXT=unobserved");
+            }
+            throw new FixtureFailure($"team-mission-invite-unobserved-{lead.Owner}-{joining.Owner}-{failure.Message}");
+        }
+        joining.Wire.Send(new CharacterActionMessage
+        {
+            Identity = joining.Character,
+            Action = CharacterActionType.TeamRequestReply,
+            Target = lead.Character,
+            Parameter2 = 1
+        }, joining.Owner);
+        lead.Wire.Wait<TeamMemberMessage>(message => message.Member == joining.Character);
+        joining.Wire.Wait<TeamMemberMessage>(message => message.Member == lead.Character);
+    }
+
+    static GeneratedMissionOffer[] RollTeamOffers(TeamMissionClient lead, Identity terminal, MySqlMissionDao missions,
+        MySqlConnection connection,
+        byte requestedMode, int rewardChoices, Action<string, object> record, bool repairProfile = false)
+    {
+        const int capturedModeOffset = 41;
+        const int capturedTeamFlag = 0x100;
+        // The existing level-60 evidence cohort at detent 1 and semantic slider -100 for
+        // Good/Bad, Order/Chaos and Money/Experience includes three Repair Machine offers.
+        byte opposedSlider = repairProfile ? unchecked((byte)-100) : (byte)0;
+        int expectedMissionQuality = repairProfile ? 42 : 60;
+        var request = new QuestAlternativeMessage
+        {
+            Identity = lead.Character, VersionId = 4, MissionTerminalIdentity = terminal,
+            LevelSlider = repairProfile ? (byte)1 : (byte)6,
+            GoodBadSlider = opposedSlider, OrderChaosSlider = opposedSlider, OpenHiddenSlider = 0,
+            PhysicalMysticalSlider = 0, HeadOnStealthSlider = 0, MoneyExperienceSlider = opposedSlider,
+            Unknown5 = requestedMode, QuestInfos = []
+        };
+        lead.Wire.Send(request, lead.Owner);
+        QuestAlternativeMessage response = lead.Wire.Wait<QuestAlternativeMessage>();
+        byte[] sent = lead.Wire.LastMissionRollRequest;
+        byte[] raw = lead.Wire.Packets[^1];
+        byte expectedResponseMode = requestedMode == 2 ? (byte)2 : (byte)3;
+        Require(sent.Length > capturedModeOffset && sent[capturedModeOffset] == requestedMode
+            && raw.Length > capturedModeOffset && raw[capturedModeOffset] == expectedResponseMode
+            && response.Unknown5 == expectedResponseMode, "team-mission-captured-selector-byte-41");
+        Require(response.Identity == lead.Character && response.MissionTerminalIdentity == terminal
+            && response.QuestInfos.Length == 5 && response.QuestInfos.All(info =>
+                (info.Unknown4 & capturedTeamFlag) == (requestedMode == 2 ? capturedTeamFlag : 0)
+                && info.Quality == expectedMissionQuality && info.ItemRewards.Length == rewardChoices),
+            "team-mission-offer-count-flags-quality-rewards");
+        // The October 11 (51/54) and October 28 (58/62) raw responses echo the level
+        // detent. Bytes 31 through 36 are response metadata, not request slider echoes.
+        if (requestedMode == 2)
+            Require(response.LevelSlider == request.LevelSlider && raw[30] == sent[30],
+                "team-mission-captured-level-detent-echo");
+        GeneratedMissionOffer[] rows = missions.ReadOffers(lead.Owner)
+            .Where(value => value.State == GeneratedMissionState.Offered).OrderBy(value => value.OfferIndex).ToArray();
+        Require(rows.Length == 5 && rows.Select(value => value.OfferInstance)
+            .SequenceEqual(response.QuestInfos.Select(value => value.QuestIdentity.Instance)),
+            "team-mission-offers-on-wire-match-current-dao");
+        using (var command = new MySqlCommand(
+            "SELECT LevelSlider,GoodBadSlider,OrderChaosSlider,OpenHiddenSlider,PhysicalMysticalSlider,HeadOnStealthSlider,MoneyExperienceSlider "
+            + "FROM generatedmissionbatches WHERE OwnerId=@owner AND BatchIdentity=@batch", connection))
+        {
+            command.Parameters.AddWithValue("@owner", lead.Owner);
+            command.Parameters.AddWithValue("@batch", rows[0].BatchIdentity);
+            using var sliders = command.ExecuteReader();
+            int expectedOpposed = unchecked((sbyte)opposedSlider);
+            Require(sliders.Read() && sliders.GetInt32(0) == request.LevelSlider
+                && sliders.GetInt32(1) == expectedOpposed && sliders.GetInt32(2) == expectedOpposed
+                && sliders.GetInt32(3) == 0 && sliders.GetInt32(4) == 0 && sliders.GetInt32(5) == 0
+                && sliders.GetInt32(6) == expectedOpposed && !sliders.Read(),
+                "team-mission-durable-request-slider-projection");
+        }
+        record(requestedMode == 2 ? "team-roll" : "grouped-solo-roll", new
+        {
+            requestSha256 = Convert.ToHexStringLower(SHA256.HashData(sent)),
+            responseSha256 = Convert.ToHexStringLower(SHA256.HashData(raw)),
+            requestByte41 = sent[capturedModeOffset], responseByte41 = raw[capturedModeOffset],
+            requestLevelDetent = sent[30], responseLevelDetent = raw[30],
+            requestSliderBytes = Convert.ToHexString(sent.AsSpan(31, 6)),
+            responseMetadataBytes = Convert.ToHexString(raw.AsSpan(31, 6)),
+            offers = response.QuestInfos.Select(info => new
+            {
+                id = info.QuestIdentity.Instance, flags = info.Unknown4, info.Quality, rewards = info.ItemRewards.Length
+            })
+        });
+        return rows;
+    }
+
+    static GeneratedMissionOffer SelectTeamOffer(IEnumerable<GeneratedMissionOffer> offers)
+        => offers.OrderBy(offer => offer.MissionType == 3 ? 0 : offer.MissionType == 2 ? 1 : 2).First();
+
+    static void SendTeamAccept(TeamMissionClient client, GeneratedMissionOffer offer)
+        => client.Wire.Send(new CreateQuestMessage { Identity = client.Character,
+            QuestIdentity = new Identity { Type = (IdentityType)offer.OfferType, Instance = offer.OfferInstance } }, client.Owner);
+
+    static string TeamMissionDbSnapshot(IEnumerable<TeamMissionClient> members, MySqlCharacterQuestDao quests,
+        MySqlCharacterPersistenceDao inventory)
+        => JsonSerializer.Serialize(members.Select(member => new
+        {
+            member.Owner,
+            Quests = quests.LoadForCharacter(member.Owner),
+            Generated = quests.LoadGeneratedForCharacter(member.Owner),
+            Items = inventory.LoadCarriedItems(member.Owner).OrderBy(item => item.InstanceId)
+        }));
+
+    static void VerifyConnectedTeamRefusal(TeamMissionClient lead, TeamMissionClient[] members, GeneratedMissionOffer offer,
+        MySqlMissionDao missions, MySqlCharacterQuestDao quests, MySqlCharacterPersistenceDao inventory, string reason,
+        string phase, Action<string, object> record)
+    {
+        string before = TeamMissionDbSnapshot(members, quests, inventory);
+        SendTeamAccept(lead, offer);
+        ChatTextMessage refusal = lead.Wire.Wait<ChatTextMessage>(message =>
+            message.Text.Contains(reason, StringComparison.Ordinal));
+        Require(before == TeamMissionDbSnapshot(members, quests, inventory)
+            && missions.ReadCurrentOffer(lead.Owner, offer.OfferType, offer.OfferInstance, DateTime.UtcNow.Ticks) != null,
+            "team-mission-cross-zone-stable-dao-and-available-offer");
+        record(phase, new { offer = offer.OfferInstance, refusal.Text,
+            ports = members.Select(member => member.Port), unchangedDao = true });
+    }
+
+    static TeamAcceptedMission AcceptConnectedTeam(TeamMissionClient[] members, GeneratedMissionOffer offer,
+        MySqlMissionDao missions, MySqlCharacterQuestDao quests, MySqlCharacterPersistenceDao inventory, Action<string, object> record)
+    {
+        var lead = members[0];
+        var marks = members.ToDictionary(member => member.Owner, member => member.Wire.Received.Count);
+        string[] prior = quests.LoadGeneratedForCharacter(lead.Owner).Select(row => row.QuestId).ToArray();
+        long allocatedBefore = GC.GetTotalAllocatedBytes();
+        var timer = Stopwatch.StartNew();
+        SendTeamAccept(lead, offer);
+        SendTeamAccept(lead, offer);
+        Task contender = Task.Run(() => SendTeamAccept(members[1], offer));
+        var journals = members.ToDictionary(member => member.Owner, member => member.Wire.Wait<QuestFullUpdateMessage>(
+            message => message.Quests.Any(quest => (quest.Flags & 0x100) != 0 && quest.Unknown28 == 1)));
+        contender.GetAwaiter().GetResult();
+        timer.Stop();
+        long testClientAllocatedBytes = GC.GetTotalAllocatedBytes() - allocatedBefore;
+        string[] newQuestIds = quests.LoadGeneratedForCharacter(lead.Owner).Select(row => row.QuestId).Except(prior).ToArray();
+        Require(newQuestIds.Length == 1, "team-mission-single-shared-generated-row");
+        GeneratedQuestRow? row = quests.LoadGenerated(newQuestIds[0]);
+        if (row == null || !QuestDungeonParameters.TryParse(row.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters)
+            || parameters.TeamRoster is not { IsValid: true } roster)
+            throw new FixtureFailure("team-mission-valid-frozen-roster");
+        Require(row.OwnerId == lead.Owner && parameters.IsTeam
+            && roster.AcceptingCharacterId == lead.Owner && roster.CharacterIds.Order().SequenceEqual(members.Select(m => m.Owner).Order())
+            && parameters.Quality == offer.Quality && parameters.MissionType == offer.MissionType && parameters.LayoutPlan != null,
+            "team-mission-frozen-accepting-participants-offer-policy-and-layout");
+        Require(missions.ReadCurrentOffer(lead.Owner, offer.OfferType, offer.OfferInstance, DateTime.UtcNow.Ticks) == null,
+            "team-mission-offer-still-available-after-commit");
+
+        IDictionary<int, string> links = quests.LoadKeyQuests(roster.KeyInstanceIds);
+        Identity journal = journals[lead.Owner].Quests.Single().QuestId;
+        foreach (TeamMissionClient member in members)
+        {
+            int keyId = roster.KeyFor(member.Owner);
+            CharacterQuestRow assignment = quests.LoadForCharacter(member.Owner).Single(value => value.QuestId == row.QuestId);
+            PersistedItemData item = inventory.LoadCarriedItems(member.Owner).Single(value => value.InstanceId == keyId);
+            Require(assignment.State == (int)QuestState.Active && assignment.Progress == 0
+                && links.TryGetValue(keyId, out string? keyLink) && keyLink == row.QuestId
+                && item.ContainerInstance == member.Owner && item.ItemType == (int)IdentityType.MissionKey
+                && item.LowId == 28577 && item.HighId == 28577 && item.Quality == 1
+                && quests.LoadGeneratedForCharacter(member.Owner).Count(value => value.QuestId == row.QuestId) == 1,
+                "team-mission-individual-durable-assignment-and-key-ownership");
+            Quest entry = journals[member.Owner].Quests.Single();
+            Require(entry.QuestId == journal && (entry.Flags & 0x100) != 0 && entry.Unknown27 == 2
+                && entry.PlayerIds.All(id => id.Type == IdentityType.CanbeAffected)
+                && entry.PlayerIds.Select(id => id.Instance).SequenceEqual(roster.CharacterIds)
+                && entry.PlayerIds2.SequenceEqual(entry.PlayerIds)
+                && entry.UnknownId3.Type == IdentityType.AcgBuildingGenerator
+                && entry.UnknownId3.Instance == parameters.DungeonPlayfield,
+                "team-mission-captured-journal-roster-version");
+            var packets = member.Wire.Received.Skip(marks[member.Owner]).ToList();
+            int localKey = packets.FindIndex(message => message is SimpleItemFullUpdateMessage update && update.Identity.Instance == keyId);
+            int moved = packets.FindIndex(localKey < 0 ? 0 : localKey + 1, message => message is ContainerAddItemMessage add
+                && add.Identity == member.Character && add.SourceContainer.Type == IdentityType.OverflowWindow
+                && add.Target.Type == IdentityType.OverflowWindow && add.Target.Instance == member.Owner && add.TargetPlacement == 0x6F);
+            int journalIndex = packets.IndexOf(journals[member.Owner]);
+            Require(localKey >= 0 && moved == localKey + 1 && moved < journalIndex,
+                "team-mission-captured-owned-key-before-overflow-add-and-journal");
+            foreach (int participant in roster.CharacterIds)
+            {
+                int instance = roster.KeyFor(participant);
+                int keyIndex = packets.FindIndex(message => message is SimpleItemFullUpdateMessage update && update.Identity.Instance == instance);
+                Require(keyIndex >= 0 && keyIndex < journalIndex && (participant == member.Owner || moved < keyIndex)
+                    && packets[keyIndex] is SimpleItemFullUpdateMessage named && named.Instance == participant
+                    && named.Identity.Type == IdentityType.MissionKey && named.MsgVersion == 0x0B && named.Unknown3 == 0x6F
+                    && named.Identitytype == (int)IdentityType.CanbeAffected
+                    && named.Stats.Any(stat => stat.Value1 == CharacterStat.ACGItemTemplateID && stat.Value2 == (uint)item.LowId)
+                    && packets.OfType<SimpleItemFullUpdateMessage>().Count(update => update.Identity.Instance == instance) == 1,
+                    "team-mission-captured-distinct-key-owner-order-and-single-publication");
+            }
+            int[] expectedKeyOrder = roster.CharacterIds.Where(id => id != member.Owner).Prepend(member.Owner)
+                .Select(roster.KeyFor).ToArray();
+            int[] actualKeyOrder = packets.OfType<SimpleItemFullUpdateMessage>().Where(item => roster.KeyInstanceIds.Contains(item.Identity.Instance))
+                .Select(item => item.Identity.Instance).ToArray();
+            Require(actualKeyOrder.SequenceEqual(expectedKeyOrder), "team-mission-runtime-peer-key-order");
+            if (member == lead && parameters.ObjectiveTool is { } tool)
+            {
+                int toolIndex = packets.FindIndex(message => message is SimpleItemFullUpdateMessage update
+                    && update.Identity.Instance == tool.Instance && update.Instance == member.Owner);
+                Require(toolIndex >= 0 && toolIndex + 1 < localKey && packets[toolIndex + 1] is ContainerAddItemMessage,
+                    "team-mission-captured-repair-tool-before-keys");
+            }
+            record("accepted-participant-wire", new { member.Owner, keyId, localKey, moved, journalIndex,
+                playerIds = entry.PlayerIds.Select(id => id.Instance), model = entry.UnknownId3.Instance,
+                keyPublications = packets.OfType<SimpleItemFullUpdateMessage>().Count(message => roster.KeyInstanceIds.Contains(message.Identity.Instance)) });
+        }
+        foreach (TeamMissionClient challenger in members.Take(2))
+            Require(challenger.Wire.Received.Skip(marks[challenger.Owner]).Any(message => message is ChatTextMessage chat
+                    && chat.Text.Contains("That mission is no longer offered", StringComparison.Ordinal))
+                || challenger.Wire.Wait<ChatTextMessage>(message => message.Text.Contains("That mission is no longer offered", StringComparison.Ordinal)) != null,
+                "team-mission-duplicate-or-nonowner-attempt-refused");
+        Require(quests.LoadGeneratedForCharacter(lead.Owner).Count(value => !prior.Contains(value.QuestId)) == 1,
+            "team-mission-no-duplicate-commit-after-contending-requests");
+        record("team-acceptance", new { count = members.Length, row.QuestId, offer = offer.OfferInstance, roster.TeamId,
+            parameters.MissionType, parameters.Quality, parameters.DungeonPlayfield, participants = roster.CharacterIds,
+            keys = roster.KeyInstanceIds, wireAndCommitMs = timer.Elapsed.TotalMilliseconds, testClientAllocatedBytes });
+        return new TeamAcceptedMission(row, parameters, journal);
+    }
+
+    static void AbandonConnectedTeam(TeamMissionClient lead, TeamMissionClient[] members, TeamAcceptedMission accepted,
+        MySqlCharacterQuestDao quests, MySqlCharacterPersistenceDao inventory, Action<string, object> record)
+    {
+        var roster = accepted.Parameters.TeamRoster!;
+        var marks = members.ToDictionary(member => member.Owner, member => member.Wire.Received.Count);
+        lead.Wire.Send(new QuestMessage { Identity = lead.Character, Action = QuestAction.Delete, Mission = accepted.Journal }, lead.Owner);
+        foreach (TeamMissionClient member in members)
+        {
+            QuestMessage? deletion = member.Wire.Received.Skip(marks[member.Owner]).OfType<QuestMessage>()
+                .FirstOrDefault(message => message.Action == QuestAction.Delete && message.Mission == accepted.Journal);
+            if (deletion == null)
+                member.Wire.Wait<QuestMessage>(message => message.Action == QuestAction.Delete && message.Mission == accepted.Journal);
+            Require(quests.LoadForCharacter(member.Owner).Single(value => value.QuestId == accepted.Row.QuestId).State != (int)QuestState.Active
+                && inventory.LoadCarriedItems(member.Owner).All(item => item.InstanceId != roster.KeyFor(member.Owner)),
+                "team-mission-abandonment-durable-members-and-items");
+        }
+        Require(quests.LoadKeyQuests(roster.KeyInstanceIds).Count == 0, "team-mission-abandonment-retires-all-links");
+        record("team-abandonment", new { accepted.Row.QuestId, retiredKeys = roster.KeyInstanceIds, removedJournals = members.Length });
+    }
+
+    static void MoveTeamFixture(TeamMissionClient member, DisposableSchemaDatabase fixture, int field,
+        float x, float y, float z, bool checkWrongTarget = false, int? expectedEarlyDungeon = null)
+    {
+        member.Wire.Send(new TextMessage { Message = new ChatMessage { Text = FormattableString.Invariant(
+            $".tp {x:R} {y:R} {z:R} {field}") } }, member.Owner);
+        N3TeleportMessage teleport = member.Wire.Wait<N3TeleportMessage>();
+        if (member.Playfield != field)
+        {
+            Require(teleport.Playfield.Instance == field,
+                $"team-staging-teleport-destination-mismatch-{member.Owner}-{teleport.Playfield.Instance}-{field}");
+            member.Follow(member.Wire.Wait<ZoneRedirectionMessage>(), fixture, field, checkWrongTarget, expectedEarlyDungeon);
+        }
+        else
+        {
+            Require(teleport.GameServerId == 0, $"team-staging-intrazone-teleport-left-playfield-{member.Owner}");
+        }
+    }
+
+    static PlayfieldAnarchyFMessage ValidateSharedTeamEntry(TeamMissionClient[] members, TeamAcceptedMission accepted, DisposableSchemaDatabase fixture,
+        ConnectedEngineProcess world, ConnectedEngineProcess zoneA, ConnectedEngineProcess zoneB, GameDataStore gameData,
+        Action<string, object> record)
+    {
+        QuestDungeonParameters parameters = accepted.Parameters;
+        var (landing, distance, triggerRadius) = TeamEntranceApproach(gameData, parameters);
+        foreach (TeamMissionClient member in members)
+            MoveTeamFixture(member, fixture, parameters.EntrancePlayfield, landing.xf, landing.yf, landing.zf,
+                expectedEarlyDungeon: parameters.DungeonPlayfield);
+        record("team-dungeon-entrance-approach", new
+        {
+            accepted.Row.QuestId, parameters.EntrancePlayfield, parameters.EntranceInstance, distance, triggerRadius
+        });
+        int entrancePort = TeamPlayfieldPort(fixture, parameters.EntrancePlayfield);
+        int[] entrancePorts = members.Select(_ => entrancePort).ToArray();
+        int[] automatic = members.Where(member => member.Playfield == parameters.DungeonPlayfield)
+            .Select(member => member.Owner).ToArray();
+        TeamMissionClient[] staged = members.Where(member => !automatic.Contains(member.Owner)).ToArray();
+        var timer = Stopwatch.StartNew();
+        var entrance = new Identity { Type = IdentityType.MissionEntrance, Instance = parameters.EntranceInstance };
+        bool IsEntranceAck(GenericCmdMessage message)
+            => message.Action == GenericCmdAction.Use && message.Target.Contains(entrance);
+        bool IsDungeonTeleport(N3TeleportMessage message) => message.Playfield.Instance == parameters.DungeonPlayfield;
+        var marks = staged.ToDictionary(member => member.Owner, member => member.Wire.Received.Count);
+        foreach (TeamMissionClient member in staged)
+            SendChestUse(member.Wire, entrance, member.Owner);
+        world.WaitForPlayfieldAssignment(parameters.DungeonPlayfield);
+        foreach (TeamMissionClient member in staged)
+        {
+            MessageBody reply = member.Wire.Wait<MessageBody>(packet => (packet is GenericCmdMessage ack && IsEntranceAck(ack))
+                || (packet is N3TeleportMessage teleport && teleport.GameServerId != 0));
+            if (reply is N3TeleportMessage teleport)
+                Require(IsDungeonTeleport(teleport),
+                    $"team-entry-unexpected-first-destination-{member.Owner}-{teleport.Playfield.Instance}");
+        }
+
+        // A World assignment may outlast the first local Use cooldown. For a session
+        // that has not yet sent the real dynamic teleport, allow one repeat Use.
+        if (staged.Any(member => !member.Wire.Received.Skip(marks[member.Owner]).OfType<N3TeleportMessage>().Any(IsDungeonTeleport)))
+            Thread.Sleep(800);
+        foreach (TeamMissionClient member in staged)
+        {
+            if (!member.Wire.Received.Skip(marks[member.Owner]).OfType<N3TeleportMessage>().Any(IsDungeonTeleport))
+                SendChestUse(member.Wire, entrance, member.Owner);
+        }
+
+        var observedAcks = new Dictionary<int, int[]>();
+        foreach (TeamMissionClient member in staged)
+        {
+            if (!member.Wire.Received.Skip(marks[member.Owner]).OfType<N3TeleportMessage>().Any(IsDungeonTeleport))
+            {
+                N3TeleportMessage teleport = member.Wire.Wait<N3TeleportMessage>(message => message.GameServerId != 0);
+                Require(IsDungeonTeleport(teleport),
+                    $"team-entry-unexpected-destination-{member.Owner}-{teleport.Playfield.Instance}");
+            }
+            ZoneRedirectionMessage redirect = member.Wire.Received.Skip(marks[member.Owner]).OfType<ZoneRedirectionMessage>()
+                .FirstOrDefault() ?? member.Wire.Wait<ZoneRedirectionMessage>();
+            observedAcks.Add(member.Owner, member.Wire.Received.Skip(marks[member.Owner]).OfType<GenericCmdMessage>()
+                .Where(IsEntranceAck).Select(message => message.Temp1).ToArray());
+            member.Follow(redirect, fixture, parameters.DungeonPlayfield);
+        }
+        PlayfieldAnarchyFMessage[] entries = members.Select(member => TeamWireLayout(member, parameters.DungeonPlayfield)).ToArray();
+        timer.Stop();
+        var first = entries[0];
+        Require(first.GeneratorPayload is { Length: > 0 }
+            && first.PlayfieldId1.Type == IdentityType.AcgBuildingGenerator && first.PlayfieldId1.Instance == parameters.DungeonPlayfield
+            && entries.All(layout => layout.PlayfieldId1 == first.PlayfieldId1 && layout.PlayfieldId2 == first.PlayfieldId2
+                && layout.GeneratorPayload.SequenceEqual(first.GeneratorPayload))
+            && members.Select(member => member.Port).Distinct().Count() == 1,
+            "team-mission-shared-host-model-and-exact-layout");
+        int port = members[0].Port;
+        Require(TeamPlayfieldPort(fixture, parameters.DungeonPlayfield) == port,
+            "team-mission-world-owner-matches-real-dungeon-endpoint");
+        record("shared-dungeon-entry", new { accepted.Row.QuestId, count = members.Length, parameters.DungeonPlayfield,
+            model = first.PlayfieldId1.Instance, zonePid = port == fixture.ZonePort ? zoneA.Id : zoneB.Id, port, entrancePorts,
+            crossedHost = entrancePorts.Any(source => source != port), explicitlyUsed = staged.Select(member => member.Owner),
+            automaticallyAdmitted = automatic, entranceUseAcknowledgements = observedAcks,
+            generatorSha256 = Convert.ToHexStringLower(SHA256.HashData(first.GeneratorPayload)), entryMs = timer.Elapsed.TotalMilliseconds });
+        return first;
+    }
+
+    static (ConnectedWireClient Wire, ZoneRedirectionMessage? EarlyRedirect) EnterTeamStagingTicket(
+        ZoneLoginMessage ticket, int port, int expectedDungeon)
+    {
+        var client = new ConnectedWireClient(port);
+        try
+        {
+            Identity character = ChestCharacter(ticket.CharacterId);
+            client.Send(ticket);
+            client.Wait<FullCharacterMessage>(message => message.Identity == character);
+            client.Wait<SpecialAttackWeaponMessage>(message => message.Identity == character);
+            MessageBody? ready = client.Received.OfType<N3TeleportMessage>().FirstOrDefault(message => message.Identity == character
+                && message.GameServerId != 0);
+            if (ready == null)
+            {
+                client.Send(new CharInPlayMessage { Identity = character }, ticket.CharacterId);
+                ready = client.Wait<MessageBody>(message => (message is CharInPlayMessage spawn && spawn.Identity == character)
+                    || (message is N3TeleportMessage teleport && teleport.Identity == character && teleport.GameServerId != 0));
+            }
+            if (ready is not N3TeleportMessage redirectTo)
+                return (client, null);
+            Require(redirectTo.Playfield.Instance == expectedDungeon,
+                $"team-staging-unexpected-early-destination-{ticket.CharacterId}-{redirectTo.Playfield.Instance}");
+            ZoneRedirectionMessage redirect = client.Received.OfType<ZoneRedirectionMessage>().FirstOrDefault()
+                ?? client.Wait<ZoneRedirectionMessage>();
+            return (client, redirect);
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    static PlayfieldAnarchyFMessage TeamWireLayout(TeamMissionClient member, int dungeon)
+        => member.Wire.Received.OfType<PlayfieldAnarchyFMessage>().FirstOrDefault(message => message.PlayfieldId2.Instance == dungeon)
+            ?? member.Wire.Wait<PlayfieldAnarchyFMessage>(message => message.PlayfieldId2.Instance == dungeon);
+
+    static void FollowTeamDungeonExit(TeamMissionClient member, DisposableSchemaDatabase fixture,
+        QuestDungeonParameters parameters)
+    {
+        member.Wire.Wait<N3TeleportMessage>(message => message.Playfield.Instance == parameters.EntrancePlayfield);
+        member.Follow(member.Wire.Wait<ZoneRedirectionMessage>(), fixture, parameters.EntrancePlayfield);
+    }
+
+    static void VerifyEndedTeamEntrance(TeamMissionClient member, TeamAcceptedMission accepted,
+        DisposableSchemaDatabase fixture, Action<string, object> record)
+    {
+        QuestDungeonParameters parameters = accepted.Parameters;
+        var entrance = new Identity { Type = IdentityType.MissionEntrance, Instance = parameters.EntranceInstance };
+        int mark = member.Wire.Received.Count;
+        SendChestUse(member.Wire, entrance, member.Owner);
+        GenericCmdMessage response = member.Wire.Wait<GenericCmdMessage>(message =>
+            message.Action == GenericCmdAction.Use && message.Target.Contains(entrance));
+
+        // The exterior dynel can acknowledge its interaction even when mission admission
+        // refused it. Check the actual session location and allow pending World work to settle.
+        var observation = Stopwatch.StartNew();
+        string reservation = WaitForTeamWorldStatus(fixture, state => observation.ElapsedMilliseconds >= 1000
+            && state.GetProperty("leases").EnumerateArray().Any(lease =>
+                lease.GetProperty("character").GetInt32() == member.Owner
+                && lease.GetProperty("state").GetString() == "InPlay"
+                && lease.GetProperty("playfield").GetInt32() == parameters.EntrancePlayfield
+                && lease.GetProperty("owner").GetString() == (member.Port == fixture.ZonePort ? TeamZoneA : TeamZoneB))
+            ? state.GetProperty("playfields").EnumerateArray().Where(assignment =>
+                    assignment.GetProperty("playfield").GetInt32() == parameters.DungeonPlayfield)
+                .Select(assignment => assignment.GetRawText()).SingleOrDefault() ?? "null"
+            : null, "team-mission-ended-dungeon-world-reentry");
+        MoveTeamFixture(member, fixture, parameters.EntrancePlayfield, parameters.EntranceX, parameters.EntranceY, parameters.EntranceZ);
+        N3TeleportMessage fence = member.Wire.Received.Skip(mark).OfType<N3TeleportMessage>().Single();
+        Require(fence.Identity == member.Character && fence.GameServerId == 0 && fence.ChangePlayfield == Identity.None
+            && !member.Wire.Received.Skip(mark).Any(message => message is ZoneRedirectionMessage),
+            "team-mission-ended-dungeon-remains-outside-on-same-tcp-connection");
+        record("terminated-team-dungeon-entry-refused", new
+        {
+            member.Owner, accepted.Row.QuestId, genericUseStatus = response.Temp1,
+            parameters.EntrancePlayfield, dungeonAdmission = false, observedMs = observation.Elapsed.TotalMilliseconds,
+            observedWorldReservation = JsonSerializer.Deserialize<JsonElement>(reservation)
+        });
+    }
+
+    static void WaitForTeamMemberCount(TeamMissionClient member, int count)
+        => member.Wire.Wait<StatMessage>(message => message.Identity == member.Character
+            && message.Stats.Any(stat => stat.Value1 == CharacterStat.NumberOfTeamMembers && stat.Value2 == count));
+
+    static void RecoverConnectedDungeon(TeamMissionClient[] members, TeamAcceptedMission accepted, PlayfieldAnarchyFMessage layout,
+        DisposableSchemaDatabase fixture, MySqlConnection connection, string password, Func<int, ConnectedEngineProcess> restartZone,
+        ConnectedEngineProcess zoneA, ConnectedEngineProcess zoneB, MySqlMissionDao missions, MySqlCharacterQuestDao quests,
+        MySqlCharacterPersistenceDao inventory, Action<string, object> record)
+    {
+        int dungeon = accepted.Parameters.DungeonPlayfield;
+        int port = TeamPlayfieldPort(fixture, dungeon);
+        int oldHostPid = port == fixture.ZonePort ? zoneA.Id : zoneB.Id;
+        int otherHostPid = port == fixture.ZonePort ? zoneB.Id : zoneA.Id;
+        var roster = accepted.Parameters.TeamRoster!;
+        foreach (TeamMissionClient member in members)
+        {
+            Until(() => FixtureSql.Scalar(connection, $"SELECT Playfield FROM characters WHERE Id={member.Owner}") == dungeon,
+                "team-dungeon-entry-durable-before-host-loss");
+        }
+        string before = TeamMissionDbSnapshot(members, quests, inventory);
+        string Population() => JsonSerializer.Serialize(missions.ReadCharacter(roster.AcceptingCharacterId).Flags
+            .Where(flag => flag.QuestId == accepted.Row.QuestId && (flag.FlagKey.StartsWith("mission-chest:1:", StringComparison.Ordinal)
+                || flag.FlagKey.StartsWith(MissionDungeonDoorFlag.Prefix, StringComparison.Ordinal)))
+            .OrderBy(flag => flag.FlagKey, StringComparer.Ordinal));
+        string populationBefore = Population();
+
+        var timer = Stopwatch.StartNew();
+        ConnectedEngineProcess replacement = restartZone(port);
+        WaitForTeamWorldStatus(fixture, state => state.GetProperty("leases").EnumerateArray().Any(lease =>
+            roster.CharacterIds.Contains(lease.GetProperty("character").GetInt32()))
+            ? null : "prior-leases-released", "team-dungeon-world-released-prior-host-leases");
+        foreach (TeamMissionClient member in members)
+        {
+            member.Dispose();
+            member.SignIn(fixture, password, awaitLoginOnlineClear: false);
+            PlayfieldAnarchyFMessage rebuilt = TeamWireLayout(member, dungeon);
+            Require(rebuilt.PlayfieldId1 == layout.PlayfieldId1 && rebuilt.GeneratorPayload.SequenceEqual(layout.GeneratorPayload),
+                "team-dungeon-host-loss-preserves-exact-layout-bytes");
+        }
+        int rebuiltPort = TeamPlayfieldPort(fixture, dungeon);
+        Require(members.All(member => member.Port == rebuiltPort) && replacement.Id != oldHostPid
+            && before == TeamMissionDbSnapshot(members, quests, inventory) && populationBefore == Population()
+            && quests.LoadKeyQuests(roster.KeyInstanceIds).Count == roster.KeyInstanceIds.Length,
+            "team-dungeon-host-loss-preserves-one-host-durable-roster-individual-keys-and-persistent-population");
+        record("shared-dungeon-host-loss-reconstruction", new
+        {
+            accepted.Row.QuestId, dungeon, oldHostPid, replacementPid = replacement.Id,
+            reconstructedHostPid = rebuiltPort == port ? replacement.Id : otherHostPid,
+            participants = roster.CharacterIds, keys = roster.KeyInstanceIds,
+            generatorSha256 = Convert.ToHexStringLower(SHA256.HashData(layout.GeneratorPayload)),
+            reconstructionMs = timer.Elapsed.TotalMilliseconds
+        });
+    }
+}
+#endif

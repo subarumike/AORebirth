@@ -2143,11 +2143,17 @@ def feature_command(root, child):
         connected_wrapper = checked(root, "Tools/run_newengine_connected_acceptance.cmd")
         if wrapper == os.path.normcase(str(dao_wrapper)) and child[4:] in (["--chests-only"], ["--mission-acceptance-only"]):
             return checked(root, "Tools/MissionDaoValidation/MissionDaoValidation.csproj")
-        if wrapper == os.path.normcase(str(connected_wrapper)) and len(child) == 11 and (
-                child[4], child[6], child[8], child[9]) == ("--engine", "--login-engine", "--chests-only", "--world-engine"):
-            expected = ((child[5], ("AORebirth/Built/Debug/ZoneEngine_New/ZoneEngine_New.dll",)),
+        owned_connected_wrapper = wrapper == os.path.normcase(str(connected_wrapper))
+        connected_endpoints = len(child) >= 11 and (child[4], child[6], child[9]) == (
+            "--engine", "--login-engine", "--world-engine")
+        chest_validation = connected_endpoints and len(child) == 11 and child[8] == "--chests-only"
+        team_validation = connected_endpoints and len(child) == 13 and child[8] == "--team-missions" and child[11] == "--chat-engine"
+        if owned_connected_wrapper and (chest_validation or team_validation):
+            expected = [(child[5], ("AORebirth/Built/Debug/ZoneEngine_New/ZoneEngine_New.dll",)),
                         (child[7], ("AORebirth/Built/Debug/LoginEngine.exe", "AORebirth/Built/Debug/LoginEngine.dll")),
-                        (child[10], ("AORebirth/Built/Debug/WorldEngine/WorldEngine.dll",)))
+                        (child[10], ("AORebirth/Built/Debug/WorldEngine/WorldEngine.dll",))]
+            if team_validation:
+                expected.append((child[12], ("AORebirth/Built/Debug/ChatEngine.exe", "AORebirth/Built/Debug/ChatEngine.dll")))
             for actual, candidates in expected:
                 if not Path(actual).is_absolute() or Path(actual).resolve(strict=True) not in {checked(root, name) for name in candidates if (Path(root) / name).is_file()}:
                     raise ValueError("Connected feature validation requires this checkout's measured engine outputs")

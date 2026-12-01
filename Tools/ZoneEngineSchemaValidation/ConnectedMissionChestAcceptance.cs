@@ -658,8 +658,11 @@ static partial class ConnectedAcceptanceSmoke
     }
 
     static ConnectedWireClient EnterChestTicket(DisposableSchemaDatabase fixture, ZoneLoginMessage ticket)
+        => EnterChestTicket(ticket, fixture.ZonePort);
+
+    static ConnectedWireClient EnterChestTicket(ZoneLoginMessage ticket, int port)
     {
-        var client = new ConnectedWireClient(fixture.ZonePort);
+        var client = new ConnectedWireClient(port);
         try
         {
             Identity character = ChestCharacter(ticket.CharacterId);
