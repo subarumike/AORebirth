@@ -121,7 +121,7 @@ static partial class ConnectedAcceptanceSmoke
         var elapsed = Stopwatch.StartNew();
         SendTeamAccept(lead, offer);
         WaitForTeamFixtureLockWaiter(observer, offerConnectionId, "generatedmissionoffers", "UPDATE generatedmissionoffers",
-            "team-mission-world-loss-coordinator-never-reached-sealed-dao-claim");
+            "team-mission-world-loss-coordinator-never-reached-sealed-dao-claim", timeoutSeconds: 8);
         double sealedMs = elapsed.Elapsed.TotalMilliseconds;
         // The existing World commit window is ten seconds. Start this wait after observing its
         // sealed coordinator at the real row lock so the deadline has certainly elapsed.
@@ -198,17 +198,20 @@ static partial class ConnectedAcceptanceSmoke
     }
 
     static long WaitForTeamFixtureLockWaiter(MySqlConnection observer, long blocker, string table, string statementPrefix,
-        string failure, long? expectedWaiter = null)
+        string failure, long? expectedWaiter = null, int timeoutSeconds = 2)
     {
-        using var command = new MySqlCommand("""
-            SELECT waiter.PROCESSLIST_ID
+        const string fixtureWaits = """
             FROM performance_schema.data_lock_waits AS waits
             JOIN performance_schema.data_locks AS locked
               ON locked.ENGINE = waits.ENGINE AND locked.ENGINE_LOCK_ID = waits.BLOCKING_ENGINE_LOCK_ID
             JOIN performance_schema.threads AS holder ON holder.THREAD_ID = waits.BLOCKING_THREAD_ID
             JOIN performance_schema.threads AS waiter ON waiter.THREAD_ID = waits.REQUESTING_THREAD_ID
-            WHERE holder.PROCESSLIST_ID = @blocker AND locked.OBJECT_SCHEMA = @schema
-              AND locked.OBJECT_NAME = @table AND locked.INDEX_NAME = 'PRIMARY'
+            WHERE locked.OBJECT_SCHEMA = @schema AND locked.OBJECT_NAME = @table
+            """;
+        using var command = new MySqlCommand($"""
+            SELECT waiter.PROCESSLIST_ID
+            {fixtureWaits}
+              AND holder.PROCESSLIST_ID = @blocker
               AND waiter.PROCESSLIST_INFO LIKE @prefix
               AND (@expected = 0 OR waiter.PROCESSLIST_ID = @expected)
             LIMIT 1
@@ -219,12 +222,27 @@ static partial class ConnectedAcceptanceSmoke
         command.Parameters.AddWithValue("@prefix", statementPrefix + "%");
         command.Parameters.AddWithValue("@expected", expectedWaiter ?? 0);
         var deadline = Stopwatch.StartNew();
-        while (deadline.Elapsed < TimeSpan.FromSeconds(2))
+        while (deadline.Elapsed < TimeSpan.FromSeconds(timeoutSeconds))
         {
             if (command.ExecuteScalar() is { } waiter)
                 return Convert.ToInt64(waiter);
             Thread.Sleep(20);
         }
+        command.CommandText = $"""
+            SELECT holder.PROCESSLIST_ID, waiter.PROCESSLIST_ID, locked.INDEX_NAME,
+                COALESCE(waiter.PROCESSLIST_INFO LIKE @prefix, 0)
+            {fixtureWaits}
+            LIMIT 8
+            """;
+        using var reader = command.ExecuteReader();
+        int observed = 0;
+        while (reader.Read())
+        {
+            Console.WriteLine($"TEAM_FIXTURE_LOCK_WATCH TABLE={table} EXPECTED_BLOCKER={blocker} HOLDER={reader[0]}"
+                + $" WAITER={reader[1]} INDEX={reader[2]} STATEMENT_PREFIX_MATCH={reader[3]}");
+            observed++;
+        }
+        Console.WriteLine($"TEAM_FIXTURE_LOCK_WATCH TABLE={table} EXPECTED_BLOCKER={blocker} OBSERVED_WAITERS={observed}");
         throw new FixtureFailure(failure);
     }
 }

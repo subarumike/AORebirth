@@ -50,6 +50,9 @@ static partial class ConnectedAcceptanceSmoke
     public static void ValidateTeamMissions(string zoneBinary, string loginBinary, string worldBinary, string chatBinary,
         DisposableSchemaDatabase fixture, MySqlConnection connection)
     {
+        string scope = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_TEAM_MISSION_SCOPE") ?? "full";
+        Require(scope is "full" or "world-loss", "team-mission-unsupported-validation-scope");
+        Console.WriteLine("CONNECTED_TEAM_SCENARIO_SCOPE=" + scope);
         string? configuredGameData = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
         string gameDataRoot = string.IsNullOrWhiteSpace(configuredGameData)
             ? GameDataPaths.Resolve(Path.GetDirectoryName(zoneBinary)!)
@@ -102,6 +105,7 @@ static partial class ConnectedAcceptanceSmoke
             {
                 fixture = fixture.FixtureId,
                 source = Git("rev-parse", "HEAD"),
+                scope,
                 engineProcesses = engines.Select(engine => new { engine.Name, engine.Id, engine.Port, engine.BinarySha256 }),
                 worldRegistrations = registrations,
                 worldStatusPort = fixture.WorldStatusPort,
@@ -146,7 +150,7 @@ static partial class ConnectedAcceptanceSmoke
             try
             {
                 RunTeamMissionScenarios(fixture, connection, world, zoneA, zoneB, password, terminal, artifactDirectory,
-                    RestartZone, gameData);
+                    RestartZone, gameData, worldLossOnly: scope == "world-loss");
                 scenariosCompleted = true;
             }
             finally

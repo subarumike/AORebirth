@@ -106,7 +106,8 @@ static partial class ConnectedAcceptanceSmoke
 
     static void RunTeamMissionScenarios(DisposableSchemaDatabase fixture, MySqlConnection connection,
         ConnectedEngineProcess world, ConnectedEngineProcess zoneA, ConnectedEngineProcess zoneB,
-        string password, Identity terminal, string artifactDirectory, RestartTeamZone restartZone, GameDataStore gameData)
+        string password, Identity terminal, string artifactDirectory, RestartTeamZone restartZone, GameDataStore gameData,
+        bool worldLossOnly)
     {
         string evidencePath = Path.Combine(artifactDirectory, "team-mission-scenarios.jsonl");
         using var evidence = new StreamWriter(evidencePath) { AutoFlush = true };
@@ -133,6 +134,14 @@ static partial class ConnectedAcceptanceSmoke
         using var peer = Authenticate(TeamPeer);
         FormTeam(lead, peer, fixture);
         RecordSplitTeamAcceptanceHosts([lead, peer], fixture, zoneA, zoneB, Record);
+        if (worldLossOnly)
+        {
+            ValidateTeamAcceptanceAfterWorldLoss(lead, peer, terminal, fixture, connection, world, missions, quests, inventory, Record);
+            peer.Dispose();
+            lead.Dispose();
+            Record("team-connections-closed", new { authenticatedCharacters = 2, maximumSimultaneous = 2 });
+            return;
+        }
 
         (float X, float Y, float Z) origin;
         using (var position = new MySqlCommand("SELECT X,Y,Z FROM characters WHERE Id=@id", connection))
