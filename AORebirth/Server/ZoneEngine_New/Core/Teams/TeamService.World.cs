@@ -215,7 +215,8 @@ namespace ZoneEngine_New.Core.Teams
                         TeamId = team.Id,
                         Leader = team.Leader,
                         Raid = team.IsRaid,
-                        ExplicitLeader = team.ExplicitLeadershipTransfer
+                        ExplicitLeader = team.ExplicitLeadershipTransfer,
+                        CoordinationLevel = team.Coordination.Level
                     };
                     foreach (int id in team.Members)
                         state.Members.Add(new TeamMember
@@ -312,14 +313,19 @@ namespace ZoneEngine_New.Core.Teams
         }
 
         /// <summary>World's state for a team, into its one local mirror object. Caller holds _sync.</summary>
-        Team Mirror(TeamState state)
+        Team Mirror(TeamState state, bool fromArrival = false)
         {
             if (!_mirrors.TryGetValue(state.TeamId, out Team? team))
             {
-                team = new Team(state.TeamId, state.Leader);
+                team = new Team(state.TeamId, state.Leader, _coordinationClock());
                 team.Members.Clear();
                 _mirrors[state.TeamId] = team;
             }
+
+            // A transfer envelope can predate the destination's latest World update for this team.
+            if (!fromArrival || !team.HasWorldCoordination)
+                team.Coordination = new(_coordinationClock(), state.CoordinationLevel);
+            if (!fromArrival) team.HasWorldCoordination = true;
 
             team.Leader = state.Leader;
             team.IsRaid = state.Raid;
@@ -327,19 +333,21 @@ namespace ZoneEngine_New.Core.Teams
             List<int> previous = [.. team.Members];
             team.Members.Clear();
             team.RaidTeamIndex.Clear();
+            var seen = new HashSet<int>();
             foreach (TeamMember member in state.Members)
             {
                 int id = member.CharacterId;
-                if (id <= 0) continue;
+                if (id <= 0 || !seen.Add(id)) continue;
                 team.Members.Add(id);
-                if (member.RaidTeam >= 0) team.RaidTeamIndex[id] = member.RaidTeam;
+                if (state.Raid && member.RaidTeam is >= 0 and < RaidTeamLists)
+                    team.RaidTeamIndex[id] = member.RaidTeam;
                 if (!_players.ContainsKey(id) && member.Card != null)
                     _remoteData[id] = new MemberData(member.Card.Name, member.Card.Level, member.Card.Profession,
                         member.Card.MaxHealth, member.Card.MaxNano, member.Card.HasVitals, member.Card.Side);
                 _membership[id] = team;
             }
 
-            foreach (int id in previous.Where(id => !team.Members.Contains(id)))
+            foreach (int id in previous.Where(id => !seen.Contains(id)))
             {
                 if (_membership.TryGetValue(id, out Team? current) && ReferenceEquals(current, team)) _membership.Remove(id);
                 _remoteData.Remove(id);
