@@ -29,12 +29,7 @@ static partial class ConnectedAcceptanceSmoke
         long peerConnectionId = FixtureSql.Scalar(peerFence, "SELECT CONNECTION_ID()");
         using var offerLock = offerFence.BeginTransaction();
         using var peerLock = peerFence.BeginTransaction();
-        using var lockOffer = new MySqlCommand("SELECT State FROM generatedmissionoffers WHERE OwnerId=@owner "
-            + "AND OfferType=@type AND OfferInstance=@instance FOR UPDATE", offerFence, offerLock) { CommandTimeout = 2 };
-        lockOffer.Parameters.AddWithValue("@owner", lead.Owner);
-        lockOffer.Parameters.AddWithValue("@type", offer.OfferType);
-        lockOffer.Parameters.AddWithValue("@instance", offer.OfferInstance);
-        Require(lockOffer.ExecuteScalar() != null, "team-mission-crash-offer-fence-row-missing");
+        LockTeamFixtureOffer(offerFence, offerLock, lead.Owner, offer);
         using var lockPeer = new MySqlCommand("SELECT Id FROM characters WHERE Id=@peer FOR UPDATE", peerFence, peerLock)
         { CommandTimeout = 4 };
         lockPeer.Parameters.AddWithValue("@peer", peer.Owner);
@@ -105,6 +100,68 @@ static partial class ConnectedAcceptanceSmoke
         record("team-mission-crash-grant-recovered", new { row.QuestId, peer.Owner, peer.Port,
             key = roster.KeyFor(peer.Owner), restoredJournal = journal.Instance, recoveryMs = elapsed.Elapsed.TotalMilliseconds });
         AbandonConnectedTeam(lead, [lead, peer], new TeamAcceptedMission(row, parameters, journal), quests, inventory, record);
+    }
+
+    static void ValidateTeamAcceptanceAfterWorldLoss(TeamMissionClient lead, TeamMissionClient peer, Identity terminal,
+        DisposableSchemaDatabase fixture, MySqlConnection connection, ConnectedEngineProcess world, MySqlMissionDao missions,
+        MySqlCharacterQuestDao quests, MySqlCharacterPersistenceDao inventory, Action<string, object> record)
+    {
+        Require(world.Name == "world" && world.Port == fixture.WorldPort && lead.Port != peer.Port,
+            "team-mission-world-loss-fixture-ownership");
+        WaitForOwnedTeamLeases([lead, peer], fixture);
+        GeneratedMissionOffer offer = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, record));
+        string before = TeamMissionDbSnapshot([lead, peer], quests, inventory);
+        long priorKeyLinks = FixtureSql.Scalar(connection, "SELECT COUNT(*) FROM questdungeonkeys");
+        using var observer = OpenTeamFixtureLockObserver(fixture);
+        using var offerFence = fixture.Open();
+        long offerConnectionId = FixtureSql.Scalar(offerFence, "SELECT CONNECTION_ID()");
+        using var offerLock = offerFence.BeginTransaction();
+        LockTeamFixtureOffer(offerFence, offerLock, lead.Owner, offer);
+
+        var elapsed = Stopwatch.StartNew();
+        SendTeamAccept(lead, offer);
+        WaitForTeamFixtureLockWaiter(observer, offerConnectionId, "generatedmissionoffers", "UPDATE generatedmissionoffers",
+            "team-mission-world-loss-coordinator-never-reached-sealed-dao-claim");
+        double sealedMs = elapsed.Elapsed.TotalMilliseconds;
+        // The existing World commit window is ten seconds. Start this wait after observing its
+        // sealed coordinator at the real row lock so the deadline has certainly elapsed.
+        var outage = Stopwatch.StartNew();
+        Console.WriteLine($"CONNECTED_TEAM_INJECTED_WORLD_LOSS PID={world.Id} SEALED_AT_MS={sealedMs:F2}");
+        world.Dispose();
+        TimeSpan remaining = TimeSpan.FromSeconds(11) - outage.Elapsed;
+        if (remaining > TimeSpan.Zero)
+            Thread.Sleep(remaining);
+        offerLock.Rollback();
+
+        // The sealed coordinator locked this participant before trying to update the offer.
+        // Acquiring the same row now waits for its commit or rollback, so the readback cannot race it.
+        using (var completed = connection.BeginTransaction())
+        using (var leaderRow = new MySqlCommand("SELECT Id FROM characters WHERE Id=@leader FOR UPDATE", connection, completed)
+        { CommandTimeout = 5 })
+        {
+            leaderRow.Parameters.AddWithValue("@leader", lead.Owner);
+            Require(Convert.ToInt32(leaderRow.ExecuteScalar()) == lead.Owner, "team-mission-world-loss-coordinator-barrier");
+            completed.Rollback();
+        }
+        Require(before == TeamMissionDbSnapshot([lead, peer], quests, inventory)
+            && priorKeyLinks == FixtureSql.Scalar(connection, "SELECT COUNT(*) FROM questdungeonkeys")
+            && missions.ReadCurrentOffer(lead.Owner, offer.OfferType, offer.OfferInstance, DateTime.UtcNow.Ticks) != null,
+            "team-mission-world-loss-consumed-offer-or-changed-durable-quest-key-inventory");
+        record("team-mission-world-loss-sealed-offer-preserved", new
+        {
+            offer = offer.OfferInstance, world.Id, leadPort = lead.Port, peerPort = peer.Port,
+            sealedMs, authorityUnavailableMs = outage.Elapsed.TotalMilliseconds, unchangedDao = true
+        });
+    }
+
+    static void LockTeamFixtureOffer(MySqlConnection connection, MySqlTransaction transaction, int owner, GeneratedMissionOffer offer)
+    {
+        using var command = new MySqlCommand("SELECT State FROM generatedmissionoffers WHERE OwnerId=@owner "
+            + "AND OfferType=@type AND OfferInstance=@instance FOR UPDATE", connection, transaction) { CommandTimeout = 2 };
+        command.Parameters.AddWithValue("@owner", owner);
+        command.Parameters.AddWithValue("@type", offer.OfferType);
+        command.Parameters.AddWithValue("@instance", offer.OfferInstance);
+        Require(command.ExecuteScalar() != null, "team-mission-offer-fence-row-missing");
     }
 
     static void RequireNoCrashedPeerGrant(TeamMissionClient peer, GeneratedQuestRow row, QuestDungeonParameters parameters, int keyId)

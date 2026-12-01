@@ -298,10 +298,10 @@ static partial class ConnectedAcceptanceSmoke
         FormTeam(lead, peer, fixture);
         ValidateTeamCrashBeforePublication(lead, peer, terminal, fixture, connection, password, restartZone, missions, quests,
             inventory, Record);
-        foreach (TeamMissionClient participant in new[] { peer, lead })
-        {
-            ChestLogout(participant.Wire, connection, participant.Owner);
-        }
+        FormTeam(lead, peer, fixture);
+        ValidateTeamAcceptanceAfterWorldLoss(lead, peer, terminal, fixture, connection, world, missions, quests, inventory, Record);
+        peer.Dispose();
+        lead.Dispose();
         Record("team-connections-closed", new { authenticatedCharacters = 5, maximumSimultaneous = 4 });
     }
 
