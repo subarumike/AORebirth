@@ -45,7 +45,7 @@
     <EmbeddedResource Include="Fixtures/LegacyProductionCharacterStats.json" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="ChatNetworkTests.cs;ClientSendTests.cs" />
+    <Compile Remove="ChatNetworkTests.cs;ClientSendTests.cs;WorldTeamRegistryTests.cs" />
     <None Include="../../GameData/MonsterCombatRules.json" Link="Fixtures/MonsterCombatRules.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Explicit focused run: the clean baseline contains unrelated stale test types.
@@ -161,9 +161,17 @@
     <Compile Include="StealthMultiplierAndSpecialAttackTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TeamRosterFocusedTests)' == 'true'">
+    <ProjectReference Include="../WorldEngine/WorldEngine.csproj" />
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
     <Compile Include="TeamServiceTests.cs" />
+    <Compile Include="TeamServiceTests.Capacity.cs" />
+    <Compile Include="TeamCoordinationTests.cs" />
+    <Compile Include="WorldTeamRegistryTests.cs" />
+    <Compile Include="TeamNetworkIntegrationTests.cs" />
+    <Compile Include="TeamVitalSynchronizationTests.cs" />
+    <Compile Include="DoorNetworkIntegrationTests.cs" />
+    <Compile Include="TriggerTestWorld.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(HealthSynchronizationFocusedTests)' == 'true' Or '$(LostEdenRepairsFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />

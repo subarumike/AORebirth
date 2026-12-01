@@ -9,7 +9,6 @@ namespace ZoneEngine_New.Tests
     using System.Runtime.CompilerServices;
     using System.Threading.Tasks;
     using System.Text.Json.Nodes;
-    using AORebirth.Communication.Messages;
     using AORebirth.Core.GameData;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
     using SmokeLounge.AOtomation.Messaging.GameData;
@@ -27,7 +26,7 @@ namespace ZoneEngine_New.Tests
     using Vector3 = AORebirth.Core.Vector.Vector3;
 
     [TestClass]
-    public sealed class TeamServiceTests
+    public sealed partial class TeamServiceTests
     {
         [TestMethod]
         public void InviteCreatesNoTeamUntilARealAcceptance()
@@ -50,10 +49,12 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void JoinUsesLegacyRosterOrderAndExactActionFields()
+        public void JoinPublishesTheCapturedRosterOrderAndExactActionFields()
         {
-            var f = new Fixture();
+            using var f = new Fixture(withLocality: true);
             Player a = f.Player(1), b = f.Player(2);
+            a.Stats.Set(CharacterStat.Side, 2);
+            b.Stats.Set(CharacterStat.Side, 2);
             f.Invite(a, b);
             f.Clear();
             f.Accept(b, a);
@@ -61,17 +62,20 @@ namespace ZoneEngine_New.Tests
             {
                 "S:SocialStatus:7", "S:TeamSide:2", "S:SocialStatus:7", "A:TeamRequestReply",
                 "S:SocialStatus:7", "M:1", "A:AcceptTeamRequest", "S:SocialStatus:7",
-                "M:2", "V:2", "S:SocialStatus:7", "S:Team:41943041"
+                "M:2", "V:2", "S:SocialStatus:7", "S:Team:41943041", "L:1"
             }, f.Session(a).Bodies.Select(Describe).ToArray());
             CollectionAssert.AreEqual(new[]
             {
                 "S:SocialStatus:5", "S:TeamSide:2", "S:SocialStatus:5", "M:2", "M:1",
-                "V:1", "S:SocialStatus:5", "S:Team:41943041"
+                "V:1", "S:SocialStatus:5", "S:Team:41943041", "L:1"
             }, f.Session(b).Bodies.Select(Describe).ToArray());
-            CharacterActionMessage ack = f.Session(a).Bodies.OfType<CharacterActionMessage>().First();
+            CharacterActionMessage ack = f.Session(a).Bodies.OfType<CharacterActionMessage>()
+                .Single(message => message.Action == CharacterActionType.TeamRequestReply);
             Assert.AreEqual(Identity.None, ack.Target);
+            Assert.AreEqual(0, ack.Parameter1);
             Assert.AreEqual(17, ack.Parameter2);
-            CharacterActionMessage leader = f.Session(a).Bodies.OfType<CharacterActionMessage>().Last();
+            CharacterActionMessage leader = f.Session(a).Bodies.OfType<CharacterActionMessage>()
+                .Single(message => message.Action == CharacterActionType.AcceptTeamRequest);
             Assert.AreEqual(a.Identity, leader.Target);
             Assert.AreEqual((int)IdentityType.TeamWindow, leader.Parameter1);
             Assert.AreEqual(f.Teams.GetTeam(a)!.TeamId, leader.Parameter2);
@@ -199,7 +203,7 @@ namespace ZoneEngine_New.Tests
         [TestMethod]
         public void ThirdAndFourthMembersOnlyAddNewRowsForEstablishedViewers()
         {
-            var f = new Fixture();
+            using var f = new Fixture(withLocality: true);
             Player a = f.Player(1), b = f.Player(2), c = f.Player(3), d = f.Player(4);
             f.Join(a, b);
             f.Clear();
@@ -234,7 +238,7 @@ namespace ZoneEngine_New.Tests
         public void RapidInitialJoinsPublishEveryCurrentMemberOnce(bool reverseCallbacks)
         {
             var pending = new ProjectionQueue();
-            var f = new Fixture(pending.Dispatch);
+            using var f = new Fixture(pending.Dispatch, withLocality: true);
             Player a = f.Player(1), b = f.Player(2), c = f.Player(3), d = f.Player(4);
             pending.Deferred = true;
 
@@ -426,7 +430,7 @@ namespace ZoneEngine_New.Tests
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public void RepeatedQueuedRaidMovesOnlyReplaceTheMovedMemberAtItsFinalIndex(bool deferConversion)
+        public void RepeatedQueuedRaidMovesReseedOnlyTheMovedViewersRosterAtTheFinalIndex(bool deferConversion)
         {
             var pending = new ProjectionQueue();
             var f = new Fixture(pending.Dispatch);
@@ -455,15 +459,27 @@ namespace ZoneEngine_New.Tests
 
             foreach (Player viewer in new[] { a, b, c })
             {
-                AssertRosterRows(f, viewer, 2);
+                bool moved = ReferenceEquals(viewer, b);
+                AssertRosterRows(f, viewer, moved ? [1, 2, 3] : [2]);
                 MessageBody[] rows = f.Session(viewer).Bodies.Where(m => m is TeamMemberMessage
                     || m is CharacterActionMessage { Action: CharacterActionType.TeamMemberLeft }).ToArray();
-                Assert.AreEqual(2, rows.Length);
+                Assert.AreEqual(moved ? 4 : 2, rows.Length);
                 var left = (CharacterActionMessage)rows[0];
                 Assert.AreEqual(b.Identity, left.Target);
                 Assert.AreEqual(team, left.Parameter1);
                 Assert.AreEqual(0, left.Parameter2);
-                Assert.AreEqual(2, ((TeamMemberMessage)rows[1]).Unknown4);
+                // A self-removal clears all raid rows (retained retail capture 20261104T005758Z).
+                // Seed the moved viewer first, then restore the unmoved peers in their original group.
+                var added = (TeamMemberMessage)rows[1];
+                Assert.AreEqual(b.Identity, added.Member);
+                Assert.AreEqual(2, added.Unknown4);
+                Assert.AreEqual(team + 2, added.Team.Instance);
+                if (moved)
+                {
+                    CollectionAssert.AreEqual(new[] { a.Identity, c.Identity }, rows.Skip(2).Cast<TeamMemberMessage>()
+                        .Select(row => row.Member).ToArray());
+                    Assert.IsTrue(rows.Skip(2).Cast<TeamMemberMessage>().All(row => row.Unknown4 == 0));
+                }
                 if (deferConversion)
                 {
                     RaidMessage converted = f.Session(viewer).Bodies.OfType<RaidMessage>().Single();
@@ -916,9 +932,9 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void UnsupportedVitalsAreNotInventedAndStatObserverRefreshesRealValues()
+        public void VisibleVitalsRequireKnownFieldsAndRefreshCurrentValues()
         {
-            var f = new Fixture();
+            using var f = new Fixture(withLocality: true);
             Player a = f.Player(1), b = f.Player(2);
             b.Stats.Set(CharacterStat.MaxNanoEnergy, (int)CharacterStat.Unset);
             f.Join(a, b);
@@ -926,8 +942,11 @@ namespace ZoneEngine_New.Tests
             b.Stats.Set(CharacterStat.MaxNanoEnergy, 123);
             f.Clear(); f.Teams.RefreshPlayer(a);
             TeamMemberInfoMessage vitals = f.Session(a).Bodies.OfType<TeamMemberInfoMessage>().Single();
-            Assert.AreEqual(123, vitals.Unknown5);
-            Assert.AreEqual(123, vitals.Unknown6);
+            Assert.AreEqual(125, b.Stats.GetOrZero(CharacterStat.CurrentNano));
+            Assert.AreEqual(123, vitals.Unknown3); // Current nano clamps to the newly known maximum.
+            Assert.AreEqual(123, vitals.Unknown4);
+            Assert.AreEqual(450, vitals.Unknown5);
+            Assert.AreEqual(400, vitals.Unknown6);
         }
 
         [TestMethod]
@@ -1085,17 +1104,20 @@ namespace ZoneEngine_New.Tests
         [TestMethod]
         public void TeamBodiesMatchExistingContractFieldWidthsEndiannessAndConstants()
         {
-            // Contract-derived fixtures for these explicit test actors, not mislabeled live captures.
-            // N3 message IDs/fields come from the current shared AOtomation models and Legacy senders.
-            var f = new Fixture();
+            // Contract-derived fixture for these test actors. Current/max nano, then max/current HP follow the
+            // retained PF665 unequal-vitals capture and the current TeamMemberInfoIIR field trace.
+            using var f = new Fixture(withLocality: true);
             Player a = f.Player(1), b = f.Player(2);
+            Playfield originalPlayfield = b.Playfield!;
             b.Playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
-            f.Join(a, b);
+            f.Invite(a, b);
             AssertWire("4D2A313B0000C35000000002010000C3500000000100074D656D62657231",
                 f.Session(b).Bodies.OfType<TeamInviteMessage>().Single());
+            b.Playfield = originalPlayfield;
+            f.Accept(b, a);
             AssertWire("46312D2E0000C35000000001000000C350000000020000DEA902800001FFFFFFFF0000003C0003000000074D656D62657232",
                 f.Session(a).Bodies.OfType<TeamMemberMessage>().Single(m => m.Member.Instance == 2));
-            AssertWire("287842480000C35000000001000000C35000000002000001C2000001C2000000C8000000C8",
+            AssertWire("287842480000C35000000001000000C350000000020000007D000000C8000001C200000190",
                 f.Session(a).Bodies.OfType<TeamMemberInfoMessage>().Single());
             f.Action(b, CharacterActionType.LeaveTeam);
             AssertWire("5E4777700000C350000000010000000020000000000000C3500000000202800001FFFFFFFF0000",
@@ -1227,6 +1249,7 @@ namespace ZoneEngine_New.Tests
         private static string Describe(MessageBody body) => body switch
         {
             StatMessage stat => "S:" + stat.Stats.Single().Value1 + ":" + stat.Stats.Single().Value2,
+            CharacterActionMessage { Action: (CharacterActionType)0x1B } level => "L:" + level.Target.Instance,
             CharacterActionMessage action => "A:" + action.Action,
             TeamMemberMessage member => "M:" + member.Member.Instance,
             TeamMemberInfoMessage info => "V:" + info.Member.Instance,
@@ -1238,8 +1261,14 @@ namespace ZoneEngine_New.Tests
             TeamMemberMessage[] rows = fixture.Session(viewer).Bodies.OfType<TeamMemberMessage>().ToArray();
             CollectionAssert.AreEquivalent(members, rows.Select(m => m.Member.Instance).ToArray(),
                 "Unexpected roster announcements for viewer " + viewer.Identity.Instance + ".");
-            Assert.IsTrue(rows.All(m => m.Identity == viewer.Identity && m.Team.Type == IdentityType.TeamWindow
-                && m.Team.Instance == fixture.Teams.GetTeam(viewer)!.TeamId));
+            foreach (TeamMemberMessage row in rows)
+            {
+                TeamSnapshot team = fixture.Teams.GetTeam(viewer)!;
+                Assert.IsTrue(team.IsRaid ? row.Unknown4 is >= 0 and < 6 : row.Unknown4 == -1);
+                Assert.AreEqual(viewer.Identity, row.Identity);
+                Assert.AreEqual(IdentityType.TeamWindow, row.Team.Type);
+                Assert.AreEqual(team.TeamId + (team.IsRaid ? row.Unknown4 : 0), row.Team.Instance);
+            }
         }
 
         private static void AssertDepartures(Fixture fixture, Player viewer, int team, params int[] members)
@@ -1260,6 +1289,12 @@ namespace ZoneEngine_New.Tests
         private static void AssertAnnouncementsPrecedeVitals(Fixture fixture, Player viewer)
         {
             List<MessageBody> bodies = fixture.Session(viewer).Bodies;
+            if (!fixture.HasLocality)
+            {
+                Assert.AreEqual(0, bodies.OfType<TeamMemberInfoMessage>().Count(),
+                    "The synthetic actors have no locality. Invisible teammates must not receive projected vitals.");
+                return;
+            }
             foreach (TeamMemberMessage row in bodies.OfType<TeamMemberMessage>().Where(m => m.Member != viewer.Identity))
             {
                 TeamMemberInfoMessage vitals = bodies.OfType<TeamMemberInfoMessage>().Single(m => m.Member == row.Member);
@@ -1298,26 +1333,42 @@ namespace ZoneEngine_New.Tests
             }
         }
 
-        private sealed class Fixture
+        private sealed class Fixture : IDisposable
         {
             public readonly TeamService Teams;
             public readonly TeamChat Chat = new();
             public DateTime UtcNow = new(2026, 9, 8, 0, 0, 0, DateTimeKind.Utc);
             private readonly Dictionary<int, TeamSession> _sessions = new();
+            private readonly TriggerTestWorld? _visibleWorld;
+            public bool HasLocality => _visibleWorld != null;
             public IEnumerable<MessageBody> AllBodies => _sessions.Values.SelectMany(s => s.Bodies);
-            public Fixture(Action<Player, Action>? dispatch = null)
-                => Teams = new TeamService(Chat, () => UtcNow, dispatch ?? ((_, action) => action()));
+            public Fixture(Action<Player, Action>? dispatch = null, bool withLocality = false)
+            {
+                Teams = new TeamService(Chat, () => UtcNow, dispatch ?? ((_, action) => action()));
+                if (withLocality) _visibleWorld = new TriggerTestWorld(teams: Teams);
+            }
             public Player Player(int id, int level = 60, int oldTeamStat = 0)
             {
-                Player player = TestWorld.CreatePlayer(id);
+                Player player = _visibleWorld == null ? TestWorld.CreatePlayer(id) : id switch
+                {
+                    1 => _visibleWorld.First,
+                    2 => _visibleWorld.Second,
+                    _ => _visibleWorld.AddPlayer(id)
+                };
                 player.Name = "Member" + id;
                 player.Stats.Set(CharacterStat.Level, level);
                 player.Stats.Set(CharacterStat.Profession, 3);
                 player.Stats.Set(CharacterStat.MaxHealth, 450);
                 player.Stats.Set(CharacterStat.MaxNanoEnergy, 200);
+                if (_visibleWorld != null)
+                {
+                    player.Stats.Set(CharacterStat.Health, 400);
+                    player.Stats.Set(CharacterStat.CurrentNano, 125);
+                }
                 player.Stats.Set(CharacterStat.Team, oldTeamStat);
                 ReplaceSession(player);
                 Teams.AttachPlayer(player);
+                _visibleWorld?.Locality.ActivatePlayerVisibility(player);
                 return player;
             }
             public TeamSession Session(Player player) => _sessions[player.Identity.Instance];
@@ -1343,13 +1394,21 @@ namespace ZoneEngine_New.Tests
                 => Action(invitee, CharacterActionType.TeamRequestReply, inviter.Identity, 1);
             public void Join(Player inviter, Player invitee) { Invite(inviter, invitee); Accept(invitee, inviter); }
             public void Clear() { foreach (TeamSession session in _sessions.Values) session.Bodies.Clear(); }
+            public void Dispose() => _visibleWorld?.Dispose();
         }
 
         private sealed class TeamChat : IChatEngineLink
         {
-            public readonly List<ChatCommand> Commands = new();
+            public readonly List<(int CharacterId, string ChatCommandString)> Commands = new();
             public void Start() { }
-            public bool TrySend(MessageBase message) { if (message is ChatCommand command) Commands.Add(command); return true; }
+            public bool SendChatCommand(int characterId, string command)
+            {
+                Commands.Add((characterId, command));
+                return true;
+            }
+            public bool SendVicinity(int senderId, string? senderName, byte messageType, string text, IReadOnlyList<int> recipients) => true;
+            public bool SendAnonymousVicinity(string text, IReadOnlyList<int> recipients, byte[]? blob = null) => true;
+            public bool SendOrganizationMessage(int organizationId, string text) => true;
             public void Dispose() { }
         }
 
@@ -1366,7 +1425,7 @@ namespace ZoneEngine_New.Tests
             public void Send(MessageBody body) => Bodies.Add(body);
             public void Send(MessageBody body, int sender, int receiver) => Send(body);
             public void SendInitiateCompression() { }
-            public void TransferToPlayfield(Playfield destination, Vector3 landing) => throw new NotSupportedException();
+            public bool TransferToPlayfield(Playfield destination, Vector3 landing) => throw new NotSupportedException();
         }
     }
 }
