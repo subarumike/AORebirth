@@ -17,30 +17,61 @@ static partial class ConnectedAcceptanceSmoke
         MySqlMissionDao missions, MySqlCharacterPersistenceDao inventory, Action<string, object> record)
     {
         int owner = accepted.Row.OwnerId;
+        int dungeon = accepted.Parameters.DungeonPlayfield;
         var before = ReadTeamPopulation(accepted, missions, inventory);
+        using var persisted = JsonDocument.Parse(before.Snapshot);
+        var members = new[] { lead, peer };
+        var initialSpawns = members.ToDictionary(member => member.Owner,
+            member => ObservedChestInstances(member, dungeon));
         var flags = missions.ReadCharacter(owner).Flags.Where(flag => flag.QuestId == accepted.Row.QuestId
             && flag.FlagKey.StartsWith("mission-chest:1:", StringComparison.Ordinal)
             && flag.FlagKey.Contains(":chest:", StringComparison.Ordinal)).ToArray();
         var chest = flags.Select(flag => JsonSerializer.Deserialize<MissionChestSnapshot>(flag.Value)
                 ?? throw new FixtureFailure("team-native-chest-flag-invalid"))
             .Where(snapshot => snapshot.Lock == null && snapshot.Trap == null)
+            // The shared-open scenario can use any eligible chest. Prefer one already published to both clients.
+            .OrderByDescending(snapshot => members.All(member => initialSpawns[member.Owner].Contains(snapshot.ContainerInstance)))
             .Select(snapshot => (Snapshot: snapshot, Items: inventory.LoadContainerItems(snapshot.ContainerInstance).ToArray()))
             .FirstOrDefault(candidate => candidate.Items.Length > 0);
-        Require(chest.Snapshot != null, "team-native-natural-unlocked-chest-required");
-        foreach (TeamMissionClient member in new[] { lead, peer })
+        record("team-shared-chest-target", new
         {
-            MoveNearChest(member.Wire, chest.Snapshot!, member.Owner);
-            CheckChestSpawn(member.Wire, chest.Snapshot!);
-            OpenChest(member.Wire, chest.Snapshot!, chest.Items, member.Owner);
-            CloseChest(member.Wire, chest.Snapshot!, member.Owner);
+            accepted.Row.QuestId, dungeon, frozenGeneration = accepted.Row.AcgBuildingGeneratorJson,
+            persisted = persisted.RootElement, selected = chest.Snapshot?.ContainerInstance, initialSpawns
+        });
+        MissionChestSnapshot selected = chest.Snapshot ?? throw new FixtureFailure("team-native-natural-unlocked-chest-required");
+        foreach (TeamMissionClient member in members)
+        {
+            var approach = MoveNearChest(member.Wire, selected, member.Owner);
+            bool spawnValidated = false;
+            try
+            {
+                CheckChestSpawn(member.Wire, selected);
+                spawnValidated = true;
+            }
+            finally
+            {
+                record("team-shared-chest-publication", new
+                {
+                    accepted.Row.QuestId, dungeon, member.Owner, chest = selected.ContainerInstance,
+                    selected.RoomIndex, approach = new { approach.X, approach.Y, approach.Z }, spawnValidated,
+                    observed = ObservedChestInstances(member, dungeon)
+                });
+            }
+            OpenChest(member.Wire, selected, chest.Items, member.Owner);
+            CloseChest(member.Wire, selected, member.Owner);
         }
         Require(ReadTeamPopulation(accepted, missions, inventory) == before, "team-native-chest-reads-changed-durable-content");
         record("team-shared-chest-open", new
         {
-            accepted.Row.QuestId, chest = chest.Snapshot!.ContainerInstance, observers = new[] { lead.Owner, peer.Owner },
+            accepted.Row.QuestId, chest = selected.ContainerInstance, observers = new[] { lead.Owner, peer.Owner },
             items = chest.Items.Select(item => item.InstanceId), durableContentsMatch = true
         });
     }
+
+    static int[] ObservedChestInstances(TeamMissionClient member, int dungeon)
+        => member.Wire.Received.OfType<ChestItemFullUpdateMessage>()
+            .Where(message => message.PlayfieldId == dungeon && message.Identity.Type == IdentityType.Container)
+            .Select(message => message.Identity.Instance).Distinct().Order().ToArray();
 
     sealed record TeamFixtureDoor(Identity Identity, WorldVector Standing, int LockedChancePercent);
 
