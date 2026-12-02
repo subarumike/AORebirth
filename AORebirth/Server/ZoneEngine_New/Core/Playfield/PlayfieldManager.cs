@@ -156,7 +156,12 @@ namespace ZoneEngine_New.Core.Playfield
             if (knubot != null)
                 knubot.Catalog.Reloaded += change => ZoneEngine_New.Core.Knubot.KnubotNpcRefresh.Queue(this, change);
             _emptyPlayfieldSweep = new Timer(
-                _ => SweepEmptyPlayfields(DateTime.UtcNow),
+                _ =>
+                {
+                    SweepEmptyPlayfields(DateTime.UtcNow);
+                    try { Teams.AdvanceTeamLevels(); }
+                    catch (Exception exception) { _logger.Error(exception, "Local team coordination sweep failed"); }
+                },
                 null,
                 TimeSpan.FromSeconds(30),
                 TimeSpan.FromSeconds(30));

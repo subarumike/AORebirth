@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.Teams
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using AORebirth.World.Contracts;
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
@@ -24,13 +25,15 @@ namespace ZoneEngine_New.Core.Teams
     /// </summary>
     public sealed partial class TeamService
     {
-        private sealed class Team(int id, int leader)
+        private sealed class Team(int id, int leader, long now)
         {
             public int Id { get; } = id;
             public int Leader = leader;
             public List<int> Members { get; } = [leader];
             public bool IsRaid;
             public bool ExplicitLeadershipTransfer;
+            public TeamCoordination Coordination = new(now);
+            public bool HasWorldCoordination;
             /// <summary>Per-member raid sub-team index; missing / default = -1 (capture 20260924-213512).</summary>
             public Dictionary<int, int> RaidTeamIndex { get; } = new();
         }
@@ -45,6 +48,7 @@ namespace ZoneEngine_New.Core.Teams
 
         // Original client side text table 2005: 0 neutral, 1 clan, 2 omni, 7 mixed.
         private const int MixedTeamSide = 7;
+        private const string TeamFullFeedback = "Feedback_TargetTeamFull";
         // Original client CharacterAction 0x1B raises team event 0x10; TeamViewModule_c takes Target.Instance as the
         // team level ("Team level is %u") and resets it to 1 itself on leave or disband.
         private const CharacterActionType TeamLevelAction = (CharacterActionType)0x1B;
@@ -94,6 +98,9 @@ namespace ZoneEngine_New.Core.Teams
             _eligibility = TeamLevelEligibility.Current;
             _chat = chatLink;
             _utcNow = utcNow ?? (() => DateTime.UtcNow);
+            _coordinationClock = utcNow == null
+                ? () => Environment.TickCount64
+                : () => _utcNow().Ticks / TimeSpan.TicksPerMillisecond;
             _dispatchOnOwner = dispatchOnOwner;
             _world = world;
             if (_world != null) _world.WorldMessageReceived += OnWorldMessage;
@@ -129,7 +136,7 @@ namespace ZoneEngine_New.Core.Teams
                     {
                         if (!Owns(player)) return;
                         CaptureData(player);
-                        if (stat is CharacterStat.Level or CharacterStat.Side) QueueTeamFacts(player.Identity.Instance);
+                        if (stat == CharacterStat.Side) QueueTeamSide(player.Identity.Instance);
                     }
                 };
                 _statObservers[player.Identity.Instance] = observer;
@@ -156,7 +163,7 @@ namespace ZoneEngine_New.Core.Teams
             lock (_sync)
             {
                 if (_world == null || !Owns(player) || team.TeamId <= 0) return;
-                Team mirror = Mirror(team);
+                Team mirror = Mirror(team, fromArrival: true);
                 if (!_membership.ContainsKey(player.Identity.Instance)) return;
                 var published = new PublishedRoster(mirror.Id)
                 {
@@ -166,7 +173,8 @@ namespace ZoneEngine_New.Core.Teams
                     ChatChannel = ClientTeamId(mirror, player.Identity.Instance),
                     RaidChatJoined = mirror.IsRaid
                 };
-                foreach (int id in mirror.Members) published.Members[id] = mirror.IsRaid ? RaidListOf(mirror, id) : -1;
+                foreach (int id in ClientRoster(mirror, player.Identity.Instance))
+                    published.Members[id] = mirror.IsRaid ? RaidListOf(mirror, id) : -1;
                 _publishedRosters[player.Identity.Instance] = published;
                 int viewerId = player.Identity.Instance;
                 int social = viewerId == mirror.Leader
@@ -187,7 +195,8 @@ namespace ZoneEngine_New.Core.Teams
                     TeamId = team.Id,
                     Leader = team.Leader,
                     Raid = team.IsRaid,
-                    ExplicitLeader = team.ExplicitLeadershipTransfer
+                    ExplicitLeader = team.ExplicitLeadershipTransfer,
+                    CoordinationLevel = team.Coordination.Level
                 };
                 foreach (int id in team.Members)
                 {
@@ -515,7 +524,20 @@ namespace ZoneEngine_New.Core.Teams
                     return Error(leader, "Your team is already a raid.");
                 if (team.Members.Count < 2)
                     return Error(leader, "You need at least one other team member to convert to raid.");
+                if (team.Members.Count > TeamMemberLimit * RaidTeamLists)
+                    return Feedback(leader, TeamFullFeedback);
 
+                // Only an explicit conversion redistributes excess members of a grandfathered team.
+                if (team.Members.Count > TeamMemberLimit)
+                {
+                    int slot = 1;
+                    foreach (int id in team.Members)
+                    {
+                        if (id == team.Leader) continue;
+                        int group = slot++ / TeamMemberLimit;
+                        if (group > 0) team.RaidTeamIndex[id] = group;
+                    }
+                }
                 team.IsRaid = true;
                 foreach (int id in team.Members)
                 {
@@ -570,6 +592,11 @@ namespace ZoneEngine_New.Core.Teams
                     || !_membership.TryGetValue(targetCharacterId, out Team? targetTeam)
                     || !ReferenceEquals(targetTeam, team))
                     return Error(leader, "That player is not in your raid.");
+                if (destinationTeamIndex is < 0 or >= RaidTeamLists)
+                    return Error(leader, "That raid team does not exist.");
+                if (destinationTeamIndex == RaidListOf(team, targetCharacterId)) return true;
+                if (team.Members.Count(id => RaidListOf(team, id) == destinationTeamIndex) >= TeamMemberLimit)
+                    return Feedback(leader, TeamFullFeedback);
 
                 team.RaidTeamIndex[targetCharacterId] = destinationTeamIndex;
                 foreach (int viewerId in team.Members)
@@ -587,6 +614,7 @@ namespace ZoneEngine_New.Core.Teams
                 || ReferenceEquals(target, inviter)) return Error(inviter, "Team invite target is not available.");
             if (_membership.ContainsKey(target.Identity.Instance)) return Feedback(inviter, "Feedback_AlreadyTeamMember");
             _membership.TryGetValue(inviter.Identity.Instance, out Team? team);
+            if (team != null && AvailableGroup(team) < 0) return Feedback(inviter, TeamFullFeedback);
             if (_invitations.ContainsKey(target.Identity.Instance))
                 return Error(inviter, "Team invite already pending for " + target.Name + ".");
             if (_declinedUntil.TryGetValue(target.Identity.Instance, out DateTime until) && _utcNow() < until)
@@ -801,11 +829,12 @@ namespace ZoneEngine_New.Core.Teams
                 Send(inviter, Action(inviter, CharacterActionType.TeamRequestReply, invitee.Identity, 0, 20));
                 return true;
             }
-            bool created = team == null;
+            int group = team == null ? 0 : AvailableGroup(team);
+            if (group < 0) return Feedback(invitee, TeamFullFeedback);
             if (team == null)
             {
                 if (_nextTeamId > int.MaxValue - RaidTeamLists) return Error(invitee, "Team identity space is exhausted.");
-                team = new Team(_nextTeamId + 1, inviter.Identity.Instance);
+                team = new Team(_nextTeamId + 1, inviter.Identity.Instance, _coordinationClock());
                 _nextTeamId += RaidTeamLists;
                 _membership.Add(inviter.Identity.Instance, team);
                 foreach (int id in _invitations.Where(p => ReferenceEquals(p.Value.Inviter, inviter)
@@ -813,6 +842,7 @@ namespace ZoneEngine_New.Core.Teams
                     _invitations[id] = _invitations[id] with { TeamId = team.Id };
             }
             team.Members.Add(invitee.Identity.Instance);
+            if (group > 0) team.RaidTeamIndex[invitee.Identity.Instance] = group;
             _membership.Add(invitee.Identity.Instance, team);
             // Any outstanding invite sent/received under pre-join ownership is now stale.
             CancelInvitations(invitee.Identity.Instance);
@@ -842,7 +872,7 @@ namespace ZoneEngine_New.Core.Teams
                 || team.Leader != leader.Identity.Instance || !team.Members.Contains(target.Instance)
                 || !IsActive(_players[target.Instance]))
                 return Error(leader, "Team leadership transfer target is not available or you are not the leader.");
-            if (team.IsRaid && team.RaidTeamIndex.GetValueOrDefault(target.Instance, 0) > 0)
+            if (team.IsRaid && RaidListOf(team, target.Instance) > 0)
                 return Error(leader, "Only a member of Team 1 can be promoted to raid leader.");
             team.Leader = target.Instance;
             team.ExplicitLeadershipTransfer = true;
@@ -862,6 +892,7 @@ namespace ZoneEngine_New.Core.Teams
             }
             team.Members.Remove(player.Identity.Instance);
             team.RaidTeamIndex.Remove(player.Identity.Instance);
+            team.Coordination.MemberLeft(_coordinationClock());
             LeaveChat(player.Identity.Instance, team.Id);
             QueueRoster(player, player.Identity.Instance, notifyLeaving);
             if (team.Members.Count == 1)
@@ -933,6 +964,13 @@ namespace ZoneEngine_New.Core.Teams
                 return;
             }
 
+            IReadOnlyList<int> clientRoster = ClientRoster(team, viewerId);
+            // Conversion and a move can reach a viewer together. Enter raid mode before a move out of
+            // group zero so the existing self-removal and roster reannouncement sequence runs.
+            if (published is { IsRaid: false } && team.IsRaid
+                && RaidListOf(team, viewerId) != 0
+                && !EnterRaidNow(viewer, published)) return;
+
             bool raidRosterReset = published is { IsRaid: true } && team.IsRaid
                 && published.Members.TryGetValue(viewerId, out int previousRaidIndex)
                 && previousRaidIndex != RaidListOf(team, viewerId);
@@ -947,14 +985,14 @@ namespace ZoneEngine_New.Core.Teams
             }
 
             bool initialRoster = published == null;
-            bool membershipChanged = published == null || published.Members.Count != team.Members.Count
-                || team.Members.Any(id => !published.Members.ContainsKey(id));
+            bool membershipChanged = published == null || published.Members.Count != clientRoster.Count
+                || clientRoster.Any(id => !published.Members.ContainsKey(id));
             bool leadershipChanged = published == null || published.Leader != team.Leader
                 || published.ExplicitLeadershipTransfer != team.ExplicitLeadershipTransfer;
 
             if (published != null)
             {
-                foreach (int memberId in published.Members.Keys.Where(id => !team.Members.Contains(id)).ToArray())
+                foreach (int memberId in published.Members.Keys.Where(id => !clientRoster.Contains(id)).ToArray())
                 {
                     if (!RemovePublishedMemberNow(viewer, published, memberId)) return;
                 }
@@ -964,7 +1002,7 @@ namespace ZoneEngine_New.Core.Teams
             bool sideChanged = viewer.Stats.GetOrZero(CharacterStat.TeamSide) != teamSide;
             bool sendStats = !initialRoster && !raidRosterReset
                 && (membershipChanged || leadershipChanged || refreshVitals);
-            ApplyStatsNow(viewer, team, social, send: sendStats);
+            ApplyStatsNow(viewer, team, social, send: sendStats, clientRoster: clientRoster);
             // A member's side can change the team side without any roster change.
             if (!initialRoster && !raidRosterReset && !sendStats && sideChanged)
                 SetStatNow(viewer, CharacterStat.TeamSide, teamSide, true);
@@ -1010,25 +1048,27 @@ namespace ZoneEngine_New.Core.Teams
                         (int)IdentityType.TeamWindow, team.Id))) return;
                 }
             }
-            // Established viewers must enter raid mode before an accumulated subgroup reassignment.
-            if (!initialRoster && team.IsRaid && !published!.IsRaid)
+            // Established viewers enter raid mode before subgroup deltas. An initial roster larger than a
+            // normal team also needs raid mode before its peers are announced.
+            if (team.IsRaid && (!initialRoster || clientRoster.Count > TeamMemberLimit)
+                && published is { IsRaid: false } && !EnterRaidNow(viewer, published)) return;
+
+            if (team.IsRaid && published is { IsRaid: true })
             {
-                if (!SendNow(viewer, new RaidMessage { Identity = viewer.Identity, Unknown = 0, Unknown1 = 0 })) return;
-                published.IsRaid = true;
-                // Original RaidIIR converts the existing ordinary-team rows to raid group zero in place.
-                foreach (int id in published.Members.Keys.ToArray())
-                    published.Members[id] = Math.Max(0, published.Members[id]);
+                // Several moves may reach this viewer as one update. Free all old slots before announcing
+                // moved or newly joined members so even the intermediate packet sequence respects capacity.
+                foreach (int id in clientRoster)
+                {
+                    if (!published.Members.TryGetValue(id, out int oldGroup) || oldGroup == RaidListOf(team, id)) continue;
+                    if (BuildVisibleMemberVitals(viewer, id) is { } vitals) SendNow(viewer, vitals);
+                    SetStatNow(viewer, CharacterStat.SocialStatus, social, true);
+                    if (!RemovePublishedMemberNow(viewer, published, id)) return;
+                }
             }
-            foreach (int id in team.Members)
+            foreach (int id in clientRoster)
             {
                 if (initialRoster && id == viewerId) continue;
-                int raidIndex = team.IsRaid ? RaidListOf(team, id) : -1;
-                bool hasRow = published != null && published.Members.TryGetValue(id, out _);
-                if (hasRow && published!.Members[id] != raidIndex)
-                {
-                    PublishRaidMemberMoveNow(viewer, id, team);
-                    continue;
-                }
+                bool hasRow = published != null && published.Members.ContainsKey(id);
                 if (hasRow && !initialRoster && !refreshVitals) continue;
                 if (!hasRow && !TryLevel(id, out _)) continue;
                 // PF665 ordinary join capture 20261103-163434: the peer row precedes its vitals and SocialStatus.
@@ -1059,11 +1099,7 @@ namespace ZoneEngine_New.Core.Teams
                 ChatCommand(viewerId, "#aorebirth-team-join " + chatChannel);
                 published.ChatChannel = chatChannel;
             }
-            if (team.IsRaid && !published.IsRaid
-                && SendNow(viewer, new RaidMessage { Identity = viewer.Identity, Unknown = 0, Unknown1 = 0 }))
-            {
-                published.IsRaid = true;
-            }
+            if (team.IsRaid && !published.IsRaid && !EnterRaidNow(viewer, published)) return;
             if (published.IsRaid && !published.RaidChatJoined)
             {
                 ChatCommand(viewerId, "#aorebirth-raid-convert " + team.Id);
@@ -1103,26 +1139,20 @@ namespace ZoneEngine_New.Core.Teams
             return true;
         }
 
-        private void PublishRaidMemberMoveNow(Player viewer, int targetId, Team team)
+        private bool EnterRaidNow(Player viewer, PublishedRoster published)
         {
-            if (!IsActive(viewer)) return;
-            int social = viewer.Identity.Instance == team.Leader
-                ? (team.ExplicitLeadershipTransfer ? 15 : 7)
-                : (team.ExplicitLeadershipTransfer ? 13 : 5);
-            if (DataOf(targetId) == null) return;
-            TeamMemberInfoMessage? vitals = BuildVisibleMemberVitals(viewer, targetId);
-            if (vitals != null) SendNow(viewer, vitals);
-            SetStatNow(viewer, CharacterStat.SocialStatus, social, true);
-            // The captured move left group zero; later moves must remove from the member's actual old group.
-            if (!RemovePublishedMemberNow(viewer, _publishedRosters[viewer.Identity.Instance], targetId)) return;
-            if (!AnnounceNow(viewer, targetId, team)) return;
-            if (vitals != null) SendNow(viewer, vitals);
-            SetStatNow(viewer, CharacterStat.SocialStatus, social, true);
+            if (!SendNow(viewer, new RaidMessage { Identity = viewer.Identity, Unknown = 0, Unknown1 = 0 })) return false;
+            published.IsRaid = true;
+            // Original RaidIIR converts the existing ordinary-team rows to raid group zero in place.
+            foreach (int id in published.Members.Keys.ToArray())
+                published.Members[id] = Math.Max(0, published.Members[id]);
+            return true;
         }
 
-        private void ApplyStatsNow(Player player, Team? team, int social, bool send)
+        private void ApplyStatsNow(Player player, Team? team, int social, bool send, IReadOnlyList<int>? clientRoster = null)
         {
-            SetStatNow(player, CharacterStat.NumberOfTeamMembers, team?.Members.Count ?? 0, send);
+            int memberCount = team == null ? 0 : (clientRoster ?? ClientRoster(team, player.Identity.Instance)).Count;
+            SetStatNow(player, CharacterStat.NumberOfTeamMembers, memberCount, send);
             SetStatNow(player, CharacterStat.TeamSide, team == null ? 0 : TeamSideOf(team), send);
             SetStatNow(player, CharacterStat.SocialStatus, social, send);
             SetStatNow(player, CharacterStat.Team, team == null ? 0 : ClientTeamId(team, player.Identity.Instance), send);
@@ -1145,18 +1175,9 @@ namespace ZoneEngine_New.Core.Teams
             return side;
         }
 
-        /// <summary>The team level is its highest member's level, the same level team eligibility ranges use.</summary>
-        private int TeamLevelOf(Team team)
-        {
-            int level = 1;
-            foreach (int id in team.Members)
-                if (DataOf(id) is { } data) level = Math.Max(level, data.Level);
-            return level;
-        }
-
         private bool PublishTeamLevelNow(Player viewer, PublishedRoster published, Team team)
         {
-            int level = TeamLevelOf(team);
+            int level = team.Coordination.Level;
             if (published.TeamLevel == level) return true;
             if (!SendNow(viewer, Action(viewer, TeamLevelAction, new Identity { Type = IdentityType.None, Instance = level })))
                 return false;
@@ -1165,10 +1186,9 @@ namespace ZoneEngine_New.Core.Teams
         }
 
         /// <summary>
-        /// A member's level or side changed: refresh team side and level for the team's local members. This does not
-        /// bump the projection epoch, so it never supersedes a pending roster publish (which sends both anyway).
+        /// A member's side changed: refresh the team side for local members with an established roster.
         /// </summary>
-        private void QueueTeamFacts(int memberId)
+        private void QueueTeamSide(int memberId)
         {
             if (!_membership.TryGetValue(memberId, out Team? team)) return;
             foreach (int id in team.Members)
@@ -1181,7 +1201,6 @@ namespace ZoneEngine_New.Core.Teams
                     int side = TeamSideOf(team);
                     if (viewer.Stats.GetOrZero(CharacterStat.TeamSide) != side)
                         SetStatNow(viewer, CharacterStat.TeamSide, side, true);
-                    PublishTeamLevelNow(viewer, published, team);
                 });
             }
         }

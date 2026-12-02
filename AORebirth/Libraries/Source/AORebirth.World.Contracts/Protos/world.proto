@@ -611,6 +611,8 @@ message TeamState {
   bool raid = 4;
   bool explicit_leader = 5;
   repeated TeamMember members = 6;
+  // Coordination rank; distinct from the character levels on the member cards.
+  int32 coordination_level = 7;
 }
 
 // A team changed (or, with sync, its state for a member arriving on this instance).
