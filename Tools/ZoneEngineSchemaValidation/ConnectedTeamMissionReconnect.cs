@@ -56,6 +56,8 @@ static partial class ConnectedAcceptanceSmoke
         int port = members[0].Port;
         Require(members.All(member => member.Port == port && member.Playfield == dungeon),
             "dungeon-reconnect-requires-resident-participants-" + scenario);
+        // Zone arrival can finish before its next presence update reaches World.
+        WaitForOwnedTeamLeases(members, fixture);
         VerifyIdleDungeonLeases(members, fixture, dungeon);
         var timer = Stopwatch.StartNew();
         foreach (var member in members)
@@ -122,9 +124,12 @@ static partial class ConnectedAcceptanceSmoke
                     return null;
                 }
                 string? leaseState = lease.GetProperty("state").GetString();
-                Require(lease.GetProperty("playfield").GetInt32() == dungeon && leaseState != "Transferring"
-                    && lease.GetProperty("owner").GetString() == (member.Port == fixture.ZonePort ? TeamZoneA : TeamZoneB),
-                    "idle-dungeon-reconnect-left-dungeon-" + member.Owner);
+                int leasedPlayfield = lease.GetProperty("playfield").GetInt32();
+                string? leaseOwner = lease.GetProperty("owner").GetString();
+                string expectedOwner = member.Port == fixture.ZonePort ? TeamZoneA : TeamZoneB;
+                Require(leasedPlayfield == dungeon && leaseState != "Transferring" && leaseOwner == expectedOwner,
+                    $"idle-dungeon-reconnect-left-dungeon-{member.Owner} expectedPlayfield={dungeon} playfield={leasedPlayfield} "
+                    + $"expectedOwner={expectedOwner} owner={leaseOwner} state={leaseState}");
                 if (leaseState != "InPlay" || lease.GetProperty("linkDead").GetBoolean())
                 {
                     Require(stable == null, "idle-dungeon-reconnect-lost-in-play-lease-" + member.Owner);
