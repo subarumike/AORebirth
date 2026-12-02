@@ -58,8 +58,8 @@ public sealed partial class QuestDungeonService
         if (_teamAcceptance == null)
             return "Team mission acceptance is unavailable.";
         WorldLink? world = _world;
-        TeamSnapshot? roster = world == null ? null : _playfields.Value.Teams.GetTeam(player);
-        if (world == null || roster is not { IsRaid: false, TeamId: > 0 } || roster.MemberIds.Count < 2
+        TeamSnapshot? roster = world == null ? null : _playfields.Value.Teams.GetMissionTeam(player);
+        if (world == null || roster is not { TeamId: > 0 }
             || !roster.MemberIds.Contains(player.Identity.Instance)
             || roster.MemberIds.Any(id => id <= 0)
             || roster.MemberIds.Distinct().Count() != roster.MemberIds.Count

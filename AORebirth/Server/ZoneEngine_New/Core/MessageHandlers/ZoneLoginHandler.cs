@@ -153,7 +153,8 @@ namespace ZoneEngine_New.Core.MessageHandlers
             {
                 Playfield playfield;
                 int storedPlayfield = hydration.Character.Playfield;
-                if (_missions.ResolveLogin(characterId, storedPlayfield) is { } missionDestination)
+                var savedPosition = new AORebirth.Core.Vector.Vector3(hydration.Character.X, hydration.Character.Y, hydration.Character.Z);
+                if (_missions.ResolveLogin(characterId, storedPlayfield, savedPosition) is { } missionDestination)
                 {
                     playfieldAdmission = missionDestination.Admission;
                     if (missionDestination.Playfield is not Playfield missionPlayfield)
@@ -267,7 +268,17 @@ namespace ZoneEngine_New.Core.MessageHandlers
                     HeadingX = source.HeadingX, HeadingY = source.HeadingY, HeadingZ = source.HeadingZ, HeadingW = source.HeadingW,
                     AccountFlags = source.AccountFlags, GmLevel = source.GmLevel
                 },
-                Stats = hydration.Stats, Items = hydration.Items, UploadedNanoIds = hydration.UploadedNanoIds
+                Stats = hydration.Stats,
+                Items = hydration.Items,
+                UploadedNanoIds = hydration.UploadedNanoIds,
+                ActiveNanos = hydration.ActiveNanos,
+                SkillLocks = hydration.SkillLocks,
+                TrainedPerkIds = hydration.TrainedPerkIds,
+                PerkLocks = hydration.PerkLocks,
+                Research = hydration.Research,
+                NanoLineLocks = hydration.NanoLineLocks,
+                PetNames = hydration.PetNames,
+                Organization = hydration.Organization
             };
         }
 

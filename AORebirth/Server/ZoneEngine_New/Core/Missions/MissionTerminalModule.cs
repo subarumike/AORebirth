@@ -54,8 +54,8 @@ namespace ZoneEngine_New.Core.Missions
             int teamMemberCount = 0;
             if (mode == GeneratedMissionMode.Team)
             {
-                var team = (teams?.Value ?? playfield.GetService<TeamService>())?.GetTeam(player);
-                if (team is not { IsRaid: false, MemberIds.Count: >= 2 })
+                var team = (teams?.Value ?? playfield.GetService<TeamService>())?.GetMissionTeam(player);
+                if (team == null)
                 { Feedback(session, player, "A team mission requires a team. No credits were deducted."); return; }
                 teamMemberCount = team.MemberIds.Count;
             }

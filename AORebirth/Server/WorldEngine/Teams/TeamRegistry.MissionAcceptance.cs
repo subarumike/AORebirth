@@ -72,7 +72,8 @@ namespace WorldEngine.Teams
                 if (_state.Options.RecoveryWindow <= MissionCommitWindow + MissionRecoveryMargin)
                     return new MissionTeamOpened { Reason = "unsafe_recovery_window" };
                 if (!_membership.TryGetValue(request.Actor, out Team? team) || team.Id != request.TeamId
-                    || team.IsRaid || team.Members.Count < 2 || !team.Members.SequenceEqual(request.Members))
+                    || team.IsRaid || team.Members.Count is < 2 or > TeamMemberLimit
+                    || !team.Members.SequenceEqual(request.Members))
                     return new MissionTeamOpened { Reason = "roster_changed" };
                 if (_missionAcceptances.Count >= MaximumPendingMissionAcceptances
                     || _missionAcceptances.Values.Any(operation => operation.Team.Id == team.Id))
@@ -82,7 +83,7 @@ namespace WorldEngine.Teams
                 WorldState.MissionParticipant[]? participants = _state.ObserveMissionParticipants(caller, request.Actor, members);
                 if (participants == null) return new MissionTeamOpened { Reason = "member_unavailable" };
 
-                var operation = new MissionAcceptance(id, team, team.Version, request.Actor, caller, members, participants,
+                var operation = new MissionAcceptance(id, team, team.RosterRevision, request.Actor, caller, members, participants,
                     now + (long)MissionCommitWindow.TotalMilliseconds, DateTime.UtcNow.Add(MissionCommitWindow).Ticks);
                 _missionAcceptances.Add(id, operation);
                 return MissionOpened(operation);
@@ -227,7 +228,7 @@ namespace WorldEngine.Teams
 
         bool HasCurrentMissionRoster(MissionAcceptance operation)
             => _teams.TryGetValue(operation.Team.Id, out Team? team) && ReferenceEquals(team, operation.Team)
-                && !team.IsRaid && team.Version == operation.RosterVersion && team.Members.SequenceEqual(operation.Members);
+                && !team.IsRaid && team.RosterRevision == operation.RosterVersion && team.Members.SequenceEqual(operation.Members);
 
         static bool AllOwnersCompleted(MissionAcceptance operation, MissionTeamStep step)
             => operation.Owners.Values.All(owner => owner.Stages.TryGetValue(step, out MissionStageProgress? stage)

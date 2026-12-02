@@ -372,6 +372,12 @@ namespace ZoneEngine_New.Core.Teams
                     : null;
         }
 
+        internal TeamSnapshot? GetMissionTeam(Player player)
+        {
+            TeamSnapshot? team = GetTeam(player);
+            return team is { IsRaid: false, MemberIds.Count: >= 2 and <= TeamMemberLimit } ? team : null;
+        }
+
         /// <summary>
         /// The player's immediate team: in a raid, only the members of its own raid group, which acts as an isolated
         /// team for team buffs, team heals and auras (the raid as a whole still shares XP and loot through

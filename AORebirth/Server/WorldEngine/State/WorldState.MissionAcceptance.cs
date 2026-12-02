@@ -9,7 +9,7 @@ namespace WorldEngine.State
 
     public sealed partial class WorldState
     {
-        internal sealed record MissionParticipant(int CharacterId, ServiceInstance Owner, LeaseToken Token);
+        internal sealed record MissionParticipant(int CharacterId, ServiceInstance Owner, LeaseToken Token, int Level);
 
         sealed record MissionAcceptanceFence(Guid OperationId, LeaseToken Token, long ExpiresMs)
         {
@@ -33,7 +33,7 @@ namespace WorldEngine.State
                         || !TryGetMissionParticipant(characterId, now, requireConnectedPlayer: true, out var lease, out var owner)
                         || (characterId == actor && !ReferenceEquals(caller, owner)))
                         return null;
-                    participants[i] = new MissionParticipant(characterId, owner, lease.Token.Clone());
+                    participants[i] = new MissionParticipant(characterId, owner, lease.Token.Clone(), MissionParticipantLevel(lease));
                 }
 
                 return participants;
@@ -116,7 +116,11 @@ namespace WorldEngine.State
         bool IsCurrentMissionParticipant(MissionParticipant participant, long now, bool requireConnectedPlayer)
             => TryGetMissionParticipant(participant.CharacterId, now, requireConnectedPlayer, out var lease, out var owner)
                 && ReferenceEquals(owner, participant.Owner)
-                && LeaseTokens.SameAs(lease.Token, participant.Token);
+                && LeaseTokens.SameAs(lease.Token, participant.Token)
+                && (!requireConnectedPlayer || MissionParticipantLevel(lease) == participant.Level);
+
+        static int MissionParticipantLevel(CharacterLease lease)
+            => lease.Card is { Level: > 0 } card ? card.Level : lease.Level;
 
         bool TryGetMissionParticipant(int characterId, long now, bool requireConnectedPlayer,
             [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out CharacterLease? lease,

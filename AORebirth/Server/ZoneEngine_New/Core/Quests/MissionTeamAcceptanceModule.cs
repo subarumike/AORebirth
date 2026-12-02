@@ -24,8 +24,8 @@ internal sealed class MissionTeamAcceptanceModule(TeamService teams, Lazy<Playfi
     public string? Accept(Player accepting, Func<MissionTeamAcceptance, string?> accept)
     {
         int acceptor = accepting.Identity.Instance;
-        TeamSnapshot? snapshot = teams.GetTeam(accepting);
-        if (snapshot is not { IsRaid: false, TeamId: > 0 } || snapshot.MemberIds.Count < 2
+        TeamSnapshot? snapshot = teams.GetMissionTeam(accepting);
+        if (snapshot is not { TeamId: > 0 }
             || !snapshot.MemberIds.Contains(acceptor)
             || snapshot.MemberIds.Any(id => id <= 0)
             || snapshot.MemberIds.Distinct().Count() != snapshot.MemberIds.Count)
@@ -64,8 +64,8 @@ internal sealed class MissionTeamAcceptanceModule(TeamService teams, Lazy<Playfi
 
         bool CanCommit()
         {
-            TeamSnapshot? current = teams.GetTeam(accepting);
-            if (current == null || current.IsRaid || current.TeamId != snapshot.TeamId
+            TeamSnapshot? current = teams.GetMissionTeam(accepting);
+            if (current == null || current.TeamId != snapshot.TeamId || current.LeaderId != snapshot.LeaderId
                 || !current.MemberIds.SequenceEqual(snapshot.MemberIds))
                 return false;
             foreach (Player member in members)

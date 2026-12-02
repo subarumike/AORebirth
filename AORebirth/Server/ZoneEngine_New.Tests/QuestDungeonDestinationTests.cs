@@ -1072,7 +1072,7 @@ public sealed class QuestDungeonDestinationTests
                 RuntimeData.Value, _items, minter, inventory ?? new StubInventoryRepository(), _ids,
                 new InventoryMoveService(_logger, _flush, _actions), _flush,
                 new TradeService(_logger, RuntimeData.Value, _templates, minter, _ids, _flush, Persistence),
-                Blank<CharacterSnapshotService>(), new PlayfieldMetricsRegistry(),
+                snapshots ?? Blank<CharacterSnapshotService>(), new PlayfieldMetricsRegistry(),
                 new TeamService(dispatchOnOwner: teamTest ? (_, action) => action() : null), authored, _templates, new Shops(), _quests,
                 dungeonPopulation: performance, dungeonObjectives: performance, dungeonDoors: dungeonDoors);
             SetExteriorIdentity(Entrance.PlayfieldId);
@@ -1190,7 +1190,7 @@ public sealed class QuestDungeonDestinationTests
         {
             var parameters = new QuestDungeonParameters
             {
-                Seed = 42, Quality = quality, EntranceInstance = Offer.EntranceInstance,
+                Seed = TestSeed ?? 42, Quality = quality, EntranceInstance = Offer.EntranceInstance,
                 DungeonPlayfield = QuestDungeonIds.FirstPlayfield + 100
             };
             Assert.IsTrue(Layouts.ConfigureNewDungeon(parameters, team));

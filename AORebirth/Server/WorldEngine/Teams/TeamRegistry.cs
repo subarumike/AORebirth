@@ -37,6 +37,7 @@ namespace WorldEngine.Teams
             public Dictionary<int, int> RaidTeamIndex { get; } = new();
             public TeamCoordination Coordination { get; } = new(now, level);
             public ulong Version;
+            public ulong RosterRevision;
         }
 
         sealed record Invitation(int Inviter, int Invitee, LeaseToken InviterToken, LeaseToken InviteeToken, int TeamId, long ExpiresMs);
@@ -67,7 +68,7 @@ namespace WorldEngine.Teams
             {
                 long now = Now;
                 foreach (Team team in _teams.Values)
-                    if (team.Coordination.Advance(now)) Publish(team, new TeamUpdate());
+                    if (team.Coordination.Advance(now)) Publish(team, new TeamUpdate(), rosterChanged: false);
             }
         }
 
@@ -464,9 +465,10 @@ namespace WorldEngine.Teams
         // ---------------------------------------------------------------------------------------------- delivery
 
         /// <summary>Sends the team's new state to every instance with a member (and the departed member's).</summary>
-        void Publish(Team team, TeamUpdate update, int extra = 0)
+        void Publish(Team team, TeamUpdate update, int extra = 0, bool rosterChanged = true)
         {
             team.Version = ++_version;
+            if (rosterChanged) team.RosterRevision = team.Version;
             update.Team = State(team);
             var sent = new HashSet<ServiceInstance>(ReferenceEqualityComparer.Instance);
             foreach (int id in extra > 0 ? team.Members.Append(extra) : team.Members)

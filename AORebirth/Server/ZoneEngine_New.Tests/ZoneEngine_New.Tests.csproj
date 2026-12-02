@@ -162,7 +162,6 @@
     <Compile Include="StealthMultiplierAndSpecialAttackTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TeamRosterFocusedTests)' == 'true'">
-    <ProjectReference Include="../WorldEngine/WorldEngine.csproj" />
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
     <Compile Include="TeamServiceTests.cs" />

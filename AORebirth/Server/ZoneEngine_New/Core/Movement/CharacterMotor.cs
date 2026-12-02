@@ -645,6 +645,14 @@ namespace ZoneEngine_New.Core.Movement
                 _sim.BeginFalling();
         }
 
+        /// <summary>Initializes a newly admitted body at a collision-verified floor.</summary>
+        internal void PlaceOnGround(Vector3 floor)
+        {
+            Warp(floor, resetVelocity: false);
+            _sim.Halt();
+            _sim.LandNow(_sim.Position.Y);
+        }
+
         /// <summary>
         /// Applies an inbound move. Returns false when the position is rejected, which changes nothing, or when the
         /// movement rules refuse the action, which keeps the position and heading; either way observers are not told.

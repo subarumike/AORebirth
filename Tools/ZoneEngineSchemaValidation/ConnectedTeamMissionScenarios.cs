@@ -132,6 +132,9 @@ static partial class ConnectedAcceptanceSmoke
 
         using var lead = Authenticate(TeamLead);
         using var peer = Authenticate(TeamPeer);
+        if (!worldLossOnly)
+            ValidateSoloDungeonReconnect(lead, terminal, fixture, connection, password, world, zoneA, zoneB,
+                missions, quests, inventory, gameData, Record);
         FormTeam(lead, peer, fixture);
         RecordSplitTeamAcceptanceHosts([lead, peer], fixture, zoneA, zoneB, Record);
         if (worldLossOnly)
@@ -156,16 +159,8 @@ static partial class ConnectedAcceptanceSmoke
         TeamAcceptedMission pair = AcceptConnectedTeam([lead, peer],
             SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
         PlayfieldAnarchyFMessage pairLayout = ValidateSharedTeamEntry([lead, peer], pair, fixture, world, zoneA, zoneB, gameData, Record);
-        peer.Reconnect(fixture, password);
-        PlayfieldAnarchyFMessage reconnectedLayout = TeamWireLayout(peer, pair.Parameters.DungeonPlayfield);
-        Require(reconnectedLayout.PlayfieldId1 == pairLayout.PlayfieldId1
-            && reconnectedLayout.GeneratorPayload.SequenceEqual(pairLayout.GeneratorPayload),
-            "team-mission-dungeon-layout-identical-on-fresh-peer-login");
-        if (!peer.Wire.Received.OfType<QuestFullUpdateMessage>().Any(
-            message => message.Quests.Any(quest => quest.QuestId == pair.Journal && quest.Unknown28 == 0)))
-            peer.Wire.Wait<QuestFullUpdateMessage>(message => message.Quests.Any(quest => quest.QuestId == pair.Journal && quest.Unknown28 == 0));
-        Record("team-dungeon-disconnect-recovery", new { peer.Owner, peer.Port, peer.Playfield, pair.Row.QuestId,
-            sameLayout = true, journalAnnouncement = false });
+        ReconnectDungeonInPlace([lead, peer], pair, pairLayout, fixture, password,
+            owner => pair.Parameters.TeamRoster!.KeyFor(owner), "pair-entry-landing", Record);
         ZoneRedirectionMessage heldDungeonTicket = HoldReturningTeamHandoff(peer, lead, pair, fixture, gameData, origin);
         TeamDungeonRoute pairRoute = ObserveTeamPlayfieldHandoff(peer, pair.Parameters.DungeonPlayfield,
             heldDungeonTicket.ServerPort, fixture);
@@ -239,7 +234,9 @@ static partial class ConnectedAcceptanceSmoke
         fourth.Reconnect(fixture, password);
         RecordSplitTeamAcceptanceHosts([lead, peer, third, fourth], fixture, zoneA, zoneB, Record);
         TeamAcceptedMission group = AcceptConnectedTeam([lead, peer, third, fourth], cross, missions, quests, inventory, Record);
-        ValidateSharedTeamEntry([lead, peer, third, fourth], group, fixture, world, zoneA, zoneB, gameData, Record);
+        PlayfieldAnarchyFMessage groupLayout = ValidateSharedTeamEntry([lead, peer, third, fourth], group, fixture, world, zoneA, zoneB, gameData, Record);
+        ReconnectDungeonInPlace([lead, peer, third, fourth], group, groupLayout, fixture, password,
+            owner => group.Parameters.TeamRoster!.KeyFor(owner), "four-entry-landing", Record);
         if (group.Parameters.MissionType == 3 && group.Parameters.ObjectiveTool != null && group.Parameters.ObjectiveItem != null)
         {
             // Exercise the same accepted roster's cleanup while one companion remains
@@ -288,9 +285,15 @@ static partial class ConnectedAcceptanceSmoke
             missions, quests, inventory, Record);
         TeamAcceptedMission recovery = AcceptConnectedTeam([lead, peer],
             SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
+        var door = SelectTeamInteriorDoor(recovery, gameData);
         PlayfieldAnarchyFMessage beforeHostLoss = ValidateSharedTeamEntry([lead, peer], recovery, fixture, world, zoneA, zoneB, gameData, Record);
+        VerifySharedTeamChest(lead, peer, recovery, missions, inventory, Record);
+        ObserveTeamInteriorDoor([lead, peer], recovery, door, fixture, "before-restart", Record);
+        ReconnectDungeonInPlace([lead, peer], recovery, beforeHostLoss, fixture, password,
+            owner => recovery.Parameters.TeamRoster!.KeyFor(owner), "pair-interior", Record);
         ConnectedEngineProcess recoveredHost = RecoverConnectedDungeon([lead, peer], recovery, beforeHostLoss, fixture, connection, password, restartZone,
             zoneA, zoneB, missions, quests, inventory, Record);
+        ObserveTeamInteriorDoor([lead, peer], recovery, door, fixture, "after-restart", Record);
         TeamDungeonRoute lateRoute = WaitForTeamDungeonRoute(fixture, recovery.Parameters.DungeonPlayfield,
             minimumAgeMs: TeamWorldHandoffSeconds * 1000L);
         WaitForOwnedTeamLeases([lead, peer], fixture);
@@ -389,7 +392,7 @@ static partial class ConnectedAcceptanceSmoke
 
     static GeneratedMissionOffer[] RollTeamOffers(TeamMissionClient lead, Identity terminal, MySqlMissionDao missions,
         MySqlConnection connection,
-        byte requestedMode, int rewardChoices, Action<string, object> record, bool repairProfile = false)
+        byte requestedMode, int rewardChoices, Action<string, object> record, bool repairProfile = false, bool grouped = true)
     {
         const int capturedModeOffset = 41;
         const int capturedTeamFlag = 0x100;
@@ -448,7 +451,7 @@ static partial class ConnectedAcceptanceSmoke
                 && sliders.GetInt32(6) == expectedOpposed && !sliders.Read(),
                 "team-mission-durable-request-slider-projection");
         }
-        record(requestedMode == 2 ? "team-roll" : "grouped-solo-roll", new
+        record(requestedMode == 2 ? "team-roll" : grouped ? "grouped-solo-roll" : "solo-roll", new
         {
             requestSha256 = Convert.ToHexStringLower(SHA256.HashData(sent)),
             responseSha256 = Convert.ToHexStringLower(SHA256.HashData(raw)),
@@ -893,13 +896,9 @@ static partial class ConnectedAcceptanceSmoke
             roster.CharacterIds.Contains(lease.GetProperty("character").GetInt32()))
             ? null : "prior-leases-released", "team-dungeon-world-released-prior-host-leases");
         foreach (TeamMissionClient member in members)
-        {
             member.Dispose();
-            member.SignIn(fixture, password, awaitLoginOnlineClear: false);
-            PlayfieldAnarchyFMessage rebuilt = TeamWireLayout(member, dungeon);
-            Require(rebuilt.PlayfieldId1 == layout.PlayfieldId1 && rebuilt.GeneratorPayload.SequenceEqual(layout.GeneratorPayload),
-                "team-dungeon-host-loss-preserves-exact-layout-bytes");
-        }
+        SignInDungeonMembers(members, accepted, layout, fixture, password, roster.KeyFor);
+        VerifyIdleDungeonLeases(members, fixture, dungeon);
         int rebuiltPort = TeamPlayfieldPort(fixture, dungeon);
         TeamDungeonRoute rebuiltRoute = WaitForTeamDungeonRoute(fixture, dungeon);
         ConnectedEngineProcess rebuiltHost = rebuiltPort == port ? replacement : otherHost;

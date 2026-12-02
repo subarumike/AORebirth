@@ -555,10 +555,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
         /// <summary>
         /// Login inside a dungeon: the live dungeon when it still exists (the stored position stands); otherwise a
-        /// new one from the quest's seed, arriving at its spawn; otherwise (quest over) its entrance, or the
+        /// new one from the quest's seed, keeping a supported saved position; otherwise (quest over) its entrance, or the
         /// respawn point when the quest is gone.
         /// </summary>
-        internal (Playfield Playfield, Vector3? Position, PlayfieldAdmission? Admission) ResolveLogin(int storedPlayfield)
+        internal (Playfield Playfield, Vector3? Position, PlayfieldAdmission? Admission) ResolveLogin(
+            int storedPlayfield, Vector3? savedPosition = null)
         {
             PlayfieldManager playfields = _playfields.Value;
             if (!QuestDungeonIds.TryGetQuestId(storedPlayfield, out string questId))
@@ -584,11 +585,14 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     MissionNpcObjectiveBinding? unfinishedNpc = UnfinishedNpc(dungeon.Parameters);
                     try
                     {
-                        return (playfields.GetOrCreateQuestDungeon(storedPlayfield, questId, layout, entrance, dungeon.TargetHash,
+                        QuestDungeonPlayfield restored = playfields.GetOrCreateQuestDungeon(storedPlayfield, questId, layout, entrance, dungeon.TargetHash,
                             dungeon.Parameters.Quality, UncollectedObjective(dungeon.Parameters), TryCollectObjective,
                             tokenProgress == null ? unfinishedNpc : dungeon.Parameters.ObjectiveNpc, tokenProgress,
                             spawnNpcObjective: unfinishedNpc != null, chestPopulation: CreateChestPopulation(questId, dungeon, layout),
-                            acceptedParameters: dungeon.Parameters, doorBinding: DoorBinding(questId, dungeon)), layout.Spawn, null);
+                            acceptedParameters: dungeon.Parameters, doorBinding: DoorBinding(questId, dungeon));
+                        Vector3? landing = savedPosition != null && restored.TrySnapFeetToFloor(savedPosition, out _)
+                            ? null : layout.Spawn;
+                        return (restored, landing, null);
                     }
                     catch (ZoneEngine_New.Core.World.PlayfieldHostedElsewhereException)
                     {
