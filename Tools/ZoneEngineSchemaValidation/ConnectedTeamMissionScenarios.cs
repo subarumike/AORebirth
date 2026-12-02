@@ -175,10 +175,17 @@ static partial class ConnectedAcceptanceSmoke
                 message => message.PlayfieldId2.Instance == pair.Parameters.DungeonPlayfield),
                 "team-mission-held-handoff-resurrected-retired-dungeon");
             Record("team-dungeon-claimed-held-handoff-relocated", new { pair.Row.QuestId, peer.Owner, peer.Port, peer.Playfield });
+            // Wait out the routing guard at the terminal; the random entrance can have hostile spawns.
+            foreach (TeamMissionClient participant in new[] { lead, peer })
+                MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+            WaitForOwnedTeamLeases([lead, peer], fixture);
             VerifyTeamDungeonRouteReleased(fixture, pair, pairRoute, pairHost, earlyUnload: true, Record,
                 earlierPhysicalReleaseMs: physicalReleaseMs, releaseObservation: releaseObservation);
+            var (retiredEntrance, _, _) = TeamEntranceApproach(gameData, pair.Parameters);
             foreach (TeamMissionClient participant in new[] { lead, peer })
             {
+                MoveTeamFixture(participant, fixture, pair.Parameters.EntrancePlayfield,
+                    retiredEntrance.xf, retiredEntrance.yf, retiredEntrance.zf);
                 VerifyEndedTeamEntrance(participant, pair, fixture, Record);
             }
             MoveTeamFixture(lead, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
