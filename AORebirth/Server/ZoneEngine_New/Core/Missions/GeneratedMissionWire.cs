@@ -19,7 +19,7 @@ internal enum GeneratedMissionMode : byte
     Team = 2
 }
 
-/// <summary>One codec for frozen DAO offers and accepted packet fixtures. Never constructs game content.</summary>
+/// <summary>Codec for server-generated offers frozen by the DAO. Never constructs game content.</summary>
 internal static class GeneratedMissionWire
 {
     // Existing server-generated solo packets use the historical evidence cohort's selector.
@@ -71,7 +71,8 @@ internal static class GeneratedMissionWire
     {
         choices = [];
         if (!TryReadFrozenOffer(offer, out var mode, out var frozen) || mode != GeneratedMissionMode.Team
-            || frozen.ItemRewards is not { Length: >= 2 })
+            || frozen.ItemRewards is not { Length: >= 2 }
+            || frozen.ItemRewards.Any(item => item.LowId <= 0 || item.HighId <= 0 || item.Quality is < 1 or > 300))
             return false;
 
         choices = frozen.ItemRewards;

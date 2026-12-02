@@ -81,6 +81,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         readonly IMissionDungeonObjectivePlacement _objectivePlacement;
         readonly IGeneratedMissionOfferReader _offers;
         readonly IMissionTeamAcceptanceModule? _teamAcceptance;
+        readonly IMissionRewardSelectionModule? _rewardSelection;
         readonly IItemBuilder _items;
         readonly IItemInstanceIdAllocator _ids;
         readonly InventoryFlushService _flush;
@@ -108,7 +109,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             IGameData gameData, MissionKeyPolicy keys, IZoneLogger logger, HashItemMinter? hashItems = null,
             ZoneEngine_New.Core.World.WorldLink? world = null, ZoneEngine_New.Core.World.WorldCommands? commands = null,
             IMissionDungeonObjectivePlacement? objectivePlacement = null,
-            IMissionTeamAcceptanceModule? teamAcceptance = null)
+            IMissionTeamAcceptanceModule? teamAcceptance = null, IMissionRewardSelectionModule? rewardSelection = null)
         {
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _world = world;
@@ -121,6 +122,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             _objectivePlacement = objectivePlacement ?? new DungeonObjectivePlacement();
             _offers = offers ?? throw new ArgumentNullException(nameof(offers));
             _teamAcceptance = teamAcceptance;
+            _rewardSelection = rewardSelection;
             _items = items ?? throw new ArgumentNullException(nameof(items));
             _ids = ids ?? throw new ArgumentNullException(nameof(ids));
             _flush = flush ?? throw new ArgumentNullException(nameof(flush));
@@ -196,6 +198,12 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 return "That mission's location is unavailable.";
             }
 
+            QuestRewardItem? teamReward = null;
+            QuestRewardItem[]? teamChoices = null;
+            if (team != null && (_rewardSelection == null
+                || !_rewardSelection.TryFreezeTeamReward(offer, player.Identity.Instance, out teamChoices, out teamReward)))
+                return "The team mission reward could not be frozen. Verify the configured reward policy and offered items.";
+
             if (!QuestDungeonIds.TryCreate(_ids.Allocate(), out string questId, out int dungeonPlayfield))
                 return "Mission acceptance is unavailable right now.";
 
@@ -223,12 +231,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             var keys = new Dictionary<int, Item>();
             if (team != null)
             {
-                if (!GeneratedMissionWire.TryReadTeamRewardChoices(offer, out QuestItemShort[] choices))
-                    return "The offered team mission rewards could not be verified.";
-                parameters.TeamRewardChoices = choices.Select(choice => new QuestRewardItem
-                {
-                    Id = choice.LowId, HighId = choice.HighId, Quality = choice.Quality
-                }).ToArray();
+                parameters.TeamRewardChoices = teamChoices;
                 foreach (int member in team.MemberIds.OrderBy(id => id == player.Identity.Instance ? 0 : 1))
                     keys.Add(member, CreateKey());
                 parameters.TeamRoster = new AcceptedMissionTeamRoster(AcceptedMissionTeamRoster.CurrentVersion,
@@ -245,7 +248,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     return "Mission dungeons are unavailable.";
             }
 
-            QuestTemplate template = BuildTemplate(questId, offer, parameters.TeamRewardChoices);
+            QuestTemplate template = BuildTemplate(questId, offer, teamReward);
             string? objectiveError = PrepareObjectives(player, questId, offer, parameters, acceptedLayout, template);
             if (objectiveError != null)
                 return objectiveError;
@@ -1521,12 +1524,10 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         }
 
         /// <summary>The offer's type, text and reward in Quests.json form; a kill-target mission names its target hash.</summary>
-        static QuestTemplate BuildTemplate(string questId, GeneratedMissionOffer offer, QuestRewardItem[]? teamChoices)
+        static QuestTemplate BuildTemplate(string questId, GeneratedMissionOffer offer, QuestRewardItem? teamReward)
         {
-            // The accepting character's retail award matches the first entry in the accepted journal.
-            // The full ordered list remains in the journal, and this single item is frozen for delivery.
-            List<List<QuestRewardItem>>? records = teamChoices != null
-                ? [[teamChoices[0]]]
+            List<List<QuestRewardItem>>? records = teamReward != null
+                ? [[teamReward]]
                 : offer.RewardCount > 0 && offer.RewardLowId > 0
                     ? [[new QuestRewardItem { Id = offer.RewardLowId, HighId = offer.RewardHighId, Quality = Math.Max(1, offer.RewardQuality) }]]
                     : null;
@@ -1536,7 +1537,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 Hash = questId,
                 Name = offer.Title ?? string.Empty,
                 Summary = offer.Description ?? string.Empty,
-                Scope = teamChoices != null ? "Team" : "Solo",
+                Scope = teamReward != null ? "Team" : "Solo",
                 Action = offer.MissionType switch
                 {
                     0 => QuestTemplate.KillOneAction,

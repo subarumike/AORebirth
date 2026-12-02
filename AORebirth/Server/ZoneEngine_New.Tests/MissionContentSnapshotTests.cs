@@ -55,6 +55,55 @@ public sealed class MissionContentSnapshotTests
         Assert.AreSame(previous, slot.Current);
     }
 
+    [TestMethod]
+    public void TeamRewardSelectionIsReadFromValidatedBaseContent()
+    {
+        using var fixture = new MissionFiles();
+        SetTeamAcceptance(fixture, JsonNode.Parse(SyntheticTeamRewardPolicy.Json));
+        var snapshot = MissionContent.Register(new GameDataContentProvider(fixture.Root.FullName)).Current;
+
+        Assert.IsTrue(snapshot.Validated);
+        var policy = snapshot.Value.Policy.Rewards.TeamAcceptance;
+        Assert.IsNotNull(policy);
+        Assert.AreEqual(TeamMissionRewardSelection.FirstAdvertisedItem, policy.Selection);
+        Assert.AreEqual(TeamMissionRewardRecipient.AcceptingCharacter, policy.Recipient);
+        Assert.HasCount(5, policy.MissionTypes);
+        Assert.AreEqual("synthetic-test", policy.Provenance.SourceRevision);
+    }
+
+    [TestMethod]
+    [DataRow("Selection", "\"Unknown\"")]
+    [DataRow("Selection", "0")]
+    [DataRow("Recipient", "0")]
+    [DataRow("MissionTypes", "[\"FindItem\"]")]
+    [DataRow("Provenance", "{}")]
+    public void InvalidTeamRewardPolicyDoesNotReplaceThePriorSnapshot(string field, string value)
+    {
+        using var fixture = new MissionFiles();
+        SetTeamAcceptance(fixture, null);
+        var slot = MissionContent.Register(new GameDataContentProvider(fixture.Root.FullName));
+        var previous = slot.Current;
+        Assert.IsNull(previous.Value.Policy.Rewards.TeamAcceptance);
+
+        var authored = JsonNode.Parse(SyntheticTeamRewardPolicy.Json)!;
+        authored[field] = JsonNode.Parse(value);
+        SetTeamAcceptance(fixture, authored);
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => slot.Reload());
+        StringAssert.Contains(error.Message, "Missions/RollPolicy.json");
+        Assert.AreSame(previous, slot.Current);
+    }
+
+    static void SetTeamAcceptance(MissionFiles fixture, JsonNode? policy)
+    {
+        string path = fixture.PathFor("Missions/RollPolicy.json");
+        var content = JsonNode.Parse(File.ReadAllText(path))!;
+        if (policy == null)
+            content["Rewards"]!.AsObject().Remove("TeamAcceptance");
+        else
+            content["Rewards"]!["TeamAcceptance"] = policy;
+        File.WriteAllText(path, content.ToJsonString());
+    }
+
     sealed class MissionFiles : IDisposable
     {
         internal DirectoryInfo Root { get; } = Directory.CreateTempSubdirectory("aorebirth-mission-inputs-");

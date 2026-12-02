@@ -102,8 +102,33 @@ public sealed class MissionTeamAcceptanceIntegrationTests
         Assert.IsNotNull(f.Accept());
         Assert.AreEqual(1, f.Store.AcceptCalls);
         Assert.AreEqual(count, f.Store.Keys.Count);
+
+        f.RestartService(rewardSelection: WithoutPolicy());
+        f.Player.QuestLog = null;
+        var restoredQuest = f.Quests.GetLog(f.Player).Quests[questId];
+        var restoredAward = f.Quests.RewardItemsFor(f.Player, restoredQuest).Single();
+        Assert.AreEqual(advertised[0], (restoredAward.Id, restoredAward.HighId!.Value, restoredAward.Quality));
         f.AssertNoErrors();
     }
+
+    [TestMethod]
+    public void MissingTeamRewardPolicyLeavesTheOfferUncommitted()
+    {
+        using var f = new Fixture(teamTest: true);
+        var participants = AttachTeam(f, 2);
+        f.FreezeFixtureOffer(GeneratedMissionMode.Team, 2);
+        f.RestartService(rewardSelection: WithoutPolicy());
+
+        StringAssert.Contains(f.Accept(), "team mission reward could not be frozen");
+        Assert.AreEqual(GeneratedMissionState.Offered, f.Offer.State);
+        Assert.AreEqual(0, f.Store.AcceptCalls);
+        Assert.IsNull(f.Store.Generated);
+        Assert.IsEmpty(f.Store.Keys);
+        Assert.IsTrue(participants.All(pair => pair.Session.Sent.Count == 0));
+    }
+
+    static IMissionRewardSelectionModule WithoutPolicy() =>
+        new MissionRewardSelectionModule((TeamMissionRewardSelectionPolicy?)null);
 
     [TestMethod]
     public void FreshLoginCannotReenterTheStillHostedTeamDungeonAfterDurableCompletion()

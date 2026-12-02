@@ -14,6 +14,7 @@ using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.SystemMessages;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Quests;
 using ZoneEngine_New.Core.Quests.Dungeons;
 
@@ -554,6 +555,13 @@ static partial class ConnectedAcceptanceSmoke
             "team-mission-frozen-accepting-participants-offer-policy-and-layout");
         Require(missions.ReadCurrentOffer(lead.Owner, offer.OfferType, offer.OfferInstance, DateTime.UtcNow.Ticks) == null,
             "team-mission-offer-still-available-after-commit");
+        if (!GeneratedMissionWire.TryReadTeamRewardChoices(offer, out QuestItemShort[] offeredItems))
+            throw new FixtureFailure("team-mission-server-generated-reward-choices");
+        var expectedRewards = offeredItems.Select(item => (item.LowId, item.HighId, item.Quality)).ToArray();
+        var frozenReward = JsonSerializer.Deserialize<QuestTemplate>(row.DefinitionJson, QuestTemplate.JsonOptions)
+            ?.Reward?.Records?.SingleOrDefault()?.SingleOrDefault();
+        Require(frozenReward?.HighId is int highId && (frozenReward.Id, highId, frozenReward.Quality) == expectedRewards[0],
+            "team-mission-configured-reward-frozen-in-dao");
 
         IDictionary<int, string> links = quests.LoadKeyQuests(roster.KeyInstanceIds);
         Identity journal = deliveries[lead.Owner].Journal.Quests.Single().QuestId;
@@ -570,6 +578,8 @@ static partial class ConnectedAcceptanceSmoke
                 "team-mission-individual-durable-assignment-and-key-ownership");
             var delivery = deliveries[member.Owner];
             Quest entry = delivery.Journal.Quests.Single();
+            Require(entry.MissionItemData.Select(item => (item.LowId, item.HighId, item.Ql)).SequenceEqual(expectedRewards),
+                "team-mission-journal-preserves-server-generated-reward-order");
             Require(entry.QuestId == journal && entry.Flags == 0x102 && entry.Unknown27 == 2
                 && entry.PlayerIds.All(id => id.Type == IdentityType.CanbeAffected)
                 && entry.PlayerIds.Select(id => id.Instance).SequenceEqual(roster.CharacterIds)

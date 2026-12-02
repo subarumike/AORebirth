@@ -35,6 +35,9 @@ internal static class DoaMutationTests
             ("silent objective fallback", () => Block("class Test { object Run() => row.NpcHash ?? \"F001\"; }", "DOA_FALLBACK_CONTENT")),
             ("recorded packet dependency", () => Block("class Test { object Run() => GeneratedMissionWire.CapturedBody(0); }", "DOA_RECORDED_PACKET_DEPENDENCY")),
             ("offer wire reader boundary", CheckOfferWireReader),
+            ("offline packet files and fixture sources", CheckOfflinePacketSources),
+            ("dungeon receives selected rewards from the mission reward module", CheckDungeonRewardSelection),
+            ("team reward policy has no runtime fallback", CheckTeamRewardPolicyFallback),
             ("typed wire contract", () => Require(!Rules("enum WireCode { Quest = 0xDAC3 } class Test { int Read() => row.GetInt32(5); }").Any())),
             ("mission persistence boundary", () => Block("using MySqlConnector; class Test { object Open() => new MySqlConnection(); }", "DOA_MODULE_DEPENDENCY")),
             ("direct database access boundary", CheckDatabaseAccess),
@@ -104,6 +107,41 @@ internal static class DoaMutationTests
         Require(DoaRules.SourceIssues(offerCatalog, read).Any(issue => issue.Rule == "DOA_RECORDED_PACKET_DEPENDENCY"));
         Require(!DoaRules.SourceIssues(dao, read).Any());
         Require(!DoaRules.SourceIssues(rollService, Parse("class Test { object Run() => GeneratedMissionWire.Write(typedOffer); }")).Any());
+    }
+
+    private static void CheckOfflinePacketSources()
+    {
+        const string rule = "DOA_RECORDED_PACKET_DEPENDENCY";
+        Block("""class Probe { object Read() => File.OpenRead(@"Recordings\Missions\raw-packets.csv"); }""", rule);
+        Block("""class Probe { object Read() => File.OpenRead("capture/session.pcapng"); }""", rule);
+        Require(HasIssue("Tests/Fixtures/Gameplay/Missions/Probe.cs", "class Probe {}", rule));
+        Require(!HasIssue(MissionPath, "class Probe { object Read() => GeneratedMissionWire.Read(offer.FrozenWireBody); }", rule));
+    }
+
+    private static void CheckDungeonRewardSelection()
+    {
+        const string dungeon = "AORebirth/Server/ZoneEngine_New/Core/Quests/Dungeons/QuestDungeonService.cs";
+        const string rule = "DOA_DUNGEON_REWARD_SELECTION";
+        Require(HasIssue(dungeon, "class Probe { object Build(QuestRewardItem[]? teamChoices) => teamChoices[0]; }", rule));
+        Require(HasIssue(dungeon, "class Probe { object Build(QuestRewardItem[] items) => items[Random.Next(items.Length)]; }", rule));
+        Require(HasIssue(dungeon, "class Probe { object Build() => parameters.TeamRewardChoices?[0]; }", rule));
+        Require(HasIssue(dungeon, "class Probe { object Build() => parameters.TeamRewardChoices.First(); }", rule));
+        Require(HasIssue(dungeon, "class Probe { object Build() => Enumerable.First(parameters.TeamRewardChoices); }", rule));
+        Require(!HasIssue(dungeon, "class Probe { object Build() => rewards.Select(offer, roster, parameters.TeamRewardChoices); }", rule));
+        Require(!HasIssue(MissionPath, "class Probe { object Choose() => policy.Selection switch { FirstAdvertisedItem => teamChoices[0] }; }", rule));
+        Require(HasIssue("AORebirth/Server/ZoneEngine_New/Core/MessageHandlers/GuardProbe.cs",
+            "class Probe { void Handle() => rewards.TryFreezeTeamReward(offer, owner, out _, out _); }", "DOA_GAMEPLAY_IN_DISPATCH"));
+    }
+
+    private static void CheckTeamRewardPolicyFallback()
+    {
+        const string fallback = "DOA_FALLBACK_CONTENT";
+        const string fixedPolicy = "DOA_FIXED_MISSION_POLICY";
+        Block("class Probe { object Choose() => policy.TeamAcceptance ?? new TeamMissionRewardSelectionPolicy(); }", fallback);
+        Block("class Probe { object Choose() => policy?.TeamAcceptance ?? fallbackPolicy; }", fallback);
+        Block("class Probe { object Choose() => new Definition { Selection = Algorithm.FirstAdvertisedItem }; }", fixedPolicy);
+        Require(!Rules("class Probe { object Choose() => policy.TeamAcceptance ?? throw new InvalidOperationException(); }").Any());
+        Require(!Rules("class Probe { object Choose() => policy.Selection switch { Algorithm.FirstAdvertisedItem => choices[0] }; }").Any());
     }
 
     private static void CheckProjects()
@@ -611,6 +649,8 @@ internal static class DoaMutationTests
             "DOA_UNAUTHORIZED_MODULE_DEPENDENCY");
         Block("using ZoneEngine_New.Core.Quests.Internal; class Probe {}", "DOA_UNAUTHORIZED_MODULE_DEPENDENCY");
         Block("class Probe(QuestDungeonService quest) {}", "DOA_UNAUTHORIZED_MODULE_DEPENDENCY");
+        Block("class Probe(MissionRewardSelectionModule rewards) {}", "DOA_UNAUTHORIZED_MODULE_DEPENDENCY");
+        Require(!Rules("class Probe(IMissionRewardSelectionModule rewards) {}").Any());
         Require(!Rules("class Probe(IInventoryModule inventory, MissionTerminalModule ownModule, InventoryFlushService shared, IZoneSession session) {}").Any());
     }
 

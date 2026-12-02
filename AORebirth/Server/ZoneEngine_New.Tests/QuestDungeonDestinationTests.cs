@@ -1217,7 +1217,7 @@ public sealed class QuestDungeonDestinationTests
             }
         }
 
-        internal void RestartService(DungeonLayoutGenerator? layouts = null)
+        internal void RestartService(DungeonLayoutGenerator? layouts = null, IMissionRewardSelectionModule? rewardSelection = null)
         {
             Service?.Dispose();
             if (layouts != null)
@@ -1226,7 +1226,9 @@ public sealed class QuestDungeonDestinationTests
                 _flush, _actions, new Lazy<PlayfieldManager>(() => Manager), RuntimeData.Value, Keys, _logger,
                 new HashItemMinter(RuntimeData.Value, _templates, _items), objectivePlacement: _performance,
                 teamAcceptance: _teamTick == null ? null
-                    : new MissionTeamAcceptanceModule(Manager.Teams, new Lazy<PlayfieldManager>(() => Manager)));
+                    : new MissionTeamAcceptanceModule(Manager.Teams, new Lazy<PlayfieldManager>(() => Manager)),
+                rewardSelection: _teamTick == null ? null
+                    : rewardSelection ?? new MissionRewardSelectionModule(SyntheticTeamRewardPolicy.Parse()));
             Lifecycle = new GeneratedMissionLifecycleModule(_quests, Service, Offers, new Lazy<PlayfieldManager>(() => Manager), _logger);
         }
         // Test-only adjustments are made to the accepted plan. A shared provider snapshot is never mutated.
@@ -1506,5 +1508,29 @@ public sealed class QuestDungeonDestinationTests
         public IList<MissionItemInstanceData> ReadArtifacts(int owner, int type, int instance) => throw new AssertFailedException();
         public GeneratedMissionResult CleanupArtifacts(int owner, int type, int instance, long now) => throw new AssertFailedException();
         public GeneratedMissionResult ClaimCorpseCredits(int owner, int type, int instance, int npc, int cash, long now) => throw new AssertFailedException();
+    }
+}
+
+internal static class SyntheticTeamRewardPolicy
+{
+    internal const string Json = """
+        {
+          "Recipient": "AcceptingCharacter",
+          "Selection": "FirstAdvertisedItem",
+          "MissionTypes": ["KillPerson", "FindPerson", "FindItem", "RepairMachine", "FindItemReturn"],
+          "Provenance": {
+            "SourceRevision": "synthetic-test",
+            "SourcePaths": ["MissionContentSnapshotTests"],
+            "Basis": "Independent team mission validation fixture"
+          }
+        }
+        """;
+
+    internal static TeamMissionRewardSelectionPolicy Parse()
+    {
+        var policy = ZoneEngine.Core.Missions.MissionContentJson.ParseImmutable<TeamMissionRewardSelectionPolicy>(
+            System.Text.Encoding.UTF8.GetBytes(Json));
+        policy.Validate(Enum.GetValues<MissionRollType>().Where(type => type != MissionRollType.Unknown).Order().ToArray());
+        return policy;
     }
 }
