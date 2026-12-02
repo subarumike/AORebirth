@@ -25,6 +25,7 @@ public sealed class MissionDungeonReconnectLocationTests
         var original = (QuestDungeonPlayfield)first.Playfield;
 
         Vector3 saved = original.Layout.FloorTransitions.SelectMany(link => new[] { link.From.Position, link.To.Position })
+            .Select(point => new Vector3(point.X, point.Y, point.Z))
             .First(point => Math.Abs(point.y - original.Layout.Spawn.y) >= 32 && original.TrySnapFeetToFloor(point, out _));
         Assert.IsTrue(original.TrySnapFeetToFloor(saved, out Vector3 supported));
         Assert.IsTrue(fixture.Manager.TryReleaseQuestDungeon(playfield, quest));
