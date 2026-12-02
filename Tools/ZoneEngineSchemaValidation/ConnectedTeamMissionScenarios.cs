@@ -915,6 +915,8 @@ static partial class ConnectedAcceptanceSmoke
         foreach (TeamMissionClient member in members)
             member.Dispose();
         SignInDungeonMembers(members, accepted, layout, fixture, password, roster.KeyFor);
+        // Fresh ClaimLogin can deliver the exact layout before World publishes the admission playfield.
+        WaitForOwnedTeamLeases(members, fixture);
         VerifyIdleDungeonLeases(members, fixture, dungeon);
         int rebuiltPort = TeamPlayfieldPort(fixture, dungeon);
         TeamDungeonRoute rebuiltRoute = WaitForTeamDungeonRoute(fixture, dungeon);
