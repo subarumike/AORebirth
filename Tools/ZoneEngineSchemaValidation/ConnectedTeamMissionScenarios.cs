@@ -130,11 +130,17 @@ static partial class ConnectedAcceptanceSmoke
             return new TeamMissionClient(id, ticket, port, field);
         }
 
+        var terminalPlacement = gameData.GetPlayfieldGeometry(TeamOriginPlayfield).Dynels!.Dynels.Single(dynel =>
+            dynel.IdentityType == (int)terminal.Type && dynel.IdentityInstance == terminal.Instance);
+        var origin = (terminalPlacement.Position.X, terminalPlacement.Position.Y, terminalPlacement.Position.Z);
         using var lead = Authenticate(TeamLead);
         using var peer = Authenticate(TeamPeer);
         if (!worldLossOnly)
+        {
             ValidateSoloDungeonReconnect(lead, terminal, fixture, connection, password, world, zoneA, zoneB,
                 missions, quests, inventory, gameData, Record);
+            MoveTeamFixture(lead, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+        }
         FormTeam(lead, peer, fixture);
         RecordSplitTeamAcceptanceHosts([lead, peer], fixture, zoneA, zoneB, Record);
         if (worldLossOnly)
@@ -144,15 +150,6 @@ static partial class ConnectedAcceptanceSmoke
             lead.Dispose();
             Record("team-connections-closed", new { authenticatedCharacters = 2, maximumSimultaneous = 2 });
             return;
-        }
-
-        (float X, float Y, float Z) origin;
-        using (var position = new MySqlCommand("SELECT X,Y,Z FROM characters WHERE Id=@id", connection))
-        {
-            position.Parameters.AddWithValue("@id", lead.Owner);
-            using var reader = position.ExecuteReader();
-            Require(reader.Read(), "team-mission-origin-position");
-            origin = (reader.GetFloat(0), reader.GetFloat(1), reader.GetFloat(2));
         }
 
         RollTeamOffers(lead, terminal, missions, connection, 1, 1, Record);

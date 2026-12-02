@@ -43,9 +43,6 @@ static partial class ConnectedAcceptanceSmoke
             && inventory.LoadCarriedItems(member.Owner).All(item => item.InstanceId != key),
             "solo-reconnect-fixture-retires-its-own-run");
         FollowTeamDungeonExit(member, fixture, parameters);
-        var source = gameData.GetPlayfieldGeometry(TeamOriginPlayfield).Dynels!.Dynels.Single(dynel =>
-            dynel.IdentityType == (int)terminal.Type && dynel.IdentityInstance == terminal.Instance);
-        MoveTeamFixture(member, fixture, TeamOriginPlayfield, source.Position.X, source.Position.Y, source.Position.Z);
     }
 
     static void ReconnectDungeonInPlace(TeamMissionClient[] members, TeamAcceptedMission accepted, PlayfieldAnarchyFMessage layout,
