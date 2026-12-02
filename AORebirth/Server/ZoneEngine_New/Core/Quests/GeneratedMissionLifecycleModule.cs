@@ -21,7 +21,8 @@ public interface IGeneratedMissionLifecycleModule
     void RetryPendingRewards(Player player);
     void PrepareLogin(int characterId);
     /// <summary>Null leaves login to ordinary playfield admission. A result without a world reports a mission with no safe exit.</summary>
-    (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(int characterId, int storedPlayfield);
+    (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(
+        int characterId, int storedPlayfield, Vector3? savedPosition = null);
     void Restore(Player player);
 }
 
@@ -44,10 +45,11 @@ internal sealed class GeneratedMissionLifecycleModule(
 
     public void PrepareLogin(int characterId) => dungeons.RetireDeadKeysOnLogin(characterId);
 
-    public (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(int characterId, int storedPlayfield)
+    public (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(
+        int characterId, int storedPlayfield, Vector3? savedPosition = null)
     {
         if (QuestDungeonIds.IsDungeonPlayfield(storedPlayfield))
-            return dungeons.ResolveLogin(storedPlayfield);
+            return dungeons.ResolveLogin(storedPlayfield, savedPosition);
 
         if (storedPlayfield < GeneratedMissionIdentitySpace.MinimumLivePlayfield2
             || storedPlayfield > GeneratedMissionIdentitySpace.MaximumLivePlayfield2)

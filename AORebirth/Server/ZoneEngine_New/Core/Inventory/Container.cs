@@ -51,9 +51,25 @@ namespace ZoneEngine_New.Core.Inventory
 
         public Identity ParentSlot { get; set; } = Identity.None;
 
+        // Owned by the character's persistence gate. Only a pending mission inventory grant uses this.
+        HashSet<int>? _reservedSlots;
+
+        internal bool IsReserved(int slot) => _reservedSlots?.Contains(slot) == true;
+
+        internal bool HasReservations => _reservedSlots is { Count: > 0 };
+
+        internal bool TryReserve(int slot)
+        {
+            if (slot < Offset || slot >= Offset + Capacity || Content.ContainsKey(slot))
+                return false;
+            return (_reservedSlots ??= new()).Add(slot);
+        }
+
+        internal void ReleaseReservation(int slot) => _reservedSlots?.Remove(slot);
+
         public bool Add(int slot, Item item)
         {
-            if (Content.ContainsKey(slot))
+            if (Content.ContainsKey(slot) || IsReserved(slot))
                 return false;
 
             if (slot < Offset || slot >= Offset + Capacity)
@@ -109,7 +125,7 @@ namespace ZoneEngine_New.Core.Inventory
             for (int slot = Offset; slot < Offset + Capacity; slot++)
             {
                 if (!Content.ContainsKey(slot))
-                    return slot;
+                    return IsReserved(slot) ? -1 : slot;
             }
 
             return -1;

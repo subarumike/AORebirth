@@ -72,6 +72,7 @@ namespace AORebirth.Tools.MissionDaoValidation
                 {
                     ValidateActiveOfferAcceptance(dao, disposable.ApplicationConnectionString);
                     ValidateCharacterQuestCompletion(dao, disposable.ApplicationConnectionString);
+                    ValidateTeamMissionAcceptance(dao, disposable.ApplicationConnectionString);
                     ValidateDungeonDoorState(dao, disposable.ApplicationConnectionString);
                     Console.WriteLine("MISSION_DAO_TEST_MODE=ISOLATED_PRODUCTION_SOURCES");
                     Console.WriteLine("MISSION_ACCEPTANCE_MYSQL=PASS");
@@ -104,6 +105,7 @@ namespace AORebirth.Tools.MissionDaoValidation
                 ValidateHardening(dao, disposable.ApplicationConnectionString);
                 ValidateCutoverReconciliation(disposable.ApplicationConnectionString);
                 ValidateCharacterQuestCompletion(dao, disposable.ApplicationConnectionString);
+                ValidateTeamMissionAcceptance(dao, disposable.ApplicationConnectionString);
                 ValidateDungeonDoorState(dao, disposable.ApplicationConnectionString);
                 ValidateChestPopulation(dao, disposable.ApplicationConnectionString);
 

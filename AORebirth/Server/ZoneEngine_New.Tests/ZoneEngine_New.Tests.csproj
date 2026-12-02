@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ZoneEngine_New\ZoneEngine_New.csproj" />
+    <ProjectReference Include="..\WorldEngine\WorldEngine.csproj" />
     <ProjectReference Include="../../Libraries/Source/AORebirth.World.Collision/AORebirth.World.Collision.csproj" />
     <ProjectReference Include="../../../Tools/DatabaseMigrationTool/DatabaseMigrationTool.csproj" />
   </ItemGroup>
@@ -161,7 +162,6 @@
     <Compile Include="StealthMultiplierAndSpecialAttackTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TeamRosterFocusedTests)' == 'true'">
-    <ProjectReference Include="../WorldEngine/WorldEngine.csproj" />
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
     <Compile Include="TeamServiceTests.cs" />
@@ -235,6 +235,9 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MissionChestFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
+    <Compile Include="TeamMissionRollTests.cs" />
+    <Compile Include="TeamMissionJournalTests.cs" />
+    <Compile Include="MissionTeamAcceptanceIntegrationTests.cs" />
     <Compile Include="GameDataContentProviderTests.cs" />
     <Compile Include="MissionContentSnapshotTests.cs" />
     <Compile Include="TestDoubles.cs" />

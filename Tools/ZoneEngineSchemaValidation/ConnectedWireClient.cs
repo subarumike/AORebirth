@@ -16,6 +16,7 @@ sealed class ConnectedWireClient : IDisposable
     Stream input;
     public List<MessageBody> Received { get; } = [];
     public List<byte[]> Packets { get; } = [];
+    public byte[] LastMissionRollRequest { get; private set; } = [];
     public ConnectedWireClient(int port, bool paddedLoginFrames = false)
     {
         this.paddedLoginFrames = paddedLoginFrames;
@@ -35,6 +36,8 @@ sealed class ConnectedWireClient : IDisposable
         // ZoneSession.TryPopPacket consumes four-byte-aligned plaintext frames.
         if (!paddedLoginFrames && bytes.Length % 4 != 0)
             Array.Resize(ref bytes, bytes.Length + 4 - bytes.Length % 4);
+        if (body is SmokeLounge.AOtomation.Messaging.Messages.N3Messages.QuestAlternativeMessage)
+            LastMissionRollRequest = bytes;
         network.Write(bytes); network.Flush();
         Console.WriteLine("WIRE_SENT=" + body.GetType().Name);
     }

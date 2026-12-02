@@ -5,17 +5,20 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
 using AORebirth.Core.GameData;
 using AORebirth.Interfaces.Persistence.Missions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Mobs;
+using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Quests;
 using ZoneEngine_New.Core.Quests.Dungeons;
@@ -57,6 +60,73 @@ public sealed class MissionDungeonPopulationModuleTests
 
         InvalidDataException rejected = Assert.ThrowsExactly<InvalidDataException>(() => OpenPopulation(dao));
         StringAssert.Contains(rejected.Message, "kill counters do not match");
+    }
+
+    [TestMethod]
+    [DataRow(Owner, true, true)]
+    [DataRow(112, true, false)]
+    [DataRow(113, false, false)]
+    public void FrozenTeamSharesObjectiveDeathButKeepsTheAcceptingCharacterCreditSeparate(
+        int recipientId, bool sharedDeath, bool acceptingCredit)
+    {
+        DateTime now = DateTime.UtcNow;
+        var team = new AcceptedMissionTeamRoster(AcceptedMissionTeamRoster.CurrentVersion, 15, Owner, [Owner, 112], [901, 902]);
+        var parameters = new QuestDungeonParameters
+        {
+            DungeonPlayfield = QuestDungeonIds.FirstPlayfield + 11, GeneratorVersion = DungeonLayoutGenerator.CurrentVersion,
+            IsTeam = true, TeamRoster = team, TeamRewardChoices = [new QuestRewardItem { Id = 30, HighId = 30, Quality = 1 }],
+            LayoutPlan = new DungeonLayoutPlan { StyleId = 324, FloorHeight = 64, FloorCount = 2, FloorSize = 6, BossFloor = true }
+        };
+        var dao = new AuthoredMissionTestDao
+        {
+            CharacterQuest = new CharacterQuestCompletionSnapshotData
+            {
+                CharacterId = Owner, QuestId = QuestId, OwnerType = (int)QuestOwnerType.Character, OwnerId = Owner,
+                Source = (int)QuestSource.Generated, State = (int)QuestState.Active, RequiredCount = 1,
+                AssignedAtUtcTicks = now.Ticks, ExpiresAtUtcTicks = now.AddHours(1).Ticks,
+                AcgBuildingGeneratorJson = parameters.ToJson()
+            }
+        };
+        var registry = new DynelRegistry();
+        using var services = new ServiceCollection().AddSingleton(registry).BuildServiceProvider();
+        var world = (QuestDungeonPlayfield)RuntimeHelpers.GetUninitializedObject(typeof(QuestDungeonPlayfield));
+        typeof(QuestDungeonPlayfield).GetField("<QuestId>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(world, QuestId);
+        typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(world, services);
+
+        MissionTokenProgress census = OpenPopulation(dao, team);
+        census.Attach(world, new StubLogger());
+        RegisterObjectivePoint(census);
+        census.Seal();
+
+        var target = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 407 }, new StubItemBuilder())
+        {
+            Playfield = world
+        };
+        registry.Register(target);
+        census.BindActor("objective", target, 0);
+        typeof(Character).GetField("_deathNotified", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(target, true);
+        var actor = TestWorld.CreatePlayer(recipientId);
+        actor.Playfield = world;
+        actor.Session = new RecordingZoneSession { State = SessionState.InPlay };
+        registry.Register(actor);
+
+        Assert.IsTrue(census.RecordKill(target, [actor]));
+        Assert.IsTrue(census.RecordKill(target, [actor]));
+
+        MissionTokenProgress rebuilt = OpenPopulation(dao, team);
+        RegisterObjectivePoint(rebuilt);
+        rebuilt.Seal();
+        Assert.AreEqual(sharedDeath, rebuilt.IsKilled("objective", 0));
+        Assert.AreEqual((sharedDeath ? 1 : 0, 1), MissionTokenProgress.ReadCounts(dao, QuestId, now.Ticks));
+        Assert.AreEqual(acceptingCredit, MissionTokenProgress.HasAcceptingObjectiveKill(dao, QuestId, now.Ticks));
+        Assert.IsEmpty(dao.Rewards);
+
+        static void RegisterObjectivePoint(MissionTokenProgress progress)
+            => progress.RegisterPoint(new MissionTokenProgress.SpawnPoint
+            {
+                Key = "objective", Hash = Hash, Level = 1, Templates = [new MobTemplate { Hash = Hash }]
+            });
     }
 
     [TestMethod]
@@ -164,12 +234,12 @@ public sealed class MissionDungeonPopulationModuleTests
         return dao;
     }
 
-    static MissionTokenProgress OpenPopulation(AuthoredMissionTestDao dao) => new(dao, Owner, QuestId,
+    static MissionTokenProgress OpenPopulation(AuthoredMissionTestDao dao, AcceptedMissionTeamRoster? team = null) => new(dao, Owner, QuestId,
         dao.CharacterQuest!.AssignedAtUtcTicks, new MissionTokenRewardPolicy
         {
             SidedItems = new() { [(int)Side.Clan] = 1, [(int)Side.Omni] = 2 },
             ItemQuality = 1, FeedbackStartingKill = 1, FeedbackMessageId = 1
-        });
+        }, team);
 
     static StubGameData Data() => new(HashItemCatalog.Parse("{}"),
         mobs: new() { [Hash] = new MobTemplate { Hash = Hash, Name = "Population fixture" } });

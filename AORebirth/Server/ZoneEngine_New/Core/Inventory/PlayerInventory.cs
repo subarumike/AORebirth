@@ -405,7 +405,8 @@ namespace ZoneEngine_New.Core.Inventory
             if (!IsHydrated)
                 return false;
 
-            return Inventory.Capacity - Inventory.Content.Count + Overflow.Capacity - Overflow.Content.Count >= count;
+            int needed = count - (Overflow.Capacity - Overflow.Content.Count);
+            return needed <= 0 || HasFreeInventorySlots(needed);
         }
 
         /// <summary>True when main inventory has at least <paramref name="count"/> empty slots.</summary>
@@ -417,8 +418,14 @@ namespace ZoneEngine_New.Core.Inventory
             if (!IsHydrated)
                 return false;
 
-            return Inventory.Capacity - Inventory.Content.Count >= count;
+            return Inventory.HasReservations ? FreeInventorySlots(count).Length >= count
+                : Inventory.Capacity - Inventory.Content.Count >= count;
         }
+
+        // Grants that use the client's first-free placement must stop at a reserved slot.
+        internal int[] FreeInventorySlots(int count) => Enumerable.Range(Inventory.Offset, Inventory.Capacity)
+            .Where(slot => !Inventory.Content.ContainsKey(slot)).TakeWhile(slot => !Inventory.IsReserved(slot))
+            .Take(Math.Max(0, count)).ToArray();
 
         public bool IsBagMarkerTarget(int targetPlacement)
         {
@@ -448,7 +455,7 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             slot = targetPlacement;
-            return true;
+            return !page.IsReserved(slot);
         }
 
         /// <summary>

@@ -279,6 +279,11 @@ namespace ZoneEngine_New.Core.Inventory
                 _flush.WithExclusivePlayers(player, null, () =>
                 {
                     if (player.Session?.State != SessionState.InPlay || player.IsPersistenceQuarantined || !validate()) return;
+                    Container inventory = player.Inventory.Inventory;
+                    if (inventory.HasReservations && changes.Any(change =>
+                        change.Container == inventory.Identity && inventory.IsReserved(change.Placement)))
+                        return;
+
                     PlayerInventory.InventoryDirtyFlush? pending = player.Inventory.TakeDirty();
                     int[] nanos = player.DrainDirtyUploadedNanos();
                     try

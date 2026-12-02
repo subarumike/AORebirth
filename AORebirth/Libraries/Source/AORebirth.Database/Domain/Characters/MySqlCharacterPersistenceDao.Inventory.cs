@@ -16,10 +16,17 @@ namespace AORebirth.Database.Domain.Characters
         public IList<PersistedItemData> LoadCarriedItems(int characterId)
         {
             if (characterId <= 0) return new List<PersistedItemData>();
-            return Query("SELECT " + ItemColumns + " FROM item_instances WHERE ContainerInstance=@Id AND ContainerType IN ("
+            // A reconnect must see a sealed mission grant already holding this character's lock.
+            return Transaction((connection, transaction) =>
+            {
+                QueryWithin(connection, transaction, "SELECT Id FROM characters WHERE Id=@Id FOR UPDATE",
+                    row => row.GetInt32(0), "@Id", characterId);
+                return QueryWithin(connection, transaction,
+                    "SELECT " + ItemColumns + " FROM item_instances WHERE ContainerInstance=@Id AND ContainerType IN ("
                 + (int)IdentityType.Inventory + "," + (int)IdentityType.WeaponPage + "," + (int)IdentityType.ArmorPage + ","
                 + (int)IdentityType.ImplantPage + "," + (int)IdentityType.SocialPage + "," + (int)IdentityType.OverflowWindow + ")",
-                ReadItem, "@Id", characterId);
+                    ReadItem, "@Id", characterId);
+            });
         }
 
         public IList<PersistedItemData> LoadBankItems(int characterId) { return LoadItems((int)IdentityType.BankByRef, characterId); }

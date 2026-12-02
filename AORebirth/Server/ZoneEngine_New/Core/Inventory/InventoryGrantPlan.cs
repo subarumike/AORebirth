@@ -22,6 +22,7 @@ namespace ZoneEngine_New.Core.Inventory
         readonly Container[] _pages;
         readonly int[] _slots;
         bool _published;
+        bool _reserved;
 
         InventoryGrantPlan(Player player, Item[] items, Container[] pages, int[] slots)
         {
@@ -53,7 +54,7 @@ namespace ZoneEngine_New.Core.Inventory
                 if (UniqueItems.WouldDuplicate(player, item, out _)) return false;
             }
             Container page = player.Inventory.Inventory;
-            int[] inventorySlots = Enumerable.Range(page.Offset, page.Capacity).Where(slot => !page.Content.ContainsKey(slot)).Take(items.Count).ToArray();
+            int[] inventorySlots = player.Inventory.FreeInventorySlots(items.Count);
             int[] overflowSlots = player.Inventory.FreeOverflowSlots(items.Count - inventorySlots.Length);
             if (inventorySlots.Length + overflowSlots.Length < items.Count) return false;
             var pages = new Container[items.Count];
@@ -69,6 +70,47 @@ namespace ZoneEngine_New.Core.Inventory
             return true;
         }
 
+        internal bool TryReserve()
+        {
+            if (!Monitor.IsEntered(_player.PersistenceGate) || _published || _reserved)
+                throw new InvalidOperationException("Grant reservation requires an unused plan and its persistence gate.");
+
+            int reserved = 0;
+            while (reserved < _items.Length && _pages[reserved].TryReserve(_slots[reserved]))
+                reserved++;
+            if (reserved == _items.Length)
+                return _reserved = true;
+
+            while (reserved > 0)
+            {
+                reserved--;
+                _pages[reserved].ReleaseReservation(_slots[reserved]);
+            }
+            return false;
+        }
+
+        internal bool ReservationIsValid()
+        {
+            if (!_reserved)
+                return false;
+            for (int i = 0; i < _items.Length; i++)
+                if (!_pages[i].IsReserved(_slots[i]) || _pages[i].Content.ContainsKey(_slots[i])
+                    || UniqueItems.WouldDuplicate(_player, _items[i], out _))
+                    return false;
+            return true;
+        }
+
+        internal void ReleaseReservation()
+        {
+            if (!Monitor.IsEntered(_player.PersistenceGate))
+                throw new InvalidOperationException("Grant reservation release requires the player's persistence gate.");
+            if (!_reserved)
+                return;
+            for (int i = 0; i < _items.Length; i++)
+                _pages[i].ReleaseReservation(_slots[i]);
+            _reserved = false;
+        }
+
         /// <summary>
         /// Puts the committed items in their planned slots. With <paramref name="notify"/> the client is told (AddTemplate
         /// for the inventory, an overflow grant for overflow) and overflow is then kept to its capacity; a caller that
@@ -82,10 +124,12 @@ namespace ZoneEngine_New.Core.Inventory
             for (int i = 0; i < _items.Length; i++)
                 if (_pages[i].Content.ContainsKey(_slots[i]) || _items[i].InstanceId != Rows[i].InstanceId || _items[i].IsPersisted)
                     throw new InvalidOperationException("Mission inventory grant plan changed before publication.");
+            ReleaseReservation();
             _published = true;
             for (int i = 0; i < _items.Length; i++)
             {
-                _pages[i].Add(_slots[i], _items[i]);
+                if (!_pages[i].Add(_slots[i], _items[i]))
+                    throw new InvalidOperationException("Mission inventory grant slot is unavailable after commit.");
                 _items[i].IsPersisted = true;
                 if (ReferenceEquals(_pages[i], _player.Inventory.Overflow))
                     _player.Inventory.NoteOverflowArrival(_items[i]);

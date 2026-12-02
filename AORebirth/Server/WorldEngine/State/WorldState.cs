@@ -16,7 +16,7 @@ namespace WorldEngine.State
     /// Everything World knows, behind one lock. Every operation is a short in-memory step; nothing here waits on I/O,
     /// so a single lock keeps the rules simple without becoming a bottleneck.
     /// </summary>
-    public sealed class WorldState
+    public sealed partial class WorldState
     {
         readonly object _sync = new();
         readonly WorldOptions _options;
@@ -31,6 +31,7 @@ namespace WorldEngine.State
         readonly Dictionary<int, HandoffTicket> _tickets = new();
         readonly Dictionary<string, string> _logins = new(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<int, PlayfieldAssignment> _playfields = new();
+        readonly Dictionary<int, PlayfieldAssignment> _pendingDungeonReleases = new();
         readonly Dictionary<int, long> _deleting = new();
         readonly HashSet<int> _pendingClearOnline = new();
         readonly Dictionary<int, long> _conflictLoggedMs = new();
@@ -141,8 +142,10 @@ namespace WorldEngine.State
             foreach (LeaseAssertion assertion in message.Leases)
             {
                 if (assertion.CharacterId <= 0 || !asserted.Add(assertion.CharacterId)) continue;
+                bool missionPinned = MissionAcceptancePins(assertion.CharacterId, Now);
                 _leases.TryGetValue(assertion.CharacterId, out CharacterLease? current);
                 if (current != null && string.Equals(current.Owner, instance.Name, StringComparison.OrdinalIgnoreCase)
+                    && (!missionPinned || LeaseTokens.SameAs(current.Token, assertion.Token))
                     && current.State == LeaseState.InPlay)
                 {
                     ApplyPresence(current, assertion);
@@ -153,7 +156,7 @@ namespace WorldEngine.State
 
                 // Unknown to this World: a restart forgot it. Only a re-registration inside the recovery window, or
                 // one from this same epoch, may take it back; anything older has fenced itself and is stale.
-                bool reclaimable = current == null && (recovering || assertion.Token?.Epoch == Epoch);
+                bool reclaimable = !missionPinned && current == null && (recovering || assertion.Token?.Epoch == Epoch);
                 if (reclaimable)
                 {
                     var lease = new CharacterLease(assertion.CharacterId, instance.Name, NewToken(), assertion.Account ?? string.Empty);
@@ -173,7 +176,7 @@ namespace WorldEngine.State
             foreach (CharacterLease lease in _leases.Values.Where(l => string.Equals(l.Owner, instance.Name,
                 StringComparison.OrdinalIgnoreCase) && !asserted.Contains(l.CharacterId)).ToList())
             {
-                _leases.Remove(lease.CharacterId);
+                if (DeferMissionAcceptanceRelease(lease, Now, clearOnline: true) || !_leases.Remove(lease.CharacterId)) continue;
                 _pendingClearOnline.Add(lease.CharacterId);
                         _gone.Enqueue(lease.CharacterId);
             }
@@ -202,14 +205,24 @@ namespace WorldEngine.State
                 accepted.Playfields.Add(new PlayfieldAssertion { PlayfieldId = current.PlayfieldId, Assignment = current.Assignment });
             }
 
+            foreach (PlayfieldAssertion release in message.DungeonReleases)
+            {
+                // An obsolete retirement must never evict a newer assignment in the omission pass below.
+                asserted.Add(release.PlayfieldId);
+                if (message.LastEpoch == Epoch)
+                    MarkDungeonReleased(instance, release);
+            }
+
             foreach (PlayfieldAssignment stale in _playfields.Values.Where(p => string.Equals(p.Instance, instance.Name,
-                StringComparison.OrdinalIgnoreCase) && !asserted.Contains(p.PlayfieldId)).ToList())
+                StringComparison.OrdinalIgnoreCase) && !asserted.Contains(p.PlayfieldId)
+                && !IsDungeonReleasePending(p)).ToList())
                 _playfields.Remove(stale.PlayfieldId);
         }
 
         static void ApplyPresence(CharacterLease lease, LeaseAssertion assertion)
         {
             lease.PlayfieldId = assertion.PlayfieldId;
+            if (assertion.PlayfieldId > 0) lease.AdmissionPlayfieldId = 0;
             lease.LinkDead = assertion.LinkDead;
             if (!string.IsNullOrEmpty(assertion.Name)) lease.Name = assertion.Name;
         }
@@ -232,6 +245,7 @@ namespace WorldEngine.State
                 if (instance.Removed) return;
                 instance.LastHeartbeatMs = now;
                 instance.Players = heartbeat.Players;
+                instance.HasPlayfieldLoadSnapshot = !heartbeat.PlayfieldLoadUnavailable;
                 instance.PlayfieldLoads.Clear();
                 foreach (PlayfieldLoad load in heartbeat.Playfields)
                 {
@@ -241,14 +255,21 @@ namespace WorldEngine.State
                         // A playfield the instance built without asking (startup, or a path not routed through World).
                         _playfields[load.PlayfieldId] = new PlayfieldAssignment(load.PlayfieldId, instance.Name, ++_assignment, now);
                     }
-                    else if (!string.Equals(assignment.Instance, instance.Name, StringComparison.OrdinalIgnoreCase)
-                        && (!_conflictLoggedMs.TryGetValue(load.PlayfieldId, out long logged) || now - logged > 60_000))
+                    else if (string.Equals(assignment.Instance, instance.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // This ordered snapshot reports a real dungeon using the assignment again.
+                        _pendingDungeonReleases.Remove(load.PlayfieldId);
+                    }
+                    else if (!_conflictLoggedMs.TryGetValue(load.PlayfieldId, out long logged) || now - logged > 60_000)
                     {
                         _conflictLoggedMs[load.PlayfieldId] = now;
                         _log.LogWarning("Playfield {Playfield} runs on {Instance} but is assigned to {Owner}",
                             load.PlayfieldId, instance.Name, assignment.Instance);
                     }
                 }
+
+                foreach (PlayfieldAssertion release in heartbeat.DungeonReleases)
+                    MarkDungeonReleased(instance, release);
             }
         }
 
@@ -295,6 +316,7 @@ namespace WorldEngine.State
             long now = Now;
             lock (_sync)
             {
+                ExpireMissionAcceptanceFences(now);
                 if (!_recoveryLogged && !Recovering(now))
                 {
                     _recoveryLogged = true;
@@ -348,6 +370,7 @@ namespace WorldEngine.State
                 foreach (KeyValuePair<int, long> logged in _conflictLoggedMs.Where(c => now - c.Value > 300_000).ToList())
                     _conflictLoggedMs.Remove(logged.Key);
 
+                SweepDungeonReleases(now);
                 AssignDuty();
                 FlushClearOnline();
             }
@@ -421,6 +444,7 @@ namespace WorldEngine.State
             lock (_sync)
             {
                 if (Recovering(now)) return SelectRefused("world_recovering");
+                if (MissionAcceptancePins(request.CharacterId, now)) return SelectRefused("mission_acceptance_pending");
                 if (!_logins.TryGetValue(request.Account, out string? generation)
                     || !string.Equals(generation, request.Generation, StringComparison.Ordinal))
                     return SelectRefused("stale_login");
@@ -451,6 +475,7 @@ namespace WorldEngine.State
                     Generation = request.Generation,
                     Target = routed.Name,
                     Kind = TicketKind.Login,
+                    LoginPlayfield = lease?.PlayfieldId ?? request.StoredPlayfield,
                     ExpiresMs = now + (long)_options.HandoffLifetime.TotalMilliseconds
                 };
                 target = routed;
@@ -500,7 +525,8 @@ namespace WorldEngine.State
             long now = Now;
             lock (_sync)
             {
-                if (Recovering(now) || _deleting.ContainsKey(characterId)) return DeleteStep.Busy;
+                if (Recovering(now) || _deleting.ContainsKey(characterId) || MissionAcceptancePins(characterId, now))
+                    return DeleteStep.Busy;
                 // An unclaimed ticket must not let the character in while it is deleted.
                 _tickets.Remove(characterId);
                 if (!_leases.TryGetValue(characterId, out CharacterLease? lease))
@@ -525,6 +551,7 @@ namespace WorldEngine.State
             {
                 if (outcome == ReleaseOutcome.ReleaseInPlay) return DeleteStep.InPlay;
                 if (outcome is not (ReleaseOutcome.ReleaseDone or ReleaseOutcome.ReleaseNotHere)) return DeleteStep.Busy;
+                if (MissionAcceptancePins(characterId, now)) return DeleteStep.Busy;
                 if (_leases.TryGetValue(characterId, out CharacterLease? lease))
                 {
                     if (!string.Equals(lease.Owner, owner.Name, StringComparison.OrdinalIgnoreCase)) return DeleteStep.Busy;
@@ -552,6 +579,7 @@ namespace WorldEngine.State
             lock (_sync)
             {
                 if (instance.Removed) return ClaimRefused("stale_session");
+                if (MissionAcceptancePins(request.CharacterId, now)) return ClaimRefused("mission_acceptance_pending");
                 if (!_tickets.TryGetValue(request.CharacterId, out HandoffTicket? ticket)
                     || !CryptographicOperations.FixedTimeEquals(ticket.CookieHash, Hash(request.Cookie1, request.Cookie2)))
                     return ClaimRefused("unknown_handoff");
@@ -587,7 +615,10 @@ namespace WorldEngine.State
                 }
                 else
                 {
-                    lease = new CharacterLease(request.CharacterId, instance.Name, NewToken(), ticket.Account);
+                    lease = new CharacterLease(request.CharacterId, instance.Name, NewToken(), ticket.Account)
+                    {
+                        AdmissionPlayfieldId = ticket.DestinationPlayfield
+                    };
                     _leases[request.CharacterId] = lease;
                     kind = ClaimKind.ClaimLogin;
                 }
@@ -618,8 +649,8 @@ namespace WorldEngine.State
                     || !LeaseTokens.SameAs(lease.Token, request.Token)
                     || lease.State != LeaseState.InPlay)
                     return new Ack { Ok = false, Reason = "stale_lease" };
-                _leases.Remove(request.CharacterId);
-                _gone.Enqueue(request.CharacterId);
+                if (DeferMissionAcceptanceRelease(lease, Now)) return new Ack { Ok = true, Reason = "release_deferred" };
+                if (_leases.Remove(request.CharacterId)) _gone.Enqueue(request.CharacterId);
                 return new Ack { Ok = true, Reason = "released" };
             }
         }
@@ -631,6 +662,8 @@ namespace WorldEngine.State
             {
                 if (instance.Removed) return new ServiceLeaseReply { Accepted = false, Reason = "stale_session" };
                 if (Recovering(Now)) return new ServiceLeaseReply { Accepted = false, Reason = "world_recovering" };
+                if (MissionAcceptancePins(request.CharacterId, Now))
+                    return new ServiceLeaseReply { Accepted = false, Reason = "mission_acceptance_pending" };
                 if (_deleting.ContainsKey(request.CharacterId)) return new ServiceLeaseReply { Accepted = false, Reason = "character_busy" };
                 if (_leases.TryGetValue(request.CharacterId, out CharacterLease? lease))
                 {
@@ -651,7 +684,8 @@ namespace WorldEngine.State
             lock (_sync)
             {
                 foreach (int id in query.CharacterIds)
-                    if (_leases.ContainsKey(id) || _deleting.ContainsKey(id)) reply.Owned.Add(id);
+                    if (_leases.ContainsKey(id) || _deleting.ContainsKey(id) || MissionAcceptancePins(id, Now))
+                        reply.Owned.Add(id);
             }
 
             return reply;
@@ -664,6 +698,8 @@ namespace WorldEngine.State
             long now = Now;
             lock (_sync)
             {
+                if (Recovering(now)) return TransferRefused("world_recovering");
+                if (MissionAcceptancePins(request.CharacterId, now)) return TransferRefused("mission_acceptance_pending");
                 if (!_leases.TryGetValue(request.CharacterId, out CharacterLease? lease)
                     || !string.Equals(lease.Owner, instance.Name, StringComparison.OrdinalIgnoreCase)
                     || !LeaseTokens.SameAs(lease.Token, request.Token) || lease.State != LeaseState.InPlay)
@@ -678,6 +714,7 @@ namespace WorldEngine.State
                 lease.Token = NewToken();
                 lease.LinkDead = false;
                 lease.PlayfieldId = request.Envelope.DestinationPlayfield;
+                lease.AdmissionPlayfieldId = 0;
                 _tickets[request.CharacterId] = new HandoffTicket
                 {
                     CharacterId = request.CharacterId,
@@ -707,6 +744,7 @@ namespace WorldEngine.State
                     return new Ack { Ok = false, Reason = "stale_lease" };
                 if (!string.IsNullOrEmpty(update.Name)) lease.Name = update.Name;
                 lease.PlayfieldId = update.PlayfieldId;
+                lease.AdmissionPlayfieldId = 0;
                 lease.LinkDead = update.LinkDead;
                 if (update.Level > 0) lease.Level = update.Level;
                 if (update.Profession > 0) lease.Profession = update.Profession;
@@ -767,6 +805,50 @@ namespace WorldEngine.State
             _playfields[playfieldId] = new PlayfieldAssignment(playfieldId, best.Name, ++_assignment, now);
             _log.LogInformation("Assigned playfield {Playfield} to {Instance}", playfieldId, best.Name);
             return best;
+        }
+
+        bool IsDungeonReleasePending(PlayfieldAssignment assignment)
+            => _pendingDungeonReleases.TryGetValue(assignment.PlayfieldId, out PlayfieldAssignment? current)
+                && ReferenceEquals(current, assignment);
+
+        void MarkDungeonReleased(ServiceInstance instance, PlayfieldAssertion release)
+        {
+            if (instance.Role != ServiceRole.RoleZone || release.Assignment == 0
+                || instance.PlayfieldLoads.ContainsKey(release.PlayfieldId)
+                || !_playfields.TryGetValue(release.PlayfieldId, out PlayfieldAssignment? assignment)
+                || assignment.Assignment != release.Assignment
+                || !string.Equals(assignment.Instance, instance.Name, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            _pendingDungeonReleases[release.PlayfieldId] = assignment;
+        }
+
+        // Re-evaluate only the reported generations on the existing World sweep; no per-dungeon retry timers.
+        void SweepDungeonReleases(long now)
+        {
+            foreach ((int id, PlayfieldAssignment released) in _pendingDungeonReleases.ToArray())
+            {
+                if (!_playfields.TryGetValue(id, out PlayfieldAssignment? current) || !ReferenceEquals(current, released))
+                {
+                    _pendingDungeonReleases.Remove(id);
+                    continue;
+                }
+
+                if (now - current.LastRoutedMs < (long)_options.HandoffLifetime.TotalMilliseconds
+                    || Instance(current.Instance) is not ServiceInstance owner
+                    || !owner.HasPlayfieldLoadSnapshot || !IsRoutable(owner, now) || owner.PlayfieldLoads.ContainsKey(id)
+                    || _tickets.Values.Any(ticket => ticket.DestinationPlayfield == id
+                        && string.Equals(ticket.Target, owner.Name, StringComparison.OrdinalIgnoreCase))
+                    || _leases.Values.Any(lease => lease.State == LeaseState.InPlay
+                        && (lease.PlayfieldId == id || lease.AdmissionPlayfieldId == id)
+                        && string.Equals(lease.Owner, owner.Name, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                _playfields.Remove(id);
+                _pendingDungeonReleases.Remove(id);
+                _log.LogInformation("Released mission dungeon playfield {Playfield} assignment={Assignment} instance={Instance}",
+                    id, current.Assignment, owner.Name);
+            }
         }
 
         public Ack ReleasePlayfield(ServiceInstance instance, PlayfieldReleaseRequest request)
@@ -1011,7 +1093,8 @@ namespace WorldEngine.State
                         playfield = p.PlayfieldId,
                         instance = p.Instance,
                         assignment = p.Assignment,
-                        routedAgoMs = now - p.LastRoutedMs
+                        routedAgoMs = now - p.LastRoutedMs,
+                        releasePending = IsDungeonReleasePending(p)
                     }).ToList()
                 };
             }

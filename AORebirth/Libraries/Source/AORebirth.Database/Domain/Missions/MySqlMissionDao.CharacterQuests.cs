@@ -3,6 +3,7 @@ namespace AORebirth.Database.Domain.Missions
     using System;
     using System.Globalization;
     using System.Linq;
+    using AORebirth.Database.Domain.Quests;
     using AORebirth.Interfaces.Persistence.Missions;
     using Dapper;
 
@@ -171,6 +172,24 @@ namespace AORebirth.Database.Domain.Missions
                 quest.UpdatedAtUtcTicks = request.NowUtcTicks;
                 var result = QuestCompletionResult(CharacterQuestCompletionStatus.Applied, quest, "Quest state, inventory, stats and reward ledger committed together.");
                 result.StatValues = reward.StatValues;
+                if (quest.Source == 1)
+                {
+                    FrozenTeamMissionRoster roster = MySqlCharacterQuestDao.ReadTeamRoster(quest.AcgBuildingGeneratorJson);
+                    if (roster != null)
+                    {
+                        if (!roster.MatchesAcceptor(this.CharacterId))
+                            throw new InvalidOperationException("The frozen team mission roster conflicts with its completion authority.");
+                        MySqlCharacterQuestDao.CloseTeamQuestRows(this.connection, this.transaction, quest.QuestId,
+                            roster, 2, request.NowUtcTicks);
+                        result.RetiredDungeonItems = MySqlCharacterQuestDao.RetireQuestKeys(this.connection, this.transaction, quest.QuestId, null)
+                            .Select(key => new MissionRetiredDungeonItem
+                            {
+                                KeyInstanceId = key.KeyInstanceId, ContainerType = key.ContainerType,
+                                ContainerInstance = key.ContainerInstance, ParentContainerType = key.ParentContainerType,
+                                ParentContainerInstance = key.ParentContainerInstance
+                            }).ToArray();
+                    }
+                }
                 return result;
             }
 

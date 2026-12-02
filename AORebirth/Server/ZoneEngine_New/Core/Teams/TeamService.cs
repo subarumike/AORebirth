@@ -288,7 +288,8 @@ namespace ZoneEngine_New.Core.Teams
             if (BuildVisibleMemberVitals(viewer, memberId) is { } vitals) SendNow(viewer, vitals, onSent);
         }
 
-        public void OnTransportDisconnected(Player player, IZoneSession disconnectedSession)
+        public void OnTransportDisconnected(Player player, IZoneSession disconnectedSession,
+            AORebirth.World.Contracts.V1.MissionTeamRevocation? missionRevocation = null)
         {
             lock (_sync)
             {
@@ -297,7 +298,11 @@ namespace ZoneEngine_New.Core.Teams
                 if (!Owns(player) || !ReferenceEquals(player.Session, disconnectedSession)) return;
                 // A LinkDead member keeps its place: a reconnect resends the roster (RefreshPlayer),
                 // and only the LinkDead despawn (DetachPlayer) takes it out of the team.
-                if (_world != null) { WorldCommand(player, AORebirth.World.Contracts.V1.TeamOp.TeamDisconnect); return; }
+                if (_world != null)
+                {
+                    WorldCommand(player, AORebirth.World.Contracts.V1.TeamOp.TeamDisconnect, missionRevocation: missionRevocation);
+                    return;
+                }
                 CancelInvitations(player.Identity.Instance);
             }
         }
@@ -370,6 +375,12 @@ namespace ZoneEngine_New.Core.Teams
                 return Owns(player) && _membership.TryGetValue(player.Identity.Instance, out Team? team)
                     ? new TeamSnapshot(team.Id, team.Leader, Array.AsReadOnly(team.Members.ToArray()), team.IsRaid)
                     : null;
+        }
+
+        internal TeamSnapshot? GetMissionTeam(Player player)
+        {
+            TeamSnapshot? team = GetTeam(player);
+            return team is { IsRaid: false, MemberIds.Count: >= 2 and <= TeamMemberLimit } ? team : null;
         }
 
         /// <summary>

@@ -89,7 +89,8 @@ public sealed class MissionModuleDispatchTests
         public bool TryDuplicateKey(Player player, Identity sourceSlot, Identity targetSlot) => throw new NotSupportedException();
         public void RetryPendingRewards(Player player) => throw new NotSupportedException();
         public void PrepareLogin(int characterId) => throw new NotSupportedException();
-        public (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(int characterId, int storedPlayfield)
+        public (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(
+            int characterId, int storedPlayfield, Vector3? savedPosition = null)
             => throw new NotSupportedException();
         public void Restore(Player player) => throw new NotSupportedException();
     }

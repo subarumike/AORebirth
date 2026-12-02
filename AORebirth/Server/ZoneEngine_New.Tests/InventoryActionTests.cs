@@ -426,6 +426,39 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void MissionGrantReservationProtectsFirstFreeSlotUntilAbortOrPublication()
+        {
+            using var w = new World();
+            PlayerInventory inventory = w.Player.Inventory;
+            Item key = TestWorld.CreateItem(instanceId: 88, persisted: false);
+            Item other = TestWorld.CreateItem(instanceId: 89, persisted: false);
+            lock (w.Player.PersistenceGate)
+            {
+                Assert.IsTrue(InventoryGrantPlan.TryCreate(w.Player, [key], out var abandoned));
+                Assert.IsTrue(abandoned.TryReserve());
+                int slot = abandoned.Rows.Single().ContainerPlacement;
+                Assert.AreEqual(-1, inventory.Inventory.FindFreeSlot());
+                Assert.IsFalse(inventory.TryResolveTargetSlot(slot, out _, out _, out _));
+                Assert.IsFalse(inventory.Inventory.Add(slot, other));
+                Assert.IsFalse(InventoryGrantPlan.TryCreate(w.Player, [other], out _));
+                Assert.IsFalse(w.Actions.TryCommit(w.Player,
+                    [new InventoryRowChange(other, inventory.Inventory.Identity, slot, other.StackCount)],
+                    () => true, () => Assert.Fail("The ordinary mutation must not publish into a reserved slot.")));
+                Assert.AreEqual(0, w.Persistence.Calls);
+
+                abandoned.ReleaseReservation();
+                Assert.AreEqual(slot, inventory.Inventory.FindFreeSlot());
+                Assert.IsTrue(InventoryGrantPlan.TryCreate(w.Player, [key], out var accepted));
+                Assert.IsTrue(accepted.TryReserve());
+                Assert.IsTrue(accepted.ReservationIsValid());
+                Assert.IsTrue(accepted.PublishAfterCommit(notify: false));
+                Assert.IsFalse(accepted.PublishAfterCommit(notify: false));
+                Assert.IsFalse(inventory.Inventory.IsReserved(slot));
+                Assert.AreSame(key, inventory.Inventory.Content[slot]);
+            }
+        }
+
+        [TestMethod]
         public void ResearchCompletionDuringFlushCannotDropProgressBeforePerkIsStored()
         {
             const int researchId = 101;

@@ -2,15 +2,29 @@ namespace ZoneEngine_New.Core.Missions;
 
 using System;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using AORebirth.Interfaces.Persistence.Missions;
+using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using SmokeLounge.AOtomation.Messaging.Serialization;
 using WireReader = SmokeLounge.AOtomation.Messaging.Serialization.StreamReader;
 using WireWriter = SmokeLounge.AOtomation.Messaging.Serialization.StreamWriter;
 
+// Original QuestAlternative selector at AoMember(9), raw N3 packet byte 41.
+internal enum GeneratedMissionMode : byte
+{
+    Solo = 1,
+    Team = 2
+}
+
 /// <summary>One codec for frozen DAO offers and accepted packet fixtures. Never constructs game content.</summary>
 internal static class GeneratedMissionWire
 {
+    // Existing server-generated solo packets use the historical evidence cohort's selector.
+    const byte HistoricalSoloResponse = 3;
+
     static readonly SerializerResolver Resolver = new SerializerResolverBuilder<MessageBody>().Build();
     internal static QuestAlternativeMessage Read(byte[] body)
     {
@@ -31,6 +45,69 @@ internal static class GeneratedMissionWire
         Resolver.GetSerializer(typeof(QuestAlternativeMessage)).Serialize(writer, new SerializationContext(Resolver), message);
         return stream.ToArray();
     }
+    internal static bool TryReadRequestMode(QuestAlternativeMessage request, out GeneratedMissionMode mode)
+    {
+        // Keep compatibility with callers that left this field at its former default.
+        mode = request.Unknown5 == 0 ? GeneratedMissionMode.Solo : (GeneratedMissionMode)request.Unknown5;
+        return mode is GeneratedMissionMode.Solo or GeneratedMissionMode.Team;
+    }
+
+    internal static bool TryReadResponseMode(QuestAlternativeMessage response, out GeneratedMissionMode mode)
+    {
+        mode = response.Unknown5 == HistoricalSoloResponse ? GeneratedMissionMode.Solo : (GeneratedMissionMode)response.Unknown5;
+        var offers = response.QuestInfos;
+        if (mode is not (GeneratedMissionMode.Solo or GeneratedMissionMode.Team)
+            || offers is not { Length: MissionOfferCatalog.OfferCount })
+            return false;
+
+        bool team = mode == GeneratedMissionMode.Team;
+        return offers.All(offer => offer != null && ((offer.Unknown4 & QuestInfo.TeamMissionFlag) != 0) == team);
+    }
+
+    internal static bool TryReadOfferMode(GeneratedMissionOffer offer, out GeneratedMissionMode mode)
+        => TryReadFrozenOffer(offer, out mode, out _);
+
+    internal static bool TryReadTeamRewardChoices(GeneratedMissionOffer offer, out QuestItemShort[] choices)
+    {
+        choices = [];
+        if (!TryReadFrozenOffer(offer, out var mode, out var frozen) || mode != GeneratedMissionMode.Team
+            || frozen.ItemRewards is not { Length: >= 2 })
+            return false;
+
+        choices = frozen.ItemRewards;
+        return true;
+    }
+
+    private static bool TryReadFrozenOffer(GeneratedMissionOffer offer, out GeneratedMissionMode mode, out QuestInfo frozen)
+    {
+        mode = default;
+        frozen = null!;
+        if (offer.FrozenWireBody is not { Length: > 0 } body
+            || !string.Equals(offer.FrozenWireSha256, Convert.ToHexStringLower(SHA256.HashData(body)), StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            var response = Read(body);
+            if (response.N3MessageType != N3MessageType.QuestAlternative || !TryReadResponseMode(response, out mode)
+                || response.Identity.Type != IdentityType.CanbeAffected || response.Identity.Instance != offer.OwnerId
+                || (uint)offer.OfferIndex >= (uint)response.QuestInfos.Length)
+                return false;
+
+            var entry = response.QuestInfos[offer.OfferIndex];
+            if (entry.QuestIdentity.Type != IdentityType.Mission || (int)entry.QuestIdentity.Type != offer.OfferType
+                || entry.QuestIdentity.Instance != offer.OfferInstance)
+                return false;
+
+            frozen = entry;
+            return true;
+        }
+        catch (Exception error) when (error is IOException or ArgumentException or OverflowException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>The client's now: the server seconds its last GameTime carried plus the real seconds since.</summary>
     internal static int ClientClock(ZoneEngine_New.Core.Network.IGameTimeSession clock, DateTime now)
         => checked(clock.GameTimeServerSeconds + (int)Math.Max(0, (now - (clock.GameTimeSynchronizedAtUtc ?? now)).TotalSeconds));

@@ -29,11 +29,14 @@ bool connectedLifecycle = args.Length == 7 && args[0] == "--run-connected-lifecy
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedBackpack = args.Length == 7 && args[0] == "--run-connected-backpack" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
-bool connected = connectedChests || connectedLifecycle || connectedBackpack
+bool connectedTeamMissions = args.Length == 9 && args[0] == "--run-connected-team-missions" && args[3] == "--login-engine"
+    && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6])
+    && args[7] == "--chat-engine" && File.Exists(args[8]);
+bool connected = connectedChests || connectedLifecycle || connectedBackpack || connectedTeamMissions
     || args.Length == 5 && args[0] == "--run-connected" && args[3] == "--login-engine" && File.Exists(args[4]);
 if (!dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
 {
-    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
+    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
     return 64;
 }
 #endif
@@ -42,6 +45,14 @@ try
 #if !LOGIN_CHARACTER_CREATION_TESTS
     if (connectedBackpack)
         ConnectedAcceptanceSmoke.VerifyBackpackEnginePaths(args[2], args[4], args[6]);
+    if (connectedTeamMissions)
+    {
+#if MISSION_CHEST_CONNECTED_TESTS
+        ConnectedAcceptanceSmoke.VerifyTeamEnginePaths(args[2], args[4], args[6], args[8]);
+#else
+        throw new FixtureFailure("connected-team-missions-requires-the-focused-connected-wrapper");
+#endif
+    }
 #endif
     using var fixture = new DisposableSchemaDatabase();
     fixture.Start();
@@ -66,12 +77,10 @@ try
         Console.WriteLine("DAILY_LOGIN_PERSISTENCE_VALIDATION=PASS PRODUCTION_CONTACT=NO ENGINES_STARTED=NO");
         return 0;
     }
-    string? chestSchema = connectedChests || connectedLifecycle || connectedBackpack
+    string? chestSchema = connectedChests || connectedLifecycle || connectedBackpack || connectedTeamMissions
         ? Environment.GetEnvironmentVariable("AO_REBIRTH_CHEST_FIXTURE_SCHEMA_PATH") : null;
-    if (connectedLifecycle)
-    {
-        Require(!string.IsNullOrWhiteSpace(chestSchema), "connected-lifecycle-requires-empty-schema-snapshot");
-    }
+    if (connectedLifecycle || connectedTeamMissions)
+        Require(!string.IsNullOrWhiteSpace(chestSchema), "connected-mode-requires-empty-schema-snapshot");
     if (!string.IsNullOrWhiteSpace(chestSchema))
     {
         // Import only into the database just created and owned by this fixture. This
@@ -82,7 +91,20 @@ try
             Require(FixtureSql.Scalar(connection, "SELECT COUNT(*) FROM " + table) == 0, "chest-schema-must-exclude-player-rows-" + table);
         FixtureSql.Execute(connection, File.ReadAllText(Path.Combine(ConnectedAcceptanceSmoke.RepositoryRoot(),
             "AORebirth/Libraries/Source/AORebirth.Database/SqlTables/teleports.sql")), 180);
-        Console.WriteLine("CONNECTED_CHEST_SCHEMA=IMPORTED_EMPTY_SNAPSHOT MIGRATIONS_EXECUTED=0");
+        if (connectedTeamMissions)
+        {
+            var state = DatabaseSchemaReadiness.Check(fixture.ConnectionString).State;
+            if (state == SchemaState.SCHEMA_MIGRATION_REQUIRED)
+            {
+                Require(MigrationSmoke.Run(fixture, MigrateArgs(), Console.Out) == 0, "team-disposable-schema-migration");
+            }
+            Require(DatabaseSchemaReadiness.Check(fixture.ConnectionString).IsCurrent, "team-disposable-schema-current");
+            Console.WriteLine("CONNECTED_TEAM_SCHEMA=IMPORTED_EMPTY_SNAPSHOT PRE_MIGRATION_STATE=" + state);
+        }
+        else
+        {
+            Console.WriteLine("CONNECTED_CHEST_SCHEMA=IMPORTED_EMPTY_SNAPSHOT MIGRATIONS_EXECUTED=0");
+        }
     }
     else
     {
@@ -100,6 +122,13 @@ try
         if (string.IsNullOrWhiteSpace(chestSchema))
             Require(MigrationSmoke.Run(fixture, MigrateArgs(), Console.Out) == 0, "connected-explicit-migration");
         EngineSmoke.Validate(args[2], fixture, SchemaState.SCHEMA_CURRENT);
+#if MISSION_CHEST_CONNECTED_TESTS
+        if (connectedTeamMissions)
+        {
+            ConnectedAcceptanceSmoke.ValidateTeamMissions(args[2], args[4], args[6], args[8], fixture, connection);
+            return 0;
+        }
+#endif
         if (connectedBackpack)
         {
             ConnectedAcceptanceSmoke.ValidateBackpacks(args[2], args[4], args[6], fixture, connection);
@@ -530,6 +559,9 @@ sealed class DisposableSchemaDatabase : IDisposable
     public int ZonePort { get; private set; }
     public int LoginPort { get; private set; }
     public int WorldPort { get; private set; }
+    public int WorldStatusPort { get; private set; }
+    public int ChatPort { get; private set; }
+    public int SecondZonePort { get; private set; }
     public string WorldToken { get; private set; } = string.Empty;
     public string FixtureId => name;
     public string ConfigPath => Path.Combine(DirectoryPath, "Config.xml");
@@ -562,26 +594,37 @@ sealed class DisposableSchemaDatabase : IDisposable
         }
         if (!ready) throw new FixtureFailure("disposable-mysql-timeout");
         // Config is an isolated copy of nonsecret runtime defaults; endpoints are loopback-only.
-        ZonePort = AvailablePort();
-        LoginPort = AvailablePort();
-        int communicationPort = AvailablePort();
+        int[] ports = AvailablePorts(3, (int)port);
+        ZonePort = ports[0];
+        LoginPort = ports[1];
+        int communicationPort = ports[2];
         File.WriteAllText(ConfigPath, "<?xml version=\"1.0\"?><Config><SQLType>MySql</SQLType><MysqlConnection>REPLACE_WITH_DISPOSABLE_RUNTIME_SECRET</MysqlConnection><ListenIP>127.0.0.1</ListenIP><ChatIP>127.0.0.1</ChatIP><ISCommLocalIP>127.0.0.1</ISCommLocalIP><ZoneIP>127.0.0.1</ZoneIP><ZonePort>" + ZonePort.ToString(CultureInfo.InvariantCulture) + "</ZonePort><LoginPort>17500</LoginPort><CommPort>" + communicationPort.ToString(CultureInfo.InvariantCulture) + "</CommPort><ChatPort>17512</ChatPort><DefaultPlayfield>4582</DefaultPlayfield></Config>");
     }
     public MySqlConnection Open() { var connection = new MySqlConnection(ConnectionString); connection.Open(); return connection; }
 
-    public void ConfigureOwnedWorld()
+    public void ConfigureOwnedWorld(bool multiplayer = false)
     {
         if (WorldPort != 0)
             throw new FixtureFailure("fixture-world-already-configured");
-        WorldPort = AvailablePort();
-        WorldToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var xml = System.Xml.Linq.XDocument.Load(ConfigPath);
-        xml.Root!.SetElementValue("ChatPort", AvailablePort());
+        int communicationPort = (int)xml.Root!.Element("CommPort")!;
+        int mysqlPort = (int)new MySqlConnectionStringBuilder(ConnectionString).Port;
+        int[] ports = AvailablePorts(multiplayer ? 4 : 2, ZonePort, LoginPort, communicationPort, mysqlPort);
+        WorldPort = ports[0];
+        ChatPort = ports[1];
+        if (multiplayer)
+        {
+            SecondZonePort = ports[2];
+            WorldStatusPort = ports[3];
+            xml.Root.SetElementValue("LoginPort", LoginPort);
+        }
+        WorldToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        xml.Root.SetElementValue("ChatPort", ChatPort);
         xml.Root.Add(new System.Xml.Linq.XElement("World",
             new System.Xml.Linq.XElement("ListenIP", "127.0.0.1"),
             new System.Xml.Linq.XElement("Port", WorldPort),
             new System.Xml.Linq.XElement("Url", "http://127.0.0.1:" + WorldPort.ToString(CultureInfo.InvariantCulture)),
-            new System.Xml.Linq.XElement("StatusPort", -1)));
+            new System.Xml.Linq.XElement("StatusPort", WorldStatusPort == 0 ? -1 : WorldStatusPort)));
         xml.Save(ConfigPath);
     }
     public void Dispose()
@@ -616,12 +659,28 @@ sealed class DisposableSchemaDatabase : IDisposable
         }
         if (resourcesCreated) Console.WriteLine("DISPOSABLE_CONTAINER_RESIDUE=NONE DISPOSABLE_NETWORK_RESIDUE=NONE DISPOSABLE_CLEANUP=PASS");
     }
-    private static int AvailablePort()
+    private static int[] AvailablePorts(int count, params int[] excluded)
     {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        try { return ((IPEndPoint)listener.LocalEndpoint).Port; }
-        finally { listener.Stop(); }
+        var listeners = new List<TcpListener>();
+        var ports = new List<int>();
+        try
+        {
+            while (ports.Count < count)
+            {
+                var listener = new TcpListener(IPAddress.Loopback, 0);
+                listeners.Add(listener);
+                listener.Start();
+                int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                if (!excluded.Contains(port))
+                    ports.Add(port);
+            }
+            return ports.ToArray();
+        }
+        finally
+        {
+            foreach (var listener in listeners)
+                listener.Stop();
+        }
     }
     private static void RequireDockerId(string id)
     {

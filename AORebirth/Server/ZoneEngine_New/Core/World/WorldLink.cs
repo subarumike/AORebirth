@@ -23,7 +23,7 @@ namespace ZoneEngine_New.Core.World
     /// lease: while heartbeats are acknowledged the zone may write its characters; past the deadline it must not.
     /// Nothing here blocks a playfield tick: lease checks are local, releases are queued.
     /// </summary>
-    public sealed class WorldLink : IDisposable
+    public sealed partial class WorldLink : IDisposable
     {
         static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(3);
 
@@ -35,6 +35,8 @@ namespace ZoneEngine_New.Core.World
         readonly CancellationTokenSource _stop = new();
         readonly ConcurrentDictionary<int, LocalLease> _leases = new();
         readonly ConcurrentDictionary<int, ulong> _playfields = new();
+        readonly object _playfieldRoutingSync = new();
+        readonly Dictionary<int, PendingDungeonRelease> _pendingDungeonReleases = new();
         // Shutdown drains this queue using Reader.Count, which the single-reader channel does not support.
         readonly Channel<ReleaseRequest> _releases = System.Threading.Channels.Channel.CreateUnbounded<ReleaseRequest>();
         readonly ConcurrentDictionary<ulong, long> _heartbeatsSent = new();
@@ -214,11 +216,20 @@ namespace ZoneEngine_New.Core.World
         public async Task<ResolveReply> ResolveAsync(int playfieldId, CancellationToken cancellation = default)
         {
             if (!IsServing) return new ResolveReply { Accepted = false, Reason = "world_unavailable" };
+            long epoch = Epoch;
             ResolveReply reply = await _channel.Playfields.ResolveAsync(
                 new ResolveRequest { PlayfieldId = playfieldId, Affinity = Instance.Name },
                 _channel.Call(CallTimeout, cancellation)).ResponseAsync.ConfigureAwait(false);
             if (reply.Accepted && string.Equals(reply.Instance, Instance.Name, StringComparison.OrdinalIgnoreCase))
-                _playfields[playfieldId] = reply.Assignment;
+            {
+                lock (_playfieldRoutingSync)
+                {
+                    if (epoch != Epoch)
+                        return new ResolveReply { Accepted = false, Reason = "world_epoch_changed" };
+                    _playfields[playfieldId] = reply.Assignment;
+                }
+            }
+
             return reply;
         }
 
@@ -246,6 +257,30 @@ namespace ZoneEngine_New.Core.World
         }
 
         public void PlayfieldLoaded(int playfieldId) => _playfields.TryAdd(playfieldId, 0);
+
+        internal void QuestDungeonLoaded(int playfieldId)
+        {
+            lock (_playfieldRoutingSync)
+            {
+                _pendingDungeonReleases.Remove(playfieldId);
+            }
+        }
+
+        internal void QuestDungeonUnloaded(int playfieldId)
+        {
+            lock (_playfieldRoutingSync)
+            {
+                if (_playfields.TryRemove(playfieldId, out ulong assignment) && assignment != 0)
+                    _pendingDungeonReleases[playfieldId] = new PendingDungeonRelease(assignment);
+            }
+        }
+
+        // The ordered registry stream carries each release once per connection. An unacknowledged release is
+        // replayed during registration; World keeps the deferred work after acknowledging delivery.
+        sealed record PendingDungeonRelease(ulong Assignment)
+        {
+            public ulong SentSequence { get; set; }
+        }
 
         // ------------------------------------------------------------------------------------------ transfers
 
@@ -417,8 +452,16 @@ namespace ZoneEngine_New.Core.World
                 });
             }
 
-            foreach (KeyValuePair<int, ulong> playfield in _playfields)
-                register.Playfields.Add(new PlayfieldAssertion { PlayfieldId = playfield.Key, Assignment = playfield.Value });
+            lock (_playfieldRoutingSync)
+            {
+                foreach ((int id, ulong assignment) in _playfields)
+                    if (!_pendingDungeonReleases.TryGetValue(id, out PendingDungeonRelease? release)
+                        || release.Assignment != assignment)
+                        register.Playfields.Add(new PlayfieldAssertion { PlayfieldId = id, Assignment = assignment });
+
+                foreach ((int id, PendingDungeonRelease release) in _pendingDungeonReleases)
+                    register.DungeonReleases.Add(new PlayfieldAssertion { PlayfieldId = id, Assignment = release.Assignment });
+            }
             // The teams this instance mirrors: World takes them back after a restart, and resends them otherwise.
             try { if (_handlers != null) register.Teams.AddRange(_handlers.Teams()); }
             catch (Exception exception) { _logger.Warn("Team snapshot for World registration failed: " + exception.GetType().Name); }
@@ -430,7 +473,6 @@ namespace ZoneEngine_New.Core.World
             lock (_registrationSync)
             {
                 long previousEpoch = Epoch;
-                Interlocked.Exchange(ref _epoch, accepted.Epoch);
                 _session = accepted.Session;
                 _slot = accepted.Slot;
                 _channel.RegistrySession = accepted.Session;
@@ -456,10 +498,39 @@ namespace ZoneEngine_New.Core.World
                         QueueRelease(lease.CharacterId, lease.Token);
                 }
 
-                foreach (PlayfieldAssertion playfield in accepted.Playfields) _playfields[playfield.PlayfieldId] = playfield.Assignment;
+                lock (_playfieldRoutingSync)
+                {
+                    Interlocked.Exchange(ref _epoch, accepted.Epoch);
+                    if (previousEpoch != accepted.Epoch)
+                    {
+                        // A World restart forgets old generations. If disposal raced this registration, only
+                        // a newly reissued assignment from its earlier hosted snapshot needs to be retired.
+                        var assignments = accepted.Playfields.ToDictionary(playfield => playfield.PlayfieldId);
+                        foreach (int id in _pendingDungeonReleases.Keys.ToArray())
+                        {
+                            _playfields.TryRemove(id, out _);
+                            if (assignments.TryGetValue(id, out PlayfieldAssertion? reissued))
+                                _pendingDungeonReleases[id] = new PendingDungeonRelease(reissued.Assignment);
+                            else
+                                _pendingDungeonReleases.Remove(id);
+                        }
+                    }
+
+                    foreach (PlayfieldAssertion playfield in accepted.Playfields)
+                        if (!_pendingDungeonReleases.ContainsKey(playfield.PlayfieldId))
+                            _playfields[playfield.PlayfieldId] = playfield.Assignment;
+
+                    foreach (PendingDungeonRelease release in _pendingDungeonReleases.Values)
+                        release.SentSequence = 0;
+                    foreach (int lost in accepted.LostPlayfields)
+                    {
+                        _playfields.TryRemove(lost, out _);
+                        _pendingDungeonReleases.Remove(lost);
+                    }
+                }
+
                 foreach (int lost in accepted.LostPlayfields)
                 {
-                    _playfields.TryRemove(lost, out _);
                     _logger.Error("World assigned playfield " + lost.ToString(CultureInfo.InvariantCulture)
                         + " to another instance while this one ran it");
                 }
@@ -490,10 +561,34 @@ namespace ZoneEngine_New.Core.World
             {
                 sequence++;
                 var heartbeat = new Heartbeat { Sequence = sequence };
-                IReadOnlyList<PlayfieldLoad> loads = SafeLoad();
-                heartbeat.Playfields.AddRange(loads);
-                heartbeat.Players = loads.Sum(load => load.Players);
-                foreach (PlayfieldLoad load in loads) _playfields.TryAdd(load.PlayfieldId, 0);
+                IReadOnlyList<PlayfieldLoad>? loads = SafeLoad();
+                if (loads == null)
+                    heartbeat.PlayfieldLoadUnavailable = true;
+                else
+                {
+                    heartbeat.Playfields.AddRange(loads);
+                    heartbeat.Players = loads.Sum(load => load.Players);
+                    lock (_playfieldRoutingSync)
+                    {
+                        foreach (PlayfieldLoad load in loads)
+                            if (!_pendingDungeonReleases.ContainsKey(load.PlayfieldId))
+                                _playfields.TryAdd(load.PlayfieldId, 0);
+
+                        if (_pendingDungeonReleases.Count > 0)
+                        {
+                            // A snapshot can precede disposal on another thread. Wait for the next complete
+                            // snapshot before reporting that generation absent.
+                            var loaded = loads.Select(load => load.PlayfieldId).ToHashSet();
+                            foreach ((int id, PendingDungeonRelease release) in _pendingDungeonReleases)
+                            {
+                                if (release.SentSequence != 0 || loaded.Contains(id))
+                                    continue;
+                                heartbeat.DungeonReleases.Add(new PlayfieldAssertion { PlayfieldId = id, Assignment = release.Assignment });
+                                release.SentSequence = sequence;
+                            }
+                        }
+                    }
+                }
                 _heartbeatsSent[sequence] = Now;
                 outbound.TryWrite(new ServiceToWorld { Heartbeat = heartbeat });
                 SyncPresence();
@@ -507,6 +602,7 @@ namespace ZoneEngine_New.Core.World
             switch (message.BodyCase)
             {
                 case WorldToService.BodyOneofCase.HeartbeatAck:
+                    AcknowledgeDungeonReleases(message.HeartbeatAck.Sequence);
                     if (_heartbeatsSent.TryRemove(message.HeartbeatAck.Sequence, out long sentMs))
                     {
                         long deadline = sentMs + _leaseTtlMs;
@@ -581,6 +677,9 @@ namespace ZoneEngine_New.Core.World
                     case ServiceRequest.BodyOneofCase.AdmitClient:
                         reply.AdmitClient = AdmitClient(request.AdmitClient);
                         break;
+                    case ServiceRequest.BodyOneofCase.MissionTeam:
+                        reply.MissionTeam = await Task.Run(() => AnswerMissionAcceptanceAsync(request.MissionTeam)).ConfigureAwait(false);
+                        break;
                     default:
                         return;
                 }
@@ -592,6 +691,8 @@ namespace ZoneEngine_New.Core.World
                     reply.ReleaseCharacter = new ReleaseCharacterReply { Outcome = ReleaseOutcome.ReleaseFailed };
                 else if (request.BodyCase == ServiceRequest.BodyOneofCase.AdmitClient)
                     reply.AdmitClient = new AdmitClientReply { Admitted = false, Reason = "hook failed" };
+                else if (request.BodyCase == ServiceRequest.BodyOneofCase.MissionTeam)
+                    reply.MissionTeam = new MissionTeamResponse { Reason = "handler_failed" };
                 else
                     reply.LocateCharacter = new LocateCharacterReply { Found = false };
             }
@@ -729,10 +830,27 @@ namespace ZoneEngine_New.Core.World
             }
         }
 
-        IReadOnlyList<PlayfieldLoad> SafeLoad()
+        void AcknowledgeDungeonReleases(ulong sequence)
+        {
+            lock (_playfieldRoutingSync)
+            {
+                if (_pendingDungeonReleases.Count == 0)
+                    return;
+
+                foreach ((int id, PendingDungeonRelease release) in _pendingDungeonReleases.ToArray())
+                {
+                    if (release.SentSequence == 0 || release.SentSequence > sequence)
+                        continue;
+
+                    _pendingDungeonReleases.Remove(id);
+                }
+            }
+        }
+
+        IReadOnlyList<PlayfieldLoad>? SafeLoad()
         {
             try { return _handlers?.Load() ?? Array.Empty<PlayfieldLoad>(); }
-            catch (Exception) { return Array.Empty<PlayfieldLoad>(); }
+            catch (Exception) { return null; }
         }
 
         IReadOnlyList<PlayerPresence> SafePresence()

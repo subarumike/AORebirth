@@ -18,6 +18,7 @@ using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Quests.Dungeons;
 using ZoneEngine_New.Core.Playfield;
+using ZoneEngine_New.Core.Teams;
 
 public sealed partial class QuestService
 {
@@ -29,6 +30,8 @@ public sealed partial class QuestService
     {
         if (!Monitor.IsEntered(player.PersistenceGate))
             throw new InvalidOperationException("Mission objective earning requires the player's persistence gate.");
+        if (!CanEarnTeamReward(player, quest))
+            return false;
         bool committed = false;
         try
         {
@@ -72,6 +75,8 @@ public sealed partial class QuestService
         if (!Monitor.IsEntered(player.PersistenceGate))
             throw new InvalidOperationException("Mission objective collection requires the player's persistence gate.");
         bool isReturn = quest.Template.IsReturnItem;
+        if (!isReturn && !CanEarnTeamReward(player, quest))
+            return false;
         _flush.HardFlush(player);
         var result = _completionDao!.Execute(player.Identity.Instance, null!, tx =>
         {
@@ -116,6 +121,14 @@ public sealed partial class QuestService
             Complete(player, quest);
     }
 
+    static bool CanEarnTeamReward(Player player, PlayerQuest quest)
+        => quest.AcceptedTeam is not { } roster || IsSupportedTeamRewardRecipient(roster, player.Identity.Instance,
+            player.Playfield?.GetService<TeamService>()?.GetTeam(player));
+
+    internal static bool IsSupportedTeamRewardRecipient(AcceptedMissionTeamRoster roster, int characterId, TeamSnapshot? current)
+        => roster.AcceptingCharacterId == characterId && current is { IsRaid: false }
+            && current.TeamId == roster.TeamId && current.MemberIds.Contains(characterId);
+
     static bool CanDeliver(Player player) => !player.IsDead && !player.IsPersistenceQuarantined
         && player.Inventory.IsHydrated && player.Playfield != null
         && player.Session is { State: SessionState.InPlay } session && ReferenceEquals(session.Player, player);
@@ -124,7 +137,8 @@ public sealed partial class QuestService
     {
         lock (player.PersistenceGate)
         {
-            if (!CanDeliver(player) || _completionDao == null || !quest.IsActive)
+            if (!CanDeliver(player) || _completionDao == null || !quest.IsActive
+                || quest.AcceptedTeam != null && (!quest.IsRewardPending || quest.AcceptedTeam.AcceptingCharacterId != player.Identity.Instance))
                 return;
             quest.NextRewardRetryUtcTicks = _now().AddSeconds(5).Ticks;
             bool committed = false;
@@ -261,10 +275,16 @@ public sealed partial class QuestService
                     StatId = (int)pair.Key, StatValue = pair.Value
                 }).ToArray(), location: null);
                 quest.State = QuestState.Completed;
+                quest.RetiredTeamItems = result.RetiredDungeonItems.ToArray();
                 // Local playtest: AddTemplate fills the first free client slot, so publish before key deletion opens a hole.
                 try
                 {
                     grant.PublishAfterCommit();
+                    if (quest.AcceptedTeam != null)
+                    {
+                        QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);
+                        QuestJournal.Delete(player, quest);
+                    }
                 }
                 finally
                 {
@@ -278,8 +298,11 @@ public sealed partial class QuestService
                 if (used.Count > 0 && player.Playfield?.GetService<IInventoryRepository>() is IInventoryRepository inventory)
                     foreach (Item item in used)
                         item.Definition.ExecuteOnUseSpells(player, inventory, _items, source: player);
-                QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);
-                QuestJournal.Delete(player, quest);
+                if (quest.AcceptedTeam == null)
+                {
+                    QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);
+                    QuestJournal.Delete(player, quest);
+                }
                 _logger.Info("Quest completed and rewards committed char=" + player.Identity.Instance + " quest=" + quest.QuestId
                     + (tokenReward == null ? string.Empty : " tokenWon=" + tokenReward.Won + " tokenItem=" + tokenReward.ItemId
                         + " tokenKills=" + tokenReward.Killed + "/" + tokenReward.Total));

@@ -17,6 +17,7 @@ namespace ZoneEngine_New.Core.Quests
     using ZoneEngine_New.Core.Helpers;
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Logging;
+    using ZoneEngine_New.Core.Quests.Dungeons;
 
     /// <summary>
     /// Assigns quests to players and runs them. Template quests come from Quests.json and expire only when they set ExpiresAfterHours;
@@ -90,6 +91,7 @@ namespace ZoneEngine_New.Core.Quests
         /// from the journal. Raised on that player's playfield.
         /// </summary>
         public event Action<Player, PlayerQuest>? QuestEnded;
+        internal event Func<Player, PlayerQuest, QuestState, bool>? TeamTerminationRequested;
 
         /// <summary>The player's quests, loaded on first use. Expired quests are closed here.</summary>
         public QuestLog GetLog(Player player)
@@ -112,6 +114,8 @@ namespace ZoneEngine_New.Core.Quests
             ArgumentNullException.ThrowIfNull(quest);
             if (!quest.IsActive || quest.IsRewardPending)
                 return false;
+            if (quest.AcceptedTeam != null)
+                return RequestTeamTermination(player, quest, QuestState.Failed);
 
             quest.State = QuestState.Failed;
             Save(player, quest);
@@ -140,6 +144,13 @@ namespace ZoneEngine_New.Core.Quests
                 {
                     if (quest.IsRewardPending)
                         ClientFeedback.Send(player, "Your earned mission reward is pending. Make inventory space; delivery will retry automatically.");
+                    return true;
+                }
+
+                if (quest.AcceptedTeam != null)
+                {
+                    if (!RequestTeamTermination(player, quest, QuestState.Abandoned))
+                        ClientFeedback.Send(player, "This team mission could not be abandoned by this character.");
                     return true;
                 }
 
@@ -179,6 +190,13 @@ namespace ZoneEngine_New.Core.Quests
             {
                 result = string.Format(CultureInfo.InvariantCulture, "{0} ({1}) is already dropped.", quest.QuestId, quest.Template.Name);
                 return false;
+            }
+
+            if (quest.AcceptedTeam != null)
+            {
+                bool ended = quest.IsActive && RequestTeamTermination(player, quest, QuestState.Abandoned);
+                result = ended ? "Team mission abandoned." : "The team mission could not be abandoned.";
+                return ended;
             }
 
             bool wasActive = quest.IsActive;
@@ -345,6 +363,12 @@ namespace ZoneEngine_New.Core.Quests
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(template);
 
+            AcceptedMissionTeamRoster? acceptedTeam =
+                QuestDungeonParameters.TryParse(acgJson, out var dungeon) ? dungeon.TeamRoster : null;
+            if (string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase)
+                && acceptedTeam?.Includes(player.Identity.Instance) != true)
+                throw new InvalidOperationException("Generated team mission has no exact assignment for this character.");
+
             var quest = new PlayerQuest
             {
                 QuestId = questId,
@@ -355,7 +379,8 @@ namespace ZoneEngine_New.Core.Quests
                 RequiredCount = template.RequiredCount,
                 AssignedAtUtc = assignedAtUtc,
                 ExpiresAtUtc = expiresAtUtc,
-                AcgBuildingGeneratorJson = acgJson
+                AcgBuildingGeneratorJson = acgJson,
+                AcceptedTeam = acceptedTeam
             };
 
             GetLog(player).Quests[questId] = quest;
@@ -578,6 +603,13 @@ namespace ZoneEngine_New.Core.Quests
                 if (!quest.IsActive || quest.IsRewardPending || quest.ExpiresAtUtc is not DateTime expires || now < expires)
                     continue;
 
+                if (quest.AcceptedTeam != null)
+                {
+                    if (quest.AcceptedTeam.AcceptingCharacterId == player.Identity.Instance)
+                        RequestTeamTermination(player, quest, QuestState.Expired);
+                    continue;
+                }
+
                 quest.State = QuestState.Expired;
                 Save(player, quest);
                 QuestJournal.SendEnded(player, quest, CharacterActionType.QuestExpired);
@@ -615,6 +647,15 @@ namespace ZoneEngine_New.Core.Quests
                     continue;
                 }
 
+                AcceptedMissionTeamRoster? acceptedTeam =
+                    QuestDungeonParameters.TryParse(definition?.AcgBuildingGeneratorJson, out var tuple) ? tuple.TeamRoster : null;
+                if (source == QuestSource.Generated && string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase)
+                    && (acceptedTeam?.Includes(characterId) != true || acceptedTeam.AcceptingCharacterId != definition?.OwnerId))
+                {
+                    _logger.Warn($"Generated team quest {row.QuestId} has no verified assignment for char={characterId}.");
+                    continue;
+                }
+
                 var assignedAtUtc = new DateTime(row.AssignedAtUtcTicks, DateTimeKind.Utc);
                 log.Quests[row.QuestId] = new PlayerQuest
                 {
@@ -627,7 +668,8 @@ namespace ZoneEngine_New.Core.Quests
                     AssignedAtUtc = assignedAtUtc,
                     // A template quest's expiry follows from when it was assigned, so it needs no stored column.
                     ExpiresAtUtc = definition != null ? new DateTime(definition.ExpiresAtUtcTicks, DateTimeKind.Utc) : template.ExpiresAt(assignedAtUtc),
-                    AcgBuildingGeneratorJson = definition?.AcgBuildingGeneratorJson
+                    AcgBuildingGeneratorJson = definition?.AcgBuildingGeneratorJson,
+                    AcceptedTeam = acceptedTeam
                 };
                 PlayerQuest loaded = log.Quests[row.QuestId];
                 // Recover the crash gap between a durable target death and earning its exact objective.
@@ -638,11 +680,40 @@ namespace ZoneEngine_New.Core.Quests
                     && objective.OwnerId == characterId && objective.QuestId == loaded.QuestId)
                 {
                     loaded.NpcObjectiveCommitPending = _completionDao.Execute(characterId, null!, tx =>
-                        Dungeons.MissionTokenProgress.IsObjectiveKilled(tx, loaded.QuestId, loaded.AssignedAtUtc.Ticks));
+                        parameters.TeamRoster != null
+                            ? MissionTokenProgress.HasAcceptingObjectiveKill(tx, loaded.QuestId, loaded.AssignedAtUtc.Ticks)
+                            : MissionTokenProgress.IsObjectiveKilled(tx, loaded.QuestId, loaded.AssignedAtUtc.Ticks));
                 }
             }
 
             return log;
+        }
+
+        bool RequestTeamTermination(Player player, PlayerQuest quest, QuestState state)
+        {
+            lock (player.PersistenceGate)
+            {
+                return !player.IsPersistenceQuarantined && quest.IsActive && !quest.IsRewardPending
+                    && quest.AcceptedTeam?.AcceptingCharacterId == player.Identity.Instance
+                    && TeamTerminationRequested?.Invoke(player, quest, state) == true;
+            }
+        }
+
+        internal void ApplyTeamTermination(Player player, string questId, QuestState state)
+        {
+            lock (player.PersistenceGate)
+            {
+                if (player.QuestLog?.Quests.TryGetValue(questId, out PlayerQuest? quest) != true
+                    || !quest.IsActive || quest.AcceptedTeam is not { } team || !team.Includes(player.Identity.Instance))
+                    return;
+
+                quest.State = state;
+                if (state == QuestState.Expired)
+                    QuestJournal.SendEnded(player, quest, CharacterActionType.QuestExpired);
+                if (state == QuestState.Completed && team.AcceptingCharacterId != player.Identity.Instance)
+                    ClientFeedback.Send(player, "Team mission complete. Teammate reward delivery is disabled in this test phase.");
+                QuestJournal.Delete(player, quest);
+            }
         }
 
         static QuestTemplate? Deserialize(string? json)

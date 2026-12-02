@@ -44,6 +44,12 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
         public bool IsTeam { get; set; }
 
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public AcceptedMissionTeamRoster? TeamRoster { get; set; }
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public QuestRewardItem[]? TeamRewardChoices { get; set; }
+
         /// <summary>Playfield2 id of this quest's dungeon (<see cref="QuestDungeonIds"/>).</summary>
         public int DungeonPlayfield { get; set; }
 
@@ -93,6 +99,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 QuestDungeonParameters? parsed = JsonSerializer.Deserialize<QuestDungeonParameters>(json, JsonOptions);
                 if (parsed == null || parsed.GeneratorVersion <= 0 || !QuestDungeonIds.IsDungeonPlayfield(parsed.DungeonPlayfield)
                     || parsed.EntranceType != (int)IdentityType.MissionEntrance
+                    || (parsed.TeamRoster != null && (!parsed.IsTeam || !parsed.TeamRoster.IsValid
+                        || parsed.TeamRewardChoices is not { Length: > 0 }
+                        || System.Array.Exists(parsed.TeamRewardChoices, choice => choice == null || choice.Id <= 0
+                            || choice.HighId is null or <= 0 || choice.Quality is < 1 or > 300)))
+                    || (parsed.TeamRoster == null && parsed.TeamRewardChoices != null)
                     || (parsed.Content != null && (!parsed.Content.IsValid
                         || parsed.GeneratorVersion != DungeonLayoutGenerator.CurrentVersion
                         || parsed.Content.StyleId != parsed.LayoutPlan?.StyleId

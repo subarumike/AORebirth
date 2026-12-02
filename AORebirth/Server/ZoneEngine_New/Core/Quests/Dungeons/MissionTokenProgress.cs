@@ -30,6 +30,7 @@ public sealed class MissionTokenProgress
     readonly string _questId;
     readonly long _assignedAtTicks;
     readonly MissionTokenRewardPolicy _policy;
+    readonly AcceptedMissionTeamRoster? _team;
     readonly Dictionary<string, PopulationBranch[]> _storedPoints;
     readonly Dictionary<string, PopulationBranch> _census = new(StringComparer.Ordinal);
     readonly Dictionary<string, SpawnPoint> _points = new(StringComparer.Ordinal);
@@ -67,17 +68,19 @@ public sealed class MissionTokenProgress
     }
 
     public MissionTokenProgress(IMissionDao dao, int ownerId, string questId, long assignedAtTicks,
-        MissionTokenRewardPolicy policy)
+        MissionTokenRewardPolicy policy, AcceptedMissionTeamRoster? team = null)
     {
         ArgumentNullException.ThrowIfNull(dao);
         ArgumentNullException.ThrowIfNull(policy);
-        if (ownerId <= 0 || string.IsNullOrWhiteSpace(questId) || assignedAtTicks <= 0 || !policy.IsValid)
+        if (ownerId <= 0 || string.IsNullOrWhiteSpace(questId) || assignedAtTicks <= 0 || !policy.IsValid
+            || team != null && (!team.IsValid || team.AcceptingCharacterId != ownerId))
             throw new ArgumentException("Mission token progress requires an exact accepted mission and policy.");
         _dao = dao;
         _ownerId = ownerId;
         _questId = questId;
         _assignedAtTicks = assignedAtTicks;
         _policy = policy;
+        _team = team;
 
         MissionCharacterSnapshotData snapshot = _dao.ReadCharacter(ownerId);
         string prefix = RunPrefix(assignedAtTicks);
@@ -260,14 +263,22 @@ public sealed class MissionTokenProgress
         var registry = _world.GetRequiredService<DynelRegistry>();
         if (!registry.TryGet(npc.Identity, out Dynel? registered) || !ReferenceEquals(registered, npc))
             return true;
-        Player? owner = recipients.FirstOrDefault(player => player.Identity.Instance == _ownerId
+        Player? recipient = recipients.FirstOrDefault(player => player.Identity.Instance == _ownerId
             && !player.IsDead && ReferenceEquals(player.Playfield, _world));
-        if (owner == null || owner.Session?.State != SessionState.InPlay || owner.IsPersistenceQuarantined
-            || !registry.TryGet(owner.Identity, out Dynel? registeredOwner) || !ReferenceEquals(registeredOwner, owner))
+        if (!IsActiveRecipient(recipient))
+        {
+            recipient = _team == null ? null : recipients.FirstOrDefault(player => _team.Includes(player.Identity.Instance)
+                && IsActiveRecipient(player));
+        }
+        if (recipient == null)
             return true;
 
-        lock (owner.PersistenceGate)
+        bool acceptingRecipient = recipient.Identity.Instance == _ownerId;
+        lock (recipient.PersistenceGate)
         {
+            if (!IsActiveRecipient(recipient))
+                return true;
+
             bool added;
             int killed;
             int total;
@@ -289,7 +300,7 @@ public sealed class MissionTokenProgress
                     bool observed = tx.TryAddObservation(new MissionObjectiveObservationData
                     {
                         CharacterId = _ownerId, QuestId = _questId, ObjectiveId = prefix + "population", ObservationKey = slot,
-                        EventType = "MissionNpcKilled", SourceIdentity = owner.Identity.Instance.ToString(CultureInfo.InvariantCulture),
+                        EventType = "MissionNpcKilled", SourceIdentity = recipient.Identity.Instance.ToString(CultureInfo.InvariantCulture),
                         TargetIdentity = npc.Identity.Instance.ToString(CultureInfo.InvariantCulture), ObservedAtUtcTicks = now
                     });
                     if (!observed)
@@ -301,6 +312,11 @@ public sealed class MissionTokenProgress
                     progress.UpdatedAtUtcTicks = now;
                     tx.SaveObjective(objectiveKey, progress);
                     SaveFlag(tx, key, prefix + "dead:" + slot, "1", now);
+                    if (_team != null && acceptingRecipient && slot == ObjectiveSlot)
+                    {
+                        // A shared death marker also covers teammates' kills. Only the acceptor's own credit may resume payout.
+                        SaveFlag(tx, key, prefix + "accepting-objective-kill", "1", now);
+                    }
                     return (true, progress.Progress, progress.RequiredCount);
                 });
             }
@@ -308,8 +324,8 @@ public sealed class MissionTokenProgress
             {
                 // A killed actor cannot safely retry an unknown transaction outcome or complete from stale odds.
                 RequiresReconstruction = true;
-                owner.QuarantinePersistence();
-                owner.Session?.Close();
+                recipient.QuarantinePersistence();
+                recipient.Session?.Close();
                 _logger?.Error(exception, "Mission kill progress could not be reconciled; reconnect required for " + _questId);
                 return false;
             }
@@ -321,12 +337,13 @@ public sealed class MissionTokenProgress
             (int eligibleKilled, int eligibleTotal) = EligibleCounts(killed, total, _excludeObjectiveFromChance, _killed.Contains(ObjectiveSlot));
             _logger?.Info("Mission token progress quest=" + _questId + " killed=" + killed + " total=" + total
                 + " eligibleKilled=" + eligibleKilled + " eligibleTotal=" + eligibleTotal);
-            if (!(_excludeObjectiveFromChance && slot == ObjectiveSlot) && eligibleKilled >= _policy.FeedbackStartingKill
-                && eligibleTotal > 0 && _policy.SidedItems.ContainsKey(owner.Stats.GetOrZero(CharacterStat.Side)))
+            if (_team == null && !(_excludeObjectiveFromChance && slot == ObjectiveSlot)
+                && eligibleKilled >= _policy.FeedbackStartingKill && eligibleTotal > 0
+                && _policy.SidedItems.ContainsKey(recipient.Stats.GetOrZero(CharacterStat.Side)))
             {
                 try
                 {
-                    ClientFeedback.SendFormatted(owner, _policy.FeedbackMessageId, (float)(100.0 * eligibleKilled / eligibleTotal));
+                    ClientFeedback.SendFormatted(recipient, _policy.FeedbackMessageId, (float)(100.0 * eligibleKilled / eligibleTotal));
                 }
                 catch (Exception exception)
                 {
@@ -335,6 +352,10 @@ public sealed class MissionTokenProgress
             }
             return true;
         }
+
+        bool IsActiveRecipient(Player? player) => player != null && !player.IsDead && !player.IsPersistenceQuarantined
+            && ReferenceEquals(player.Playfield, _world) && player.Session?.State == SessionState.InPlay
+            && registry.TryGet(player.Identity, out Dynel? registeredPlayer) && ReferenceEquals(registeredPlayer, player);
     }
 
     public static (int Killed, int Total) ReadCounts(IMissionDaoTransaction tx, string questId, long assignedAtTicks)
@@ -383,6 +404,9 @@ public sealed class MissionTokenProgress
     public static bool IsObjectiveKilled(IMissionDaoTransaction tx, string questId, long assignedAtTicks)
         => tx.GetFlag(new MissionKeyData(tx.CharacterId, questId), RunPrefix(assignedAtTicks) + "dead:" + ObjectiveSlot)?.Value == "1";
 
+    internal static bool HasAcceptingObjectiveKill(IMissionDaoTransaction tx, string questId, long assignedAtTicks)
+        => tx.GetFlag(new MissionKeyData(tx.CharacterId, questId), RunPrefix(assignedAtTicks) + "accepting-objective-kill")?.Value == "1";
+
     CharacterQuestCompletionSnapshotData RequireQuest(IMissionDaoTransaction tx)
     {
         if (tx is not ICharacterQuestCompletionTransaction completion)
@@ -391,6 +415,11 @@ public sealed class MissionTokenProgress
         if (quest == null || quest.CharacterId != _ownerId || quest.Source != (int)QuestSource.Generated || quest.OwnerType != (int)QuestOwnerType.Character
             || quest.OwnerId != _ownerId || quest.AssignedAtUtcTicks != _assignedAtTicks)
             throw new InvalidOperationException("The accepted mission ownership changed.");
+        if (_team != null && (!QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var dungeon)
+            || dungeon.TeamRoster is not { } stored || stored.TeamId != _team.TeamId
+            || stored.AcceptingCharacterId != _team.AcceptingCharacterId
+            || !stored.CharacterIds.SequenceEqual(_team.CharacterIds) || !stored.KeyInstanceIds.SequenceEqual(_team.KeyInstanceIds)))
+            throw new InvalidOperationException("The accepted mission roster changed.");
         return quest;
     }
 

@@ -48,6 +48,7 @@ public sealed class QuestDungeonPlayfield : Playfield
     readonly IMissionDungeonDoorModule? _doors;
     readonly MissionDungeonDoorBinding? _doorBinding;
     readonly QuestDungeonParameters? _acceptedParameters;
+    internal bool HasFrozenTeam => _acceptedParameters?.TeamRoster != null;
     readonly Func<Player, MissionObjectiveItem, bool>? _collectObjective;
 
     public QuestDungeonPlayfield(int playfieldId, string questId, DungeonLayout layout, MissionEntrancePlacement entrance,

@@ -40,7 +40,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
     /// link goes, the keys are retired and whoever is inside is sent back out.
     /// Every request is checked on the server against its own records; clients only name slots and targets.
     /// </summary>
-    public sealed class QuestDungeonService : IDisposable
+    public sealed partial class QuestDungeonService : IDisposable
     {
         /// <summary>Shown when a key can not be copied: its dungeon is over or already has the most keys it can.</summary>
         const string KeyRefused = "This mission key can not be copied.";
@@ -80,6 +80,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         readonly IMissionDungeonGenerator _layouts;
         readonly IMissionDungeonObjectivePlacement _objectivePlacement;
         readonly IGeneratedMissionOfferReader _offers;
+        readonly IMissionTeamAcceptanceModule? _teamAcceptance;
         readonly IItemBuilder _items;
         readonly IItemInstanceIdAllocator _ids;
         readonly InventoryFlushService _flush;
@@ -106,7 +107,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             InventoryFlushService flush, InventoryActionService inventoryActions, Lazy<PlayfieldManager> playfields,
             IGameData gameData, MissionKeyPolicy keys, IZoneLogger logger, HashItemMinter? hashItems = null,
             ZoneEngine_New.Core.World.WorldLink? world = null, ZoneEngine_New.Core.World.WorldCommands? commands = null,
-            IMissionDungeonObjectivePlacement? objectivePlacement = null)
+            IMissionDungeonObjectivePlacement? objectivePlacement = null,
+            IMissionTeamAcceptanceModule? teamAcceptance = null)
         {
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _world = world;
@@ -118,6 +120,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             _layouts = layouts ?? throw new ArgumentNullException(nameof(layouts));
             _objectivePlacement = objectivePlacement ?? new DungeonObjectivePlacement();
             _offers = offers ?? throw new ArgumentNullException(nameof(offers));
+            _teamAcceptance = teamAcceptance;
             _items = items ?? throw new ArgumentNullException(nameof(items));
             _ids = ids ?? throw new ArgumentNullException(nameof(ids));
             _flush = flush ?? throw new ArgumentNullException(nameof(flush));
@@ -126,14 +129,18 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _hashItems = hashItems;
+            if (_teamAcceptance != null)
+                _world?.RegisterMissionAcceptance(ReceiveTeamAcceptanceAsync);
 
             _quests.QuestEnded += OnQuestEnded;
+            _quests.TeamTerminationRequested += OnTeamTerminationRequested;
             _sweep = new Timer(_ => Sweep(), null, SweepInterval, SweepInterval);
         }
 
         public void Dispose()
         {
             _quests.QuestEnded -= OnQuestEnded;
+            _quests.TeamTerminationRequested -= OnTeamTerminationRequested;
             _sweep.Dispose();
         }
 
@@ -164,119 +171,166 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     _logger.Error(exception, $"Invalid stored mission offer {offerIdentity.Type}:{offerIdentity.Instance} for character {player.Identity.Instance}");
                     return "That mission is no longer offered.";
                 }
-                if (offer == null)
+                if (offer == null || !GeneratedMissionWire.TryReadOfferMode(offer, out GeneratedMissionMode mode))
                     return "That mission is no longer offered.";
 
-                if (!TryResolveOfferEntrance(_entrances, offer, out MissionEntrancePlacement entrance))
-                {
-                    _logger.Warn(string.Format(CultureInfo.InvariantCulture,
-                        "Mission offer {0}:{1} has an unavailable or mismatched entrance {2:X8}:{3:X8} at pf={4}",
-                        offer.OfferType, offer.OfferInstance, offer.EntranceType, offer.EntranceInstance, offer.DestinationPlayfield));
-                    return "That mission's location is unavailable.";
-                }
+                if (mode == GeneratedMissionMode.Team)
+                    return AcceptTeamOffer(player, offer, now);
 
-                if (!QuestDungeonIds.TryCreate(_ids.Allocate(), out string questId, out int dungeonPlayfield))
-                    return "Mission acceptance is unavailable right now.";
+                return AcceptSelectedOffer(player, offer, now, null);
+            }
+        }
 
-                var parameters = new QuestDungeonParameters
+        sealed record AcceptedMissionDraft(string QuestId, QuestDungeonParameters Parameters, QuestTemplate Template,
+            string ParametersJson, DateTime Expires, IReadOnlyDictionary<int, Item> Keys);
+
+        string? PrepareAcceptedMission(Player player, GeneratedMissionOffer offer, DateTime now,
+            Teams.TeamSnapshot? team, out AcceptedMissionDraft draft)
+        {
+            draft = null!;
+            if (!TryResolveOfferEntrance(_entrances, offer, out MissionEntrancePlacement entrance))
+            {
+                _logger.Warn(string.Format(CultureInfo.InvariantCulture,
+                    "Mission offer {0}:{1} has an unavailable or mismatched entrance {2:X8}:{3:X8} at pf={4}",
+                    offer.OfferType, offer.OfferInstance, offer.EntranceType, offer.EntranceInstance, offer.DestinationPlayfield));
+                return "That mission's location is unavailable.";
+            }
+
+            if (!QuestDungeonIds.TryCreate(_ids.Allocate(), out string questId, out int dungeonPlayfield))
+                return "Mission acceptance is unavailable right now.";
+
+            var parameters = new QuestDungeonParameters
+            {
+                Seed = RandomNumberGenerator.GetInt32(int.MaxValue),
+                GeneratorVersion = DungeonLayoutGenerator.CurrentVersion,
+                DungeonPlayfield = dungeonPlayfield,
+                EntranceType = unchecked((int)entrance.IdentityType),
+                EntranceInstance = unchecked((int)entrance.IdentityInstance),
+                EntrancePlayfield = entrance.PlayfieldId,
+                EntranceName = entrance.DisplayName,
+                EntranceX = entrance.LocalX,
+                EntranceY = entrance.LocalY,
+                EntranceZ = entrance.LocalZ,
+                DestinationType = offer.DestinationType,
+                BuildingLowId = offer.EntranceLow,
+                BuildingHighId = offer.EntranceHigh,
+                MissionType = offer.MissionType,
+                Quality = offer.Quality,
+                MissionIconId = MissionRollPolicy.Current.Icon((MissionRollType)offer.MissionType)
+            };
+            if (!FreezeOriginTerminal(offer, parameters))
+                return "That mission's issuing terminal is unavailable; this offer was not accepted.";
+            var keys = new Dictionary<int, Item>();
+            if (team != null)
+            {
+                if (!GeneratedMissionWire.TryReadTeamRewardChoices(offer, out QuestItemShort[] choices))
+                    return "The offered team mission rewards could not be verified.";
+                parameters.TeamRewardChoices = choices.Select(choice => new QuestRewardItem
                 {
-                    Seed = RandomNumberGenerator.GetInt32(int.MaxValue),
-                    GeneratorVersion = DungeonLayoutGenerator.CurrentVersion,
-                    DungeonPlayfield = dungeonPlayfield,
-                    EntranceType = unchecked((int)entrance.IdentityType),
-                    EntranceInstance = unchecked((int)entrance.IdentityInstance),
-                    EntrancePlayfield = entrance.PlayfieldId,
-                    EntranceName = entrance.DisplayName,
-                    EntranceX = entrance.LocalX,
-                    EntranceY = entrance.LocalY,
-                    EntranceZ = entrance.LocalZ,
-                    DestinationType = offer.DestinationType,
-                    BuildingLowId = offer.EntranceLow,
-                    BuildingHighId = offer.EntranceHigh,
-                    MissionType = offer.MissionType,
-                    Quality = offer.Quality,
-                    MissionIconId = MissionRollPolicy.Current.Icon((MissionRollType)offer.MissionType)
+                    Id = choice.LowId, HighId = choice.HighId, Quality = choice.Quality
+                }).ToArray();
+                foreach (int member in team.MemberIds.OrderBy(id => id == player.Identity.Instance ? 0 : 1))
+                    keys.Add(member, CreateKey());
+                parameters.TeamRoster = new AcceptedMissionTeamRoster(AcceptedMissionTeamRoster.CurrentVersion,
+                    team.TeamId, player.Identity.Instance, team.MemberIds.ToArray(),
+                    team.MemberIds.Select(id => keys[id].InstanceId).ToArray());
+                if (!parameters.TeamRoster.IsValid)
+                    return "The mission team could not be recorded.";
+            }
+
+            DungeonLayout acceptedLayout;
+            using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.layout", player.Identity.Instance))
+            {
+                if (!_layouts.ConfigureNewDungeon(parameters, team != null) || !_layouts.TryGenerate(parameters, out acceptedLayout))
+                    return "Mission dungeons are unavailable.";
+            }
+
+            QuestTemplate template = BuildTemplate(questId, offer, parameters.TeamRewardChoices);
+            string? objectiveError = PrepareObjectives(player, questId, offer, parameters, acceptedLayout, template);
+            if (objectiveError != null)
+                return objectiveError;
+
+            DateTime expires = now.AddSeconds(MissionRollPolicy.Current.AcceptedLifetimeSeconds);
+            string parametersJson = parameters.ToJson();
+            if (team != null && !QuestDungeonParameters.TryParse(parametersJson, out _))
+                return "The team mission could not be frozen.";
+            draft = new AcceptedMissionDraft(questId, parameters, template, parametersJson, expires, keys);
+            return null;
+        }
+
+        string? AcceptSelectedOffer(Player player, GeneratedMissionOffer offer, DateTime now, MissionTeamAcceptance? team)
+        {
+            if (!Monitor.IsEntered(player.PersistenceGate))
+                throw new InvalidOperationException("Mission acceptance requires the accepting player's persistence gate.");
+            string? failure = PrepareAcceptedMission(player, offer, now, team?.Team, out AcceptedMissionDraft draft);
+            if (failure != null)
+                return failure;
+            var (questId, parameters, template, parametersJson, expires, keys) = draft;
+            if (team != null)
+                return CommitTeamOffer(player, offer, questId, template, parameters, parametersJson, now, expires, team,
+                    team.Participants.OrderBy(member => ReferenceEquals(member, player) ? 0 : 1)
+                        .Select(member => (member, keys[member.Identity.Instance])).ToArray());
+
+            try
+            {
+                using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.flush", player.Identity.Instance))
+                    _flush.HardFlush(player);
+                Item key = CreateKey();
+                MissionItemObjectiveBinding? sourceBinding = parameters.ObjectiveTool;
+                Item? sourceItem = sourceBinding == null ? null : _items.Create(sourceBinding.LowId,
+                    sourceBinding.HighId, sourceBinding.Quality, ItemSource.Quest, 1, sourceBinding.Instance, sourceBinding.Identity);
+                Item[] grants = sourceItem == null ? [key] : [key, sourceItem];
+                if (!InventoryGrantPlan.TryCreate(player, grants, out InventoryGrantPlan plan))
+                    return "Your inventory is full.";
+
+                var quest = new GeneratedQuestRow
+                {
+                    QuestId = questId,
+                    OwnerType = (int)QuestOwnerType.Character,
+                    OwnerId = player.Identity.Instance,
+                    DefinitionJson = System.Text.Json.JsonSerializer.Serialize(template, QuestTemplate.JsonOptions),
+                    AcgBuildingGeneratorJson = parametersJson,
+                    CreatedAtUtcTicks = now.Ticks,
+                    ExpiresAtUtcTicks = expires.Ticks,
+                    UpdatedAtUtcTicks = now.Ticks
                 };
-                if (!FreezeOriginTerminal(offer, parameters))
-                    return "That mission's issuing terminal is unavailable; this offer was not accepted.";
-                DungeonLayout acceptedLayout;
-                using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.layout", player.Identity.Instance))
+                var characterRow = new CharacterQuestRow
                 {
-                    // Current offers are solo. Team mode must be carried from the roll request and accepted roster
-                    // in the encounter milestone; party membership alone must never change an offered mission's mode.
-                    if (!_layouts.ConfigureNewDungeon(parameters, team: false) || !_layouts.TryGenerate(parameters, out acceptedLayout))
-                        return "Mission dungeons are unavailable.";
-                }
+                    CharacterId = player.Identity.Instance,
+                    QuestId = questId,
+                    Source = (int)QuestSource.Generated,
+                    State = (int)QuestState.Active,
+                    Progress = 0,
+                    RequiredCount = template.RequiredCount,
+                    AssignedAtUtcTicks = now.Ticks,
+                    UpdatedAtUtcTicks = now.Ticks
+                };
 
-                QuestTemplate template = BuildTemplate(questId, offer);
-                string? objectiveError = PrepareObjectives(player, questId, offer, parameters, acceptedLayout, template);
-                if (objectiveError != null)
-                    return objectiveError;
+                bool accepted;
+                using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.commit", player.Identity.Instance))
+                    accepted = _store.TryAcceptOfferQuest(player.Identity.Instance, offer.OfferType, offer.OfferInstance, quest,
+                        characterRow, KeyRow(plan.Rows[0], now), sourceItem == null ? null : KeyRow(plan.Rows[1], now), now.Ticks);
+                if (!accepted)
+                    return "That mission is no longer offered.";
 
-                DateTime expires = now.AddSeconds(MissionRollPolicy.Current.AcceptedLifetimeSeconds);
-                string parametersJson = parameters.ToJson();
-
-                try
-                {
-                    using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.flush", player.Identity.Instance))
-                        _flush.HardFlush(player);
-                    Item key = CreateKey();
-                    MissionItemObjectiveBinding? sourceBinding = parameters.ObjectiveTool;
-                    Item? sourceItem = sourceBinding == null ? null : _items.Create(sourceBinding.LowId,
-                        sourceBinding.HighId, sourceBinding.Quality, ItemSource.Quest, 1, sourceBinding.Instance, sourceBinding.Identity);
-                    Item[] grants = sourceItem == null ? [key] : [key, sourceItem];
-                    if (!InventoryGrantPlan.TryCreate(player, grants, out InventoryGrantPlan plan))
-                        return "Your inventory is full.";
-
-                    var quest = new GeneratedQuestRow
-                    {
-                        QuestId = questId,
-                        OwnerType = (int)QuestOwnerType.Character,
-                        OwnerId = player.Identity.Instance,
-                        DefinitionJson = System.Text.Json.JsonSerializer.Serialize(template, QuestTemplate.JsonOptions),
-                        AcgBuildingGeneratorJson = parametersJson,
-                        CreatedAtUtcTicks = now.Ticks,
-                        ExpiresAtUtcTicks = expires.Ticks,
-                        UpdatedAtUtcTicks = now.Ticks
-                    };
-                    var characterRow = new CharacterQuestRow
-                    {
-                        CharacterId = player.Identity.Instance,
-                        QuestId = questId,
-                        Source = (int)QuestSource.Generated,
-                        State = (int)QuestState.Active,
-                        Progress = 0,
-                        RequiredCount = template.RequiredCount,
-                        AssignedAtUtcTicks = now.Ticks,
-                        UpdatedAtUtcTicks = now.Ticks
-                    };
-
-                    bool accepted;
-                    using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.commit", player.Identity.Instance))
-                        accepted = _store.TryAcceptOfferQuest(player.Identity.Instance, offer.OfferType, offer.OfferInstance, quest,
-                            characterRow, KeyRow(plan.Rows[0], now), sourceItem == null ? null : KeyRow(plan.Rows[1], now), now.Ticks);
-                    if (!accepted)
-                        return "That mission is no longer offered.";
-
-                    _dungeons[questId] = new CachedDungeon(parameters, expires.Ticks,
-                        parameters.ObjectiveNpc == null ? KillTarget(template) : null,
-                        OwnerId: player.Identity.Instance, AssignedAtUtcTicks: now.Ticks, FrozenJson: parametersJson);
-                    plan.PublishAfterCommit(notify: false);
-                    SendKey(player, key, plan.Rows[0].ContainerPlacement, parameters.EntranceName);
-                    if (sourceItem != null)
-                        SendGrantedMissionItem(player, sourceItem, plan.Rows[1].ContainerPlacement, sourceItem.Name);
-                    using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.adopt", player.Identity.Instance))
-                        _quests.AdoptGenerated(player, questId, template, now, expires, parametersJson);
-                    _logger.Info(string.Format(CultureInfo.InvariantCulture,
-                        "Dungeon quest accepted char={0} quest={1} offer={2}:{3} entrance={4} ({5}) dungeon={6}",
-                        player.Identity.Instance, questId, offer.OfferType, offer.OfferInstance, parameters.EntranceInstance, entrance.DisplayName, dungeonPlayfield));
-                    return null;
-                }
-                catch (Exception exception) when (exception is DatabaseCommitOutcomeUnknownException or MissionCommitOutcomeUnknownException)
-                {
-                    Quarantine(player, exception);
-                    return "Mission acceptance needs to be reconciled; please reconnect.";
-                }
+                _dungeons[questId] = new CachedDungeon(parameters, expires.Ticks,
+                    parameters.ObjectiveNpc == null ? KillTarget(template) : null,
+                    OwnerId: player.Identity.Instance, AssignedAtUtcTicks: now.Ticks, FrozenJson: parametersJson);
+                plan.PublishAfterCommit(notify: false);
+                SendKey(player, key, plan.Rows[0].ContainerPlacement, parameters.EntranceName);
+                if (sourceItem != null)
+                    SendGrantedMissionItem(player, sourceItem, plan.Rows[1].ContainerPlacement, sourceItem.Name);
+                using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("mission.accept.adopt", player.Identity.Instance))
+                    _quests.AdoptGenerated(player, questId, template, now, expires, parametersJson);
+                _logger.Info(string.Format(CultureInfo.InvariantCulture,
+                    "Dungeon quest accepted char={0} quest={1} offer={2}:{3} entrance={4} ({5}) dungeon={6}",
+                    player.Identity.Instance, questId, offer.OfferType, offer.OfferInstance, parameters.EntranceInstance, parameters.EntranceName, parameters.DungeonPlayfield));
+                return null;
+            }
+            catch (Exception exception) when (exception is DatabaseCommitOutcomeUnknownException or MissionCommitOutcomeUnknownException)
+            {
+                Quarantine(player, exception);
+                return "Mission acceptance needs to be reconciled; please reconnect.";
             }
         }
 
@@ -381,10 +435,14 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                             bool local = string.Equals(resolve.Result.Instance, link.Instance.Name, StringComparison.OrdinalIgnoreCase);
                             here.DispatchPlayerProjection(player, () =>
                             {
-                                if (!ReferenceEquals(player.Playfield, here) || player.Session == null) return;
-                                if (local) TryEnter(player, target);
-                                else _playfields.Value.CrossInstance?.Start(player, dungeonPlayfield, spawn, player.Rotation,
-                                    AORebirth.World.Contracts.V1.ArrivalKind.ArrivalDungeon);
+                                if (!ReferenceEquals(player.Playfield, here) || player.Session == null)
+                                    return;
+                                if (local)
+                                    TryEnter(player, target);
+                                else if (dungeon.Parameters.TeamRoster == null || ReferenceEquals(player.Session, session)
+                                    && CanTransferIntoTeamDungeon(player, questId))
+                                    _playfields.Value.CrossInstance?.Start(player, dungeonPlayfield, spawn, player.Rotation,
+                                        AORebirth.World.Contracts.V1.ArrivalKind.ArrivalDungeon);
                             });
                         }, System.Threading.Tasks.TaskScheduler.Default);
                         return true;
@@ -420,6 +478,20 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 return false;
             }
         }
+
+        bool CanTransferIntoTeamDungeon(Player player, string questId)
+        {
+            lock (player.PersistenceGate)
+            {
+                if (player.IsDead || player.IsPersistenceQuarantined || !CanResumeTeamDungeon(questId))
+                    return false;
+                var keyIds = CarriedKeys(player).ConvertAll(key => key.InstanceId);
+                return keyIds.Count != 0 && _store.LoadKeyQuests(keyIds).Values.Contains(questId, StringComparer.Ordinal);
+            }
+        }
+
+        bool CanResumeTeamDungeon(string questId) => TryGetDungeon(questId, out CachedDungeon current)
+            && current.Parameters.TeamRoster != null && !current.Ended && current.ExpiresAtUtcTicks > DateTime.UtcNow.Ticks;
 
         /// <summary>
         /// Item on item: a Mission Key Duplicator and a mission key, in either order, copy the key for the same
@@ -483,10 +555,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
         /// <summary>
         /// Login inside a dungeon: the live dungeon when it still exists (the stored position stands); otherwise a
-        /// new one from the quest's seed, arriving at its spawn; otherwise (quest over) its entrance, or the
+        /// new one from the quest's seed, keeping a supported saved position; otherwise (quest over) its entrance, or the
         /// respawn point when the quest is gone.
         /// </summary>
-        internal (Playfield Playfield, Vector3? Position, PlayfieldAdmission? Admission) ResolveLogin(int storedPlayfield)
+        internal (Playfield Playfield, Vector3? Position, PlayfieldAdmission? Admission) ResolveLogin(
+            int storedPlayfield, Vector3? savedPosition = null)
         {
             PlayfieldManager playfields = _playfields.Value;
             if (!QuestDungeonIds.TryGetQuestId(storedPlayfield, out string questId))
@@ -494,14 +567,12 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
             if (playfields.TryGetQuestDungeon(storedPlayfield, out QuestDungeonPlayfield live))
             {
+                if (live.HasFrozenTeam && !CanResumeTeamDungeon(questId))
+                    return ReturnToEntrance(playfields, live.Entrance);
                 if (live.TokenProgress?.RequiresReconstruction != true)
                     return (live, null, null);
                 if (!playfields.TryReleaseQuestDungeon(storedPlayfield, questId))
-                {
-                    var outsideAt = new Vector3(live.Entrance.LocalX, live.Entrance.LocalY, live.Entrance.LocalZ);
-                    PlayfieldAdmission outside = AcquireForLogin(playfields, live.Entrance.PlayfieldId, outsideAt);
-                    return (outside.Playfield, outsideAt, outside);
-                }
+                    return ReturnToEntrance(playfields, live.Entrance);
             }
 
             if (TryGetDungeon(questId, out CachedDungeon dungeon)
@@ -514,11 +585,14 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     MissionNpcObjectiveBinding? unfinishedNpc = UnfinishedNpc(dungeon.Parameters);
                     try
                     {
-                        return (playfields.GetOrCreateQuestDungeon(storedPlayfield, questId, layout, entrance, dungeon.TargetHash,
+                        QuestDungeonPlayfield restored = playfields.GetOrCreateQuestDungeon(storedPlayfield, questId, layout, entrance, dungeon.TargetHash,
                             dungeon.Parameters.Quality, UncollectedObjective(dungeon.Parameters), TryCollectObjective,
                             tokenProgress == null ? unfinishedNpc : dungeon.Parameters.ObjectiveNpc, tokenProgress,
                             spawnNpcObjective: unfinishedNpc != null, chestPopulation: CreateChestPopulation(questId, dungeon, layout),
-                            acceptedParameters: dungeon.Parameters, doorBinding: DoorBinding(questId, dungeon)), layout.Spawn, null);
+                            acceptedParameters: dungeon.Parameters, doorBinding: DoorBinding(questId, dungeon));
+                        Vector3? landing = savedPosition is not null && restored.TrySnapFeetToFloor(savedPosition, out _)
+                            ? null : layout.Spawn;
+                        return (restored, landing, null);
                     }
                     catch (ZoneEngine_New.Core.World.PlayfieldHostedElsewhereException)
                     {
@@ -530,9 +604,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     }
                 }
 
-                var entranceAt = new Vector3(entrance.LocalX, entrance.LocalY, entrance.LocalZ);
-                PlayfieldAdmission admission = AcquireForLogin(playfields, entrance.PlayfieldId, entranceAt);
-                return (admission.Playfield, entranceAt, admission);
+                return ReturnToEntrance(playfields, entrance);
             }
 
             RespawnContentCatalog respawn = _gameData.RespawnContent;
@@ -541,6 +613,14 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             var respawnAt = new Vector3(respawn.Position[0], respawn.Position[1], respawn.Position[2]);
             PlayfieldAdmission respawnAdmission = AcquireForLogin(playfields, respawn.PlayfieldId, respawnAt);
             return (respawnAdmission.Playfield, respawnAt, respawnAdmission);
+        }
+
+        static (Playfield Playfield, Vector3? Position, PlayfieldAdmission? Admission) ReturnToEntrance(
+            PlayfieldManager playfields, MissionEntrancePlacement entrance)
+        {
+            var position = new Vector3(entrance.LocalX, entrance.LocalY, entrance.LocalZ);
+            PlayfieldAdmission admission = AcquireForLogin(playfields, entrance.PlayfieldId, position);
+            return (admission.Playfield, position, admission);
         }
 
         /// <summary>A login moved out of a dungeon to a playfield another zone instance runs: it must log in there.</summary>
@@ -688,10 +768,14 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             if (!QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters))
                 return;
 
+            if (parameters.TeamRoster is { } roster && roster.AcceptingCharacterId != player.Identity.Instance)
+                return;
+
             try
             {
                 // Completing the quest lets whoever is inside stay (and leave by the exit); expiry and abandoning empty it.
-                EndDungeon(quest.QuestId, parameters, evict: quest.State != QuestState.Completed);
+                EndDungeon(quest.QuestId, parameters, evict: quest.State != QuestState.Completed,
+                    teamState: quest.State, priorTeamRetirement: quest.RetiredTeamItems);
             }
             catch (Exception exception)
             {
@@ -700,12 +784,36 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             }
         }
 
+        bool OnTeamTerminationRequested(Player player, PlayerQuest quest, QuestState state)
+        {
+            if (!QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
+                || parameters.TeamRoster?.AcceptingCharacterId != player.Identity.Instance)
+                return false;
+            try
+            {
+                return EndDungeon(quest.QuestId, parameters, evict: true, teamState: state,
+                    actingCharacterId: player.Identity.Instance, expectedAssignedAtTicks: quest.AssignedAtUtc.Ticks);
+            }
+            catch (Exception exception) when (exception is DatabaseCommitOutcomeUnknownException or MissionCommitOutcomeUnknownException)
+            {
+                Quarantine(player, exception);
+                return false;
+            }
+            catch (Exception exception)
+            {
+                _logger.Error(exception, $"Ending team dungeon {quest.QuestId} failed.");
+                return false;
+            }
+        }
+
         /// <summary>
         /// Removes every key link and key. With <paramref name="evict"/> everyone inside is sent back to the entrance and
         /// the dungeon released; without it (a completed quest) they stay, nobody can enter any more, and the dungeon is
         /// released once the last of them has left.
         /// </summary>
-        void EndDungeon(string questId, QuestDungeonParameters parameters, bool evict, int ownerId = 0)
+        bool EndDungeon(string questId, QuestDungeonParameters parameters, bool evict, int ownerId = 0,
+            QuestState teamState = QuestState.Expired, IReadOnlyList<MissionRetiredDungeonItem>? priorTeamRetirement = null,
+            int actingCharacterId = 0, long expectedAssignedAtTicks = 0)
         {
             MissionItemObjectiveBinding? artifact = ArtifactOf(parameters, evict);
             QuestDungeonKeyItemRow? artifactRow = artifact is { IsValid: true } ? new QuestDungeonKeyItemRow
@@ -714,7 +822,19 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 LowId = artifact.LowId, HighId = artifact.HighId, Quality = artifact.Quality,
                 Source = (int)ItemSource.Quest, ContainerInstance = artifact.OwnerId
             } : null;
-            IList<RetiredDungeonKey> retired = _store.EndQuestKeys(questId, artifactRow);
+            IList<RetiredDungeonKey> retired;
+            if (parameters.TeamRoster is { } roster)
+            {
+                retired = _store.EndTeamQuest(questId, (int)teamState, DateTime.UtcNow.Ticks, artifactRow,
+                    actingCharacterId, expectedAssignedAtTicks);
+                if (!TryReadTeamEnd(questId, roster, out teamState))
+                    return false;
+                evict = teamState != QuestState.Completed;
+                retired = MergeTeamRetirement(roster, retired, priorTeamRetirement);
+                PublishTeamEnd(questId, roster, teamState);
+            }
+            else
+                retired = _store.EndQuestKeys(questId, artifactRow);
             EndDungeonInMemory(questId, parameters, evict, retired);
 
             // Key holders, the dungeon itself and its owner may be on other zone instances.
@@ -734,6 +854,53 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             }
 
             _logger.Info(string.Format(CultureInfo.InvariantCulture, "Dungeon quest ended quest={0} keys={1} evicted={2}", questId, retired.Count, evict));
+            return true;
+        }
+
+        bool TryReadTeamEnd(string questId, AcceptedMissionTeamRoster roster, out QuestState state)
+        {
+            CharacterQuestRow? owner = _store.Load(roster.AcceptingCharacterId).FirstOrDefault(row =>
+                row.QuestId == questId && row.Source == (int)QuestSource.Generated);
+            state = (QuestState)(owner?.State ?? 0);
+            return state is QuestState.Completed or QuestState.Failed or QuestState.Expired or QuestState.Abandoned;
+        }
+
+        void PublishTeamEnd(string questId, AcceptedMissionTeamRoster roster, QuestState state)
+        {
+            PlayfieldManager playfields = _playfields.Value;
+            foreach (int id in roster.CharacterIds)
+            {
+                if (playfields.FindPlayer(id, out Player member) && member.Playfield is Playfield at)
+                    at.DispatchPlayerProjection(member, () => _quests.ApplyTeamTermination(member, questId, state));
+            }
+        }
+
+        static IList<RetiredDungeonKey> MergeTeamRetirement(AcceptedMissionTeamRoster roster,
+            IList<RetiredDungeonKey> retired, IReadOnlyList<MissionRetiredDungeonItem>? earlier)
+        {
+            var byInstance = retired.ToDictionary(key => key.KeyInstanceId);
+            foreach (MissionRetiredDungeonItem key in earlier ?? [])
+            {
+                byInstance.TryAdd(key.KeyInstanceId, new RetiredDungeonKey
+                {
+                    KeyInstanceId = key.KeyInstanceId, ContainerType = key.ContainerType,
+                    ContainerInstance = key.ContainerInstance, ParentContainerType = key.ParentContainerType,
+                    ParentContainerInstance = key.ParentContainerInstance
+                });
+            }
+
+            // The durable completion may be recovered after its original acknowledgement was lost.
+            // Replay removal by exact original key instance; an absent key needs no change.
+            for (int i = 0; i < roster.CharacterIds.Length; i++)
+            {
+                int instance = roster.KeyInstanceIds[i];
+                byInstance.TryAdd(instance, new RetiredDungeonKey
+                {
+                    KeyInstanceId = instance, ContainerType = (int)IdentityType.Inventory,
+                    ContainerInstance = roster.CharacterIds[i]
+                });
+            }
+            return byInstance.Values.ToArray();
         }
 
         static MissionItemObjectiveBinding? ArtifactOf(QuestDungeonParameters parameters, bool evict)
@@ -764,7 +931,16 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
             GeneratedQuestRow? row = _store.LoadGenerated(questId);
             if (row != null && QuestDungeonParameters.TryParse(row.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters))
+            {
+                if (parameters.TeamRoster is { } roster)
+                {
+                    if (!TryReadTeamEnd(questId, roster, out QuestState state))
+                        return;
+                    evict = state != QuestState.Completed;
+                    PublishTeamEnd(questId, roster, state);
+                }
                 EndDungeonInMemory(questId, parameters, evict, retired);
+            }
             else
                 _dungeons.TryRemove(questId, out _);
 
@@ -855,7 +1031,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 {
                     GeneratedQuestRow? row = _store.LoadGenerated(questId);
                     if (row != null && QuestDungeonParameters.TryParse(row.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters))
+                    {
                         EndDungeon(questId, parameters, evict: true, row.OwnerId);
+                        if (parameters.TeamRoster != null)
+                            continue;
+                    }
                     else
                         _store.EndQuestKeys(questId);
 
@@ -899,6 +1079,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 _logger.Error(exception, "Quest " + questId + " has an unreadable definition; its dungeon gets no kill target");
             }
 
+            bool hasTeamScope = string.Equals(template?.Scope, "Team", StringComparison.OrdinalIgnoreCase);
+            if (hasTeamScope != (parameters.TeamRoster != null)
+                || parameters.TeamRoster is { } roster && roster.AcceptingCharacterId != row.OwnerId)
+                return false;
+
             bool ended = true;
             long assignedAtUtcTicks = 0;
             foreach (CharacterQuestRow owned in _store.Load(row.OwnerId))
@@ -920,7 +1105,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         }
 
         MissionTokenProgress? CreateTokenProgress(string questId, CachedDungeon dungeon)
-            => _quests.CreateTokenProgress(dungeon.OwnerId, questId, dungeon.AssignedAtUtcTicks, dungeon.Parameters.TokenReward);
+            => _quests.CreateTokenProgress(dungeon.OwnerId, questId, dungeon.AssignedAtUtcTicks,
+                dungeon.Parameters.TokenReward, dungeon.Parameters.TeamRoster);
 
         MissionChestPopulation? CreateChestPopulation(string questId, CachedDungeon dungeon, DungeonLayout layout)
             => _quests.CreateChestPopulation(dungeon.OwnerId, questId, dungeon.AssignedAtUtcTicks,
@@ -1230,12 +1416,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             return true;
         }
 
-        Item CreateKey()
-        {
-            int id = _ids.Allocate();
-            return _items.Create(_keys.KeyTemplateId, _keys.KeyTemplateId, _keys.KeyQuality, ItemSource.Quest, 1, id,
+        Item CreateKey() => CreateKey(_ids.Allocate());
+
+        Item CreateKey(int id)
+            => _items.Create(_keys.KeyTemplateId, _keys.KeyTemplateId, _keys.KeyQuality, ItemSource.Quest, 1, id,
                 new Identity { Type = IdentityType.MissionKey, Instance = id });
-        }
 
         static QuestDungeonKeyItemRow KeyRow(ItemInstanceRecord row, DateTime now) => new()
         {
@@ -1305,7 +1490,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         void SendKeyItem(Player player, Item key, string entranceName, int placement)
             => SendNamedMissionItem(player, key, _keys.NamePrefix + entranceName, placement);
 
-        static void SendNamedMissionItem(Player player, Item key, string name, int placement)
+        static void SendNamedMissionItem(Player player, Item key, string name, int placement, Identity? owner = null)
         {
             if (player.Session == null || player.Playfield == null)
                 return;
@@ -1316,8 +1501,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 Identity = key.Identity,
                 Unknown = 0,
                 MsgVersion = 0x0B,
-                Identitytype = (int)player.Identity.Type,
-                Instance = player.Identity.Instance,
+                Identitytype = (int)(owner ?? player.Identity).Type,
+                Instance = (owner ?? player.Identity).Instance,
                 Playfield = player.Playfield.ClientPlayfieldId,
                 Unknown1 = new Identity { Type = (IdentityType)0xF424F, Instance = 0 },
                 Unknown2 = 0x71,
@@ -1336,18 +1521,22 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         }
 
         /// <summary>The offer's type, text and reward in Quests.json form; a kill-target mission names its target hash.</summary>
-        static QuestTemplate BuildTemplate(string questId, GeneratedMissionOffer offer)
+        static QuestTemplate BuildTemplate(string questId, GeneratedMissionOffer offer, QuestRewardItem[]? teamChoices)
         {
-            List<List<QuestRewardItem>>? records = offer.RewardCount > 0 && offer.RewardLowId > 0
-                ? [[new QuestRewardItem { Id = offer.RewardLowId, HighId = offer.RewardHighId, Quality = Math.Max(1, offer.RewardQuality) }]]
-                : null;
+            // The original client describes one randomly selected advertised item per eligible character.
+            // Only the verified accepting character uses this reward ledger in Phase 6A.
+            List<List<QuestRewardItem>>? records = teamChoices != null
+                ? [[teamChoices[RandomNumberGenerator.GetInt32(teamChoices.Length)]]]
+                : offer.RewardCount > 0 && offer.RewardLowId > 0
+                    ? [[new QuestRewardItem { Id = offer.RewardLowId, HighId = offer.RewardHighId, Quality = Math.Max(1, offer.RewardQuality) }]]
+                    : null;
 
             return new QuestTemplate
             {
                 Hash = questId,
                 Name = offer.Title ?? string.Empty,
                 Summary = offer.Description ?? string.Empty,
-                Scope = "Solo",
+                Scope = teamChoices != null ? "Team" : "Solo",
                 Action = offer.MissionType switch
                 {
                     0 => QuestTemplate.KillOneAction,

@@ -18,7 +18,7 @@ namespace WorldEngine.Teams
     /// this registry hands back before confirming an invite.
     /// Lock order: this registry's lock, then <see cref="WorldState"/>'s, never the reverse.
     /// </summary>
-    public sealed class TeamRegistry
+    public sealed partial class TeamRegistry
     {
         const int FirstTeamId = 0x02800000;
         const int RaidTeamIdentityCount = 6;
@@ -37,6 +37,7 @@ namespace WorldEngine.Teams
             public Dictionary<int, int> RaidTeamIndex { get; } = new();
             public TeamCoordination Coordination { get; } = new(now, level);
             public ulong Version;
+            public ulong RosterRevision;
         }
 
         sealed record Invitation(int Inviter, int Invitee, LeaseToken InviterToken, LeaseToken InviteeToken, int TeamId, long ExpiresMs);
@@ -67,7 +68,7 @@ namespace WorldEngine.Teams
             {
                 long now = Now;
                 foreach (Team team in _teams.Values)
-                    if (team.Coordination.Advance(now)) Publish(team, new TeamUpdate());
+                    if (team.Coordination.Advance(now)) Publish(team, new TeamUpdate(), rosterChanged: false);
             }
         }
 
@@ -92,7 +93,7 @@ namespace WorldEngine.Teams
                     TeamOp.TeamConvertRaid => ConvertToRaid(actor.Value),
                     TeamOp.TeamMoveRaidMember => MoveRaidMember(actor.Value, command.Target, command.RaidTeam),
                     TeamOp.TeamSync => Sync(actor.Value),
-                    TeamOp.TeamDisconnect => Disconnected(actor.Value.CharacterId),
+                    TeamOp.TeamDisconnect => Disconnected(actor.Value, command.MissionRevocation),
                     _ => Refused("Unsupported team command.")
                 };
             }
@@ -412,9 +413,14 @@ namespace WorldEngine.Teams
             return Ok();
         }
 
-        TeamCommandReply Disconnected(int memberId)
+        TeamCommandReply Disconnected(WorldState.MemberView member, MissionTeamRevocation? revocation)
         {
-            CancelInvitations(memberId);
+            if (revocation != null)
+            {
+                if (!LeaseTokens.SameAs(member.Token, revocation.Token)) return Refused(text: null);
+                RevokePendingMissionParticipant(member, revocation);
+            }
+            CancelInvitations(member.CharacterId);
             return Ok();
         }
 
@@ -464,9 +470,10 @@ namespace WorldEngine.Teams
         // ---------------------------------------------------------------------------------------------- delivery
 
         /// <summary>Sends the team's new state to every instance with a member (and the departed member's).</summary>
-        void Publish(Team team, TeamUpdate update, int extra = 0)
+        void Publish(Team team, TeamUpdate update, int extra = 0, bool rosterChanged = true)
         {
             team.Version = ++_version;
+            if (rosterChanged) team.RosterRevision = team.Version;
             update.Team = State(team);
             var sent = new HashSet<ServiceInstance>(ReferenceEqualityComparer.Instance);
             foreach (int id in extra > 0 ? team.Members.Append(extra) : team.Members)

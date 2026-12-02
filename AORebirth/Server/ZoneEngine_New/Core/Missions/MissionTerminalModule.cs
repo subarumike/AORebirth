@@ -11,6 +11,7 @@ namespace ZoneEngine_New.Core.Missions
     using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Network;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.Teams;
 
     internal interface IMissionTerminalModule
     {
@@ -22,7 +23,8 @@ namespace ZoneEngine_New.Core.Missions
         GeneratedMissionService missions,
         MissionDestinationCatalog destinations,
         IGeneratedMissionOfferGenerator rolls,
-        ContentSnapshot<MissionContent> content) : IMissionTerminalModule
+        ContentSnapshot<MissionContent> content,
+        Lazy<TeamService>? teams = null) : IMissionTerminalModule
     {
         private readonly MissionContent _content = content.Value;
 
@@ -47,6 +49,16 @@ namespace ZoneEngine_New.Core.Missions
             if (!MissionLevelRuntime.TryDecodeDifficultySlider(message.LevelSlider, out _)
                 || !MissionRollSliders.TryCreate(message, out _, out _, _content.Policy))
             { Feedback(session, player, "The mission terminal rejected unsupported slider settings. No credits were deducted."); return; }
+            if (!GeneratedMissionWire.TryReadRequestMode(message, out var mode))
+            { Feedback(session, player, "The mission terminal rejected an unsupported mission mode. No credits were deducted."); return; }
+            int teamMemberCount = 0;
+            if (mode == GeneratedMissionMode.Team)
+            {
+                var team = (teams?.Value ?? playfield.GetService<TeamService>())?.GetMissionTeam(player);
+                if (team == null)
+                { Feedback(session, player, "A team mission requires a team. No credits were deducted."); return; }
+                teamMemberCount = team.MemberIds.Count;
+            }
             int quality = _content.Levels.Quality(level, message.LevelSlider);
             int breed = player.Stats.Get(CharacterStat.Breed);
             int profession = player.Stats.Get(CharacterStat.Profession);
@@ -76,7 +88,7 @@ namespace ZoneEngine_New.Core.Missions
                         response = rolls.Roll(message, player.Identity, level, playfield.Identity.Instance,
                             GeneratedMissionWire.ClientClock(clock, now), seed, nonce,
                             () => next < checked(first + 5) ? next++ : throw new InvalidOperationException("Mission identity reservation exhausted."),
-                            destinations, out selectedEntrances);
+                            destinations, out selectedEntrances, teamMemberCount);
                     }
                     catch (NotSupportedException)
                     {

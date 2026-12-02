@@ -39,6 +39,9 @@ namespace WorldEngine.State
 
         public int PlayfieldId { get; set; }
 
+        // Keep the initial login destination protected before the zone sends its first presence projection.
+        public int AdmissionPlayfieldId { get; set; }
+
         public bool LinkDead { get; set; }
 
         public int Level { get; set; }
@@ -72,6 +75,11 @@ namespace WorldEngine.State
         public required TicketKind Kind { get; init; }
 
         public required long ExpiresMs { get; init; }
+
+        // Login tickets have no transfer envelope. Protect their original destination through the claim.
+        public int LoginPlayfield { get; init; }
+
+        public int DestinationPlayfield => Envelope?.DestinationPlayfield ?? LoginPlayfield;
 
         public TransferEnvelope? Envelope { get; init; }
     }

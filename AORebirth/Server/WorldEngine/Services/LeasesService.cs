@@ -76,6 +76,18 @@ namespace WorldEngine.Services
     {
         public override Task<TeamCommandReply> Command(TeamCommand request, ServerCallContext context)
             => Task.FromResult(teams.Command(CallerSession.Require(state, context), request));
+
+        public override Task<MissionTeamOpened> OpenMissionAcceptance(MissionTeamOpen request, ServerCallContext context)
+            => Task.FromResult(teams.OpenMissionAcceptance(CallerSession.Require(state, context), request));
+
+        public override Task<MissionTeamResponse> SendMissionAcceptance(MissionTeamSend request, ServerCallContext context)
+            => teams.SendMissionAcceptanceAsync(CallerSession.Require(state, context), request, context.CancellationToken);
+
+        public override Task<Ack> SealMissionAcceptance(MissionTeamOperation request, ServerCallContext context)
+            => Task.FromResult(teams.SealMissionAcceptance(CallerSession.Require(state, context), request));
+
+        public override Task<Ack> FinishMissionAcceptance(MissionTeamOperation request, ServerCallContext context)
+            => Task.FromResult(teams.FinishMissionAcceptance(CallerSession.Require(state, context), request));
     }
 
     public sealed class DirectoryService(WorldState state) : Directory.DirectoryBase

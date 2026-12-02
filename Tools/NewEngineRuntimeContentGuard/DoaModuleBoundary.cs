@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 internal static class DoaModuleBoundary
@@ -12,6 +13,9 @@ internal static class DoaModuleBoundary
     private const string AcceptanceHandler = Core + "MessageHandlers/CreateQuestMessageHandler.cs";
     private const string JournalHandler = Core + "MessageHandlers/QuestMessageHandler.cs";
     private const string DungeonService = Core + "Quests/Dungeons/QuestDungeonService.cs";
+    private const string TeamAcceptance = Core + "Quests/Dungeons/QuestDungeonService.TeamAcceptance.cs";
+    internal const string CrossZoneTeamAcceptance = Core + "Quests/Dungeons/QuestDungeonService.CrossZoneAcceptance.cs";
+    internal const string TeamRoster = Core + "Quests/Dungeons/AcceptedMissionTeamRoster.cs";
     private const string DungeonGeneratorModule = Core + "Quests/Dungeons/DungeonLayoutGenerator.cs";
     private const string DungeonPlayfield = Core + "Playfield/QuestDungeonPlayfield.cs";
     private const string DoorEntity = Core + "Entities/Door.cs";
@@ -50,6 +54,7 @@ internal static class DoaModuleBoundary
         ["GeneratedMissionService"] = "Mission",
         ["QuestDungeonService"] = "Quest",
         ["MissionAcceptanceModule"] = "Quest",
+        ["MissionTeamAcceptanceModule"] = "Quest",
         ["MissionObjectiveModule"] = "Quest",
         ["GeneratedMissionLifecycleModule"] = "Quest",
         ["MissionDungeonPopulationModule"] = "Quest",
@@ -73,6 +78,14 @@ internal static class DoaModuleBoundary
         bool enforcePersistence = zone || path.StartsWith("AORebirth/Libraries/Source/", StringComparison.Ordinal)
             && !path.Contains("/AOtomation/", StringComparison.Ordinal);
         if (!enforcePersistence) yield break;
+
+        if (path == TeamRoster)
+        {
+            var roster = syntax.DescendantNodes().OfType<RecordDeclarationSyntax>().FirstOrDefault();
+            if (roster?.ParameterList?.Parameters is not { } fields
+                || !fields.Any(field => field.Identifier.ValueText == "Version" && field.Type?.ToString() == "int"))
+                yield return (syntax, "DOA_UNVERSIONED_TEAM_MISSION", "Persist the frozen team roster as a versioned mission identity.");
+        }
 
         var imports = syntax.DescendantNodes().OfType<UsingDirectiveSyntax>().ToArray();
         var aliases = imports.Where(import => import.Alias != null && import.Name != null)
@@ -265,10 +278,20 @@ internal static class DoaModuleBoundary
                 return "Read the exact current offer instead of traversing offer history during acceptance.";
             case "TryAcceptOfferQuest":
                 if (path == DungeonService && IsMember(call, "QuestDungeonService", "AcceptOffer") && HoldsPlayerGate(call)
-                    || path == Core + "Data/CharacterQuestStore.cs" && IsMember(call, "MySqlCharacterQuestStore", method)
-                    || path == Core + "Data/CharacterQuestStore.cs" && IsMember(call, "ICharacterQuestStore", method))
+                    || path == DungeonService && IsMember(call, "QuestDungeonService", "AcceptSelectedOffer") && RequiresHeldPlayerGate(call)
+                    || IsQuestStoreForwarder(path, call, method))
                     return null;
                 return "Persist accepted missions only through the existing character-quest store and gated acceptance workflow.";
+            case "TryAcceptTeamOfferQuest":
+            case "ReadTeamOfferAcceptance":
+                return IsQuestStoreForwarder(path, call, method)
+                    || path == TeamAcceptance && IsMember(call, "QuestDungeonService", "CommitTeamOffer") && RequiresHeldTeamGates(call)
+                    || path == CrossZoneTeamAcceptance && IsGuardedCrossZoneTeamStoreCall(call, method)
+                    ? null : "Commit or reconcile team acceptance through the quest store under the participant gates or the sealed cross-zone reservation.";
+            case "EndTeamQuest":
+                return IsQuestStoreForwarder(path, call, method)
+                    || path == DungeonService && IsMember(call, "QuestDungeonService", "EndDungeon")
+                    ? null : "Retire a team mission through its shared dungeon lifecycle and existing quest store.";
             case "TryEarnCharacterQuest":
                 return path == Core + "Quests/QuestService.Tokens.cs" && IsMember(call, "QuestService", "EarnWithToken")
                     ? null : "Earn mission completion through the existing transaction and token-freeze owner.";
@@ -287,6 +310,144 @@ internal static class DoaModuleBoundary
                 return null;
         }
     }
+
+    private static bool IsQuestStoreForwarder(string path, InvocationExpressionSyntax call, string method)
+        => path == Core + "Data/CharacterQuestStore.cs"
+            && (IsMember(call, "MySqlCharacterQuestStore", method) || IsMember(call, "ICharacterQuestStore", method));
+
+    private static bool RequiresHeldTeamGates(InvocationExpressionSyntax call)
+        => RequiresHeldPlayerGate(call)
+            && call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Body?.Statements.Skip(1).FirstOrDefault()
+                is IfStatementSyntax
+                {
+                    Condition: InvocationExpressionSyntax
+                    {
+                        Expression: MemberAccessExpressionSyntax list,
+                        ArgumentList.Arguments: [ArgumentSyntax { Expression: SimpleLambdaExpressionSyntax lambda }]
+                    },
+                    Statement: ThrowStatementSyntax,
+                    Else: null
+                }
+            && Name(list.Expression) == "keys" && Name(list) == "Any"
+            && lambda.Body is PrefixUnaryExpressionSyntax { Operand: InvocationExpressionSyntax check } negation
+            && negation.OperatorToken.ValueText == "!"
+            && check.Expression is MemberAccessExpressionSyntax monitor && Name(monitor.Expression) == "Monitor"
+            && Name(monitor) == "IsEntered"
+            && check.ArgumentList.Arguments is [ArgumentSyntax { Expression: MemberAccessExpressionSyntax gate }]
+            && Name(gate) == "PersistenceGate" && gate.Expression is MemberAccessExpressionSyntax receiver
+            && Name(receiver) == "Member" && Name(receiver.Expression) == lambda.Parameter.Identifier.ValueText;
+
+    private static bool IsGuardedCrossZoneTeamStoreCall(InvocationExpressionSyntax call, string operation)
+    {
+        if (call.Expression is not MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiver }
+            || Name(receiver) != "_store"
+            || call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is not
+                { Parent: ClassDeclarationSyntax owner } method || owner.Identifier.ValueText != "QuestDungeonService"
+            || method.ParameterList.Parameters.Any(parameter => parameter.Identifier.ValueText == "_store")
+            || method.DescendantNodes().OfType<VariableDeclaratorSyntax>().Any(local => local.Identifier.ValueText == "_store"))
+            return false;
+
+        return (operation, method.Identifier.ValueText) switch
+        {
+            ("TryAcceptTeamOfferQuest", "CoordinateTeamAcceptanceAsync") => IsSealedTeamCommit(call, method),
+            ("ReadTeamOfferAcceptance", "ReadTeamCommit") =>
+                method.ExpressionBody?.Expression.Span == call.Span
+                && method.ParameterList.Parameters is [ParameterSyntax coordinator]
+                && Matches(coordinator.Type, "TeamCommitPlan") && coordinator.Identifier.ValueText == "plan"
+                && HasArguments(call, "plan.Quest.OwnerId", "plan.OfferType", "plan.OfferInstance", "plan.Quest", "plan.Assignments", "plan.Tool"),
+            ("ReadTeamOfferAcceptance", "ResolveTeamGrantAsync") => IsRecipientTeamRecovery(call, method),
+            _ => false
+        };
+    }
+
+    private static bool IsSealedTeamCommit(InvocationExpressionSyntax call, MethodDeclarationSyntax method)
+    {
+        if (!HasArguments(call, "owner", "offer.OfferType", "offer.OfferInstance", "quest", "assignments", "plan.Tool",
+                "DateTime.UtcNow.Ticks", "deadline")
+            || !method.ParameterList.Parameters.Any(parameter =>
+                parameter.Identifier.ValueText == "world" && Matches(parameter.Type, "WorldLink"))
+            || call.Parent is not AssignmentExpressionSyntax assignment || !Matches(assignment.Left, "committed")
+            || assignment.Parent is not ExpressionStatementSyntax { Parent: BlockSyntax commitBody }
+            || commitBody.Parent is not TryStatementSyntax { Parent: BlockSyntax scope } commit
+            || commit.Block.Span != commitBody.Span)
+            return false;
+
+        int commitIndex = scope.Statements.IndexOf(commit);
+        var preceding = scope.Statements.Take(commitIndex).ToArray();
+        int guardIndex = Array.FindLastIndex(preceding, statement => statement is IfStatementSyntax);
+        if (guardIndex < 1 || preceding[guardIndex] is not IfStatementSyntax { Else: null } guard
+            || guard.Statement is not (ReturnStatementSyntax { Expression: null }
+                or BlockSyntax { Statements: [ReturnStatementSyntax { Expression: null }] })
+            || !Matches(guard.Condition, "!seal.Ok || Stopwatch.GetTimestamp() >= deadline")
+            || !Declares(preceding[guardIndex - 1], "seal", "await world.SealMissionAcceptanceAsync(operation)")
+            || method.Body?.Statements.Any(statement => statement.SpanStart < scope.SpanStart
+                && Declares(statement, "started", "Stopwatch.GetTimestamp()")) != true)
+            return false;
+
+        int deadlineIndex = Array.FindIndex(preceding, statement =>
+            Declares(statement, "deadline", "TeamDeadline(started, open.CommitWindowMilliseconds)"));
+        if (deadlineIndex <= 0 || deadlineIndex >= guardIndex - 1 || !preceding.Take(deadlineIndex).Any(statement =>
+                Declares(statement, "open", "await world.OpenMissionAcceptanceAsync(operation, owner, roster.TeamId, members)")))
+            return false;
+
+        // The DAO repeats the deadline check after locking participant rows.
+        return KeepsInputsStable(method, "seal", "deadline", "operation", "started", "open");
+    }
+
+    private static bool IsRecipientTeamRecovery(InvocationExpressionSyntax call, MethodDeclarationSyntax method)
+    {
+        if (!HasArguments(call, "commit.Quest.OwnerId", "commit.OfferType", "commit.OfferInstance", "commit.Quest",
+                "commit.Assignments", "commit.Tool", "character")
+            || !method.ParameterList.Parameters.Any(parameter =>
+                parameter.Identifier.ValueText == "grant" && Matches(parameter.Type, "RemoteTeamGrant"))
+            || call.Parent is not ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0 } lambda
+            || lambda.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Arguments.Count: 1, Parent: InvocationExpressionSyntax task } }
+            || !Matches(task.Expression, "Task.Run")
+            || task.Parent is not AwaitExpressionSyntax { Parent: ConditionalExpressionSyntax branch } read
+            || branch.WhenFalse.Span != read.Span
+            || !Matches(branch.Condition, "commit == null") || !Matches(branch.WhenTrue, "TeamMissionAcceptanceCommitState.NotCommitted")
+            || method.Body?.Statements is not { } statements)
+            return false;
+
+        return statements is
+            [LocalDeclarationStatementSyntax recipient, IfStatementSyntax { Else: null } owns, LocalDeclarationStatementSyntax plan, ..]
+            && plan.SpanStart < call.SpanStart && Declares(recipient, "character", "grant.Request.CharacterId")
+            && Matches(owns.Condition, "!_remoteTeamGrants.TryGetValue(character, out RemoteTeamGrant? current) || !ReferenceEquals(current, grant)")
+            && owns.Statement is ReturnStatementSyntax && Declares(plan, "commit", "grant.Commit")
+            && KeepsInputsStable(method, "character", "commit", "grant");
+    }
+
+    private static bool KeepsInputsStable(MethodDeclarationSyntax method, params string[] names)
+    {
+        return !method.DescendantNodes().Any(node => node switch
+        {
+            GotoStatementSyntax => true,
+            AssignmentExpressionSyntax write => WritesInput(write.Left),
+            PrefixUnaryExpressionSyntax write when write.IsKind(SyntaxKind.PreIncrementExpression)
+                || write.IsKind(SyntaxKind.PreDecrementExpression) => WritesInput(write.Operand),
+            PostfixUnaryExpressionSyntax write when write.IsKind(SyntaxKind.PostIncrementExpression)
+                || write.IsKind(SyntaxKind.PostDecrementExpression) => WritesInput(write.Operand),
+            ArgumentSyntax write when write.RefKindKeyword.ValueText is "ref" or "out" => WritesInput(write.Expression),
+            _ => false
+        });
+
+        bool WritesInput(SyntaxNode node) => node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+            .Any(identifier => names.Contains(identifier.Identifier.ValueText, StringComparer.Ordinal));
+    }
+
+    private static bool HasArguments(InvocationExpressionSyntax call, params string[] expected)
+    {
+        var arguments = call.ArgumentList.Arguments;
+        return arguments.Count == expected.Length && arguments.Zip(expected).All(pair =>
+            pair.First.NameColon == null && pair.First.RefKindKeyword.RawKind == 0 && Matches(pair.First.Expression, pair.Second));
+    }
+
+    private static bool Declares(StatementSyntax statement, string local, string value)
+        => statement is LocalDeclarationStatementSyntax { Declaration.Variables: [VariableDeclaratorSyntax declaration] }
+            && declaration.Identifier.ValueText == local && Matches(declaration.Initializer?.Value, value);
+
+    private static bool Matches(SyntaxNode? actual, string expression)
+        => actual != null && SyntaxFactory.AreEquivalent(actual, SyntaxFactory.ParseExpression(expression));
 
     private static bool HoldsPlayerGate(SyntaxNode node)
         => node.Ancestors().OfType<LockStatementSyntax>().Any(scope => scope.Expression

@@ -202,6 +202,7 @@ namespace AORebirth.Tools.MissionDaoValidation
             internal bool FailRollback;
             internal bool Disposed;
             internal int CommandCount;
+            internal Action<string> BeforeExecute;
             internal FaultTransaction LastTransaction;
             internal readonly InjectedPersistenceException OperationFailure = new InjectedPersistenceException();
             internal readonly InjectedPersistenceException RollbackFailure = new InjectedPersistenceException();
@@ -269,15 +270,23 @@ namespace AORebirth.Tools.MissionDaoValidation
             public int ExecuteNonQuery()
             {
                 this.owner.Fail("execute");
+                this.owner.BeforeExecute?.Invoke(this.CommandText);
                 if (this.owner.FailurePoint == "fee-ledger" && this.CommandText.StartsWith("INSERT INTO missionrewardledger",
                     StringComparison.Ordinal)) throw this.owner.OperationFailure;
                 if (this.owner.FailurePoint == "quest-completion" && this.CommandText.StartsWith("UPDATE characterquests SET State=2",
+                    StringComparison.Ordinal)) throw this.owner.OperationFailure;
+                if (this.owner.FailurePoint == "team-retirement" && this.CommandText.StartsWith("DELETE FROM questdungeonkeys",
                     StringComparison.Ordinal)) throw this.owner.OperationFailure;
                 return this.inner.ExecuteNonQuery();
             }
             public IDataReader ExecuteReader() { return this.ExecuteReader(CommandBehavior.Default); }
             public IDataReader ExecuteReader(CommandBehavior behavior) { this.owner.Fail("execute"); return this.inner.ExecuteReader(behavior); }
-            public object ExecuteScalar() { this.owner.Fail("execute"); return this.inner.ExecuteScalar(); }
+            public object ExecuteScalar()
+            {
+                this.owner.Fail("execute");
+                this.owner.BeforeExecute?.Invoke(this.CommandText);
+                return this.inner.ExecuteScalar();
+            }
             public void Dispose() { this.inner.Dispose(); }
         }
     }
