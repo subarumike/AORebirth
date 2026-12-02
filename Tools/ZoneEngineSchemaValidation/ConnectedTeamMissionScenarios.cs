@@ -737,14 +737,29 @@ static partial class ConnectedAcceptanceSmoke
         PlayfieldAnarchyFMessage[] entries = members.Select(member => TeamWireLayout(member, parameters.DungeonPlayfield)).ToArray();
         timer.Stop();
         var first = entries[0];
-        int model = parameters.IsTeam ? parameters.DungeonPlayfield : parameters.EntranceInstance;
-        Require(first.GeneratorPayload is { Length: > 0 }
-            && first.PlayfieldId1.Type == IdentityType.AcgBuildingGenerator && first.PlayfieldId1.Instance == model
+        Identity expectedModel = new() { Type = IdentityType.AcgBuildingGenerator, Instance = parameters.DungeonPlayfield };
+        byte[]? expectedSoloPayload = null;
+        if (!parameters.IsTeam)
+        {
+            var generator = new DungeonLayoutGenerator(gameData, new SilentLogger());
+            if (!generator.TryGenerate(parameters, out DungeonLayout retained))
+                throw new FixtureFailure("solo-dungeon-frozen-layout-replay-failed");
+            expectedModel = retained.Generator.Identity;
+            expectedSoloPayload = retained.GeneratorPayload;
+        }
+        bool exactLayout = first.GeneratorPayload is { Length: > 0 } && first.PlayfieldId1 == expectedModel
             && first.PlayfieldId2.Instance == parameters.DungeonPlayfield
             && entries.All(layout => layout.PlayfieldId1 == first.PlayfieldId1 && layout.PlayfieldId2 == first.PlayfieldId2
                 && layout.GeneratorPayload.SequenceEqual(first.GeneratorPayload))
-            && members.Select(member => member.Port).Distinct().Count() == 1,
-            "team-mission-shared-host-model-and-exact-layout");
+            && members.Select(member => member.Port).Distinct().Count() == 1
+            && (expectedSoloPayload == null || first.GeneratorPayload.SequenceEqual(expectedSoloPayload));
+        if (!exactLayout)
+        {
+            static string Hash(byte[]? payload) => payload == null ? "none" : Convert.ToHexStringLower(SHA256.HashData(payload));
+            throw new FixtureFailure($"mission-shared-host-model-and-exact-layout expectedModel={expectedModel} expectedPlayfield={parameters.DungeonPlayfield} "
+                + $"expectedSoloSha256={Hash(expectedSoloPayload)} wireModels={string.Join(",", entries.Select(entry => entry.PlayfieldId1))} "
+                + $"wirePlayfields={string.Join(",", entries.Select(entry => entry.PlayfieldId2))} wireSha256={string.Join(",", entries.Select(entry => Hash(entry.GeneratorPayload)))}");
+        }
         int port = members[0].Port;
         Require(TeamPlayfieldPort(fixture, parameters.DungeonPlayfield) == port,
             "team-mission-world-owner-matches-real-dungeon-endpoint");

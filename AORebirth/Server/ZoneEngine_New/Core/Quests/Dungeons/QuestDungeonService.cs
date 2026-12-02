@@ -590,7 +590,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                             tokenProgress == null ? unfinishedNpc : dungeon.Parameters.ObjectiveNpc, tokenProgress,
                             spawnNpcObjective: unfinishedNpc != null, chestPopulation: CreateChestPopulation(questId, dungeon, layout),
                             acceptedParameters: dungeon.Parameters, doorBinding: DoorBinding(questId, dungeon));
-                        Vector3? landing = savedPosition != null && restored.TrySnapFeetToFloor(savedPosition, out _)
+                        Vector3? landing = savedPosition is not null && restored.TrySnapFeetToFloor(savedPosition, out _)
                             ? null : layout.Spawn;
                         return (restored, landing, null);
                     }

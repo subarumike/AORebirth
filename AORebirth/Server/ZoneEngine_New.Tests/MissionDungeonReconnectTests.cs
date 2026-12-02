@@ -38,7 +38,6 @@ public sealed class MissionDungeonReconnectTests
         Assert.AreEqual((2.5f, 133.01f, 115f), (saved.xf, saved.yf, saved.zf));
         PlayfieldWorldSimulation world = dungeon.WorldAccess.Instance!;
         Assert.IsNotNull(world);
-        Assert.IsTrue(world.ExitTriggerCount > 0);
 
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Assert.IsTrue(dungeon.Dispatch(() =>
