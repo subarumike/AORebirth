@@ -37,8 +37,11 @@ static partial class ConnectedAcceptanceSmoke
         member.Wire.Send(new QuestMessage { Identity = member.Character, Action = QuestAction.Delete,
             Mission = accepted.Journal }, member.Owner);
         member.Wire.Wait<QuestMessage>(message => message.Action == QuestAction.Delete && message.Mission == accepted.Journal);
-        Require(quests.LoadForCharacter(member.Owner).Single(state => state.QuestId == row.QuestId).State != (int)QuestState.Active
-            && quests.LoadKeyQuests([key]).Count == 0, "solo-reconnect-fixture-retires-its-own-run");
+        // Solo journal deletion precedes the dungeon end callback that retires its key.
+        Until(() => quests.LoadForCharacter(member.Owner).Single(state => state.QuestId == row.QuestId).State == (int)QuestState.Abandoned
+            && quests.LoadKeyQuests([key]).Count == 0
+            && inventory.LoadCarriedItems(member.Owner).All(item => item.InstanceId != key),
+            "solo-reconnect-fixture-retires-its-own-run");
         FollowTeamDungeonExit(member, fixture, parameters);
         var source = gameData.GetPlayfieldGeometry(TeamOriginPlayfield).Dynels!.Dynels.Single(dynel =>
             dynel.IdentityType == (int)terminal.Type && dynel.IdentityInstance == terminal.Instance);
