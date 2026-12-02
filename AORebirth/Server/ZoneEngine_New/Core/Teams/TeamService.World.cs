@@ -80,9 +80,11 @@ namespace ZoneEngine_New.Core.Teams
         }
 
         /// <summary>Sends a team command for <paramref name="player"/>; World's answer (feedback, text) goes back to it.</summary>
-        void WorldCommand(Player player, TeamOp op, int target = 0, int raidTeam = 0)
+        void WorldCommand(Player player, TeamOp op, int target = 0, int raidTeam = 0,
+            MissionTeamRevocation? missionRevocation = null)
         {
             var command = new TeamCommand { Op = op, Actor = player.Identity.Instance, Target = target, RaidTeam = raidTeam };
+            if (missionRevocation != null) command.MissionRevocation = missionRevocation;
             _ = Task.Run(async () =>
             {
                 TeamCommandReply? reply = await CallWorld(command).ConfigureAwait(false);

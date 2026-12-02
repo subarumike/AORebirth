@@ -679,6 +679,13 @@ message TeamCommand {
   // The client already confirmed an out-of-range invite.
   bool confirmed_range = 5;
   string target_name = 6;
+  // Only for TEAM_DISCONNECT with a pending mission grant on the closing session.
+  MissionTeamRevocation mission_revocation = 7;
+}
+
+message MissionTeamRevocation {
+  string operation_id = 1;
+  LeaseToken token = 2;
 }
 
 // Invite before the range check: the zone checks level eligibility (GameData) and sends the invite again confirmed.

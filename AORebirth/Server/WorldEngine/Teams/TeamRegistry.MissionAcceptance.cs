@@ -6,6 +6,7 @@ namespace WorldEngine.Teams
     using System.Threading;
     using System.Threading.Tasks;
 
+    using AORebirth.World.Contracts;
     using AORebirth.World.Contracts.V1;
 
     using WorldEngine.State;
@@ -53,6 +54,19 @@ namespace WorldEngine.Teams
         }
 
         readonly Dictionary<Guid, MissionAcceptance> _missionAcceptances = new();
+
+        void RevokePendingMissionParticipant(WorldState.MemberView member, MissionTeamRevocation revocation)
+        {
+            if (!Guid.TryParseExact(revocation.OperationId, "N", out Guid id)
+                || !_missionAcceptances.TryGetValue(id, out MissionAcceptance? operation) || operation.Sealed
+                || !operation.Owners.TryGetValue(member.CharacterId, out MissionOwnerProgress? owner)
+                || !ReferenceEquals(member.Owner, owner.Participant.Owner)
+                || !LeaseTokens.SameAs(member.Token, owner.Participant.Token))
+                return;
+
+            // Serialize the exact grant's disconnect with Seal, independently of periodic presence.
+            operation.Aborting = true;
+        }
 
         internal MissionTeamOpened OpenMissionAcceptance(ServiceInstance caller, MissionTeamOpen request)
         {

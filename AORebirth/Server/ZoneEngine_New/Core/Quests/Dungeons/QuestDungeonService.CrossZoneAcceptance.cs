@@ -53,6 +53,12 @@ public sealed partial class QuestDungeonService
         internal volatile TeamCommitPlan? Commit;
     }
 
+    internal MissionTeamRevocation? PendingTeamRevocation(Player player, IZoneSession session)
+        => _remoteTeamGrants.TryGetValue(player.Identity.Instance, out RemoteTeamGrant? grant)
+            && ReferenceEquals(grant.Player, player) && ReferenceEquals(grant.Session, session)
+            ? new MissionTeamRevocation { OperationId = grant.Request.OperationId, Token = grant.Request.Token.Clone() }
+            : null;
+
     string? AcceptTeamOffer(Player player, GeneratedMissionOffer offer, DateTime now)
     {
         if (_teamAcceptance == null)

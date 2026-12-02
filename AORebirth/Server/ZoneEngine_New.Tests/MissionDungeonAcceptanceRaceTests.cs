@@ -136,7 +136,6 @@ namespace ZoneEngine_New.Tests
         [DataRow("transfer-claimed")]
         [DataRow("reconnect")]
         [DataRow("linkdead")]
-        [DataRow("disconnect")]
         [DataRow("zone-loss")]
         [DataRow("zone-reregistered")]
         [DataRow("level")]
@@ -159,10 +158,6 @@ namespace ZoneEngine_New.Tests
                 case "linkdead":
                     world.Presence(2, linkDead: true);
                     break;
-                case "disconnect":
-                    world.Presence(2, linkDead: true);
-                    world.Command(2, TeamOp.TeamDisconnect);
-                    break;
                 case "zone-loss":
                     world.Drop(world.East);
                     break;
@@ -178,6 +173,65 @@ namespace ZoneEngine_New.Tests
             Assert.IsFalse(denied.Ok);
             Assert.AreEqual("member_unavailable", denied.Reason);
             Assert.IsTrue((await world.Finish(operation)).Ok);
+            world.AssertNoMissionRequests();
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task OwnerDisconnectRevokesBeforeSealWithoutWaitingForPresence(bool armed)
+        {
+            using var world = new Fixture([1, 2]);
+            MissionTeamOpen operation = await world.Open();
+            await world.CompleteStage(operation, MissionTeamStep.Prepare);
+            if (armed)
+                await world.CompleteStage(operation, MissionTeamStep.Arm);
+
+            Assert.IsTrue((await world.NoticeDisconnect(operation, 2)).Ok);
+            world.Presence(2);
+            Assert.IsFalse(world.State.View(2)!.Value.LinkDead);
+            Assert.AreEqual("acceptance_closed", (await world.Send(operation, 2, MissionTeamStep.Arm)).Reason);
+            Assert.AreEqual("operation_unavailable", (await world.Seal(operation)).Reason);
+            Assert.AreEqual("acceptance_not_sealed", (await world.Send(operation, 2, MissionTeamStep.Publish)).Reason);
+            Assert.IsTrue((await world.Finish(operation)).Ok);
+            world.AssertNoMissionRequests();
+        }
+
+        [TestMethod]
+        public async Task OwnerDisconnectAfterSealPreservesFrozenPublication()
+        {
+            using var world = new Fixture([1, 2]);
+            MissionTeamOpen operation = await world.Open();
+            await world.CompleteStage(operation, MissionTeamStep.Prepare);
+            await world.CompleteStage(operation, MissionTeamStep.Arm);
+            Assert.IsTrue((await world.Seal(operation)).Ok);
+
+            Assert.IsTrue((await world.NoticeDisconnect(operation, 2)).Ok);
+            world.Presence(2, linkDead: true);
+            Assert.IsTrue((await world.Seal(operation)).Ok);
+            await world.CompleteStage(operation, MissionTeamStep.Publish);
+            Assert.IsTrue((await world.Finish(operation)).Ok);
+            world.AssertNoMissionRequests();
+        }
+
+        [TestMethod]
+        public async Task UnrelatedOwnerOrStaleLeaseAndOperationCannotRevokeCurrentGrant()
+        {
+            using var world = new Fixture([1, 2]);
+            MissionTeamOpen former = await world.Open();
+            LeaseToken oldToken = world.State.View(2)!.Value.Token.Clone();
+            Assert.IsTrue((await world.Finish(former)).Ok);
+            world.ReconnectPeer();
+
+            MissionTeamOpen current = await world.Open();
+            await world.CompleteStage(current, MissionTeamStep.Prepare);
+            await world.CompleteStage(current, MissionTeamStep.Arm);
+            Assert.IsFalse((await world.NoticeDisconnect(current, 2, caller: world.West)).Ok);
+            Assert.IsFalse((await world.NoticeDisconnect(current, 2, token: oldToken)).Ok);
+            Assert.IsTrue((await world.NoticeDisconnect(former, 2)).Ok);
+            Assert.IsTrue((await world.Seal(current)).Ok);
+            await world.CompleteStage(current, MissionTeamStep.Publish);
+            Assert.IsTrue((await world.Finish(current)).Ok);
             world.AssertNoMissionRequests();
         }
 
@@ -487,6 +541,20 @@ namespace ZoneEngine_New.Tests
             }
 
             public Task<MissionTeamOpened> SendOpen(MissionTeamOpen request) => Invoke(request, _rpc.OpenMissionAcceptance);
+
+            public Task<TeamCommandReply> NoticeDisconnect(MissionTeamOpen open, int characterId,
+                ServiceInstance? caller = null, LeaseToken? token = null)
+                => Invoke(new TeamCommand
+                {
+                    Actor = characterId,
+                    Op = TeamOp.TeamDisconnect,
+                    MissionRevocation = new MissionTeamRevocation
+                    {
+                        OperationId = open.OperationId,
+                        Token = token ?? _leases[characterId]
+                    }
+                }, _rpc.Command, caller: caller ?? State.OwnerOf(characterId));
+
             public Task<Ack> Seal(MissionTeamOpen open, ServiceInstance? caller = null)
                 => Invoke(new MissionTeamOperation { OperationId = open.OperationId }, _rpc.SealMissionAcceptance, caller: caller);
 

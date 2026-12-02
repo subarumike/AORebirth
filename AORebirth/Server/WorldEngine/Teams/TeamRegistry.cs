@@ -93,7 +93,7 @@ namespace WorldEngine.Teams
                     TeamOp.TeamConvertRaid => ConvertToRaid(actor.Value),
                     TeamOp.TeamMoveRaidMember => MoveRaidMember(actor.Value, command.Target, command.RaidTeam),
                     TeamOp.TeamSync => Sync(actor.Value),
-                    TeamOp.TeamDisconnect => Disconnected(actor.Value.CharacterId),
+                    TeamOp.TeamDisconnect => Disconnected(actor.Value, command.MissionRevocation),
                     _ => Refused("Unsupported team command.")
                 };
             }
@@ -413,9 +413,14 @@ namespace WorldEngine.Teams
             return Ok();
         }
 
-        TeamCommandReply Disconnected(int memberId)
+        TeamCommandReply Disconnected(WorldState.MemberView member, MissionTeamRevocation? revocation)
         {
-            CancelInvitations(memberId);
+            if (revocation != null)
+            {
+                if (!LeaseTokens.SameAs(member.Token, revocation.Token)) return Refused(text: null);
+                RevokePendingMissionParticipant(member, revocation);
+            }
+            CancelInvitations(member.CharacterId);
             return Ok();
         }
 

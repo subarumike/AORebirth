@@ -548,7 +548,8 @@ namespace ZoneEngine_New.Core.Playfield
 
         internal bool IsDisposed => _disposed || _retiring;
         internal void NotifyTransportDisconnected(Player player, IZoneSession session)
-            => _playfieldManager.Teams.OnTransportDisconnected(player, session);
+            => _playfieldManager.Teams.OnTransportDisconnected(player, session,
+                _playfieldManager.QuestDungeons?.PendingTeamRevocation(player, session));
         internal void RequireTransferTick()
         {
             if (!_tickSync.IsHeldByCurrentThread)
