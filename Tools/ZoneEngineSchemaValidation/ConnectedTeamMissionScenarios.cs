@@ -107,7 +107,7 @@ static partial class ConnectedAcceptanceSmoke
     static void RunTeamMissionScenarios(DisposableSchemaDatabase fixture, MySqlConnection connection,
         ConnectedEngineProcess world, ConnectedEngineProcess zoneA, ConnectedEngineProcess zoneB,
         string password, Identity terminal, string artifactDirectory, RestartTeamZone restartZone, GameDataStore gameData,
-        bool worldLossOnly)
+        string scope)
     {
         string evidencePath = Path.Combine(artifactDirectory, "team-mission-scenarios.jsonl");
         using var evidence = new StreamWriter(evidencePath) { AutoFlush = true };
@@ -135,7 +135,7 @@ static partial class ConnectedAcceptanceSmoke
         var origin = (terminalPlacement.Position.X, terminalPlacement.Position.Y, terminalPlacement.Position.Z);
         using var lead = Authenticate(TeamLead);
         using var peer = Authenticate(TeamPeer);
-        if (!worldLossOnly)
+        if (scope == "full")
         {
             ValidateSoloDungeonReconnect(lead, terminal, fixture, connection, password, world, zoneA, zoneB,
                 missions, quests, inventory, gameData, Record);
@@ -143,7 +143,7 @@ static partial class ConnectedAcceptanceSmoke
         }
         FormTeam(lead, peer, fixture);
         RecordSplitTeamAcceptanceHosts([lead, peer], fixture, zoneA, zoneB, Record);
-        if (worldLossOnly)
+        if (scope == "world-loss")
         {
             ValidateTeamAcceptanceAfterWorldLoss(lead, peer, terminal, fixture, connection, world, missions, quests, inventory, Record);
             peer.Dispose();
@@ -152,145 +152,152 @@ static partial class ConnectedAcceptanceSmoke
             return;
         }
 
-        RollTeamOffers(lead, terminal, missions, connection, 1, 1, Record);
-        TeamAcceptedMission pair = AcceptConnectedTeam([lead, peer],
-            SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
-        PlayfieldAnarchyFMessage pairLayout = ValidateSharedTeamEntry([lead, peer], pair, fixture, world, zoneA, zoneB, gameData, Record);
-        ReconnectDungeonInPlace([lead, peer], pair, pairLayout, fixture, password,
-            owner => pair.Parameters.TeamRoster!.KeyFor(owner), "pair-entry-landing", Record);
-        ZoneRedirectionMessage heldDungeonTicket = HoldReturningTeamHandoff(peer, lead, pair, fixture, gameData, origin);
-        TeamDungeonRoute pairRoute = ObserveTeamPlayfieldHandoff(peer, pair.Parameters.DungeonPlayfield,
-            heldDungeonTicket.ServerPort, fixture);
-        ConnectedEngineProcess pairHost = pairRoute.Host == TeamZoneA ? zoneA : zoneB;
-        var releaseObservation = Stopwatch.StartNew();
-        AbandonConnectedTeam(lead, [lead, peer], pair, quests, inventory, Record, transferringOwner: peer.Owner);
-        FollowTeamDungeonExit(lead, fixture, pair.Parameters);
-        double physicalReleaseMs = ObserveTeamReleaseWithHeldHandoff(fixture, pair, pairRoute, pairHost, peer,
-            heldDungeonTicket.ServerPort, releaseObservation, Record);
-        bool freshPeerLease = peer.ClaimRetiredDungeonHandoff(heldDungeonTicket, fixture, connection, password, pair.Parameters);
-        WaitForOwnedTeamLeases([lead, peer], fixture);
-        Require(!peer.Wire.Received.OfType<PlayfieldAnarchyFMessage>().Any(
-            message => message.PlayfieldId2.Instance == pair.Parameters.DungeonPlayfield),
-            "team-mission-held-handoff-resurrected-retired-dungeon");
-        Record("team-dungeon-claimed-held-handoff-relocated", new { pair.Row.QuestId, peer.Owner, peer.Port, peer.Playfield });
-        VerifyTeamDungeonRouteReleased(fixture, pair, pairRoute, pairHost, earlyUnload: true, Record,
-            earlierPhysicalReleaseMs: physicalReleaseMs, releaseObservation: releaseObservation);
-        foreach (TeamMissionClient participant in new[] { lead, peer })
+        if (scope == "full")
         {
-            VerifyEndedTeamEntrance(participant, pair, fixture, Record);
-        }
-        MoveTeamFixture(lead, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
-        MoveTeamFixture(peer, fixture, TeamRemotePlayfield, TeamRemoteLanding.X, TeamRemoteLanding.Y, TeamRemoteLanding.Z);
-        // A failed dungeon login that relocated to another instance released the old World
-        // lease. World removes the departed member, as on logout, before this next roll.
-        if (freshPeerLease)
-            FormTeam(lead, peer, fixture);
+            RollTeamOffers(lead, terminal, missions, connection, 1, 1, Record);
+            TeamAcceptedMission pair = AcceptConnectedTeam([lead, peer],
+                SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
+            PlayfieldAnarchyFMessage pairLayout = ValidateSharedTeamEntry([lead, peer], pair, fixture, world, zoneA, zoneB, gameData, Record);
+            ReconnectDungeonInPlace([lead, peer], pair, pairLayout, fixture, password,
+                owner => pair.Parameters.TeamRoster!.KeyFor(owner), "pair-entry-landing", Record);
+            ZoneRedirectionMessage heldDungeonTicket = HoldReturningTeamHandoff(peer, lead, pair, fixture, gameData, origin);
+            TeamDungeonRoute pairRoute = ObserveTeamPlayfieldHandoff(peer, pair.Parameters.DungeonPlayfield,
+                heldDungeonTicket.ServerPort, fixture);
+            ConnectedEngineProcess pairHost = pairRoute.Host == TeamZoneA ? zoneA : zoneB;
+            var releaseObservation = Stopwatch.StartNew();
+            AbandonConnectedTeam(lead, [lead, peer], pair, quests, inventory, Record, transferringOwner: peer.Owner);
+            FollowTeamDungeonExit(lead, fixture, pair.Parameters);
+            double physicalReleaseMs = ObserveTeamReleaseWithHeldHandoff(fixture, pair, pairRoute, pairHost, peer,
+                heldDungeonTicket.ServerPort, releaseObservation, Record);
+            bool freshPeerLease = peer.ClaimRetiredDungeonHandoff(heldDungeonTicket, fixture, connection, password, pair.Parameters);
+            WaitForOwnedTeamLeases([lead, peer], fixture);
+            Require(!peer.Wire.Received.OfType<PlayfieldAnarchyFMessage>().Any(
+                message => message.PlayfieldId2.Instance == pair.Parameters.DungeonPlayfield),
+                "team-mission-held-handoff-resurrected-retired-dungeon");
+            Record("team-dungeon-claimed-held-handoff-relocated", new { pair.Row.QuestId, peer.Owner, peer.Port, peer.Playfield });
+            VerifyTeamDungeonRouteReleased(fixture, pair, pairRoute, pairHost, earlyUnload: true, Record,
+                earlierPhysicalReleaseMs: physicalReleaseMs, releaseObservation: releaseObservation);
+            foreach (TeamMissionClient participant in new[] { lead, peer })
+            {
+                VerifyEndedTeamEntrance(participant, pair, fixture, Record);
+            }
+            MoveTeamFixture(lead, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+            MoveTeamFixture(peer, fixture, TeamRemotePlayfield, TeamRemoteLanding.X, TeamRemoteLanding.Y, TeamRemoteLanding.Z);
+            // A failed dungeon login that relocated to another instance released the old World
+            // lease. World removes the departed member, as on logout, before this next roll.
+            if (freshPeerLease)
+                FormTeam(lead, peer, fixture);
 
-        using (var full = Authenticate(TeamOutsider))
-        {
-            GeneratedMissionOffer blocked = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record));
-            FormTeam(lead, full, fixture);
-            Require(full.Port == fixture.SecondZonePort && lead.Port == fixture.ZonePort,
-                "team-mission-inventory-capacity-negative-must-use-remote-member");
-            VerifyConnectedTeamRefusal(lead, [lead, peer, full], blocked, missions, quests, inventory,
-                "A teammate has no room for the mission items.", "roster-changed-to-full-inventory-member-acceptance-refused", Record);
-            full.Wire.Send(new CharacterActionMessage { Identity = full.Character, Action = CharacterActionType.LeaveTeam }, full.Owner);
-            lead.Wire.Wait<CharacterActionMessage>(message => message.Action == CharacterActionType.TeamMemberLeft
-                && message.Target == full.Character);
-            ChestLogout(full.Wire, connection, full.Owner);
-            TeamAcceptedMission retried = AcceptConnectedTeam([lead, peer], blocked, missions, quests, inventory, Record);
-            Record("remote-capacity-refusal-same-offer-retry", new { offer = blocked.OfferInstance, retried.Row.QuestId });
-            AbandonConnectedTeam(lead, [lead, peer], retried, quests, inventory, Record);
-        }
+            using (var full = Authenticate(TeamOutsider))
+            {
+                GeneratedMissionOffer blocked = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record));
+                FormTeam(lead, full, fixture);
+                Require(full.Port == fixture.SecondZonePort && lead.Port == fixture.ZonePort,
+                    "team-mission-inventory-capacity-negative-must-use-remote-member");
+                VerifyConnectedTeamRefusal(lead, [lead, peer, full], blocked, missions, quests, inventory,
+                    "A teammate has no room for the mission items.", "roster-changed-to-full-inventory-member-acceptance-refused", Record);
+                full.Wire.Send(new CharacterActionMessage { Identity = full.Character, Action = CharacterActionType.LeaveTeam }, full.Owner);
+                lead.Wire.Wait<CharacterActionMessage>(message => message.Action == CharacterActionType.TeamMemberLeft
+                    && message.Target == full.Character);
+                ChestLogout(full.Wire, connection, full.Owner);
+                TeamAcceptedMission retried = AcceptConnectedTeam([lead, peer], blocked, missions, quests, inventory, Record);
+                Record("remote-capacity-refusal-same-offer-retry", new { offer = blocked.OfferInstance, retried.Row.QuestId });
+                AbandonConnectedTeam(lead, [lead, peer], retried, quests, inventory, Record);
+            }
 
-        using var third = Authenticate(TeamThird);
-        using var fourth = Authenticate(TeamFourth);
-        FormTeam(lead, third, fixture);
-        FormTeam(lead, fourth, fixture);
+            using var third = Authenticate(TeamThird);
+            using var fourth = Authenticate(TeamFourth);
+            FormTeam(lead, third, fixture);
+            FormTeam(lead, fourth, fixture);
 
-        var secondHostExterior = (Field: TeamRemotePlayfield, TeamRemoteLanding.X, TeamRemoteLanding.Y, TeamRemoteLanding.Z);
-        MoveTeamFixture(peer, fixture, secondHostExterior.Field, secondHostExterior.X, secondHostExterior.Y, secondHostExterior.Z);
-        WaitForOwnedTeamLeases([lead, peer, third, fourth], fixture);
+            var secondHostExterior = (Field: TeamRemotePlayfield, TeamRemoteLanding.X, TeamRemoteLanding.Y, TeamRemoteLanding.Z);
+            MoveTeamFixture(peer, fixture, secondHostExterior.Field, secondHostExterior.X, secondHostExterior.Y, secondHostExterior.Z);
+            WaitForOwnedTeamLeases([lead, peer, third, fourth], fixture);
 
-        GeneratedMissionOffer cross = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 4, Record, repairProfile: true));
-        ZoneRedirectionMessage? transfer = BeginTeamFixtureMovement(fourth, secondHostExterior.Field, secondHostExterior.X,
-            secondHostExterior.Y, secondHostExterior.Z);
-        if (transfer == null || transfer.ServerPort != fixture.SecondZonePort)
-            throw new FixtureFailure("team-mission-preaccept-transfer-did-not-target-second-zone");
-        ObserveTeamPlayfieldHandoff(fourth, secondHostExterior.Field, transfer.ServerPort, fixture);
-        VerifyConnectedTeamRefusal(lead, [lead, peer, third, fourth], cross, missions, quests, inventory,
-            "a teammate is no longer eligible", "transferring-member-acceptance-refused", Record);
-        fourth.Follow(transfer, fixture, secondHostExterior.Field, checkWrongTarget: true);
-        WaitForOwnedTeamLeases([lead, peer, third, fourth], fixture);
-        fourth.Wire.Dispose();
-        WaitForTeamWorldStatus(fixture, state => state.GetProperty("leases").EnumerateArray().Any(lease =>
-                lease.GetProperty("character").GetInt32() == fourth.Owner && lease.GetProperty("linkDead").GetBoolean())
-            ? "link-dead" : null, "team-mission-preaccept-disconnect-did-not-reach-world");
-        VerifyConnectedTeamRefusal(lead, [lead, peer, third, fourth], cross, missions, quests, inventory,
-            "a teammate is no longer eligible", "disconnected-remote-member-acceptance-refused", Record);
-        fourth.Reconnect(fixture, password);
-        RecordSplitTeamAcceptanceHosts([lead, peer, third, fourth], fixture, zoneA, zoneB, Record);
-        TeamAcceptedMission group = AcceptConnectedTeam([lead, peer, third, fourth], cross, missions, quests, inventory, Record);
-        PlayfieldAnarchyFMessage groupLayout = ValidateSharedTeamEntry([lead, peer, third, fourth], group, fixture, world, zoneA, zoneB, gameData, Record);
-        ReconnectDungeonInPlace([lead, peer, third, fourth], group, groupLayout, fixture, password,
-            owner => group.Parameters.TeamRoster!.KeyFor(owner), "four-entry-landing", Record);
-        if (group.Parameters.MissionType == 3 && group.Parameters.ObjectiveTool != null && group.Parameters.ObjectiveItem != null)
-        {
-            // Exercise the same accepted roster's cleanup while one companion remains
-            // connected to the other Zone and is outside the mission.
-            if (lead.Port == fixture.SecondZonePort)
-                MoveTeamFixture(fourth, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+            GeneratedMissionOffer cross = SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 4, Record, repairProfile: true));
+            ZoneRedirectionMessage? transfer = BeginTeamFixtureMovement(fourth, secondHostExterior.Field, secondHostExterior.X,
+                secondHostExterior.Y, secondHostExterior.Z);
+            if (transfer == null || transfer.ServerPort != fixture.SecondZonePort)
+                throw new FixtureFailure("team-mission-preaccept-transfer-did-not-target-second-zone");
+            ObserveTeamPlayfieldHandoff(fourth, secondHostExterior.Field, transfer.ServerPort, fixture);
+            VerifyConnectedTeamRefusal(lead, [lead, peer, third, fourth], cross, missions, quests, inventory,
+                "a teammate is no longer eligible", "transferring-member-acceptance-refused", Record);
+            fourth.Follow(transfer, fixture, secondHostExterior.Field, checkWrongTarget: true);
+            WaitForOwnedTeamLeases([lead, peer, third, fourth], fixture);
+            fourth.Wire.Dispose();
+            WaitForTeamWorldStatus(fixture, state => state.GetProperty("leases").EnumerateArray().Any(lease =>
+                    lease.GetProperty("character").GetInt32() == fourth.Owner && lease.GetProperty("linkDead").GetBoolean())
+                ? "link-dead" : null, "team-mission-preaccept-disconnect-did-not-reach-world");
+            VerifyConnectedTeamRefusal(lead, [lead, peer, third, fourth], cross, missions, quests, inventory,
+                "a teammate is no longer eligible", "disconnected-remote-member-acceptance-refused", Record);
+            fourth.Reconnect(fixture, password);
+            RecordSplitTeamAcceptanceHosts([lead, peer, third, fourth], fixture, zoneA, zoneB, Record);
+            TeamAcceptedMission group = AcceptConnectedTeam([lead, peer, third, fourth], cross, missions, quests, inventory, Record);
+            PlayfieldAnarchyFMessage groupLayout = ValidateSharedTeamEntry([lead, peer, third, fourth], group, fixture, world, zoneA, zoneB, gameData, Record);
+            ReconnectDungeonInPlace([lead, peer, third, fourth], group, groupLayout, fixture, password,
+                owner => group.Parameters.TeamRoster!.KeyFor(owner), "four-entry-landing", Record);
+            if (group.Parameters.MissionType == 3 && group.Parameters.ObjectiveTool != null && group.Parameters.ObjectiveItem != null)
+            {
+                // Exercise the same accepted roster's cleanup while one companion remains
+                // connected to the other Zone and is outside the mission.
+                if (lead.Port == fixture.SecondZonePort)
+                    MoveTeamFixture(fourth, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+                else
+                    MoveTeamFixture(fourth, fixture, secondHostExterior.Field, secondHostExterior.X,
+                        secondHostExterior.Y, secondHostExterior.Z);
+                Require(fourth.Port != lead.Port && fourth.Playfield != group.Parameters.DungeonPlayfield,
+                    "team-mission-remote-companion-repair-cleanup-fixture");
+                Record("team-completion-companion-outside", new { fourth.Owner, fourth.Port, fourth.Playfield, dungeonPort = lead.Port });
+            }
+            if (!TryCompleteConnectedTeam(lead, [lead, peer, third, fourth], group, quests, inventory, Record))
+            {
+                AbandonConnectedTeam(lead, [lead, peer, third, fourth], group, quests, inventory, Record);
+                foreach (TeamMissionClient participant in new[] { lead, peer, third, fourth })
+                    FollowTeamDungeonExit(participant, fixture, group.Parameters);
+            }
             else
-                MoveTeamFixture(fourth, fixture, secondHostExterior.Field, secondHostExterior.X,
-                    secondHostExterior.Y, secondHostExterior.Z);
-            Require(fourth.Port != lead.Port && fourth.Playfield != group.Parameters.DungeonPlayfield,
-                "team-mission-remote-companion-repair-cleanup-fixture");
-            Record("team-completion-companion-outside", new { fourth.Owner, fourth.Port, fourth.Playfield, dungeonPort = lead.Port });
-        }
-        if (!TryCompleteConnectedTeam(lead, [lead, peer, third, fourth], group, quests, inventory, Record))
-        {
-            AbandonConnectedTeam(lead, [lead, peer, third, fourth], group, quests, inventory, Record);
-            foreach (TeamMissionClient participant in new[] { lead, peer, third, fourth })
-                FollowTeamDungeonExit(participant, fixture, group.Parameters);
-        }
-        else
-        {
-            // A completed dungeon remains accessible to its existing occupants until they leave.
-            foreach (TeamMissionClient participant in new[] { lead, peer, third, fourth })
-                MoveTeamFixture(participant, fixture, group.Parameters.EntrancePlayfield, group.Parameters.EntranceX,
-                    group.Parameters.EntranceY, group.Parameters.EntranceZ);
-        }
-        VerifyEndedTeamEntrance(lead, group, fixture, Record);
-        foreach (TeamMissionClient participant in new[] { fourth, third })
-            ChestLogout(participant.Wire, connection, participant.Owner);
+            {
+                // A completed dungeon remains accessible to its existing occupants until they leave.
+                foreach (TeamMissionClient participant in new[] { lead, peer, third, fourth })
+                    MoveTeamFixture(participant, fixture, group.Parameters.EntrancePlayfield, group.Parameters.EntranceX,
+                        group.Parameters.EntranceY, group.Parameters.EntranceZ);
+            }
+            VerifyEndedTeamEntrance(lead, group, fixture, Record);
+            foreach (TeamMissionClient participant in new[] { fourth, third })
+                ChestLogout(participant.Wire, connection, participant.Owner);
 
-        WaitForTeamMemberCount(lead, 2);
-        foreach (TeamMissionClient participant in new[] { lead, peer })
-            MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
-        ValidateConnectedSecondaryObjectives(lead, peer, terminal, fixture, connection, world, zoneA, zoneB, gameData,
-            missions, quests, inventory, Record);
-        TeamAcceptedMission expiry = AcceptConnectedTeam([lead, peer],
-            SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
-        ValidateSharedTeamEntry([lead, peer], expiry, fixture, world, zoneA, zoneB, gameData, Record);
-        ExpireConnectedTeam([lead, peer], expiry, connection, quests, inventory, Record);
-        foreach (TeamMissionClient participant in new[] { lead, peer })
-        {
-            FollowTeamDungeonExit(participant, fixture, expiry.Parameters);
-            MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+            WaitForTeamMemberCount(lead, 2);
+            foreach (TeamMissionClient participant in new[] { lead, peer })
+                MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+            ValidateConnectedSecondaryObjectives(lead, peer, terminal, fixture, connection, world, zoneA, zoneB, gameData,
+                missions, quests, inventory, Record);
+            TeamAcceptedMission expiry = AcceptConnectedTeam([lead, peer],
+                SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
+            ValidateSharedTeamEntry([lead, peer], expiry, fixture, world, zoneA, zoneB, gameData, Record);
+            ExpireConnectedTeam([lead, peer], expiry, connection, quests, inventory, Record);
+            foreach (TeamMissionClient participant in new[] { lead, peer })
+            {
+                FollowTeamDungeonExit(participant, fixture, expiry.Parameters);
+                MoveTeamFixture(participant, fixture, TeamOriginPlayfield, origin.X, origin.Y, origin.Z);
+            }
+            ValidateConnectedTeamKills(lead, peer, terminal, fixture, connection, password, world, zoneA, zoneB, gameData,
+                missions, quests, inventory, Record);
         }
-        ValidateConnectedTeamKills(lead, peer, terminal, fixture, connection, password, world, zoneA, zoneB, gameData,
-            missions, quests, inventory, Record);
         TeamAcceptedMission recovery = AcceptConnectedTeam([lead, peer],
             SelectTeamOffer(RollTeamOffers(lead, terminal, missions, connection, 2, 2, Record)), missions, quests, inventory, Record);
         var door = SelectTeamInteriorDoor(recovery, gameData);
         PlayfieldAnarchyFMessage beforeHostLoss = ValidateSharedTeamEntry([lead, peer], recovery, fixture, world, zoneA, zoneB, gameData, Record);
         VerifySharedTeamChest(lead, peer, recovery, missions, inventory, Record);
-        ObserveTeamInteriorDoor([lead, peer], recovery, door, fixture, "before-restart", Record);
+        foreach (TeamMissionClient member in new[] { lead, peer })
+            MoveToTeamObjective(member, door.Standing.xf, door.Standing.yf, door.Standing.zf);
+        ObserveTeamInteriorDoor([lead, peer], recovery, door, "before-restart", Record);
         ReconnectDungeonInPlace([lead, peer], recovery, beforeHostLoss, fixture, password,
             owner => recovery.Parameters.TeamRoster!.KeyFor(owner), "pair-interior", Record);
+        VerifyTeamInteriorPositions([lead, peer], recovery, door, "warm-reconnect", Record);
         ConnectedEngineProcess recoveredHost = RecoverConnectedDungeon([lead, peer], recovery, beforeHostLoss, fixture, connection, password, restartZone,
             zoneA, zoneB, missions, quests, inventory, Record);
-        ObserveTeamInteriorDoor([lead, peer], recovery, door, fixture, "after-restart", Record);
+        VerifyTeamInteriorPositions([lead, peer], recovery, door, "cold-reconstruction", Record);
+        ObserveTeamInteriorDoor([lead, peer], recovery, door, "after-restart", Record);
         TeamDungeonRoute lateRoute = WaitForTeamDungeonRoute(fixture, recovery.Parameters.DungeonPlayfield,
             minimumAgeMs: TeamWorldHandoffSeconds * 1000L);
         WaitForOwnedTeamLeases([lead, peer], fixture);
@@ -311,7 +318,11 @@ static partial class ConnectedAcceptanceSmoke
         ValidateTeamAcceptanceAfterWorldLoss(lead, peer, terminal, fixture, connection, world, missions, quests, inventory, Record);
         peer.Dispose();
         lead.Dispose();
-        Record("team-connections-closed", new { authenticatedCharacters = 5, maximumSimultaneous = 4 });
+        Record("team-connections-closed", new
+        {
+            authenticatedCharacters = scope == "full" ? 5 : 2,
+            maximumSimultaneous = scope == "full" ? 4 : 2
+        });
     }
 
     static void WaitForOwnedTeamLeases(TeamMissionClient[] participants, DisposableSchemaDatabase fixture)

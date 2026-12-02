@@ -42,7 +42,7 @@ static partial class ConnectedAcceptanceSmoke
         });
     }
 
-    sealed record TeamFixtureDoor(Identity Identity, DungeonDoorPlacement Placement, int LockedChancePercent);
+    sealed record TeamFixtureDoor(Identity Identity, WorldVector Standing, int LockedChancePercent);
 
     static TeamFixtureDoor SelectTeamInteriorDoor(TeamAcceptedMission accepted, GameDataStore gameData)
     {
@@ -58,18 +58,17 @@ static partial class ConnectedAcceptanceSmoke
             .Where(value => !value.Door.IsExit && value.Distance >= minimumDistanceFromEntry)
             .OrderBy(value => value.Distance).FirstOrDefault();
         Require(candidate.Door != null, "team-native-recovery-no-interior-door");
+        var door = candidate.Door!;
+        var position = door.Position;
+        var standing = PortalDoorLandingResolver.LandingInFront(new WorldVector(position.X, position.Y, position.Z),
+            Door.Heading(door.YawDegrees), 2.25f);
         return new TeamFixtureDoor(new Identity { Type = IdentityType.Door, Instance = 0x10000001 + candidate.Index },
-            candidate.Door!, layout.Doors.LockedChancePercent);
+            standing, layout.Doors.LockedChancePercent);
     }
 
     static void ObserveTeamInteriorDoor(TeamMissionClient[] members, TeamAcceptedMission accepted, TeamFixtureDoor door,
-        DisposableSchemaDatabase fixture, string phase, Action<string, object> record)
+        string phase, Action<string, object> record)
     {
-        var position = door.Placement.Position;
-        var standing = PortalDoorLandingResolver.LandingInFront(new WorldVector(position.X, position.Y, position.Z),
-            Door.Heading(door.Placement.YawDegrees), 2.25f);
-        foreach (TeamMissionClient member in members)
-            MoveTeamFixture(member, fixture, accepted.Parameters.DungeonPlayfield, standing.xf, standing.yf, standing.zf);
         bool[] locked = members.Select(member => TeamDoorWireLocked(member, accepted, door)).ToArray();
         Require(locked.Distinct().Count() == 1 && (door.LockedChancePercent != 0 || !locked[0]),
             "team-native-shared-door-lock-wire-mismatch");
@@ -78,6 +77,22 @@ static partial class ConnectedAcceptanceSmoke
             phase, accepted.Row.QuestId, door = door.Identity.Instance, observers = members.Select(member => member.Owner),
             locked = locked[0], door.LockedChancePercent
         });
+    }
+
+    static void VerifyTeamInteriorPositions(TeamMissionClient[] members, TeamAcceptedMission accepted, TeamFixtureDoor door,
+        string phase, Action<string, object> record)
+    {
+        const float standingTolerance = 2f;
+        var expected = new System.Numerics.Vector3(door.Standing.xf, door.Standing.yf, door.Standing.zf);
+        var positions = members.Select(member =>
+        {
+            var coordinates = TeamWireLayout(member, accepted.Parameters.DungeonPlayfield).CharacterCoordinates;
+            var actual = new System.Numerics.Vector3(coordinates.X, coordinates.Y, coordinates.Z);
+            Require(System.Numerics.Vector3.Distance(expected, actual) <= standingTolerance,
+                FormattableString.Invariant($"team-native-interior-position-{phase}-{member.Owner}: expected={expected}, actual={actual}"));
+            return new { member.Owner, actual.X, actual.Y, actual.Z };
+        }).ToArray();
+        record("team-shared-interior-position", new { phase, accepted.Row.QuestId, door = door.Identity.Instance, positions });
     }
 
     static bool TeamDoorWireLocked(TeamMissionClient member, TeamAcceptedMission accepted, TeamFixtureDoor door)

@@ -51,7 +51,7 @@ static partial class ConnectedAcceptanceSmoke
         DisposableSchemaDatabase fixture, MySqlConnection connection)
     {
         string scope = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_TEAM_MISSION_SCOPE") ?? "full";
-        Require(scope is "full" or "world-loss", "team-mission-unsupported-validation-scope");
+        Require(scope is "full" or "recovery" or "world-loss", "team-mission-unsupported-validation-scope");
         Console.WriteLine("CONNECTED_TEAM_SCENARIO_SCOPE=" + scope);
         string? configuredGameData = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
         string gameDataRoot = string.IsNullOrWhiteSpace(configuredGameData)
@@ -150,7 +150,7 @@ static partial class ConnectedAcceptanceSmoke
             try
             {
                 RunTeamMissionScenarios(fixture, connection, world, zoneA, zoneB, password, terminal, artifactDirectory,
-                    RestartZone, gameData, worldLossOnly: scope == "world-loss");
+                    RestartZone, gameData, scope);
                 scenariosCompleted = true;
             }
             finally
