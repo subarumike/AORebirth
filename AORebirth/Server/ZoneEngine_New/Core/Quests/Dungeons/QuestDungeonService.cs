@@ -1523,10 +1523,10 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         /// <summary>The offer's type, text and reward in Quests.json form; a kill-target mission names its target hash.</summary>
         static QuestTemplate BuildTemplate(string questId, GeneratedMissionOffer offer, QuestRewardItem[]? teamChoices)
         {
-            // The original client describes one randomly selected advertised item per eligible character.
-            // Only the verified accepting character uses this reward ledger in Phase 6A.
+            // The accepting character's retail award matches the first entry in the accepted journal.
+            // The full ordered list remains in the journal, and this single item is frozen for delivery.
             List<List<QuestRewardItem>>? records = teamChoices != null
-                ? [[teamChoices[RandomNumberGenerator.GetInt32(teamChoices.Length)]]]
+                ? [[teamChoices[0]]]
                 : offer.RewardCount > 0 && offer.RewardLowId > 0
                     ? [[new QuestRewardItem { Id = offer.RewardLowId, HighId = offer.RewardHighId, Quality = Math.Max(1, offer.RewardQuality) }]]
                     : null;

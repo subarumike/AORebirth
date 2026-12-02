@@ -3,6 +3,8 @@ namespace ZoneEngine_New.Tests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
 using AORebirth.Interfaces.Persistence.Missions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -23,12 +25,22 @@ public sealed class MissionTeamAcceptanceIntegrationTests
 {
     [TestMethod]
     [DataRow(2)]
+    [DataRow(3)]
     [DataRow(4)]
     public void AcceptancePublishesOneOwnedKeyPerMemberAndOneSharedDungeon(int count)
     {
         using var f = new Fixture(teamTest: true);
         var participants = AttachTeam(f, count);
         f.FreezeFixtureOffer(GeneratedMissionMode.Team, count);
+        var frozen = GeneratedMissionWire.Read(f.Offer.FrozenWireBody!);
+        var items = Enumerable.Range(0, count).Select(index => new QuestItemShort
+        {
+            LowId = 100347 - index * 2, HighId = 100348 - index * 2, Quality = 18 + index
+        }).ToArray();
+        frozen.QuestInfos[f.Offer.OfferIndex].ItemRewards = items;
+        f.Offer.FrozenWireBody = GeneratedMissionWire.Write(frozen);
+        f.Offer.FrozenWireSha256 = Convert.ToHexStringLower(SHA256.HashData(f.Offer.FrozenWireBody));
+        var advertised = items.Select(item => (item.LowId, item.HighId, item.Quality)).ToArray();
         f.Store.BeforeTeamCommit = () =>
         {
             foreach (var (player, session) in participants)
@@ -44,9 +56,13 @@ public sealed class MissionTeamAcceptanceIntegrationTests
         var parameters = f.Parameters();
         CollectionAssert.AreEqual(participants.Select(pair => pair.Player.Identity.Instance).ToArray(),
             parameters.TeamRoster!.CharacterIds);
-        Assert.AreEqual(count, parameters.TeamRewardChoices!.Length);
+        CollectionAssert.AreEqual(advertised,
+            parameters.TeamRewardChoices!.Select(item => (item.Id, item.HighId!.Value, item.Quality)).ToArray());
         Assert.AreEqual(count, f.Store.Keys.Select(key => key.InstanceId).Distinct().Count());
         string questId = f.Store.Generated!.QuestId;
+        var definition = JsonSerializer.Deserialize<QuestTemplate>(f.Store.Generated.DefinitionJson, QuestTemplate.JsonOptions)!;
+        var award = definition.Reward!.Records!.Single().Single();
+        Assert.AreEqual(advertised[0], (award.Id, award.HighId!.Value, award.Quality));
         Assert.IsTrue(f.Store.Links.Values.All(link => link == questId));
 
         Playfield? shared = null;
@@ -69,6 +85,8 @@ public sealed class MissionTeamAcceptanceIntegrationTests
             Assert.AreEqual(1, session.Sent.OfType<ContainerAddItemMessage>().Count());
             var journal = journalMessage.Quests.Single();
             Assert.AreEqual(QuestInfo.TeamMissionFlag, journal.Flags & QuestInfo.TeamMissionFlag);
+            CollectionAssert.AreEqual(advertised,
+                journal.MissionItemData.Select(item => (item.LowId, item.HighId, item.Ql)).ToArray());
             CollectionAssert.AreEqual(parameters.TeamRoster.CharacterIds,
                 journal.PlayerIds.Select(identity => identity.Instance).ToArray());
             Assert.IsTrue(f.Service.TryEnter(player, f.Target));
