@@ -737,8 +737,10 @@ static partial class ConnectedAcceptanceSmoke
         PlayfieldAnarchyFMessage[] entries = members.Select(member => TeamWireLayout(member, parameters.DungeonPlayfield)).ToArray();
         timer.Stop();
         var first = entries[0];
+        int model = parameters.IsTeam ? parameters.DungeonPlayfield : parameters.EntranceInstance;
         Require(first.GeneratorPayload is { Length: > 0 }
-            && first.PlayfieldId1.Type == IdentityType.AcgBuildingGenerator && first.PlayfieldId1.Instance == parameters.DungeonPlayfield
+            && first.PlayfieldId1.Type == IdentityType.AcgBuildingGenerator && first.PlayfieldId1.Instance == model
+            && first.PlayfieldId2.Instance == parameters.DungeonPlayfield
             && entries.All(layout => layout.PlayfieldId1 == first.PlayfieldId1 && layout.PlayfieldId2 == first.PlayfieldId2
                 && layout.GeneratorPayload.SequenceEqual(first.GeneratorPayload))
             && members.Select(member => member.Port).Distinct().Count() == 1,
