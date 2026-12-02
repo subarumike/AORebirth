@@ -38,7 +38,8 @@ static partial class ConnectedAcceptanceSmoke
         SendTeamAccept(lead, offer);
         // The coordinator already owns both character rows by the time it needs the exact offer row.
         long coordinator = WaitForTeamFixtureLockWaiter(observer, offerConnectionId, "generatedmissionoffers",
-            "UPDATE generatedmissionoffers", "team-mission-crash-coordinator-never-reached-dao-claim");
+            "UPDATE generatedmissionoffers", "team-mission-crash-coordinator-never-reached-dao-claim", timeoutSeconds: 8);
+        double firstDaoFenceMs = elapsed.Elapsed.TotalMilliseconds;
         Task<object?> queuedPeerLock = lockPeer.ExecuteScalarAsync();
         Require(WaitForTeamFixtureLockWaiter(observer, coordinator, "characters", "SELECT Id FROM characters",
             "team-mission-crash-character-fence-was-not-queued", peerConnectionId) == peerConnectionId,
@@ -73,7 +74,7 @@ static partial class ConnectedAcceptanceSmoke
         record("team-mission-committed-recipient-lost-before-publication", new
         {
             row.QuestId, peer.Owner, originalPort = peer.Port, replacementPid = replacement.Id,
-            peerKey, commitObservedMs, blockedPublicationMs
+            peerKey, firstDaoFenceMs, commitObservedMs, blockedPublicationMs
         });
 
         // World holds sealed ownership for the ten-second commit window plus its eight-second recovery margin.

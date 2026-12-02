@@ -72,6 +72,9 @@ public sealed partial class QuestDungeonService
             || roster.MemberIds.All(world.OwnsLease))
             return _teamAcceptance.Accept(player, team => AcceptSelectedOffer(player, offer, now, team));
 
+        if (player.Session is not { } session || !IsCurrentTeamAcceptanceSession(player, session))
+            return TeamUnavailable;
+
         int owner = player.Identity.Instance;
         if (!_coordinatingTeamAcceptances.TryAdd(owner, 0))
             return "A team mission acceptance is already in progress.";
@@ -79,13 +82,13 @@ public sealed partial class QuestDungeonService
         try
         {
             string? refused = PrepareAcceptedMission(player, offer, now, roster, out AcceptedMissionDraft draft);
-            if (refused != null)
+            if (refused != null || !IsCurrentTeamAcceptanceSession(player, session)
+                || !MissionTeamAcceptanceModule.CanParticipate(player))
             {
                 _coordinatingTeamAcceptances.TryRemove(owner, out _);
-                return refused;
+                return refused ?? TeamUnavailable;
             }
 
-            IZoneSession session = player.Session!;
             _ = Task.Run(() => CoordinateTeamAcceptanceAsync(world, player, session, roster, offer, now, draft));
             return null;
         }
@@ -95,6 +98,10 @@ public sealed partial class QuestDungeonService
             throw;
         }
     }
+
+    static bool IsCurrentTeamAcceptanceSession(Player player, IZoneSession session)
+        => session.State == SessionState.InPlay && ReferenceEquals(session.Player, player)
+            && ReferenceEquals(player.Session, session);
 
     async Task CoordinateTeamAcceptanceAsync(WorldLink world, Player player, IZoneSession session, TeamSnapshot roster,
         GeneratedMissionOffer offer, DateTime assigned, AcceptedMissionDraft draft)
@@ -109,6 +116,9 @@ public sealed partial class QuestDungeonService
         bool committed = false;
         try
         {
+            if (!IsCurrentTeamAcceptanceSession(player, session))
+                return;
+
             MissionTeamOpened open = await world.OpenMissionAcceptanceAsync(operation, owner, roster.TeamId, members);
             if (!open.Ok || open.CommitWindowMilliseconds <= 0)
             {
@@ -232,7 +242,7 @@ public sealed partial class QuestDungeonService
                 {
                     player.Playfield?.DispatchPlayerProjection(player, () =>
                     {
-                        if (ReferenceEquals(player.Session, session) && !player.IsPersistenceQuarantined)
+                        if (IsCurrentTeamAcceptanceSession(player, session) && !player.IsPersistenceQuarantined)
                             session.Send(new ChatTextMessage { Identity = player.Identity, Text = reason });
                     });
                 }
