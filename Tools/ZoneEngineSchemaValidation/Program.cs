@@ -617,6 +617,7 @@ sealed class DisposableSchemaDatabase : IDisposable
             SecondZonePort = ports[2];
             WorldStatusPort = ports[3];
             xml.Root.SetElementValue("LoginPort", LoginPort);
+            xml.Root.SetElementValue("DebugInfoDetail", "Engine,Error,Locality");
         }
         WorldToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         xml.Root.SetElementValue("ChatPort", ChatPort);

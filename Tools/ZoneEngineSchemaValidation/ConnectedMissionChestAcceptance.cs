@@ -698,13 +698,14 @@ static partial class ConnectedAcceptanceSmoke
             && spawn.StateMachine.Instance == chest.SpawnDefinition.StateMachineInstance, "chest-spawn-frozen-appearance");
     }
 
-    static void MoveNearChest(ConnectedWireClient client, MissionChestSnapshot chest, int owner = Owner)
+    static Vector3 MoveNearChest(ConnectedWireClient client, MissionChestSnapshot chest, int owner = Owner)
     {
         double yaw = chest.YawDegrees * Math.PI / 180;
+        var approach = new Vector3(chest.X + (float)Math.Sin(yaw) * 1.5f, chest.Y, chest.Z + (float)Math.Cos(yaw) * 1.5f);
         // Direct-control Update uses the production movement handler. This is not a walking/navigation claim.
         client.Send(new CharDCMoveMessage { Identity = ChestCharacter(owner), MoveType = (byte)MovementAction.Update,
-            Heading = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 },
-            Coordinates = new Vector3(chest.X + (float)Math.Sin(yaw) * 1.5f, chest.Y, chest.Z + (float)Math.Cos(yaw) * 1.5f) }, owner);
+            Heading = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 }, Coordinates = approach }, owner);
+        return approach;
     }
 
     static void SendChestUse(ConnectedWireClient client, Identity target, int owner = Owner)

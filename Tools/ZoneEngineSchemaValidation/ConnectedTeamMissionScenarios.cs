@@ -70,6 +70,9 @@ static partial class ConnectedAcceptanceSmoke
         {
             (ticket, Port) = AuthorizeTeam(fixture, password, Owner, awaitLoginOnlineClear);
             Wire = EnterTeamTicket(ticket, Port);
+            var layout = Wire.Received.OfType<PlayfieldAnarchyFMessage>().LastOrDefault()
+                ?? throw new FixtureFailure("team-mission-sign-in-playfield-not-observed");
+            Playfield = layout.PlayfieldId2.Instance;
         }
 
         public bool ClaimRetiredDungeonHandoff(ZoneRedirectionMessage redirect, DisposableSchemaDatabase fixture,
@@ -92,9 +95,9 @@ static partial class ConnectedAcceptanceSmoke
             Require(retiredDestination.AdmissionRejected(Owner), "team-mission-retired-handoff-must-relocate");
             Until(() => FixtureSql.Scalar(connection, $"SELECT Playfield FROM characters WHERE Id={Owner}")
                 == parameters.EntrancePlayfield, "team-mission-valid-retired-handoff-did-not-persist-exterior");
-            Playfield = parameters.EntrancePlayfield;
             SignIn(fixture, password);
-            Require(Port == entrancePort, "team-mission-retired-handoff-returned-to-wrong-zone");
+            Require(Port == entrancePort && Playfield == parameters.EntrancePlayfield,
+                "team-mission-retired-handoff-returned-to-wrong-zone");
             return true;
         }
 
