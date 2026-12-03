@@ -54,6 +54,8 @@ namespace ZoneEngine_New.Core.Missions
             int teamMemberCount = 0;
             if (mode == GeneratedMissionMode.Team)
             {
+                if (_content.Policy.Rewards.TeamAcceptance == null)
+                { Feedback(session, player, "Team mission reward policy is unavailable. No credits were deducted."); return; }
                 var team = (teams?.Value ?? playfield.GetService<TeamService>())?.GetMissionTeam(player);
                 if (team == null)
                 { Feedback(session, player, "A team mission requires a team. No credits were deducted."); return; }

@@ -7,12 +7,17 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 internal static class DoaRules
 {
-    internal const string LayoutPath = "AORebirth/Server/ZoneEngine_New/Core/Quests/Dungeons/DungeonLayoutGenerator.cs";
+    private const string DungeonRuntime = "AORebirth/Server/ZoneEngine_New/Core/Quests/Dungeons/";
+    internal const string LayoutPath = DungeonRuntime + "DungeonLayoutGenerator.cs";
     private const string DataPath = "AORebirth/GameData/";
     private const string DungeonPolicy = "DungeonGeneration.json";
     private static readonly string[] CapturedSymbols =
         ["MissionRollCaptureLibrary", "MissionRollCaptureTemplate", "CapturedRollBodiesHex", "CapturedPacketHex"];
     private static readonly string[] CapturedMembers = ["CapturedBody", "CapturedCount", "DecodeTemplate", "TemplateBody"];
+    private static readonly string[] RewardChoiceSelectors =
+        ["First", "FirstOrDefault", "Last", "LastOrDefault", "Single", "SingleOrDefault",
+         "ElementAt", "ElementAtOrDefault", "Take", "TakeLast", "Skip", "SkipLast", "MinBy", "MaxBy",
+         "OrderBy", "OrderByDescending"];
     private static readonly string[] ContentCalls =
         ["CreateWithNewInstance", "TryResolveMobTemplate", "TryGetMobTemplate", "HasMobTemplate", "CanResolveItemHash", "TryRollIds", "TryMint"];
     private static readonly string[] MissionPolicyFields =
@@ -62,6 +67,8 @@ internal static class DoaRules
 
     internal static IEnumerable<(SyntaxNode Node, string Rule, string Basis)> SourceIssues(string path, SyntaxNode syntax)
     {
+        if (path.StartsWith("Tests/Fixtures/", StringComparison.OrdinalIgnoreCase))
+            yield return (syntax, "DOA_RECORDED_PACKET_DEPENDENCY", "The runtime project cannot compile offline gameplay fixtures.");
         foreach (var issue in DoaContentBoundary.SourceIssues(path, syntax))
             yield return issue;
         foreach (var issue in DoaModuleBoundary.SourceIssues(path, syntax))
@@ -78,6 +85,16 @@ internal static class DoaRules
         bool historicalLayout = path == LayoutPath && IsHistoricalLayoutContract(syntax);
         bool missionDoors = path == DoaMissionDoorBoundary.ModulePath;
         bool missionChests = DoaMissionChestBoundary.IsMissionChestRuntime(path);
+        if (path.StartsWith(DungeonRuntime, StringComparison.Ordinal))
+            foreach (SyntaxNode selection in DungeonRewardSelections(syntax))
+                yield return (selection, "DOA_DUNGEON_REWARD_SELECTION",
+                    "Dungeon construction receives the selected reward from the mission reward module.");
+        if (missions)
+            foreach (var fallback in syntax.DescendantNodes().OfType<BinaryExpressionSyntax>())
+                if (fallback.IsKind(SyntaxKind.CoalesceExpression) && Name(UnwrapParent(fallback.Left)) == "TeamAcceptance"
+                    && UnwrapParent(fallback.Right) is not ThrowExpressionSyntax)
+                    yield return (fallback, "DOA_FALLBACK_CONTENT",
+                        "A missing team mission reward policy must reject acceptance.");
         foreach (var name in syntax.DescendantNodes().OfType<SimpleNameSyntax>())
         {
             if (CapturedSymbols.Contains(name.Identifier.ValueText, StringComparer.Ordinal)
@@ -86,11 +103,19 @@ internal static class DoaRules
                 && (CapturedMembers.Contains(name.Identifier.ValueText, StringComparer.Ordinal)
                     || offerGeneration && name.Identifier.ValueText == "Read"))
                 yield return (name, "DOA_RECORDED_PACKET_DEPENDENCY", "Production code depends on a recorded roll payload or gameplay packet template.");
+
+            if (missions && name.Identifier.ValueText == "FirstAdvertisedItem"
+                && name.Parent is MemberAccessExpressionSyntax selection && selection.Name == name
+                && (DirectTarget(selection) is "Selection" or "selection"
+                    || selection.Parent is EqualsValueClauseSyntax { Parent: ParameterSyntax parameter }
+                        && parameter.Identifier.ValueText is "Selection" or "selection"))
+                yield return (selection, "DOA_FIXED_MISSION_POLICY",
+                    "The team mission reward algorithm must come from validated GameData.");
         }
 
         foreach (var literal in syntax.DescendantNodes().OfType<LiteralExpressionSyntax>())
         {
-            if (literal.Token.ValueText is "RollBodies.json" or "RollTemplate.json")
+            if (literal.IsKind(SyntaxKind.StringLiteralExpression) && IsRecordedPacketPath(literal.Token.ValueText))
                 yield return (literal, "DOA_RECORDED_PACKET_DEPENDENCY", "Recorded packet bodies belong in offline evidence and test fixtures.");
 
             if (!IsAuthoredLiteral(literal) || literal.Ancestors().Any(node => node is AttributeSyntax or EnumDeclarationSyntax)) continue;
@@ -149,6 +174,57 @@ internal static class DoaRules
                 if (Name(creation.Type) is "MySqlConnection" or "SqlConnection" or "MySqlCharacterQuestDao" or "MySqlMissionDao")
                     yield return (creation, "DOA_MODULE_DEPENDENCY", "Mission mechanics must use injected persistence contracts.");
         }
+    }
+
+    private static IEnumerable<SyntaxNode> DungeonRewardSelections(SyntaxNode syntax)
+    {
+        var choices = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "teamChoices", "TeamRewardChoices" };
+        foreach (var array in syntax.DescendantNodes().OfType<ArrayTypeSyntax>())
+        {
+            if (Name(array.ElementType) is not ("QuestRewardItem" or "QuestItemShort")) continue;
+            SyntaxNode? declaration = array.Parent is NullableTypeSyntax nullable ? nullable.Parent : array.Parent;
+            switch (declaration)
+            {
+                case ParameterSyntax parameter:
+                    choices.Add(parameter.Identifier.ValueText);
+                    break;
+                case DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax variable }:
+                    choices.Add(variable.Identifier.ValueText);
+                    break;
+                case VariableDeclarationSyntax local:
+                    choices.UnionWith(local.Variables.Select(item => item.Identifier.ValueText));
+                    break;
+            }
+        }
+
+        bool UsesChoices(ExpressionSyntax expression) => expression.DescendantNodesAndSelf().OfType<SimpleNameSyntax>()
+            .Any(name => choices.Contains(name.Identifier.ValueText));
+        foreach (var selection in syntax.DescendantNodes().OfType<ElementAccessExpressionSyntax>())
+            if (UsesChoices(selection.Expression))
+                yield return selection;
+        foreach (var access in syntax.DescendantNodes().OfType<ConditionalAccessExpressionSyntax>())
+            if (UsesChoices(access.Expression)
+                && (access.WhenNotNull is ElementBindingExpressionSyntax
+                    || access.WhenNotNull is InvocationExpressionSyntax { Expression: MemberBindingExpressionSyntax binding }
+                        && RewardChoiceSelectors.Contains(binding.Name.Identifier.ValueText, StringComparer.Ordinal)))
+                yield return access;
+        foreach (var call in syntax.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            if (call.Expression is MemberAccessExpressionSyntax method
+                && RewardChoiceSelectors.Contains(method.Name.Identifier.ValueText, StringComparer.Ordinal)
+                && (UsesChoices(method.Expression) || Name(method.Expression) == "Enumerable"
+                    && call.ArgumentList.Arguments.FirstOrDefault() is { } source && UsesChoices(source.Expression)))
+                yield return call;
+    }
+
+    private static bool IsRecordedPacketPath(string path)
+    {
+        string file = path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+        return file.Equals("RollBodies.json", StringComparison.OrdinalIgnoreCase)
+            || file.Equals("RollTemplate.json", StringComparison.OrdinalIgnoreCase)
+            || file.Equals("raw-packets.csv", StringComparison.OrdinalIgnoreCase)
+            || file.Equals("raw-packets.jsonl", StringComparison.OrdinalIgnoreCase)
+            || file.EndsWith(".pcap", StringComparison.OrdinalIgnoreCase)
+            || file.EndsWith(".pcapng", StringComparison.OrdinalIgnoreCase);
     }
 
     // 8f517d711f6208c3308c06c68b414fd59a1316df introduced seed-only payloads with these exact values.

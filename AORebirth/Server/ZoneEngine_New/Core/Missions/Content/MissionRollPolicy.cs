@@ -61,6 +61,8 @@ internal sealed class MissionRollPolicy
             || Rewards.Catalogs.Select(c => c.File).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Rewards.Catalogs.Length
             || Rewards.ExcludedNameFragments.Any(string.IsNullOrWhiteSpace))
             throw new InvalidDataException("Invalid mission travel/reward policy content.");
+
+        Rewards.TeamAcceptance?.Validate(types);
     }
 }
 
@@ -80,5 +82,11 @@ internal sealed class RollTravelPolicy
     public ImmutableArray<RollTravelBand> Bands { get; init; } = [];
 }
 internal sealed class RollTravelBand { public int MaximumLevel { get; init; } public ImmutableArray<string> Priority { get; init; } = []; }
-internal sealed class RollRewardPolicy { public int NanoQualityTolerance { get; init; } public ImmutableArray<string> ExcludedNameFragments { get; init; } = []; public ImmutableArray<RollRewardFile> Catalogs { get; init; } = []; }
+internal sealed class RollRewardPolicy
+{
+    public int NanoQualityTolerance { get; init; }
+    public ImmutableArray<string> ExcludedNameFragments { get; init; } = [];
+    public ImmutableArray<RollRewardFile> Catalogs { get; init; } = [];
+    public TeamMissionRewardSelectionPolicy? TeamAcceptance { get; init; }
+}
 internal sealed class RollRewardFile { public string File { get; init; } = string.Empty; public bool FixedQuality { get; init; } }

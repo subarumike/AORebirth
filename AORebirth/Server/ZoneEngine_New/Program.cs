@@ -395,6 +395,7 @@ namespace ZoneEngine_New
             services.AddSingleton<IMissionTerminalModule, MissionTerminalModule>();
             services.AddSingleton<IMissionAcceptanceModule, MissionAcceptanceModule>();
             services.AddSingleton<IMissionTeamAcceptanceModule, MissionTeamAcceptanceModule>();
+            services.AddSingleton<IMissionRewardSelectionModule, MissionRewardSelectionModule>();
             services.AddSingleton<IMissionObjectiveModule>(provider => provider.GetRequiredService<QuestService>().MissionObjectives);
             services.AddSingleton<IGeneratedMissionLifecycleModule, GeneratedMissionLifecycleModule>();
             services.AddSingleton<IMissionDungeonGenerator, DungeonLayoutGenerator>();

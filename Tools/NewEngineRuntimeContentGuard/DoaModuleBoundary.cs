@@ -35,7 +35,7 @@ internal static class DoaModuleBoundary
     private static readonly string[] GameplayOperations =
         ["ReserveIdentities", "PublishOffers", "RollMission", "AcceptMission", "GenerateMission", "GrantReward", "AwardReward",
          "RollLoot", "GenerateLoot", "ApplyDamage", "ResolveAttack", "GrantItem", "MintItem", "SpawnNpc", "TryEquipItem",
-         "OnNpcInspected", "TryUseGeneratedMissionItem", "TryEarnCharacterQuest", "TryCompleteCharacterQuest"];
+         "OnNpcInspected", "TryUseGeneratedMissionItem", "TryEarnCharacterQuest", "TryCompleteCharacterQuest", "TryFreezeTeamReward"];
 
     private static readonly (string Module, string[] Prefixes)[] ModuleOwners =
     [
@@ -56,6 +56,7 @@ internal static class DoaModuleBoundary
         ["MissionAcceptanceModule"] = "Quest",
         ["MissionTeamAcceptanceModule"] = "Quest",
         ["MissionObjectiveModule"] = "Quest",
+        ["MissionRewardSelectionModule"] = "Quest",
         ["GeneratedMissionLifecycleModule"] = "Quest",
         ["MissionDungeonPopulationModule"] = "Quest",
         [DoaMissionDoorBoundary.Module] = "Quest",
