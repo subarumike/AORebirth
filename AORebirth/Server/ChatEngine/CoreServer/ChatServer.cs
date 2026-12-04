@@ -100,6 +100,14 @@ namespace ChatEngine.CoreServer
 
         private readonly Func<int, string> readOrganizationName;
 
+        /// <summary>Gameplay.json org.logonNotice / org.logoffNotice, read once at startup.</summary>
+        private readonly bool orgLogonNotice;
+
+        private readonly bool orgLogoffNotice;
+
+        // The server is built before logging is set up, so the outcome is reported later by LogOrgPresenceSettings.
+        private readonly string orgPresenceReport;
+
         #endregion
 
         #region Constructors and Destructors
@@ -114,6 +122,7 @@ namespace ChatEngine.CoreServer
         internal ChatServer(Func<int, string> readOrganizationName)
         {
             this.readOrganizationName = readOrganizationName;
+            (this.orgLogonNotice, this.orgLogoffNotice, this.orgPresenceReport) = ReadOrgPresenceSettings();
             // Static channels (Global, Shopping, sided, GM) and their join conditions come from GameData.
             IReadOnlyList<ChannelDefinition> definitions = ChannelCatalog.LoadRuntime().Channels;
             this.staticChannels = new ConfiguredChannel[definitions.Count];
@@ -148,6 +157,7 @@ namespace ChatEngine.CoreServer
             Client cl = (Client)client;
 
             // A reconnect is a new Client; drop the old one from its channels.
+            OrganizationChannel[] organizationChannels = cl.Channels.OfType<OrganizationChannel>().ToArray();
             foreach (ChannelBase channel in cl.Channels.ToArray())
             {
                 channel.RemoveClient(cl);
@@ -162,6 +172,7 @@ namespace ChatEngine.CoreServer
             if (released)
             {
                 this.NotifyBuddyStatus(characterId, 0);
+                this.NotifyOrganizationPresence(organizationChannels, cl, false);
                 this.RemoveClientFromPrivateGroup(cl);
             }
         }
@@ -667,6 +678,127 @@ namespace ChatEngine.CoreServer
             if (orgId > 0)
             {
                 JoinOrganizationChannels(client, orgId);
+                this.NotifyOrganizationPresence(client.Channels.OfType<OrganizationChannel>().ToArray(), client, true);
+            }
+        }
+
+        /// <summary>
+        /// Gameplay.json org.logonNotice and org.logoffNotice. The file is the zone engine's: the Config folder beside the
+        /// GameData tree first, else Config beside the process, else the ZoneEngine_New\Config folder beside the process
+        /// (where the build places it). Both default to true when no file or key is found; an unreadable file is logged
+        /// and also leaves both on.
+        /// </summary>
+        private static (bool Logon, bool Logoff, string Report) ReadOrgPresenceSettings()
+        {
+            bool logon = true;
+            bool logoff = true;
+            string report;
+            try
+            {
+                string path = null;
+                string parent = System.IO.Directory.GetParent(
+                    System.IO.Path.GetFullPath(AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot()))?.FullName;
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    string besideGameData = System.IO.Path.Combine(parent, "Config", "Gameplay.json");
+                    if (System.IO.File.Exists(besideGameData))
+                    {
+                        path = besideGameData;
+                    }
+                }
+
+                if (path == null)
+                {
+                    string[] candidates =
+                    {
+                        System.IO.Path.Combine(AppContext.BaseDirectory, "Config", "Gameplay.json"),
+                        System.IO.Path.Combine(AppContext.BaseDirectory, "ZoneEngine_New", "Config", "Gameplay.json"),
+                    };
+                    path = candidates.FirstOrDefault(System.IO.File.Exists);
+                }
+
+                if (path == null)
+                {
+                    return (logon, logoff, "Gameplay.json not found, org logon/logoff notices stay on");
+                }
+
+                var options = new System.Text.Json.JsonDocumentOptions
+                {
+                    CommentHandling = System.Text.Json.JsonCommentHandling.Skip,
+                    AllowTrailingCommas = true,
+                };
+                using (System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(
+                    System.IO.File.ReadAllText(path), options))
+                {
+                    System.Text.Json.JsonElement org;
+                    if (document.RootElement.TryGetProperty("org", out org)
+                        && org.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    {
+                        logon = ReadFlag(org, "logonNotice", logon);
+                        logoff = ReadFlag(org, "logoffNotice", logoff);
+                    }
+                }
+
+                report = "Org notices from " + path + ": logonNotice=" + logon + " logoffNotice=" + logoff;
+            }
+            catch (Exception exception)
+            {
+                logon = true;
+                logoff = true;
+                report = "Gameplay.json org notices not read, both stay on: " + exception.Message;
+            }
+
+            return (logon, logoff, report);
+        }
+
+        /// <summary>Logs where the org logon/logoff switches came from; call once logging is set up.</summary>
+        public void LogOrgPresenceSettings()
+        {
+            LogUtil.Debug(DebugInfoDetail.Engine, this.orgPresenceReport);
+        }
+
+        private static bool ReadFlag(System.Text.Json.JsonElement element, string name, bool fallback)
+        {
+            System.Text.Json.JsonElement value;
+            if (element.TryGetProperty(name, out value)
+                && (value.ValueKind == System.Text.Json.JsonValueKind.True
+                    || value.ValueKind == System.Text.Json.JsonValueKind.False))
+            {
+                return value.GetBoolean();
+            }
+
+            return fallback;
+        }
+
+        /// <summary>
+        /// Tells the members' Org Msg "Name logged on|off" so organization bots need not hold the roster as buddies.
+        /// The connecting client does not receive its own logon notice.
+        /// </summary>
+        private void NotifyOrganizationPresence(OrganizationChannel[] organizationChannels, Client client, bool online)
+        {
+            if (!(online ? this.orgLogonNotice : this.orgLogoffNotice))
+            {
+                return;
+            }
+
+            string name = client.Character?.characterName;
+            if (string.IsNullOrEmpty(name))
+            {
+                return;
+            }
+
+            string text = name + (online ? " logged on" : " logged off");
+            foreach (OrganizationChannel channel in organizationChannels)
+            {
+                try
+                {
+                    channel.BotMessage(0, "Org Msg", text, ChannelType.OrgMsg, 1, online ? client : null);
+                }
+                catch (Exception exception)
+                {
+                    LogUtil.Debug(DebugInfoDetail.Error,
+                        string.Format("Could not send Org Msg presence for {0}: {1}", name, exception));
+                }
             }
         }
 

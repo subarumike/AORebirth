@@ -396,6 +396,12 @@ namespace ZoneEngine_New.Core.Configuration
         /// <summary>Temporary live-test lock: when true, only a GM can run /org create. Set to false to open creation to everyone.</summary>
         public bool CreateGmOnly { get; init; } = true;
 
+        /// <summary>Read by the ChatEngine, not the zone: Org Msg shows "Name logged on" when a member connects.</summary>
+        public bool LogonNotice { get; init; } = true;
+
+        /// <summary>Read by the ChatEngine, not the zone: Org Msg shows "Name logged off" when a member leaves chat.</summary>
+        public bool LogoffNotice { get; init; } = true;
+
         /// <summary>Personal /played seconds between two organization tax deductions for each non-leader member.</summary>
         public long TaxTickSeconds { get; init; } = 7200;
 
