@@ -651,6 +651,8 @@ namespace ChatEngine
                     return false;
                 }
 
+                chatServer.LogOrgPresenceSettings();
+
                 if (!InitializeTCP())
                 {
                     return false;

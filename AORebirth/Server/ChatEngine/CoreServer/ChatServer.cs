@@ -105,6 +105,9 @@ namespace ChatEngine.CoreServer
 
         private readonly bool orgLogoffNotice;
 
+        // The server is built before logging is set up, so the outcome is reported later by LogOrgPresenceSettings.
+        private readonly string orgPresenceReport;
+
         #endregion
 
         #region Constructors and Destructors
@@ -119,7 +122,7 @@ namespace ChatEngine.CoreServer
         internal ChatServer(Func<int, string> readOrganizationName)
         {
             this.readOrganizationName = readOrganizationName;
-            (this.orgLogonNotice, this.orgLogoffNotice) = ReadOrgPresenceSettings();
+            (this.orgLogonNotice, this.orgLogoffNotice, this.orgPresenceReport) = ReadOrgPresenceSettings();
             // Static channels (Global, Shopping, sided, GM) and their join conditions come from GameData.
             IReadOnlyList<ChannelDefinition> definitions = ChannelCatalog.LoadRuntime().Channels;
             this.staticChannels = new ConfiguredChannel[definitions.Count];
@@ -680,14 +683,16 @@ namespace ChatEngine.CoreServer
         }
 
         /// <summary>
-        /// Gameplay.json org.logonNotice and org.logoffNotice, resolved like the zone engine does: the Config folder beside
-        /// the GameData tree first, else Config beside the process. Both default to true when the file or a key is
-        /// missing; an unreadable file is logged and also leaves both on.
+        /// Gameplay.json org.logonNotice and org.logoffNotice. The file is the zone engine's: the Config folder beside the
+        /// GameData tree first, else Config beside the process, else the ZoneEngine_New\Config folder beside the process
+        /// (where the build places it). Both default to true when no file or key is found; an unreadable file is logged
+        /// and also leaves both on.
         /// </summary>
-        private static (bool Logon, bool Logoff) ReadOrgPresenceSettings()
+        private static (bool Logon, bool Logoff, string Report) ReadOrgPresenceSettings()
         {
             bool logon = true;
             bool logoff = true;
+            string report;
             try
             {
                 string path = null;
@@ -704,12 +709,17 @@ namespace ChatEngine.CoreServer
 
                 if (path == null)
                 {
-                    path = System.IO.Path.Combine(AppContext.BaseDirectory, "Config", "Gameplay.json");
+                    string[] candidates =
+                    {
+                        System.IO.Path.Combine(AppContext.BaseDirectory, "Config", "Gameplay.json"),
+                        System.IO.Path.Combine(AppContext.BaseDirectory, "ZoneEngine_New", "Config", "Gameplay.json"),
+                    };
+                    path = candidates.FirstOrDefault(System.IO.File.Exists);
                 }
 
-                if (!System.IO.File.Exists(path))
+                if (path == null)
                 {
-                    return (logon, logoff);
+                    return (logon, logoff, "Gameplay.json not found, org logon/logoff notices stay on");
                 }
 
                 var options = new System.Text.Json.JsonDocumentOptions
@@ -728,13 +738,23 @@ namespace ChatEngine.CoreServer
                         logoff = ReadFlag(org, "logoffNotice", logoff);
                     }
                 }
+
+                report = "Org notices from " + path + ": logonNotice=" + logon + " logoffNotice=" + logoff;
             }
             catch (Exception exception)
             {
-                LogUtil.Debug(DebugInfoDetail.Error, "Gameplay.json org notices not read, both stay on: " + exception.Message);
+                logon = true;
+                logoff = true;
+                report = "Gameplay.json org notices not read, both stay on: " + exception.Message;
             }
 
-            return (logon, logoff);
+            return (logon, logoff, report);
+        }
+
+        /// <summary>Logs where the org logon/logoff switches came from; call once logging is set up.</summary>
+        public void LogOrgPresenceSettings()
+        {
+            LogUtil.Debug(DebugInfoDetail.Engine, this.orgPresenceReport);
         }
 
         private static bool ReadFlag(System.Text.Json.JsonElement element, string name, bool fallback)
