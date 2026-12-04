@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Organization directory, modeled on the retail people/lookup/orgs.html page.
- * Copy this file to the root of the export folder (PORK_EXPORT_PATH). It reads only the published
+ * Copy this into the org/ folder within the export folder (PORK_EXPORT_PATH). It reads only the published
  * org/stats/d/{dim}/name/{id}/basicstats.json files, never the database, and loads no external resource.
  *
  *   org.php                 letters of every dimension
