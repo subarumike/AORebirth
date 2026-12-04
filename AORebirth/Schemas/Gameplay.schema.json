@@ -228,6 +228,14 @@
         "createGmOnly": {
           "type": "boolean",
           "description": "Temporary live-test lock: when true, only a GM can run /org create. Set to false to open creation to everyone."
+        },
+        "logonNotice": {
+          "type": "boolean",
+          "description": "Chat engine: when true, members of an organization see 'Name logged on' in Org Msg when a member connects. Read once at chat engine startup."
+        },
+        "logoffNotice": {
+          "type": "boolean",
+          "description": "Chat engine: when true, members of an organization see 'Name logged off' in Org Msg when a member leaves chat. Read once at chat engine startup."
         }
       },
       "additionalProperties": false

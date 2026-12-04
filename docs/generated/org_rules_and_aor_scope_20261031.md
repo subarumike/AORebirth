@@ -81,3 +81,12 @@ All sentences are consolidated in the catalog of the scenario document (sections
 - Tax tick: each member is charged individually every `taxTick` (Gameplay.json > org > taxTick, default 7200) of his personal /played time, only while online. Only applied when the tax is > 0. The leader is not charged in the retail capture.
 - Retail upkeep sequence (captured, debt\...-195354): unpaid tick gives warning 84220094 (30 min real time); still unpaid gives debt 125% of tax and 30 min suspension (168308756); suspended members are refused with 153045876 except debt, info and leave; paying at period end moves the debt to the org bank (236096388). Full details in rules.txt [4B].
 - Bank cap 3 999 999 999 remains an AOR choice. The earlier 108633128 deduction ref and 78644776 bank-full alert at tick are no longer part of the retail behaviour.
+
+## 10. Member logon / logoff notices (step [7], AOR decision)
+
+- Retail evidence (`bank\Old Athen [PF 540] - 20261110-122416`): the org channel itself carries `<name> (Lvl 78/0 Clan Fixer, <rank> of <org>) Logged On` and `<name> logged off` as HTML, relayed by a third-party chatbot that friend-lists the roster (1000 entries max).
+- AOR instead has the ChatEngine send plain text `Charname logged on` / `Charname logged off` to the org's Org Msg channel (type 10, id 1, zero-length blob, sender 0). The connecting character does not receive his own logon notice.
+- Logon is sent when a character connects to chat with stat 5 > 0 (`ChatServer.AddClientToChannels`); logoff when its chat session is released (`ChatServer.OnClientDisconnect`, not on a reconnect takeover). Joining an org mid-session sends no logon notice.
+- Switches: `org.logonNotice` and `org.logoffNotice` in `Config/Gameplay.json` (default true), read once at ChatEngine startup.
+- PORK cannot carry this (read-only polling exporter, no chat access); LoginEngine is not involved. Bots combine the PORK online list (refreshed every ~30 s) with these notices.
+- Not captured: whether retail shows the notice to the connecting member himself; the exact wording is an AOR choice.

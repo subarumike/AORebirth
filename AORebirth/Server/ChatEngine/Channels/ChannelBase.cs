@@ -239,7 +239,7 @@ namespace ChatEngine.Channels
         /// Delivers a server notice to this channel's members while using another client-visible channel header.
         /// Organization notices use the captured Admin/1 header, displayed by the client as "Org Msg".
         /// </summary>
-        internal void BotMessage(uint botWireId, string botName, string text, ChannelType wireChannelType, uint wireChannelId)
+        internal void BotMessage(uint botWireId, string botName, string text, ChannelType wireChannelType, uint wireChannelId, IClient excluded = null)
         {
             IClient[] recipients;
             lock (this.clients)
@@ -253,6 +253,11 @@ namespace ChatEngine.Channels
                 : Packets.ChannelMessage.CreateNotice(wireChannelType, wireChannelId, botWireId, text ?? string.Empty);
             foreach (IClient recipient in recipients)
             {
+                if (excluded != null && ReferenceEquals(recipient, excluded))
+                {
+                    continue;
+                }
+
                 Client client = (Client)recipient;
                 // Wire id 0 is "no sender" (captured Org Msg lines): there is no name to look up.
                 if (botWireId != 0 && !client.KnownClients.Contains(botWireId))
