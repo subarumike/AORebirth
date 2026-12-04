@@ -43,9 +43,9 @@ final class OrgStatsExporter extends BaseExporter
 	];
 
 	private const SEXES = [
-		1 => ['MALECOUNT', 'Male'],
-		0 => ['NEUTERCOUNT', 'Neuter'],
-		2 => ['FEMALECOUNT', 'Female'],
+		'male' => ['MALECOUNT', 'Male'],
+		'neuter' => ['NEUTERCOUNT', 'Neuter'],
+		'female' => ['FEMALECOUNT', 'Female'],
 	];
 
 	private readonly CharacterReader $reader;
@@ -154,10 +154,12 @@ final class OrgStatsExporter extends BaseExporter
 			$profession = $c->stat(CharacterReader::PROFESSION);
 			$level = $c->level();
 			$rating = $c->stat(CharacterReader::PVP_RATING);
+			$gender = $g->sex($c->stat(CharacterReader::SEX));
+			$genderKey = strtolower($gender);
 			$levels[] = $level;
 			$count['profession'][$profession] = ($count['profession'][$profession] ?? 0) + 1;
 			$count['breed'][$c->stat(CharacterReader::BREED)] = ($count['breed'][$c->stat(CharacterReader::BREED)] ?? 0) + 1;
-			$count['sex'][$c->stat(CharacterReader::SEX)] = ($count['sex'][$c->stat(CharacterReader::SEX)] ?? 0) + 1;
+			$count['sex'][$genderKey] = ($count['sex'][$genderKey] ?? 0) + 1;
 
 			$members[] = [
 				'id' => $c->id,
@@ -169,7 +171,7 @@ final class OrgStatsExporter extends BaseExporter
 				'level' => $level,
 				'profession' => $g->profession($profession),
 				'profession_title' => $g->professionTitle($profession, $g->titleLevel($c->stat(CharacterReader::TITLE_LEVEL), $level)),
-				'gender' => $g->sex($c->stat(CharacterReader::SEX)),
+				'gender' => $gender,
 				'breed' => $g->breed($c->stat(CharacterReader::BREED)),
 				'defender_rank_id' => $c->stat(CharacterReader::ALIEN_LEVEL),
 				'defender_rank' => $g->defenderRank($c->stat(CharacterReader::ALIEN_LEVEL)),
@@ -216,8 +218,8 @@ final class OrgStatsExporter extends BaseExporter
 		foreach (self::BREEDS as $id => [$jsonKey]) {
 			$counts[$jsonKey] = $v['count']['breed'][$id] ?? 0;
 		}
-		foreach (self::SEXES as $id => [$jsonKey]) {
-			$counts[$jsonKey] = $v['count']['sex'][$id] ?? 0;
+		foreach (self::SEXES as $label => [$jsonKey]) {
+			$counts[$jsonKey] = $v['count']['sex'][$label] ?? 0;
 		}
 		foreach (self::PROFESSIONS as $id => [$jsonKey]) {
 			$counts[$jsonKey] = $v['count']['profession'][$id] ?? 0;
