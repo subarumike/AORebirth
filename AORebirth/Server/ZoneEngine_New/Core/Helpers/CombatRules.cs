@@ -32,7 +32,25 @@ namespace ZoneEngine_New.Core.Helpers
         const ActionRestrictionFlags PlayerAttackable =
             ActionRestrictionFlags.PvPEnabled | ActionRestrictionFlags.PvPEnabled_Tower;
 
+        static bool SameNpcEncounter(NpcCharacter first, NpcCharacter second)
+            => first.Pet == null && second.Pet == null && first.Playfield != null
+               && ReferenceEquals(first.Playfield, second.Playfield);
+
+        internal static bool CanBeginNpcEncounter(NpcCharacter attacker, NpcCharacter target)
+            => target.Attackable && SameNpcEncounter(attacker, target)
+               && CanAttackCore(attacker, target, scriptedPair: true);
+
         public static bool CanAttack(Character attacker, Character target)
+        {
+            // A protected actor and its selected NPC may exchange hits only during their encounter.
+            bool scriptedPair = attacker is NpcCharacter first && target is NpcCharacter second
+                && SameNpcEncounter(first, second)
+                && ((second.Attackable && first.Brain?.EngagesByScript(second.Identity) == true)
+                    || (first.Attackable && second.Brain?.EngagesByScript(first.Identity) == true));
+            return CanAttackCore(attacker, target, scriptedPair);
+        }
+
+        static bool CanAttackCore(Character attacker, Character target, bool scriptedPair)
         {
             ArgumentNullException.ThrowIfNull(attacker);
             ArgumentNullException.ThrowIfNull(target);
@@ -43,8 +61,7 @@ namespace ZoneEngine_New.Core.Helpers
             if (IsShieldedByGas(target) || IsInRestrictedGas(attacker))
                 return false;
 
-            // A NoCombat NPC does not attack, and neither does anyone whose fighting a buff restricts.
-            if (attacker is NpcCharacter { Attackable: false } || attacker.CombatRestricted)
+            if ((!scriptedPair && attacker is NpcCharacter { Attackable: false }) || attacker.CombatRestricted)
                 return false;
 
             // A pet and its owner (and the owner's other pets) are one side.
@@ -83,7 +100,7 @@ namespace ZoneEngine_New.Core.Helpers
                 return IsPlayerVulnerable(attacker, player) && PvpLevelRange.Allows(attacker, player);
             }
 
-            return target is not NpcCharacter npc || npc.Attackable;
+            return target is not NpcCharacter npc || npc.Attackable || scriptedPair;
         }
 
         static bool CanAttackNonPlayer(Character target) => target is not NpcCharacter npc || npc.Attackable;

@@ -356,11 +356,10 @@ public sealed class NpcScriptCatalog
         if (binding == null)
             return false;
 
-        // A NoCombat NPC spawns without a brain, and scripted walks (and plain patrol / wander) move through one. Such an
-        // NPC gets a brain for movement only: a brain never aggros or fights for an NPC that is not attackable
-        // (NpcBrain.CanAggro / CombatRules.CanAttack), so the Borealis Careless Citizen walks instead of emoting in place.
+        // Protected NPCs spawn without a brain. Movement and scripted encounters need one,
+        // but neither enables general aggression or changes the NPC's Attackable flag.
         NpcBrain? brain = npc.Brain;
-        if (brain == null && NeedsMovement(binding))
+        if (brain == null && NeedsBrain(binding))
             brain = NpcBrain.Create(npc, npc.Position, NpcAiProfiles.Resolve(npc.SpawnHash ?? npc.MobTemplate?.Hash));
 
         if (brain != null)
@@ -389,11 +388,11 @@ public sealed class NpcScriptCatalog
         return true;
     }
 
-    /// <summary>True when the binding moves its NPC: plain patrol or wander, or a program with a walk.</summary>
-    static bool NeedsMovement(NpcScriptBinding binding)
+    static bool NeedsBrain(NpcScriptBinding binding)
         => binding.Patrol != null
            || binding.Wander != null
-           || (binding.Program != null && Array.Exists(binding.Program.Ops, op => op.Code == ScriptOpCode.MoveTo));
+           || (binding.Program != null && Array.Exists(binding.Program.Ops,
+               op => op.Code is ScriptOpCode.MoveTo or ScriptOpCode.EngageNearby));
 
     /// <summary>Logs every spawn point binding of a playfield whose key matched none of the playfield's points.</summary>
     public void ReportUnmatchedSpawnPoints(int playfieldId, IReadOnlyCollection<string> keys)

@@ -38,6 +38,7 @@ namespace ZoneEngine_New.Core.Ai
         readonly List<System.Numerics.Vector3> _reachPathScratch = new(8);
         readonly List<System.Numerics.Vector3> _planScratch = new(8);
         Identity _currentTarget = Identity.None;
+        Identity _scriptOpponent = Identity.None;
         bool _leashing;
         TreeReset _pendingTreeReset;
         bool _followAnnounced;
@@ -762,6 +763,7 @@ namespace ZoneEngine_New.Core.Ai
 
         public void ClearHate()
         {
+            _scriptOpponent = Identity.None;
             Hate.Clear();
             _threatOnlyCalls.Clear();
             _currentTarget = Identity.None;
@@ -867,6 +869,43 @@ namespace ZoneEngine_New.Core.Ai
 
             AddHate(other.Identity, NpcAiRules.ProximityHate);
             CallForHelp(other.Identity);
+        }
+
+        internal bool EngagesByScript(Identity opponent)
+            => _scriptOpponent == opponent && Hate.Contains(opponent);
+
+        /// <summary>Start an idle NPC's scripted encounter without recruiting nearby helpers.</summary>
+        internal void EngageNearbySpawn(string hash, int radius)
+        {
+            if (IsBusy || IsEvading || IsHeldByConversation || Npc.IsDead || Npc.IsPacified || Npc.IsInCombat
+                || Npc.Pet != null || Npc.Cell == null
+                || Npc.Playfield?.GetService<ZoneEngine_New.Core.Playfield.Locality.PlayfieldLocality>() is not { } locality)
+                return;
+
+            locality.CollectNearby(Npc, radius, _scanNpcs);
+            NpcCharacter? target = null;
+            double nearest = radius;
+            foreach (NpcCharacter candidate in _scanNpcs)
+            {
+                if (!string.Equals(candidate.SpawnHash, hash, StringComparison.Ordinal)
+                    || candidate.IsEvading || candidate.IsInCombat || candidate.Brain?.IsBusy == true
+                    || !ZoneEngine_New.Core.Helpers.CombatRules.CanBeginNpcEncounter(Npc, candidate))
+                    continue;
+
+                double distance = Npc.Distance3D(candidate);
+                if (distance > nearest || !Npc.HasLineOfSightTo(candidate))
+                    continue;
+
+                target = candidate;
+                nearest = distance;
+            }
+            _scanNpcs.Clear();
+
+            if (target != null)
+            {
+                _scriptOpponent = target.Identity;
+                AddHate(target.Identity, NpcAiRules.ProximityHate);
+            }
         }
 
         /// <summary>The NPC is attacking a player or a player's pet.</summary>
@@ -1984,18 +2023,23 @@ namespace ZoneEngine_New.Core.Ai
                 // An NPC that is resetting (leashing home) is out of the fight: let it go rather than chase it home.
                 // A GM hidden with .visibility off is let go the same way.
                 // With nobody else to fight, this NPC gives up too and resets on its next think.
-                Hate.Remove(identity);
-                if (_currentTarget == identity)
-                    _currentTarget = Identity.None;
+                ForgetOpponent(identity);
                 if (Hate.IsEmpty)
                     _resetForTargetReset = true;
                 return null;
             }
 
+            ForgetOpponent(identity);
+            return null;
+        }
+
+        void ForgetOpponent(Identity identity)
+        {
             Hate.Remove(identity);
             if (_currentTarget == identity)
                 _currentTarget = Identity.None;
-            return null;
+            if (_scriptOpponent == identity)
+                _scriptOpponent = Identity.None;
         }
 
         /// <summary>
