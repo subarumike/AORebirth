@@ -1827,9 +1827,47 @@ class PatchSourceSelectionTests(unittest.TestCase):
         for key, changed in (("TARGET_GAMEDATA_MANIFEST", "8" * 64), ("REQUIRED_MIGRATIONS", ["new.sql"])):
             with self.subTest(key=key):
                 old, self.selection[key] = self.selection[key], changed
-                with self.assertRaisesRegex(ValueError, "unchanged GameData and schema"):
+                with self.assertRaisesRegex(ValueError, "unchanged GameData|unchanged schema"):
                     self.verify()
                 self.selection[key] = old
+
+    def test_combined_patch_requires_fresh_master_and_actual_content_transition(self):
+        self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
+                              TARGET_GAMEDATA_MANIFEST="8" * 64)
+        with self.assertRaisesRegex(ValueError, "freshly fetched public master tip"):
+            self.verify()
+        self.git("checkout", "--force", "--detach", self.authority)
+        self.selection.update(TARGET_PUBLIC_SHA=self.authority, TARGET_PUBLIC_TREE=self.git("rev-parse", "HEAD^{tree}"))
+        self.assertEqual(self.verify(), self.selection)
+        self.selection["TARGET_GAMEDATA_MANIFEST"] = self.selection["INSTALLED_GAMEDATA_MANIFEST"]
+        with self.assertRaisesRegex(ValueError, "reconciled GameData"):
+            self.verify()
+
+    def test_pull_request_authorization_is_honest_and_passes_only_with_both_merged_identities(self):
+        expected = {"PUBLIC_MASTER_SHA": "1" * 40, "CONTENT_DUMP_SHA": "2" * 40,
+                    "WINDOWS_GAMEDATA_MANIFEST": "3" * 64, "WINDOWS_RECEIPT_SHA256": "4" * 64}
+        message = ("You have full authorization to build, merge, package, and deploy source PR #128 "
+                   "and private GameData PR #17. Do not stop for another manual acceptance.")
+        evidence = dict(expected, AUTHOR="Mike", ROLE="user", EXPLICIT_ACCEPTANCE=True,
+                        MESSAGE_ID="test-authorized-message", RECORDED_UTC="2026-12-06T06:00:00Z",
+                        TEXT=message, AUTHORIZATION_MODE=gate.PULL_REQUEST_AUTHORIZATION,
+                        SOURCE_PULL_REQUEST=128, CONTENT_PULL_REQUEST=17)
+        windows = {"CREATED_UTC": "2026-12-06T07:00:00Z"}
+        acceptance = dict(gate.WAIVED_PACKAGE_AUTHORIZATION, WINDOWS_ACCEPTANCE_METHOD=gate.PULL_REQUEST_AUTHORIZATION,
+                          ACCEPTED_UTC="2026-12-06T08:00:00Z", AUTHORIZED_PULL_REQUESTS={
+                              "SOURCE": {"NUMBER": 128, "MERGE_COMMIT_SHA": "1" * 40,
+                                         "MERGED_AT_UTC": "2026-12-06T06:20:00Z"},
+                              "CONTENT": {"NUMBER": 17, "MERGE_COMMIT_SHA": "2" * 40,
+                                          "MERGED_AT_UTC": "2026-12-06T06:20:00Z"},
+                          })
+        self.assertTrue(gate.frozen_release_decision(acceptance))
+        self.assertFalse(gate.frozen_release_decision(dict(acceptance, WINDOWS_USER_ACCEPTED="YES")))
+        gate.validate_release_authorization(acceptance, windows, evidence, expected)
+        with self.assertRaisesRegex(ValueError, "both identified pull requests"):
+            gate.validate_release_authorization(acceptance, windows, dict(evidence, CONTENT_PULL_REQUEST=18), expected)
+        acceptance["AUTHORIZED_PULL_REQUESTS"]["CONTENT"]["MERGE_COMMIT_SHA"] = "8" * 40
+        with self.assertRaisesRegex(ValueError, "merged pull request identity"):
+            gate.validate_release_authorization(acceptance, windows, evidence, expected)
 
     def test_missing_dependency_engine_or_changed_shared_inputs_are_rejected(self):
         closure = self.selection["ENGINE_INPUTS"]

@@ -27,6 +27,12 @@ import xml.etree.ElementTree as ET
 
 PUBLIC_REPOSITORY = "subarumike/AORebirth"
 TUPLE = ("PUBLIC_MASTER_SHA", "CONTENT_DUMP_SHA", "WINDOWS_GAMEDATA_MANIFEST")
+PULL_REQUEST_AUTHORIZATION = "APPROVED_PULL_REQUEST_RELEASE"
+WAIVED_PACKAGE_AUTHORIZATION = {
+    "WINDOWS_USER_ACCEPTED": "NO", "WINDOWS_APPROVAL_WAIVED": True, "CLIENT_VERIFIED": "NO",
+    "AUTHORIZED_BY": "Mike", "AUTHORIZATION_SCOPE": "WINDOWS_LINUX_SOURCE_BUILD_PACKAGE_ONLY",
+    "DEPLOYMENT_AUTHORIZED": False,
+}
 OUTPUTS = (
     "AORebirth/Built/Debug/ChatEngine.exe", "AORebirth/Built/Debug/ChatEngine.dll",
     "AORebirth/Built/Debug/LoginEngine.exe", "AORebirth/Built/Debug/LoginEngine.dll",
@@ -395,14 +401,19 @@ def read_patch_selection(path, expected):
               "INSTALLED_CONTENT_DUMP_SHA": 40, "INSTALLED_GAMEDATA_MANIFEST": 64,
               "TARGET_PUBLIC_SHA": 40, "TARGET_PUBLIC_TREE": 40, "TARGET_LINUX_SHA": 40,
               "TARGET_CONTENT_DUMP_SHA": 40, "TARGET_GAMEDATA_MANIFEST": 64}
-    if (value.get("FORMAT_VERSION") != 1 or value.get("PATCH_CLASS") != "RUNTIME_PATCH"
+    patch_class = value.get("PATCH_CLASS")
+    if (value.get("FORMAT_VERSION") != 1 or patch_class not in ("RUNTIME_PATCH", "RUNTIME_CONTENT_PATCH")
             or any(not patch_hash(value.get(key), length) for key, length in hashes.items())
             or value.get("EXISTING_BUILDER_SCOPE") != "ZONE_ONLY"
             or value.get("IMPACTED_ENGINES") != ["zoneengine"] or value.get("REUSED_ENGINES") != PATCH_REUSED_ENGINES
-            or value.get("REQUIRED_MIGRATIONS") != [] or value.get("SCHEMA_COMPATIBILITY_AND_ROLLBACK_REQUIRED") is not False
-            or value["INSTALLED_CONTENT_DUMP_SHA"] != value["TARGET_CONTENT_DUMP_SHA"]
-            or value["INSTALLED_GAMEDATA_MANIFEST"] != value["TARGET_GAMEDATA_MANIFEST"]):
-        raise ValueError("Approved patch must be ZoneEngine-only with unchanged GameData and schema")
+            or value.get("REQUIRED_MIGRATIONS") != [] or value.get("SCHEMA_COMPATIBILITY_AND_ROLLBACK_REQUIRED") is not False):
+        raise ValueError("Approved patch must be ZoneEngine-only with unchanged schema")
+    same_dump = value["INSTALLED_CONTENT_DUMP_SHA"] == value["TARGET_CONTENT_DUMP_SHA"]
+    same_manifest = value["INSTALLED_GAMEDATA_MANIFEST"] == value["TARGET_GAMEDATA_MANIFEST"]
+    if patch_class == "RUNTIME_PATCH" and not (same_dump and same_manifest):
+        raise ValueError("An ancestor-eligible runtime patch requires unchanged GameData")
+    if patch_class == "RUNTIME_CONTENT_PATCH" and (same_dump or same_manifest):
+        raise ValueError("A runtime and content patch requires both a changed private dump and reconciled GameData")
     selected = value.get("SELECTED_PUBLIC_COMMITS")
     if (not isinstance(selected, list) or not selected or any(not patch_hash(item, 40) for item in selected)
             or len(set(selected)) != len(selected)):
@@ -487,6 +498,8 @@ def verify_patch_planner(profile, path, expected, selection, authority):
 def verify_patch_source(root, profile, authority, selection_path, selection_sha, tool_sha):
     selection = read_patch_selection(selection_path, selection_sha)
     public_sha = selection["TARGET_PUBLIC_SHA"]
+    if selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and public_sha != authority:
+        raise ValueError("A runtime and content patch requires the freshly fetched public master tip")
     for commit in (public_sha, selection["INSTALLED_PUBLIC_SHA"], *selection["SELECTED_PUBLIC_COMMITS"], tool_sha):
         public_ancestor(root, commit, authority)
     if git(root, "--no-replace-objects", "rev-parse", public_sha + "^{tree}").decode().strip() != selection["TARGET_PUBLIC_TREE"]:
@@ -513,7 +526,7 @@ def fresh_sources(root, profile, patch=None):
     if not re.fullmatch("[0-9a-f]{40}", sha) or not re.fullmatch("[0-9a-f]{40}", tree_sha):
         raise ValueError("Fresh content-dump SHA/tree is unknown")
     if patch is not None and sha != selection["TARGET_CONTENT_DUMP_SHA"]:
-        raise ValueError("Fresh content-dump SHA differs from the approved unchanged patch content")
+        raise ValueError("Fresh content-dump SHA differs from the approved patch content")
     content_fetch = {"ROLE": "PRIVATE_CONTENT_UPSTREAM", "METHOD": "AUTHENTICATED_GITHUB_API",
                      "RESULT": "SUCCESS", "TIP_SHA": sha, "TREE_SHA": tree_sha, "FETCHED_AT_UTC": now()}
     return public_sha, sha, public_fetch, content_fetch
@@ -1950,6 +1963,44 @@ def unchanged_patch_content(root, profile, bundle, public_sha, dump_sha, prior, 
     return plan
 
 
+def reconciled_patch_content(root, profile, bundle, selection, prior, rows):
+    """Bind the scoped build to a real applied content transition from its installed baseline."""
+    state = Path(profile["STATE_ROOT"]).resolve(strict=True)
+    checkpoint = read_json(checked(state, "canonical-state.json"))
+    applied = Path(checkpoint["APPLIED_RECONCILIATION_BUNDLE"]).resolve(strict=True)
+    if not applied.is_relative_to(state):
+        raise ValueError("Applied runtime and content checkpoint escaped release state")
+    replay = checked(applied, "reconciliation.json")
+    replay_bytes = replay.read_bytes()
+    if digest(replay_bytes) != checkpoint["APPLIED_RECONCILIATION_SHA256"]:
+        raise ValueError("Applied runtime and content checkpoint changed")
+    plan = json.loads(replay_bytes, object_pairs_hook=pairs)
+    target = {"PUBLIC_MASTER_SHA": selection["TARGET_PUBLIC_SHA"],
+              "CONTENT_DUMP_SHA": selection["TARGET_CONTENT_DUMP_SHA"],
+              "WINDOWS_GAMEDATA_MANIFEST": selection["TARGET_GAMEDATA_MANIFEST"]}
+    if any(plan.get(key) != expected or checkpoint.get(key) != expected for key, expected in target.items()):
+        raise ValueError("Applied checkpoint differs from the exact scoped patch target")
+    if plan["CANONICAL_BEFORE_MANIFEST"] != selection["INSTALLED_GAMEDATA_MANIFEST"]:
+        raise ValueError("Applied content did not reconcile from the installed manifest")
+    before = read_json(load_descriptor(applied, plan["BEFORE_MANIFEST"]))
+    after = read_json(load_descriptor(applied, plan["CANONICAL_MANIFEST"]))
+    if before != prior["manifest"] or after != rows or not plan["CHANGES"]:
+        raise ValueError("Applied content must match the installed baseline and current canonical bytes")
+    for authority, key in (("PUBLIC_PRODUCT_DATA", "PUBLIC_MASTER_SHA"),
+                           ("PRIVATE_CONTENT_UPSTREAM", "CONTENT_DUMP_SHA")):
+        snapshot = plan["SOURCE_SNAPSHOTS"][authority]
+        if (snapshot["BASE_SHA"] != prior["acceptance"][key]
+                or snapshot["BEFORE"] != prior["reconciliation"]["SOURCE_SNAPSHOTS"][authority]["AFTER"]
+                or snapshot["AFTER"] != tree_files(root, profile, authority, target[key])):
+            raise ValueError("Applied scoped content transition differs from its authoritative source states")
+    summary = summarize_reconciliation(applied, plan)
+    summary["BEFORE_MANIFEST"] = stash(bundle, "before-manifest.json", encoded(before) + b"\n")
+    summary["CANONICAL_MANIFEST"] = stash(bundle, "manifest.json", encoded(after) + b"\n")
+    validate_reconciliation_summary(bundle, summary)
+    write_json(bundle / "reconciliation-summary.json", summary, exclusive=True)
+    return summary
+
+
 def canonical_content_source_worktree(root, selected):
     source = Path(selected)
     source = checked(root, source.relative_to(root).as_posix() if source.is_absolute() else source.as_posix())
@@ -1973,6 +2024,8 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
     public_fetch["ATTEMPT_ID"] = dump_fetch["ATTEMPT_ID"] = attempt_id
     state_root = Path(profile["STATE_ROOT"])
     state_root.mkdir(parents=True, exist_ok=True)
+    selection = read_patch_selection(patch[0], patch[1]) if patch is not None else None
+    combined = selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
     if patch is None:
         baseline_path = state_root / "canonical-state.json"
         baseline = read_json(baseline_path if baseline_path.is_file() else profile["INITIAL_PROVENANCE"])
@@ -1980,23 +2033,28 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
             raise ValueError("Canonical state lacks an actually applied reconciliation")
     else:
         if reused_context is None or any((resolutions, generated_receipt, surfaces_receipt)):
-            raise ValueError("ZoneEngine-only intake requires an accepted unchanged Windows content checkpoint")
+            raise ValueError("Scoped ZoneEngine intake requires the exact accepted installed Windows baseline")
         baseline = reused_context["acceptance"]
     for key in ("PUBLIC_MASTER_SHA", "CONTENT_DUMP_SHA", "WINDOWS_GAMEDATA_MANIFEST"):
         if not baseline.get(key):
             raise ValueError("Canonical content baseline is unknown")
     rows, states = inventory(profile["CANONICAL_GAMEDATA_ROOT"])
-    if validate_manifest(rows) != baseline["WINDOWS_GAMEDATA_MANIFEST"] and already_present is None:
+    expected_manifest = selection["TARGET_GAMEDATA_MANIFEST"] if combined else baseline["WINDOWS_GAMEDATA_MANIFEST"]
+    if validate_manifest(rows) != expected_manifest and already_present is None:
         raise ValueError("Canonical GameData changed without approved reconciliation")
     bundle = state_root / ("attempt-" + uuid.uuid4().hex)
     bundle.mkdir()
-    write_json(bundle / "before-manifest.json", rows)
+    if not combined:
+        write_json(bundle / "before-manifest.json", rows)
     if patch is None:
         plan, projected = reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, rows, resolutions,
                                          generated_receipt, surfaces_receipt, already_present=already_present, source_root=source_root)
+    elif combined:
+        plan, projected = reconciled_patch_content(root, profile, bundle, selection, reused_context, rows), {}
     else:
         plan, projected = unchanged_patch_content(root, profile, bundle, public_sha, dump_sha, reused_context, rows), {}
-    validate_reconciliation(bundle, plan, selected_patch=patch is not None)
+    if not combined:
+        validate_reconciliation(bundle, plan, selected_patch=patch is not None)
     finished = now()
     attempt = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": public_sha, "LOCAL_WINDOWS_SOURCE_SHA": public_sha,
                "ATTEMPT_ID": attempt_id, "ATTEMPT_STARTED_UTC": started,
@@ -2004,17 +2062,16 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
                "PUBLIC_FETCH": public_fetch, "CONTENT_DUMP_FETCH": dump_fetch,
                "CREATED_UTC": finished, "WINDOWS_BUILD": "NOT_RUN", "WINDOWS_USER_ACCEPTED": "NO",
                "PHASE_TIMINGS": {"GAMEDATA_INTAKE_SECONDS": round((timestamp(finished) - timestamp(started)).total_seconds(), 3)},
-               "RECONCILIATION": descriptor(bundle, bundle / "reconciliation.json"),
+               "RECONCILIATION": descriptor(bundle, bundle / ("reconciliation-summary.json" if combined else "reconciliation.json")),
                "CANONICAL_MANIFEST": descriptor(bundle, bundle / "manifest.json"),
                "LAUNCHER_SHA256": digest((Path(source_root or root) / "start-engines.ps1").read_bytes())}
     if patch is not None:
         path, expected, tooling_sha = patch
-        selection = read_patch_selection(path, expected)
         if (public_sha != selection["TARGET_PUBLIC_SHA"] or dump_sha != selection["TARGET_CONTENT_DUMP_SHA"]
                 or baseline["WINDOWS_GAMEDATA_MANIFEST"] != selection["INSTALLED_GAMEDATA_MANIFEST"]
                 or plan["WINDOWS_GAMEDATA_MANIFEST"] != selection["TARGET_GAMEDATA_MANIFEST"]
-                or plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"] or projected):
-            raise ValueError("Windows patch must retain the approved complete installed GameData")
+                or plan["CANONICAL_BEFORE_MANIFEST"] != selection["INSTALLED_GAMEDATA_MANIFEST"] or projected):
+            raise ValueError("Windows patch GameData differs from the approved installed-to-target transition")
         attempt["WINDOWS_PATCH_SELECTION"] = stash(bundle, "patch-selection.json", encoded(selection) + b"\n")
         attempt["WINDOWS_PATCH_TOOL_SOURCE_SHA"] = tooling_sha
     write_json(bundle / "prepared.json", attempt)
@@ -2382,7 +2439,8 @@ def run_build(root, profile, child, patch=None, reuse=None):
         selection = read_patch_selection(patch[0], patch[1])
         prior = load_windows_patch_baseline(selection, *reuse)
         bundle, attempt, plan, projected, states = intake(root, profile, patch=patch, reused_context=prior)
-    if plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"]:
+    combined = patch is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
+    if not combined and plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"]:
         raise ValueError("Approved content A/M/D must be reconciled before Windows build; inspect latest-plan.json")
     contract = release_catalog_contract()
     required_catalogs = contract.required_catalog_paths(root)
@@ -2444,12 +2502,15 @@ def run_build(root, profile, child, patch=None, reuse=None):
                     row["path"]: ("BUILT" if row["path"] in PATCH_OUTPUTS else "REUSED") for row in binaries
                 }
             attempt["BINARIES"] = binaries
-            summary = summarize_reconciliation(bundle, plan, selected_patch=patch is not None)
-            if patch is not None:
-                old_summary = prior["reconciliation"]
-                summary["PRIOR_CHECKPOINT"] = {key: old_summary[key] for key in (*TUPLE, "LOCAL_REPLAY_SHA256")}
-                validate_reconciliation_summary(bundle, summary, selected_patch=True)
-            write_json(bundle / "reconciliation-summary.json", summary, exclusive=True)
+            if combined:
+                summary = plan
+            else:
+                summary = summarize_reconciliation(bundle, plan, selected_patch=patch is not None)
+                if patch is not None:
+                    old_summary = prior["reconciliation"]
+                    summary["PRIOR_CHECKPOINT"] = {key: old_summary[key] for key in (*TUPLE, "LOCAL_REPLAY_SHA256")}
+                    validate_reconciliation_summary(bundle, summary, selected_patch=True)
+                write_json(bundle / "reconciliation-summary.json", summary, exclusive=True)
             attempt["RECONCILIATION"] = descriptor(bundle, bundle / "reconciliation-summary.json")
             attempt["WINDOWS_CONTENT_VALIDATION"] = {"METHOD": "LOCAL_GUARDED_REPLAY_AND_WHOLE_TREE_MEASUREMENT",
                         "SUMMARY_SHA256": attempt["RECONCILIATION"]["SHA256"],
@@ -2685,6 +2746,12 @@ def attempt_patch_selection(bundle, attempt):
     return selection
 
 
+def frozen_release_decision(acceptance):
+    if acceptance.get("WINDOWS_ACCEPTANCE_METHOD") == PULL_REQUEST_AUTHORIZATION:
+        return all(acceptance.get(key) == value for key, value in WAIVED_PACKAGE_AUTHORIZATION.items())
+    return acceptance.get("WINDOWS_USER_ACCEPTED") == "YES" and "WINDOWS_APPROVAL_WAIVED" not in acceptance
+
+
 def validate_windows_reuse(bundle, attempt, selection):
     evidence = attempt.get("WINDOWS_REUSED_OUTPUTS")
     if not isinstance(evidence, dict) or set(evidence) != {"ACCEPTANCE", "BUILD_ATTEMPT", "STARTUP_RECEIPT"}:
@@ -2692,7 +2759,7 @@ def validate_windows_reuse(bundle, attempt, selection):
     accepted = read_json(load_descriptor(bundle, evidence["ACCEPTANCE"]))
     prior_build = read_json(load_descriptor(bundle, evidence["BUILD_ATTEMPT"]))
     prior_startup = read_json(load_descriptor(bundle, evidence["STARTUP_RECEIPT"]))
-    if (accepted.get("WINDOWS_USER_ACCEPTED") != "YES" or accepted.get("ACCEPTED_BY") != "Mike"
+    if (not frozen_release_decision(accepted) or accepted.get("ACCEPTED_BY") != "Mike"
             or accepted.get("BUILD_ATTEMPT_RECEIPT", {}).get("SHA256") != evidence["BUILD_ATTEMPT"]["SHA256"]
             or accepted.get("WINDOWS_RECEIPT", {}).get("SHA256") != evidence["STARTUP_RECEIPT"]["SHA256"]
             or accepted.get("WINDOWS_RECEIPT_SHA256") != evidence["STARTUP_RECEIPT"]["SHA256"]
@@ -2739,6 +2806,8 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
         selected_fetch = key == "PUBLIC_FETCH" and selection is not None
         identity_matches = (patch_hash(fetch.get("TIP_SHA"), 40) and fetch.get("SELECTED_SHA") == attempt[field]
                             if selected_fetch else fetch.get("TIP_SHA") == attempt[field] and "SELECTED_SHA" not in fetch)
+        if selected_fetch and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH":
+            identity_matches = identity_matches and fetch.get("TIP_SHA") == attempt[field]
         if (fetch.get("RESULT") != "SUCCESS" or not identity_matches
                 or fetch.get("ATTEMPT_ID") != attempt["ATTEMPT_ID"] or fetch.get("ROLE") != expected_role
                 or fetch.get("METHOD") != expected_method or not fetch.get("FETCHED_AT_UTC")
@@ -2753,7 +2822,17 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
     if selection is not None:
         validate_windows_reuse(bundle, attempt, selection)
     reconciliation = read_json(load_descriptor(bundle, attempt["RECONCILIATION"]))
-    rows = validate_reconciliation_summary(bundle, reconciliation, selected_patch=selection is not None or selected_checkpoint)
+    combined = selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
+    rows = validate_reconciliation_summary(bundle, reconciliation,
+                                          selected_patch=not combined and (selection is not None or selected_checkpoint))
+    if combined:
+        checkpoint = reconciliation.get("PRIOR_CHECKPOINT", {})
+        if (reconciliation["CANONICAL_BEFORE_MANIFEST"] != selection["INSTALLED_GAMEDATA_MANIFEST"]
+                or not reconciliation["CHANGES"]
+                or checkpoint.get("CONTENT_DUMP_SHA") != selection["INSTALLED_CONTENT_DUMP_SHA"]
+                or checkpoint.get("WINDOWS_GAMEDATA_MANIFEST") != selection["INSTALLED_GAMEDATA_MANIFEST"]
+                or checkpoint.get("PUBLIC_MASTER_SHA") != selection["INSTALLED_PUBLIC_SHA"]):
+            raise ValueError("Frozen combined patch requires its applied installed-to-target content transition")
     if "WINDOWS_RUNTIME_CATALOG_VALIDATION" in attempt:
         catalog_validation = attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"]
         validate_manifest(catalog_validation)
@@ -2913,6 +2992,17 @@ def explicit_mike_acceptance(evidence, expected):
         raise ValueError("Explicit Mike acceptance of this exact frozen tuple/receipt is missing")
     timestamp(evidence["RECORDED_UTC"])
     text = evidence.get("TEXT", "").strip().lower().replace("\u2019", "'")
+    mode = evidence.get("AUTHORIZATION_MODE")
+    if mode is not None:
+        if mode != PULL_REQUEST_AUTHORIZATION:
+            raise ValueError("Unknown Windows release authorization method")
+        public_pr, content_pr = (evidence.get(key) for key in ("SOURCE_PULL_REQUEST", "CONTENT_PULL_REQUEST"))
+        if (type(public_pr) is not int or public_pr <= 0 or type(content_pr) is not int or content_pr <= 0
+                or not re.search(rf"\bfull authorization to build, merge, package, and deploy source pr #{public_pr}"
+                                 rf" and private gamedata pr #{content_pr}\b", text)
+                or not re.search(r"\bdo not stop for another manual acceptance\b", text)):
+            raise ValueError("Human instruction must explicitly authorize both identified pull requests and release after automated checks")
+        return PULL_REQUEST_AUTHORIZATION
     negative = r"\b(?:haven't|have not|hasn't|has not|didn't|did not|doesn't|does not|don't|do not|not|never|won't|will not|isn't|is not)\s+(?:\w+\s+){0,3}(?:accept(?:ed|ing)?|approv(?:e|ed|ing)|work(?:s|ing)?|pass(?:ed)?|good|ready)\b"
     if re.search(negative, text) or re.search(r"\breject(?:ed|ing)?\b", text):
         raise ValueError("Human evidence does not explicitly accept this build")
@@ -2924,6 +3014,53 @@ def explicit_mike_acceptance(evidence, expected):
         value in evidence.get("ACCEPTANCE_PROMPT", "") for value in expected.values())
     if not direct and not prompted:
         raise ValueError("A YES boolean or unrelated human text is not Windows acceptance")
+
+
+def merged_pull_request_authorization(root, profile, evidence, expected):
+    """Authenticate the authorized pull requests against the exact freshly measured release."""
+    public_pr = evidence["SOURCE_PULL_REQUEST"]
+    content_pr = evidence["CONTENT_PULL_REQUEST"]
+    sources = (
+        ("SOURCE", public_pr, PUBLIC_REPOSITORY, "master", "PUBLIC_MASTER_SHA",
+         json.loads(command(["gh", "api", f"repos/{PUBLIC_REPOSITORY}/pulls/{public_pr}"],
+                            cwd=root, role="authorized public pull request"))),
+        ("CONTENT", content_pr, profile["PRIVATE_CONTENT_REPOSITORY"],
+         profile["PRIVATE_CONTENT_BRANCH"].removeprefix("refs/heads/"), "CONTENT_DUMP_SHA",
+         gh(profile, f"pulls/{content_pr}")),
+    )
+    observed = {}
+    for role, number, repository, branch, key, response in sources:
+        base = response.get("base", {})
+        if (response.get("number") != number or response.get("merged") is not True
+                or response.get("merge_commit_sha") != expected[key] or base.get("ref") != branch
+                or base.get("repo", {}).get("full_name", "").casefold() != repository.casefold()
+                or timestamp(response["merged_at"]) < timestamp(evidence["RECORDED_UTC"])):
+            raise ValueError("Authenticated merged pull request does not match the authorized release tuple")
+        observed[role] = {"NUMBER": number, "MERGE_COMMIT_SHA": response["merge_commit_sha"],
+                          "MERGED_AT_UTC": response["merged_at"]}
+    return observed
+
+
+def validate_release_authorization(acceptance, windows, evidence, expected):
+    method = explicit_mike_acceptance(evidence, expected)
+    recorded, accepted = timestamp(evidence["RECORDED_UTC"]), timestamp(acceptance["ACCEPTED_UTC"])
+    ready = timestamp(windows["CREATED_UTC"])
+    if method != acceptance.get("WINDOWS_ACCEPTANCE_METHOD") or not ready <= accepted or not recorded <= accepted:
+        raise ValueError("Human authorization chronology differs from the measured Windows receipt")
+    if method is None:
+        if recorded < ready or "AUTHORIZED_PULL_REQUESTS" in acceptance:
+            raise ValueError("Human acceptance chronology differs from the measured Windows receipt")
+        return
+    observed = acceptance.get("AUTHORIZED_PULL_REQUESTS", {})
+    if set(observed) != {"SOURCE", "CONTENT"}:
+        raise ValueError("Both merged pull requests must be bound to the accepted release")
+    for role, key in (("SOURCE", "PUBLIC_MASTER_SHA"), ("CONTENT", "CONTENT_DUMP_SHA")):
+        row = observed[role]
+        if (set(row) != {"NUMBER", "MERGE_COMMIT_SHA", "MERGED_AT_UTC"}
+                or row["NUMBER"] != evidence[f"{role}_PULL_REQUEST"]
+                or row["MERGE_COMMIT_SHA"] != expected[key]
+                or not recorded <= timestamp(row["MERGED_AT_UTC"]) <= ready):
+            raise ValueError("Authorized merged pull request identity or chronology differs from release evidence")
 
 
 def record_startup(root, profile, attempt_path, raw_receipt_path):
@@ -2988,12 +3125,19 @@ def accept_windows(root, profile, windows_path, evidence_path):
     evidence_path = checked(root, Path(evidence_path).as_posix())
     evidence = read_json(evidence_path)
     expected = {**{key: attempt[key] for key in TUPLE}, "WINDOWS_RECEIPT_SHA256": digest(windows_path.read_bytes())}
-    explicit_mike_acceptance(evidence, expected)
-    if timestamp(evidence["RECORDED_UTC"]) < timestamp(windows["CREATED_UTC"]):
-        raise ValueError("Human acceptance predates the current Windows readiness receipt")
+    method = explicit_mike_acceptance(evidence, expected)
+    authorized = {}
+    if method is not None:
+        selection = attempt_patch_selection(bundle, attempt)
+        if selection is None or selection["PATCH_CLASS"] != "RUNTIME_CONTENT_PATCH":
+            raise ValueError("Pull request release authorization requires the scoped reconciled patch build")
+        authorized = {**WAIVED_PACKAGE_AUTHORIZATION, "WINDOWS_ACCEPTANCE_METHOD": method,
+                      "AUTHORIZED_PULL_REQUESTS": merged_pull_request_authorization(root, profile, evidence, expected)}
     receipt = {"FORMAT_VERSION": 1, **expected, "WINDOWS_USER_ACCEPTED": "YES", "ACCEPTED_BY": "Mike",
-               "ACCEPTED_UTC": now(), "EXPLICIT_ACCEPTANCE_EVIDENCE": stash(bundle, "explicit-mike-acceptance.json", evidence_path.read_bytes()),
-               "BUILD_ATTEMPT_RECEIPT": descriptor(bundle, attempt_path), "WINDOWS_RECEIPT": descriptor(bundle, windows_path)}
+               "ACCEPTED_UTC": now(), **authorized}
+    validate_release_authorization(receipt, windows, evidence, expected)
+    receipt.update(EXPLICIT_ACCEPTANCE_EVIDENCE=stash(bundle, "explicit-mike-acceptance.json", evidence_path.read_bytes()),
+                   BUILD_ATTEMPT_RECEIPT=descriptor(bundle, attempt_path), WINDOWS_RECEIPT=descriptor(bundle, windows_path))
     if "WINDOWS_PATCH_SELECTION" in attempt:
         receipt["WINDOWS_PATCH_SELECTION"] = attempt["WINDOWS_PATCH_SELECTION"]
     target = bundle / "acceptance.json"
@@ -3011,7 +3155,7 @@ def load_accepted_release(repository_root, acceptance_path, *, selected_checkpoi
     else:
         acceptance_path = checked(repository_root, acceptance_path.as_posix())
     bundle, acceptance = acceptance_path.parent, read_json(acceptance_path)
-    if (acceptance.get("FORMAT_VERSION") != 1 or acceptance.get("WINDOWS_USER_ACCEPTED") != "YES"
+    if (acceptance.get("FORMAT_VERSION") != 1 or not frozen_release_decision(acceptance)
             or acceptance.get("ACCEPTED_BY") != "Mike" or not acceptance.get("ACCEPTED_UTC")):
         raise ValueError("Explicit accepted Windows release is required")
     attempt_path = load_descriptor(bundle, acceptance["BUILD_ATTEMPT_RECEIPT"])
@@ -3026,12 +3170,16 @@ def load_accepted_release(repository_root, acceptance_path, *, selected_checkpoi
     evidence = read_json(load_descriptor(bundle, acceptance["EXPLICIT_ACCEPTANCE_EVIDENCE"]))
     if any(acceptance.get(key) != value for key, value in expected.items()):
         raise ValueError("Acceptance evidence/receipt/tuple differs")
-    explicit_mike_acceptance(evidence, expected)
-    if not timestamp(windows["CREATED_UTC"]) <= timestamp(evidence["RECORDED_UTC"]) <= timestamp(acceptance["ACCEPTED_UTC"]):
-        raise ValueError("Human acceptance chronology differs from the measured Windows receipt")
+    validate_release_authorization(acceptance, windows, evidence, expected)
+    if acceptance.get("WINDOWS_ACCEPTANCE_METHOD") == PULL_REQUEST_AUTHORIZATION:
+        selection = attempt_patch_selection(bundle, attempt)
+        if selection is None or selection["PATCH_CLASS"] != "RUNTIME_CONTENT_PATCH":
+            raise ValueError("Pull request release authorization requires the scoped reconciled patch build")
     return {"acceptance": acceptance, "windows": windows, "build_attempt": attempt, "manifest": rows,
             "reconciliation": reconciliation, "tuple": expected,
-            "descriptors": {"bundle": bundle, "windows_path": windows_path, "attempt_path": attempt_path}}
+            "descriptors": {"bundle": bundle, "windows_path": windows_path, "attempt_path": attempt_path},
+            **({"authorization": dict(WAIVED_PACKAGE_AUTHORIZATION)}
+               if acceptance.get("WINDOWS_ACCEPTANCE_METHOD") == PULL_REQUEST_AUTHORIZATION else {})}
 
 
 def main(argv=None):
@@ -3121,7 +3269,8 @@ def main(argv=None):
             catalog_rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
             required_catalogs = release_catalog_contract().required_catalog_paths(source_root or root)
             catalog_manifest_validation(required_catalogs, catalog_rows, plan)
-            if plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"] or plan.get("ALREADY_PRESENT_CONTENT"):
+            if ("PROOF_KIND" not in plan and plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"]
+                    or plan.get("ALREADY_PRESENT_CONTENT")):
                 raise ValueError("Canonical content must be reconciled before build")
         elif args.mode == "record-startup":
             if not args.build_attempt or not args.windows_receipt:
