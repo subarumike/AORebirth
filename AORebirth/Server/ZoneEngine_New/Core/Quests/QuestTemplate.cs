@@ -144,6 +144,10 @@ namespace ZoneEngine_New.Core.Quests
         /// <summary>NPC META (spawn) hash from the quest dump.</summary>
         public string? Npc { get; set; }
 
+        /// <summary>Other exact spawn or template hashes that count toward the same kill total.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? KillNpcAlternatives { get; set; }
+
         /// <summary>
         /// Percent chance that each counted kill finishes the step early (Find a Bio Analyzing Computer: live it was
         /// found on the 2nd of up to 7 robots); <see cref="Count"/> kills always finish it.
