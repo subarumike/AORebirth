@@ -1843,6 +1843,68 @@ class PatchSourceSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reconciled GameData"):
             self.verify()
 
+    def test_combined_patch_can_preserve_the_exact_runtime_under_tooling_only_master(self):
+        self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
+                              TARGET_GAMEDATA_MANIFEST="8" * 64)
+        self.authority = self.tool_sha
+        self.assertEqual(self.verify(), self.selection)
+        proof = gate.release_tooling_overlay(self.root, self.selected, self.authority)
+        self.assertEqual([row["PATH"] for row in proof["CHANGES"]], [gate.PATCH_TOOL])
+        gate.validate_release_tooling_overlay(proof, self.selected, self.authority)
+        proof["CHANGES"][0]["PATH"] = self.zone.relative_to(self.root).as_posix()
+        with self.assertRaisesRegex(ValueError, "unauthorized or invalid paths"):
+            gate.validate_release_tooling_overlay(proof, self.selected, self.authority)
+
+    def test_content_reconciliation_keeps_selected_authority_under_reviewed_tooling(self):
+        profile = {"PRIVATE_CONTENT_BRANCH": "main"}
+        response = {"sha": DUMP, "commit": {"tree": {"sha": "9" * 40}}}
+        with mock.patch.object(gate, "fresh_public", return_value=self.tool_sha), \
+                mock.patch.object(gate, "gh", return_value=response):
+            source, content, public_fetch, private_fetch = gate.fresh_sources(
+                self.root, profile, content_overlay=(self.selected, self.tool_sha))
+        self.assertEqual((source, content), (self.selected, DUMP))
+        self.assertEqual(public_fetch["TIP_SHA"], self.tool_sha)
+        self.assertEqual(private_fetch["TIP_SHA"], DUMP)
+        gate.validate_release_tooling_overlay(public_fetch["RELEASE_TOOLING_OVERLAY"], self.selected, self.tool_sha)
+        with mock.patch.object(gate, "fresh_public", return_value=self.authority), mock.patch.object(gate, "gh") as gh:
+            with self.assertRaisesRegex(ValueError, "public master tip outside release tooling"):
+                gate.fresh_sources(self.root, profile, content_overlay=(self.selected, self.tool_sha))
+            gh.assert_not_called()
+
+    def test_private_authority_read_retries_transient_failures_only(self):
+        transient = subprocess.CompletedProcess(["gh"], 1, b"", b"gh: upstream error (HTTP 502)")
+        denied = subprocess.CompletedProcess(["gh"], 1, b"", b"gh: forbidden private details (HTTP 403)")
+        good = subprocess.CompletedProcess(["gh"], 0, b"exact authorized payload", b"")
+        with mock.patch.object(gate.subprocess, "run", side_effect=[transient, good]) as read, \
+                mock.patch.object(gate.time, "sleep") as delay:
+            self.assertEqual(gate.command(["gh"], retry_private_read=True), b"exact authorized payload")
+            self.assertEqual(read.call_count, 2)
+            self.assertEqual(read.call_args.kwargs["timeout"], 90)
+            delay.assert_called_once_with(1)
+        with mock.patch.object(gate.subprocess, "run", return_value=denied) as read, \
+                mock.patch.object(gate.time, "sleep") as delay:
+            with self.assertRaisesRegex(ValueError, "^command failed$"):
+                gate.command(["gh"], retry_private_read=True)
+            read.assert_called_once()
+            delay.assert_not_called()
+
+    def test_installed_ancestor_projection_requires_the_prior_receipt_and_exact_content_rows(self):
+        projection = {"NpcTemplates.json": {"blob": "4" * 40, "size": 12}}
+        reconciliation = {"PRIOR_CHECKPOINT": {"PUBLIC_MASTER_SHA": self.base},
+                          "SOURCE_SNAPSHOTS": {"PUBLIC_PRODUCT_DATA": {"BASE_SHA": self.base, "BEFORE": projection}}}
+        selection = {"INSTALLED_PUBLIC_SHA": self.selected}
+        prior = {"RECONCILIATION": {"SHA256": "6" * 64}}
+        proof = {"CANONICAL_BASE_PUBLIC_SHA": self.base, "INSTALLED_PUBLIC_SHA": self.selected,
+                 "SOURCE_PROJECTION_SHA256": gate.digest(gate.encoded(projection)),
+                 "INSTALLED_RECONCILIATION_SHA256": "6" * 64}
+        attempt = {"WINDOWS_INSTALLED_PUBLIC_PROJECTION_REUSE": proof}
+        gate.validate_installed_public_projection(attempt, selection, reconciliation, prior)
+        with self.assertRaisesRegex(ValueError, "equivalent ancestor content projection"):
+            gate.validate_installed_public_projection({}, selection, reconciliation, prior)
+        projection["NpcTemplates.json"]["size"] = 13
+        with self.assertRaisesRegex(ValueError, "equivalent ancestor content projection"):
+            gate.validate_installed_public_projection(attempt, selection, reconciliation, prior)
+
     def test_pull_request_authorization_is_honest_and_passes_only_with_both_merged_identities(self):
         expected = {"PUBLIC_MASTER_SHA": "1" * 40, "CONTENT_DUMP_SHA": "2" * 40,
                     "WINDOWS_GAMEDATA_MANIFEST": "3" * 64, "WINDOWS_RECEIPT_SHA256": "4" * 64}
