@@ -23,6 +23,7 @@ namespace ZoneEngine_New.Core.Inventory.Dat
                 Flags = dat.Flags,
                 ItemType = dat.ItemType,
                 DynelType = dat.DynelType,
+                IsNanoProgram = dat.Rdb?.Nano != null,
                 MultipleCount = dat.MultipleCount,
                 Stats = ToCharacterStatMap(dat.Stats),
                 Attack = ToCharacterStatMap(dat.Attack),

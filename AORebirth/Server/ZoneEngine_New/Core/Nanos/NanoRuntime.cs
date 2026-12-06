@@ -543,6 +543,158 @@ namespace ZoneEngine_New.Core.Nanos
             return LandImmediate(source, target, spell, inventory, items, nowUtc, gmApply, areaSpread);
         }
 
+        /// <summary>
+        /// Lands a friendly paid buff after the caller durably commits its admitted NCU state and payment.
+        /// A service NPC supplies the cast, so only the nano's authored recipient requirements apply.
+        /// </summary>
+        static bool TryApplyPaidBuff(NpcCharacter source, Player target, PaidBuffSelection selection, DateTime nowUtc,
+            Action<IReadOnlyList<ActiveNanoRecord>> persistAdmission)
+        {
+            Playfield? playfield = target.Playfield;
+            if (source.IsDead || target.IsDead || playfield == null || !ReferenceEquals(source.Playfield, playfield)
+                || playfield.GetService<IItemTemplateCatalog>() is not { } catalog
+                || !TryResolvePaidBuff(source, target, catalog, selection, out NanoSpell spell))
+                return false;
+
+            return LandImmediate(source, target, spell, playfield.GetRequiredService<IInventoryRepository>(),
+                playfield.GetRequiredService<IItemBuilder>(), nowUtc, persistAdmission: persistAdmission);
+        }
+
+        internal readonly record struct PaidBuffSelection(int NanoId, bool UsesNativeRecipientRequirements);
+
+        /// <summary>Admits a paid basket, then publishes each cast after the complete NCU state is durable.</summary>
+        internal static bool TryApplyPaidBuffs(NpcCharacter source, Player target, IReadOnlyList<PaidBuffSelection> selections,
+            DateTime nowUtc, Action<IReadOnlyList<ActiveNanoRecord>> persistAdmission)
+        {
+            if (selections.Count == 1)
+                return TryApplyPaidBuff(source, target, selections[0], nowUtc, persistAdmission);
+
+            Playfield? playfield = target.Playfield;
+            if (selections.Count == 0 || source.IsDead || target.IsDead || playfield == null
+                || !ReferenceEquals(source.Playfield, playfield)
+                || playfield.GetService<IItemTemplateCatalog>() is not { } catalog)
+                return false;
+
+            var spells = new List<NanoSpell>(selections.Count);
+            foreach (PaidBuffSelection selection in selections)
+            {
+                if (!TryResolvePaidBuff(source, target, catalog, selection, out NanoSpell spell))
+                    return false;
+
+                spells.Add(spell);
+            }
+
+            var inventory = playfield.GetRequiredService<IInventoryRepository>();
+            var items = playfield.GetRequiredService<IItemBuilder>();
+            if (!target.TryApplyPaidBuffBatch(spells, source.Identity, nowUtc, persistAdmission, out var changes))
+                return false;
+
+            foreach (var change in changes)
+            {
+                Buff applied = change.Applied;
+                AnnounceCastStarted(source, applied.Id, target.Identity);
+                AnnounceCastFinished(source, applied.Id, landed: true);
+                AnnounceReplaced(target, change.Replaced, applied);
+                SendNanoDuration(source, target, applied);
+                FinishPaidBuff(source, target, applied, inventory, items, catalog, nowUtc);
+            }
+
+            return true;
+        }
+
+        static bool TryResolvePaidBuff(NpcCharacter source, Player target, IItemTemplateCatalog catalog,
+            PaidBuffSelection selection, out NanoSpell spell)
+        {
+            spell = null!;
+            if (selection.NanoId <= 0 || !catalog.TryGet(selection.NanoId, out ItemTemplate template) || !template.IsNanoProgram)
+                return false;
+
+            spell = NanoSpell.From(template);
+            bool valid = selection.UsesNativeRecipientRequirements
+                ? IsPaidLinkedRecipient(spell)
+                : IsPaidBuffTemplate(catalog, spell);
+            return valid && MeetsPaidRecipientRequirements(source, target, spell, selection.UsesNativeRecipientRequirements);
+        }
+
+        internal static bool IsPaidBuffTemplate(IItemTemplateCatalog catalog, NanoSpell spell)
+            => spell.IsBuff && !spell.IsHostile && !spell.IsSelfOnly && spell.DurationCentiseconds > 0
+                && spell.SpellList.TryGetValue(EventType.OnUse, out List<ItemSpell>? effects)
+                && effects.Count > 0 && (effects.TrueForAll(effect => ItemTemplate.IsDeferredBuffEffect(effect) || Buff.IsPositivePeriodicVitalHit(effect))
+                    || TryGetPaidHealthHeal(catalog, spell, effects, out _));
+
+        // The existing paid path publishes OnUse effects after the durable buff and cash commit.
+        // A native max-health buff's one matching heal can run there without adding a side effect at admission.
+        static bool TryGetPaidHealthHeal(IItemTemplateCatalog catalog, NanoSpell spell, List<ItemSpell> effects,
+            out NanoSpell child)
+        {
+            child = null!;
+            if (spell.SpellList.Count != 1 || effects.Count != 2
+                || !IsImmediateTargetEffect(effects[0], FunctionType.Modify)
+                || !effects[0].TryReadInt(0, out int maxStat) || maxStat != (int)CharacterStat.MaxHealth
+                || !effects[0].TryReadInt(1, out int amount) || amount <= 0
+                || !IsImmediateTargetEffect(effects[1], FunctionType.CastNano)
+                || !effects[1].TryReadInt(0, out int childId)
+                || !catalog.TryGet(childId, out var template) || !template.IsNanoProgram)
+                return false;
+
+            child = NanoSpell.From(template);
+            return !child.IsBuff && !child.IsHostile && !child.IsSelfOnly && child.DurationCentiseconds == 0
+                && child.Actions.Count == 0 && child.SpellList.Count == 1
+                && child.SpellList.TryGetValue(EventType.OnUse, out var heal) && heal.Count == 1
+                && IsImmediateTargetEffect(heal[0], FunctionType.Hit)
+                && heal[0].TryReadInt(0, out int healthStat) && healthStat == (int)CharacterStat.Health
+                && heal[0].TryReadInt(1, out int minimum) && minimum == amount
+                && heal[0].TryReadInt(2, out int maximum) && maximum == amount;
+        }
+
+        static void FinishPaidBuff(Character source, Character target, Buff buff, IInventoryRepository inventory,
+            IItemBuilder items, IItemTemplateCatalog catalog, DateTime nowUtc)
+        {
+            if (buff.SpellList.TryGetValue(EventType.OnUse, out var effects)
+                && TryGetPaidHealthHeal(catalog, buff, effects, out var heal))
+            {
+                LandImmediate(source, target, heal, inventory, items, nowUtc, paidServiceHeal: true);
+                return;
+            }
+
+            ExecuteOnUseEffects(source, target, buff, skipPassiveModifiers: true, inventory, items);
+        }
+
+        static bool IsImmediateTargetEffect(ItemSpell effect, FunctionType function)
+            => effect.Is(function) && effect.Target == (int)ItemTarget.Target
+                && effect.TickCount == 1 && effect.TickInterval == 0 && effect.Requirements.Count == 0;
+
+        // A verified one-shot delivery wrapper may point to a self-targeted native child.
+        // Its passive modifiers already belong to the NCU owner. Recurring effects must hit that same owner.
+        internal static bool IsPaidLinkedRecipient(NanoSpell spell)
+            => spell.IsBuff && !spell.IsHostile && spell.DurationCentiseconds > 0
+                && spell.SpellList.Count == 1 && spell.SpellList.TryGetValue(EventType.OnUse, out var effects)
+                && effects.Count > 0 && effects.TrueForAll(effect =>
+                    Buff.IsPositivePeriodicVitalHit(effect) || IsPaidLinkedModifier(effect));
+
+        static bool IsPaidLinkedModifier(ItemSpell effect)
+            => (effect.Is(FunctionType.Modify) || effect.Is(FunctionType.Skill))
+                && effect.Target is (int)ItemTarget.Target or (int)ItemTarget.Wearer or (int)ItemTarget.User
+                && effect.TickCount == 1 && effect.TickInterval == 0 && effect.Requirements.Count == 0
+                && effect.TryReadInt(0, out int stat)
+                && stat is not ((int)CharacterStat.Health or (int)CharacterStat.CurrentNano or (int)CharacterStat.Cash)
+                && effect.TryReadInt(1, out int amount) && (amount > 0 || (stat == (int)CharacterStat.NPCostModifier && amount < 0));
+
+        internal static bool MeetsPaidRecipientRequirements(NpcCharacter source, Player target, ItemTemplate template,
+            bool usesNativeRecipientRequirements = false)
+        {
+            if (!template.MeetsActionRequirements(stat => target.Stats.Get(stat), ActionType.PlayShiftRequirements,
+                target.ResolveRequirement))
+                return false;
+
+            if (usesNativeRecipientRequirements)
+                return template.MeetsActionRequirements(stat => target.Stats.Get(stat), ActionType.ToUse, target.ResolveRequirement);
+
+            var recipient = new RequirementSubject(stat => target.Stats.Get(stat),
+                ItemTemplate.WithActionTarget(target.ResolveRequirement, source, target));
+            return template.MeetsTargetActionRequirements(ActionType.ToUse, recipient);
+        }
+
         /// <summary>Applies a reviewed passive environment effect using existing NCU and announcement machinery.</summary>
         internal static bool TryApplyEnvironmentalPassiveBuff(
             Identity source, Character target, NanoSpell spell, DateTime nowUtc, Action publishTrigger)
@@ -614,12 +766,15 @@ namespace ZoneEngine_New.Core.Nanos
             DateTime nowUtc,
             bool gmApply = false,
             bool areaSpread = false,
-            bool teamExperienceBonus = false)
+            bool teamExperienceBonus = false,
+            Action<IReadOnlyList<ActiveNanoRecord>>? persistAdmission = null,
+            bool paidServiceHeal = false)
         {
             bool isHostileApplication = spell.IsHostile && !teamExperienceBonus;
             if (!gmApply)
             {
-                if (IsNoCombat(source) || IsNoCombat(target))
+                // The paid friendly service has already validated the NPC's interaction and recipient.
+                if ((persistAdmission == null && !paidServiceHeal && IsNoCombat(source)) || IsNoCombat(target))
                     return false;
 
                 // An area spread never lands on its source; anything else it reaches must be one the source could attack.
@@ -640,8 +795,11 @@ namespace ZoneEngine_New.Core.Nanos
                     PvpAttackerFlag.OnFriendlyAction(helper, target);
             }
 
-            AnnounceImmediateLand(source, target, spell.Id);
-            AnnounceCastFinished(source, spell.Id, landed: true);
+            if (persistAdmission == null)
+            {
+                AnnounceImmediateLand(source, target, spell.Id);
+                AnnounceCastFinished(source, spell.Id, landed: true);
+            }
 
             if (!spell.IsBuff)
             {
@@ -654,7 +812,9 @@ namespace ZoneEngine_New.Core.Nanos
                 source.Identity,
                 nowUtc,
                 out Buff? applied,
-                out IReadOnlyList<Buff> replaced);
+                out IReadOnlyList<Buff> replaced,
+                persistAdmission == null ? null : AnnouncePaidLand,
+                persistAdmission);
 
             if (applied == null)
             {
@@ -666,10 +826,20 @@ namespace ZoneEngine_New.Core.Nanos
             AnnounceReplaced(target, replaced, spell);
 
             SendNanoDuration(source, target, applied);
-            ExecuteOnUseEffects(source, target, spell, skipPassiveModifiers: true, inventory, items);
+            if (persistAdmission != null && target.Playfield?.GetService<IItemTemplateCatalog>() is { } catalog)
+                FinishPaidBuff(source, target, applied, inventory, items, catalog, nowUtc);
+            else
+                ExecuteOnUseEffects(source, target, spell, skipPassiveModifiers: true, inventory, items);
             if (isHostileApplication && !gmApply)
                 OnDebuffLanded(source, target, applied);
             return true;
+
+            void AnnouncePaidLand()
+            {
+                // The service NPC owns the cast animation and its completion. The recipient gets the buff duration.
+                AnnounceCastStarted(source, spell.Id, target.Identity);
+                AnnounceCastFinished(source, spell.Id, landed: true);
+            }
         }
 
         static void Complete(Character caster, PendingNanoCast cast, DateTime nowUtc)

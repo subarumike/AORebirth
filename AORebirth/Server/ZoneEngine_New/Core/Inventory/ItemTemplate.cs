@@ -34,6 +34,7 @@ namespace ZoneEngine_New.Core.Inventory
             Flags = other.Flags;
             ItemType = other.ItemType;
             DynelType = other.DynelType;
+            IsNanoProgram = other.IsNanoProgram;
             MultipleCount = other.MultipleCount;
             Stats = other.Stats;
             Attack = other.Attack;
@@ -57,6 +58,8 @@ namespace ZoneEngine_New.Core.Inventory
         public int ItemType { get; init; }
 
         public int DynelType { get; init; }
+
+        internal bool IsNanoProgram { get; init; }
 
         public int MultipleCount { get; init; }
 
@@ -299,6 +302,17 @@ namespace ZoneEngine_New.Core.Inventory
             RequirementSubject self,
             RequirementSubject? user,
             RequirementSubject? target)
+            => MeetsRequirements(requirements, self, user, target, targetOnly: false);
+
+        /// <summary>Checks the target side of an outside service's authored use expression.</summary>
+        internal bool MeetsTargetActionRequirements(ActionType actionType, RequirementSubject target)
+        {
+            ItemAction? action = Actions.Find(candidate => candidate.ActionType == (int)actionType);
+            return action == null || MeetsRequirements(action.Requirements, target, user: null, target: target, targetOnly: true);
+        }
+
+        static bool MeetsRequirements(IReadOnlyList<ItemRequirement> requirements,
+            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly)
         {
             ArgumentNullException.ThrowIfNull(requirements);
             ArgumentNullException.ThrowIfNull(self.GetStat);
@@ -307,12 +321,13 @@ namespace ZoneEngine_New.Core.Inventory
             if (count == 0)
                 return true;
 
-            if (TryEvaluatePostfix(requirements, self, user, target, out bool expression))
+            if (TryEvaluatePostfix(requirements, self, user, target, targetOnly, out bool expression))
                 return expression;
 
             bool result = true;
             bool hasReal = false;
             RequirementSubject? subject = null;
+            bool targetSelected = false;
             for (int i = 0; i < count; i++)
             {
                 ItemRequirement requirement = requirements[i];
@@ -327,12 +342,17 @@ namespace ZoneEngine_New.Core.Inventory
                 if (IsSubjectSelector(requirement))
                 {
                     subject = SelectSubject(requirement, self, user, target);
+                    targetSelected = IsTargetSelector(requirement);
                     continue;
                 }
 
                 RequirementSubject reader = subject ?? self;
-                bool pass = EvaluateLeaf(requirement, reader.GetStat, reader.Resolve);
                 subject = null;
+                bool applies = !targetOnly || (targetSelected && !IsEventCriterion(requirement));
+                targetSelected = false;
+                if (!applies)
+                    continue;
+                bool pass = EvaluateLeaf(requirement, reader.GetStat, reader.Resolve);
 
                 if (!hasReal)
                 {
@@ -353,7 +373,7 @@ namespace ZoneEngine_New.Core.Inventory
         // AODB exports Criteria as postfix leaves and link operators. Older data can instead
         // carry ChildOperator on leaves; retain that representation's existing fold above.
         static bool TryEvaluatePostfix(IReadOnlyList<ItemRequirement> requirements,
-            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, out bool result)
+            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly, out bool result)
         {
             result = false;
             bool hasLeaf = false;
@@ -373,20 +393,25 @@ namespace ZoneEngine_New.Core.Inventory
             if (!hasLeaf || !hasLink)
                 return false;
 
-            var values = new Stack<bool>();
+            var values = new Stack<bool?>();
             RequirementSubject? subject = null;
+            bool targetSelected = false;
             foreach (ItemRequirement requirement in requirements)
             {
                 if (IsSubjectSelector(requirement))
                 {
                     subject = SelectSubject(requirement, self, user, target);
+                    targetSelected = IsTargetSelector(requirement);
                     continue;
                 }
 
                 if (!IsRequirementLinkOperator(requirement))
                 {
-                    RequirementSubject reader = IsEventCriterion(requirement) ? self : subject ?? self;
-                    values.Push(EvaluateLeaf(requirement, reader.GetStat, reader.Resolve));
+                    bool eventCriterion = IsEventCriterion(requirement);
+                    RequirementSubject reader = eventCriterion ? self : subject ?? self;
+                    values.Push(targetOnly && (!targetSelected || eventCriterion)
+                        ? null
+                        : EvaluateLeaf(requirement, reader.GetStat, reader.Resolve));
                     continue;
                 }
 
@@ -395,20 +420,22 @@ namespace ZoneEngine_New.Core.Inventory
                 // [..., OnTarget, Breed = 7, And, NPCFamily = 97, And] reads both from the target.
                 if (values.Count == 0)
                     return true;
-                bool right = values.Pop();
+                bool? right = values.Pop();
                 if ((Operator)requirement.Operator == Operator.Not)
                     values.Push(!right);
                 else
                 {
                     if (values.Count == 0)
                         return true;
-                    bool left = values.Pop();
-                    values.Push((Operator)requirement.Operator == Operator.Or ? left || right : left && right);
+                    bool? left = values.Pop();
+                    // An omitted caster branch is irrelevant to the projected recipient expression.
+                    values.Push(left == null || right == null ? left ?? right
+                        : (Operator)requirement.Operator == Operator.Or ? left.Value || right.Value : left.Value && right.Value);
                 }
             }
 
             if (values.Count == 1)
-                result = values.Pop();
+                result = values.Pop() ?? true;
             return true;
         }
 
@@ -437,6 +464,9 @@ namespace ZoneEngine_New.Core.Inventory
             return (Operator)requirement.Operator is Operator.OnTarget or Operator.OnFightingTarget or Operator.OnSelf
                 or Operator.OnUser or Operator.OnCaster;
         }
+
+        static bool IsTargetSelector(ItemRequirement requirement)
+            => (Operator)requirement.Operator is Operator.OnTarget or Operator.OnFightingTarget;
 
         // OnFightingTarget reads the target subject: a hostile action's target is the character being fought
         // (Pistol Mastery's follow-up needs "Affected by Quick Shot" 209924 running on it).
@@ -658,9 +688,7 @@ namespace ZoneEngine_New.Core.Inventory
                     new RequirementSubject(stat => eventTarget.Stats.Get(stat), eventTarget.ResolveRequirement)))
                 return false;
 
-            if (spell.Is(FunctionType.Modify) || spell.Is(FunctionType.ScalingModify) || spell.Is(FunctionType.Skill)
-                || spell.Is(FunctionType.ModifyPercentage) || spell.Is(FunctionType.MonsterShape)
-                || spell.Is(FunctionType.CanFly))
+            if (IsStatBuffEffect(spell))
             {
                 if (skipPassiveModifiers)
                     return true;
@@ -669,14 +697,7 @@ namespace ZoneEngine_New.Core.Inventory
                 return true;
             }
 
-            if ((spell.Is(FunctionType.SetFlag) || spell.Is(FunctionType.ChangeActionRestriction)
-                    || spell.Is(FunctionType.ChangeVariable) || spell.Is(FunctionType.HeadMesh))
-                && skipPassiveModifiers)
-                return true;
-
-            // A buff landing (skipPassiveModifiers) leaves a delayed single tick to its NCU entry, which runs it one
-            // interval later: Soothing Herbs 263341 recasts itself at 45 s, not on the land.
-            if (skipPassiveModifiers && Nanos.Buff.IsDelayedOnce(spell))
+            if (skipPassiveModifiers && IsDeferredBuffEffect(spell))
                 return true;
 
             return ItemUseFunctions.TryExecute(Id, target, source, spell, inventoryRepository, items, criteria,
@@ -685,6 +706,16 @@ namespace ZoneEngine_New.Core.Inventory
                 sourceTemplate: this,
                 weaponHit: weaponHit);
         }
+
+        static bool IsStatBuffEffect(ItemSpell spell)
+            => spell.Is(FunctionType.Modify) || spell.Is(FunctionType.ScalingModify) || spell.Is(FunctionType.Skill)
+                || spell.Is(FunctionType.ModifyPercentage) || spell.Is(FunctionType.MonsterShape)
+                || spell.Is(FunctionType.CanFly);
+
+        // These effects are represented by the active buff, including delayed single ticks.
+        internal static bool IsDeferredBuffEffect(ItemSpell spell)
+            => IsStatBuffEffect(spell) || spell.Is(FunctionType.SetFlag) || spell.Is(FunctionType.ChangeActionRestriction)
+                || spell.Is(FunctionType.ChangeVariable) || spell.Is(FunctionType.HeadMesh) || Nanos.Buff.IsDelayedOnce(spell);
 
         internal bool ExecutePeriodicSpell(Character target, Character? source, ItemSpell spell,
             IInventoryRepository inventoryRepository, IItemBuilder items)

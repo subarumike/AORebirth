@@ -5,12 +5,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using AORebirth.Core.Textures;
+using AORebirth.Enums;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using SmokeLounge.AOtomation.Messaging.Messages;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Nanos;
 using ZoneEngine_New.Core.Trade;
 
 /// <summary>Projects validated editable actor content through ordinary runtime mechanics.</summary>
@@ -37,19 +39,126 @@ public static class WorldNpcFactory
     }
     public static bool TryCreateShop(WorldVendorDefinition definition, IItemTemplateCatalog catalog,
         out VendingMachine shop, out string failure, Identity? optionalIdentity = null)
+        => TryCreateShop(definition, catalog, out shop, out failure, optionalIdentity, allowNanoServices: false);
+
+    internal static bool TryCreateShop(WorldVendorDefinition definition, IItemTemplateCatalog catalog,
+        out VendingMachine shop, out string failure, Identity? optionalIdentity, bool allowNanoServices)
     {
         shop = null!; failure = string.Empty;
         PlayfieldNpcContentCatalog.RequireVendor(definition);
         if (!catalog.TryGet(definition.TemplateId, out var template))
         { failure = "Missing vendor template " + definition.TemplateId; return false; }
+        var slots = new List<ShopStockSlot>(definition.Stock.Length);
         foreach (var row in definition.Stock)
-            if (!catalog.TryGet(row.LowId, out _) || !catalog.TryGet(row.HighId, out _))
-            { failure = "Missing vendor item template at slot " + row.Slot; return false; }
-        shop = new VendingMachine(optionalIdentity ?? new Identity
+        {
+            if (!catalog.TryGet(row.LowId, out var low) || !catalog.TryGet(row.HighId, out var high))
+            {
+                failure = "Missing vendor item template at slot " + row.Slot;
+                return false;
+            }
+
+            bool usesNativeRecipientRequirements = false;
+            if (row.ServiceNanoId > 0 && (!allowNanoServices
+                || !IsValidNanoService(catalog, row, low, high, out usesNativeRecipientRequirements)
+                || row.Quality < Math.Min(low.Quality, high.Quality) || row.Quality > Math.Max(low.Quality, high.Quality)
+                || TradeRules.ItemValue(catalog, row.LowId, row.HighId, row.Quality) <= 0))
+            {
+                failure = "NPC nano service requires a priced crystal and a matching recipient effect at slot " + row.Slot;
+                return false;
+            }
+
+            slots.Add(new ShopStockSlot(row.LowId, row.HighId, row.Quality, serviceNanoId: row.ServiceNanoId,
+                crystalNanoId: row.CrystalNanoId ?? 0, minimumRecipientLevel: row.MinimumRecipientLevel ?? 0,
+                usesNativeRecipientRequirements: usesNativeRecipientRequirements));
+        }
+
+        var machine = new VendingMachine(optionalIdentity ?? new Identity
             { Type = IdentityType.VendingMachine, Instance = definition.InstanceId }, template);
-        shop.Stock.SetConfiguredSnapshot(definition.Stock.Select(row => new ShopStockSlot(row.LowId, row.HighId, row.Quality)).ToArray());
+        if (definition.SellModifier is int sellModifier)
+            machine.Stats.Set(CharacterStat.SellModifier, sellModifier);
+
+        if (slots.Any(slot => slot.ServiceNanoId > 0) && (machine.CurrencyStat != CharacterStat.Cash || machine.SellModifier <= 0))
+        {
+            failure = "NPC nano services require a vendor that charges credits.";
+            return false;
+        }
+
+        machine.Stock.SetConfiguredSnapshot(slots);
+        shop = machine;
         return true;
     }
+    static bool IsValidNanoService(IItemTemplateCatalog catalog, WorldVendorStock row, ItemTemplate low,
+        ItemTemplate high, out bool usesNativeRecipientRequirements)
+    {
+        usesNativeRecipientRequirements = false;
+        int crystalNanoId = row.CrystalNanoId ?? row.ServiceNanoId;
+        if (!low.UploadedNanoIds().Contains(crystalNanoId) || !high.UploadedNanoIds().Contains(crystalNanoId)
+            || !catalog.TryGet(row.ServiceNanoId, out var template) || !template.IsNanoProgram)
+            return false;
+
+        NanoSpell recipient = NanoSpell.From(template);
+        if (row.CrystalNanoId == null)
+            return NanoRuntime.IsPaidBuffTemplate(catalog, recipient);
+        if (!catalog.TryGet(crystalNanoId, out var originalTemplate) || !originalTemplate.IsNanoProgram)
+            return false;
+
+        NanoSpell original = NanoSpell.From(originalTemplate);
+        if (NanoRuntime.IsPaidLinkedRecipient(recipient) && IsOriginalRecipientDelivery(original, recipient.Id))
+        {
+            usesNativeRecipientRequirements = true;
+            return true;
+        }
+        if (!NanoRuntime.IsPaidBuffTemplate(catalog, recipient) || !original.IsBuff || original.IsHostile || original.IsSelfOnly
+            || original.DurationCentiseconds != recipient.DurationCentiseconds
+            || original.NcuCost != recipient.NcuCost || original.ConsumesNcu != recipient.ConsumesNcu
+            || original.StackingOrder != recipient.StackingOrder || !original.StackingLines.SequenceEqual(recipient.StackingLines)
+            || original.CanCancel != recipient.CanCancel || original.RemovesOnZone != recipient.RemovesOnZone
+            || original.SurvivesDeath != recipient.SurvivesDeath
+            || !original.SpellList.TryGetValue(EventType.OnUse, out var originalEffects)
+            || !recipient.SpellList.TryGetValue(EventType.OnUse, out var recipientEffects))
+            return false;
+
+        // The native alternative must preserve all target effects. Only an original hostile
+        // nano cast on the Trader can be omitted from this recipient-only service.
+        int matched = 0;
+        bool omittedCasterPenalty = false;
+        foreach (ItemSpell effect in originalEffects)
+        {
+            if (effect.Is(FunctionType.CastNano) && effect.Target == (int)ItemTarget.User
+                && effect.TryReadInt(0, out int penaltyId) && catalog.TryGet(penaltyId, out var penalty)
+                && penalty.IsNanoProgram && NanoSpell.From(penalty).IsHostile)
+            {
+                omittedCasterPenalty = true;
+                continue;
+            }
+
+            if (effect.Target != (int)ItemTarget.Target || matched == recipientEffects.Count
+                || !MatchesRecipientEffect(effect, recipientEffects[matched++]))
+                return false;
+        }
+
+        return omittedCasterPenalty && matched == recipientEffects.Count;
+    }
+
+    // A one-shot delivery wrapper must point only to this exact native child.
+    // The paid service executes the child on the buyer and never runs the team wrapper.
+    static bool IsOriginalRecipientDelivery(NanoSpell original, int recipientNanoId)
+        => !original.IsHostile && original.SpellList.Count == 1
+            && original.SpellList.TryGetValue(EventType.OnUse, out var effects) && effects.Count == 1
+            && effects[0].Is(FunctionType.TeamCastNano)
+            && effects[0].Target is (int)ItemTarget.User or (int)ItemTarget.Wearer or (int)ItemTarget.Target
+            && effects[0].TickCount == 1 && effects[0].TickInterval == 0 && effects[0].Requirements.Count == 0
+            && effects[0].TryReadInt(0, out int childId) && childId == recipientNanoId;
+
+    static bool MatchesRecipientEffect(ItemSpell original, ItemSpell recipient)
+        => original.FunctionType == recipient.FunctionType && original.Target == recipient.Target
+            && original.TickCount == recipient.TickCount && original.TickInterval == recipient.TickInterval
+            && original.Arguments.SequenceEqual(recipient.Arguments)
+            && original.Requirements.Select(RequirementKey).SequenceEqual(recipient.Requirements.Select(RequirementKey));
+
+    static (int Operator, int Child, int Stat, int Target, int Value) RequirementKey(ItemRequirement requirement)
+        => (requirement.Operator, requirement.ChildOperator, requirement.StatNumber, requirement.Target, requirement.Value);
+
     public static bool TryAttachShop(NpcCharacter npc, WorldVendorDefinition definition, IItemTemplateCatalog catalog,
         out string failure, Identity? optionalIdentity = null)
     {

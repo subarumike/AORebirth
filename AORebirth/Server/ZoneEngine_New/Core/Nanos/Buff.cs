@@ -68,7 +68,7 @@ namespace ZoneEngine_New.Core.Nanos
         /// A delayed single tick (<see cref="IsDelayedOnce"/>) is not run by the land; it falls due one interval
         /// after <paramref name="landedUtc"/>.
         /// </summary>
-        void SchedulePeriodic(DateTime nowUtc, DateTime landedUtc, int hitsAlreadyDone)
+        void SchedulePeriodic(DateTime nowUtc, DateTime landedUtc, bool restoring = false)
         {
             _periodic.Clear();
             if (!SpellList.TryGetValue(EventType.OnUse, out List<ItemSpell>? spells))
@@ -86,11 +86,31 @@ namespace ZoneEngine_New.Core.Nanos
                 if (!IsTimedFunction(spell) || spell.TickCount <= 1 || spell.TickInterval == 0)
                     continue;
 
-                int remaining = spell.TickCount - hitsAlreadyDone;
-                if (remaining > 0)
-                    _periodic.Add(new PeriodicEffect(spell, remaining, nowUtc.AddMilliseconds(spell.TickInterval * 10.0)));
+                long intervalTicks = spell.TickInterval * 10L * TimeSpan.TicksPerMillisecond;
+                int nextIndex = 1;
+                DateTime nextUtc = nowUtc.AddTicks(intervalTicks);
+                if (restoring && IsPositivePeriodicVitalHit(spell))
+                {
+                    // Tick zero was the original cast. Skip pulses elapsed before rehydration and keep
+                    // the native tick count, including heals that run out before their parent buff expires.
+                    long elapsedTicks = Math.Max(0, (nowUtc - landedUtc).Ticks);
+                    nextIndex = (int)Math.Min(spell.TickCount, elapsedTicks / intervalTicks + 1);
+                    if (nextIndex >= spell.TickCount)
+                        continue;
+                    nextUtc = landedUtc.AddTicks(intervalTicks * nextIndex);
+                }
+
+                _periodic.Add(new PeriodicEffect(spell, spell.TickCount - nextIndex, nextUtc));
             }
         }
+
+        /// <summary>A native recurring positive health or nano hit on the buff recipient.</summary>
+        internal static bool IsPositivePeriodicVitalHit(ItemSpell effect)
+            => effect.Is(FunctionType.Hit) && effect.Target == (int)ItemTarget.Target
+                && effect.TickCount > 1 && effect.TickInterval > 0 && effect.Requirements.Count == 0
+                && effect.TryReadInt(0, out int stat) && stat is (int)CharacterStat.Health or (int)CharacterStat.CurrentNano
+                && effect.TryReadInt(1, out int minimum) && minimum > 0
+                && effect.TryReadInt(2, out int maximum) && maximum >= minimum;
 
         /// <summary>
         /// Periodic functions due by <paramref name="nowUtc"/>. A tick that would land at or after expiry
@@ -215,7 +235,7 @@ namespace ZoneEngine_New.Core.Nanos
 
             var buff = new Buff(spell, source, nanoInstance, nowUtc.AddMilliseconds(ClampedDuration(spell) * 10L));
             // The land runs the initial hit.
-            buff.SchedulePeriodic(nowUtc, nowUtc, hitsAlreadyDone: 1);
+            buff.SchedulePeriodic(nowUtc, nowUtc);
             return buff;
         }
 
@@ -227,11 +247,10 @@ namespace ZoneEngine_New.Core.Nanos
         {
             ArgumentNullException.ThrowIfNull(spell);
             var buff = new Buff(spell, source, nanoInstance, expiresAtUtc);
-            // Ticks restart from now; the expiry cut in CollectDueTicks keeps them inside what is left. A delayed single
-            // tick keeps its place before the stored expiry (a proc buff's self-recast stays 5 s before its end), and one
-            // whose time passed while offline runs on the first tick.
+            // Infer the cast time from the persisted expiry. Positive vital ticks keep their original
+            // phase and budget. Delayed one-shot procs keep their existing expiry-relative behavior.
             DateTime landedUtc = expiresAtUtc.AddMilliseconds(-ClampedDuration(spell) * 10L);
-            buff.SchedulePeriodic(DateTime.UtcNow, landedUtc, hitsAlreadyDone: 1);
+            buff.SchedulePeriodic(DateTime.UtcNow, landedUtc, restoring: true);
             return buff;
         }
 

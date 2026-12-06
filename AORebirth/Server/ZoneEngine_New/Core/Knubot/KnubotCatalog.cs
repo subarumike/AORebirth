@@ -33,6 +33,10 @@ public sealed class KnubotCatalog
     /// <summary>Automatic transitions (goto and fail) one player action may take before the chat is closed.</summary>
     public const int MaxChain = 8;
 
+    // The native ShopUpdate parser accepts up to 999 rows (Gamecode.dll 0x1009AAD9).
+    // At 12 bytes per row this fits the existing outbound 16-bit zone frame.
+    const int MaxNanoServiceShopSlots = 999;
+
     static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -316,10 +320,14 @@ public sealed class KnubotCatalog
 
         foreach (string npc in npcs)
         {
-            byNpc[npc] = script;
+            if (script.Enabled)
+                byNpc[npc] = script;
             if (overriding)
                 claimedByOverride.Add(npc);
         }
+
+        if (!script.Enabled)
+            return false;
 
         string[] deadEnds = DeadEnds(script);
         if (deadEnds.Length != 0)
@@ -497,8 +505,37 @@ public sealed class KnubotCatalog
         if (tradeRefused != null && !lines.ContainsKey(tradeRefused))
             errors.Add("TradeRefused names unknown line '" + tradeRefused + "'");
 
-        return new KnubotScript(id, npcs, openers.ToArray(), lines, trades.ToArray(), tradeRefused);
+        var serviceShops = file.NanoServiceShops ?? new Dictionary<string, WorldVendorDefinition>(StringComparer.Ordinal);
+        if (file.NanoServiceShop is { } shop && (!IsValidNanoServiceShop(shop) || serviceShops.Count > 0))
+            errors.Add("NanoServiceShop needs valid native service stock and cannot be combined with named shops");
+
+        var referencedShops = new HashSet<string>(StringComparer.Ordinal);
+        foreach (KnubotLine line in lines.Values)
+        {
+            foreach (var open in line.Effects.OfType<KnubotOpenShop>())
+            {
+                if (open.Category is not { } category)
+                    continue;
+
+                referencedShops.Add(category);
+                if (!serviceShops.ContainsKey(category))
+                    errors.Add("line '" + line.Id + "' names unknown shop '" + category + "'");
+            }
+        }
+        foreach (var entry in serviceShops)
+        {
+            if (!IsValidNanoServiceShop(entry.Value) || !referencedShops.Contains(entry.Key))
+                errors.Add("named shop '" + entry.Key + "' needs valid native service stock and a matching shop tag");
+        }
+
+        return new KnubotScript(id, npcs, openers.ToArray(), lines, trades.ToArray(), tradeRefused, file.Enabled,
+            file.FacePlayerOnOpen, file.NanoServiceShop, serviceShops);
     }
+
+    static bool IsValidNanoServiceShop(WorldVendorDefinition? shop)
+        => shop != null && PlayfieldNpcContentCatalog.IsValidVendor(shop)
+            && shop.Stock.Length <= MaxNanoServiceShopSlots
+            && Array.TrueForAll(shop.Stock, row => row.ServiceNanoId > 0 && row.LowId == row.HighId);
 
     static KnubotCondition[] Conditions(string[]? texts, KnubotRequirementFile[]? requirements, KnubotLoadContext load, List<string> errors)
     {

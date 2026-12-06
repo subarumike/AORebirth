@@ -6,9 +6,22 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using ZoneEngine_New.Core.GameData;
+
 /// <summary>One GameData/Knubot/*.json script as authored.</summary>
 public sealed class KnubotScriptFile
 {
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Turn toward the first player to open a conversation.</summary>
+    public bool FacePlayerOnOpen { get; set; }
+
+    /// <summary>Optional fixed list of native crystals that the NPC applies as paid nano services.</summary>
+    public WorldVendorDefinition? NanoServiceShop { get; set; }
+
+    /// <summary>Named native shop inventories selected by this script's shop tags.</summary>
+    public Dictionary<string, WorldVendorDefinition> NanoServiceShops { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>NPCs this script talks for: content NPC identities, placement keys, spawn hashes or template hashes.</summary>
     public string[] Npcs { get; set; } = [];
 
@@ -141,7 +154,9 @@ public sealed class KnubotRequirementFile
 
 /// <summary>A validated, read-only script.</summary>
 public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] openers, IReadOnlyDictionary<string, KnubotLine> lines,
-    KnubotTrade[] trades, string? tradeRefused = null)
+    KnubotTrade[] trades, string? tradeRefused = null, bool enabled = true, bool facePlayerOnOpen = false,
+    WorldVendorDefinition? nanoServiceShop = null,
+    IReadOnlyDictionary<string, WorldVendorDefinition>? nanoServiceShops = null)
 {
     public const string CloseTarget = "close";
     public const string OpenerTarget = "opener";
@@ -150,6 +165,11 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     public static readonly KnubotReply Goodbye = new("goodbye", [new KnubotTextPiece(KnubotTextKind.Literal, "Goodbye", Emote: false)], [], CloseTarget);
 
     public string Id { get; } = id;
+    public bool Enabled { get; } = enabled;
+    public bool FacePlayerOnOpen { get; } = facePlayerOnOpen;
+    public WorldVendorDefinition? NanoServiceShop { get; } = nanoServiceShop;
+    public IReadOnlyDictionary<string, WorldVendorDefinition> NanoServiceShops { get; } =
+        nanoServiceShops ?? new Dictionary<string, WorldVendorDefinition>(StringComparer.Ordinal);
     public string[] Npcs { get; } = npcs;
     public KnubotOpener[] Openers { get; } = openers;
     public IReadOnlyDictionary<string, KnubotLine> Lines { get; } = lines;

@@ -3208,6 +3208,17 @@ namespace ZoneEngine_New.Core.Entities
             DateTime nowUtc,
             out Buff? applied,
             out IReadOnlyList<Buff> replaced)
+            => TryApplyBuff(spell, source, nowUtc, out applied, out replaced, announceAdmission: null);
+
+        /// <summary>Publishes optional cast packets after admission and before applying effects.</summary>
+        internal BuffApplyDecision TryApplyBuff(
+            NanoSpell spell,
+            Identity source,
+            DateTime nowUtc,
+            out Buff? applied,
+            out IReadOnlyList<Buff> replaced,
+            Action? announceAdmission,
+            Action<IReadOnlyList<ActiveNanoRecord>>? persistAdmission = null)
         {
             ArgumentNullException.ThrowIfNull(spell);
 
@@ -3216,18 +3227,96 @@ namespace ZoneEngine_New.Core.Entities
             if (decision != BuffApplyDecision.Apply && decision != BuffApplyDecision.Replace)
                 return decision;
 
+            Buff? prepared = null;
+            if (persistAdmission != null)
+            {
+                prepared = Buff.Create(spell, source, _nextNanoInstance + 1, nowUtc);
+                var snapshot = new List<ActiveNanoRecord>(_buffs.Count + 1);
+                foreach (Buff buff in _buffs)
+                {
+                    if (!replaced.Contains(buff))
+                        snapshot.Add(ActiveNanoSnapshot(buff, buff.ExpiresAtUtc.Ticks));
+                }
+
+                snapshot.Add(ActiveNanoSnapshot(prepared, prepared.ExpiresAtUtc.Ticks));
+                persistAdmission(snapshot);
+            }
+
+            announceAdmission?.Invoke();
             for (int i = 0; i < replaced.Count; i++)
             {
                 _buffs.Remove(replaced[i]);
                 RevokeAbsorbs(replaced[i]);
             }
 
-            applied = Buff.Create(spell, source, ++_nextNanoInstance, nowUtc);
+            _nextNanoInstance++;
+            applied = prepared ?? Buff.Create(spell, source, _nextNanoInstance, nowUtc);
             _buffs.Add(applied);
             GrantAbsorbs(applied);
 
             OnBuffsChanged();
             return decision;
+        }
+
+        /// <summary>Commits the complete paid basket before changing any live NCU entries.</summary>
+        internal bool TryApplyPaidBuffBatch(
+            IReadOnlyList<NanoSpell> spells,
+            Identity source,
+            DateTime nowUtc,
+            Action<IReadOnlyList<ActiveNanoRecord>> persistAdmission,
+            out IReadOnlyList<(Buff Applied, IReadOnlyList<Buff> Replaced)> changes)
+        {
+            changes = [];
+            if (spells.Count == 0)
+                return false;
+
+            var planned = new List<(Buff Applied, IReadOnlyList<Buff> Replaced)>(spells.Count);
+            var leaving = new HashSet<Buff>();
+            int nextInstance = _nextNanoInstance;
+            foreach (NanoSpell spell in spells)
+            {
+                if (planned.Any(change => change.Applied.Id == spell.Id || spell.SharesStackingLine(change.Applied)))
+                    return false;
+
+                // Check stacking against the original NCU so another purchase cannot clear a stronger running nano.
+                // The combined capacity check uses the final NCU set below.
+                BuffApplyDecision decision = BuffApplyRules.Evaluate(spell, _buffs, int.MaxValue, out var replaced);
+                if (decision is not (BuffApplyDecision.Apply or BuffApplyDecision.Replace))
+                    return false;
+
+                var removed = new List<Buff>(replaced.Count);
+                foreach (Buff previous in replaced)
+                {
+                    if (leaving.Add(previous))
+                        removed.Add(previous);
+                }
+
+                planned.Add((Buff.Create(spell, source, ++nextInstance, nowUtc), removed));
+            }
+
+            Buff[] projected = _buffs.Where(buff => !leaving.Contains(buff))
+                .Concat(planned.Select(change => change.Applied)).ToArray();
+            if (planned.Any(change => change.Applied.ConsumesNcu)
+                && projected.Sum(buff => buff.ConsumesNcu ? (long)buff.NcuCost : 0) > BuffNcuCapacity)
+                return false;
+
+            persistAdmission(projected.Select(buff => ActiveNanoSnapshot(buff, buff.ExpiresAtUtc.Ticks)).ToArray());
+
+            foreach (Buff previous in leaving)
+            {
+                _buffs.Remove(previous);
+                RevokeAbsorbs(previous);
+            }
+            foreach (var change in planned)
+            {
+                _buffs.Add(change.Applied);
+                GrantAbsorbs(change.Applied);
+            }
+
+            _nextNanoInstance = nextInstance;
+            OnBuffsChanged();
+            changes = planned;
+            return true;
         }
 
         /// <summary>
@@ -3430,17 +3519,9 @@ namespace ZoneEngine_New.Core.Entities
                 if (paused && buff.IsExpired(nowUtc))
                     continue;
 
-                snapshot.Add(
-                    new ActiveNanoRecord
-                    {
-                        NanoId = buff.Id,
-                        Strain = buff.NanoStrain,
-                        NanoInstance = buff.NanoInstance,
-                        DurationCentiseconds = buff.DurationCentiseconds,
-                        ExpiresAtUtcTicks = paused
-                            ? ActiveNanoRecord.Paused(buff.ExpiresAtUtc - nowUtc)
-                            : buff.ExpiresAtUtc.Ticks
-                    });
+                snapshot.Add(ActiveNanoSnapshot(buff, paused
+                    ? ActiveNanoRecord.Paused(buff.ExpiresAtUtc - nowUtc)
+                    : buff.ExpiresAtUtc.Ticks));
             }
 
             lock (_activeNanoDirtyGate)
@@ -3448,6 +3529,15 @@ namespace ZoneEngine_New.Core.Entities
 
             Playfield?.GetService<InventoryFlushService>()?.NotifyDirty(player);
         }
+
+        static ActiveNanoRecord ActiveNanoSnapshot(Buff buff, long expiresAtUtcTicks) => new()
+        {
+            NanoId = buff.Id,
+            Strain = buff.NanoStrain,
+            NanoInstance = buff.NanoInstance,
+            DurationCentiseconds = buff.DurationCentiseconds,
+            ExpiresAtUtcTicks = expiresAtUtcTicks
+        };
 
         /// <summary>Takes ownership of the pending NCU snapshot; null when nothing changed.</summary>
         public List<ActiveNanoRecord>? TakeDirtyActiveNanos()

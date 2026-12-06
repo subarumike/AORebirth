@@ -192,8 +192,8 @@ public static class KnubotParser
                     break;
 
                 case "shop":
-                    Expect(words, 1, 1, body, errors);
-                    Effect(new KnubotOpenShop());
+                    Expect(words, 1, 2, body, errors);
+                    Effect(new KnubotOpenShop(words.Length == 2 ? words[1] : null));
                     break;
 
                 case "opentrade":
