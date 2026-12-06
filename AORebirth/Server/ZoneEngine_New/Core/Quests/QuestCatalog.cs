@@ -113,6 +113,15 @@ namespace ZoneEngine_New.Core.Quests
                     continue;
                 }
 
+                if (template.Objective?.KillNpcAlternatives is { Length: > 0 } alternatives)
+                {
+                    if (!template.IsKill || string.IsNullOrWhiteSpace(template.Objective.Npc))
+                        throw new InvalidDataException($"Quest {template.Hash} needs a kill objective with a primary NPC for KillNpcAlternatives.");
+                    foreach (string hash in alternatives)
+                        if (string.IsNullOrWhiteSpace(hash) || !_gameData.HasMobTemplate(hash))
+                            throw new InvalidDataException($"Quest {template.Hash} has an unknown alternative NPC '{hash}'.");
+                }
+
                 if (template.MissionBit is int bit && !MissionBits.IsValid(bit))
                 {
                     logger.Warn(string.Format(CultureInfo.InvariantCulture, "Quest {0} MissionBit {1} is outside 0-{2}; ignored",
