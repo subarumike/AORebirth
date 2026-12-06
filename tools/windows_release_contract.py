@@ -21,6 +21,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 import uuid
 import xml.etree.ElementTree as ET
@@ -45,6 +46,7 @@ PRODUCT_PATHS = ("AORebirth/Server", "AORebirth/Libraries", "AORebirth/Config", 
                  "tools/build_aorebirth_debug.cmd", "start-engines.cmd", "start-engines.ps1")
 CONFIG_OVERRIDES = {"AORebirth/Config/Config.xml", "AORebirth/Config/ChatEngine.Config.xml"}
 PATCH_TOOL = "tools/windows_release_contract.py"
+PATCH_RELEASE_TOOLING = {PATCH_TOOL, "Tools/tests/test_windows_release_contract.py"}
 PATCH_ENTRYPOINT = "AORebirth/Server/ZoneEngine_New/ZoneEngine_New.csproj"
 PATCH_ENGINE_PRODUCTS = {"ChatEngine", "ChatEngine.WinNet10", "LoginEngine", "LoginEngine.WinNet10", "WorldEngine"}
 PATCH_REUSED_ENGINES = ["chatengine", "loginengine", "worldengine"]
@@ -240,12 +242,28 @@ def load_descriptor(bundle, item):
     return path
 
 
-def command(args, cwd=None, role="command"):
-    result = subprocess.run(args, cwd=cwd, capture_output=True, check=False)
-    if result.returncode:
-        # Git/GitHub diagnostics can contain private URLs or credentials.
-        raise ValueError(role + " failed")
-    return result.stdout
+def command(args, cwd=None, role="command", *, retry_private_read=False):
+    if not retry_private_read:
+        result = subprocess.run(args, cwd=cwd, capture_output=True, check=False)
+        if result.returncode:
+            # Git/GitHub diagnostics can contain private URLs or credentials.
+            raise ValueError(role + " failed")
+        return result.stdout
+    transient = (rb"http (?:429|5[0-9]{2})\b|unexpected eof|connection reset|connection refused|i/o timeout|"
+                 rb"tls handshake timeout|context deadline exceeded|temporary failure|stream error")
+    for attempt in range(3):
+        try:
+            result = subprocess.run(args, cwd=cwd, capture_output=True, check=False, timeout=90)
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            if not result.returncode:
+                return result.stdout
+            if not re.search(transient, result.stderr, re.IGNORECASE):
+                raise ValueError(role + " failed")
+        if attempt < 2:
+            time.sleep(attempt + 1)
+    raise ValueError(role + " failed after three transient read attempts")
 
 
 def git(root, *args):
@@ -257,7 +275,7 @@ def gh(profile, endpoint, raw=False):
     if raw:
         headers += ["-H", "Accept: application/vnd.github.raw+json"]
     data = command(["gh", "api", *headers, "repos/" + profile["PRIVATE_CONTENT_REPOSITORY"] + "/" + endpoint],
-                   role="Private content authority fetch")
+                   role="Private content authority fetch", retry_private_read=True)
     return data if raw else json.loads(data)
 
 
@@ -495,13 +513,52 @@ def verify_patch_planner(profile, path, expected, selection, authority):
         raise ValueError("Private planner did not independently reproduce the approved patch selection")
 
 
+def release_tooling_overlay(root, selected, authority):
+    public_ancestor(root, selected, authority)
+    records = git(root, "--no-replace-objects", "diff", "--raw", "--no-abbrev", "--no-renames",
+                  "--ignore-submodules=none", "-z", selected, authority, "--").decode().split("\0")[:-1]
+    if not records or len(records) % 2:
+        raise ValueError("Freshly fetched public master tip has no verifiable release-tooling delta")
+    changed = []
+    for details, path in zip(records[::2], records[1::2]):
+        raw = re.fullmatch(r":100644 100644 ([\da-f]{40}) ([\da-f]{40}) M", details, re.ASCII)
+        if path not in PATCH_RELEASE_TOOLING or raw is None or raw[1] == raw[2]:
+            raise ValueError("Selected source must equal the freshly fetched public master tip outside release tooling")
+        changed.append({"PATH": path, "BEFORE_BLOB": raw[1], "AFTER_BLOB": raw[2]})
+    return {"SELECTED_PUBLIC_SHA": selected, "AUTHORITY_PUBLIC_SHA": authority,
+            "CHANGES": sorted(changed, key=lambda row: row["PATH"])}
+
+
+def validate_release_tooling_overlay(proof, selected, authority):
+    if (not isinstance(proof, dict) or set(proof) != {"SELECTED_PUBLIC_SHA", "AUTHORITY_PUBLIC_SHA", "CHANGES"}
+            or not patch_hash(selected, 40) or not patch_hash(authority, 40) or selected == authority
+            or proof["SELECTED_PUBLIC_SHA"] != selected or proof["AUTHORITY_PUBLIC_SHA"] != authority):
+        raise ValueError("Fresh public release-tooling overlay identities differ")
+    rows = proof["CHANGES"]
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Expected a measured release-tooling path delta")
+    paths = []
+    for row in rows:
+        if (not isinstance(row, dict) or set(row) != {"PATH", "BEFORE_BLOB", "AFTER_BLOB"}
+                or row["PATH"] not in PATCH_RELEASE_TOOLING
+                or any(not patch_hash(row[key], 40) for key in ("BEFORE_BLOB", "AFTER_BLOB"))
+                or row["BEFORE_BLOB"] == row["AFTER_BLOB"]):
+            raise ValueError("Release-tooling overlay includes unauthorized or invalid paths")
+        paths.append(row["PATH"])
+    if paths != sorted(set(paths)):
+        raise ValueError("Release-tooling overlay is not an exact ordered path delta")
+
+
 def verify_patch_source(root, profile, authority, selection_path, selection_sha, tool_sha):
     selection = read_patch_selection(selection_path, selection_sha)
     public_sha = selection["TARGET_PUBLIC_SHA"]
-    if selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and public_sha != authority:
-        raise ValueError("A runtime and content patch requires the freshly fetched public master tip")
     for commit in (public_sha, selection["INSTALLED_PUBLIC_SHA"], *selection["SELECTED_PUBLIC_COMMITS"], tool_sha):
         public_ancestor(root, commit, authority)
+    if selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and public_sha != authority:
+        release_tooling_overlay(root, public_sha, authority)
+        if git(root, "--no-replace-objects", "rev-parse", tool_sha + ":" + PATCH_TOOL) != git(
+                root, "--no-replace-objects", "rev-parse", authority + ":" + PATCH_TOOL):
+            raise ValueError("Approved scoped wrapper differs from the current release-tooling overlay")
     if git(root, "--no-replace-objects", "rev-parse", public_sha + "^{tree}").decode().strip() != selection["TARGET_PUBLIC_TREE"]:
         raise ValueError("Selected public tree differs from the approved patch selection")
     source_exact(root, public_sha, profile.get("LOCAL_CONFIG_OVERRIDES", ()), tool_sha)
@@ -509,17 +566,30 @@ def verify_patch_source(root, profile, authority, selection_path, selection_sha,
     return selection
 
 
-def fresh_sources(root, profile, patch=None):
+def fresh_sources(root, profile, patch=None, *, content_overlay=None):
     authority = fresh_public(root, profile)
     public_fetch = {"ROLE": "PUBLIC_PRODUCT", "METHOD": "GIT_FETCH", "RESULT": "SUCCESS",
                     "TIP_SHA": authority, "FETCHED_AT_UTC": now()}
-    if patch is None:
+    if content_overlay is not None:
+        public_sha, tooling_sha = content_overlay
+        if public_sha == authority:
+            raise ValueError("Current-tip content reconciliation does not need a selected tooling overlay")
+        public_fetch["SELECTED_SHA"] = public_sha
+        public_fetch["RELEASE_TOOLING_OVERLAY"] = release_tooling_overlay(root, public_sha, authority)
+        public_ancestor(root, tooling_sha, authority)
+        if git(root, "--no-replace-objects", "rev-parse", tooling_sha + ":" + PATCH_TOOL) != git(
+                root, "--no-replace-objects", "rev-parse", authority + ":" + PATCH_TOOL):
+            raise ValueError("Approved reconciliation wrapper differs from the current release-tooling overlay")
+        source_exact(root, public_sha, profile.get("LOCAL_CONFIG_OVERRIDES", ()), tooling_sha)
+    elif patch is None:
         public_sha = authority
         source_exact(root, public_sha, profile.get("LOCAL_CONFIG_OVERRIDES", ()))
     else:
         selection = verify_patch_source(root, profile, authority, *patch)
         public_sha = selection["TARGET_PUBLIC_SHA"]
         public_fetch["SELECTED_SHA"] = public_sha
+        if selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and public_sha != authority:
+            public_fetch["RELEASE_TOOLING_OVERLAY"] = release_tooling_overlay(root, public_sha, authority)
     commit = gh(profile, "commits/" + profile["PRIVATE_CONTENT_BRANCH"])
     sha = commit.get("sha", "")
     tree_sha = commit.get("commit", {}).get("tree", {}).get("sha", "")
@@ -1986,19 +2056,32 @@ def reconciled_patch_content(root, profile, bundle, selection, prior, rows):
     after = read_json(load_descriptor(applied, plan["CANONICAL_MANIFEST"]))
     if before != prior["manifest"] or after != rows or not plan["CHANGES"]:
         raise ValueError("Applied content must match the installed baseline and current canonical bytes")
+    projection_reuse = None
     for authority, key in (("PUBLIC_PRODUCT_DATA", "PUBLIC_MASTER_SHA"),
                            ("PRIVATE_CONTENT_UPSTREAM", "CONTENT_DUMP_SHA")):
         snapshot = plan["SOURCE_SNAPSHOTS"][authority]
-        if (snapshot["BASE_SHA"] != prior["acceptance"][key]
-                or snapshot["BEFORE"] != prior["reconciliation"]["SOURCE_SNAPSHOTS"][authority]["AFTER"]
+        installed = prior["acceptance"][key]
+        if (snapshot["BEFORE"] != prior["reconciliation"]["SOURCE_SNAPSHOTS"][authority]["AFTER"]
                 or snapshot["AFTER"] != tree_files(root, profile, authority, target[key])):
             raise ValueError("Applied scoped content transition differs from its authoritative source states")
+        if snapshot["BASE_SHA"] != installed:
+            if authority != "PUBLIC_PRODUCT_DATA":
+                raise ValueError("Applied scoped reconciliation did not start from the installed private dump")
+            public_ancestor(root, snapshot["BASE_SHA"], installed)
+            if (snapshot["BEFORE"] != tree_files(root, profile, authority, snapshot["BASE_SHA"])
+                    or snapshot["BEFORE"] != tree_files(root, profile, authority, installed)):
+                raise ValueError("The ancestor canonical checkpoint differs from the installed public content projection")
+            projection_reuse = {
+                "CANONICAL_BASE_PUBLIC_SHA": snapshot["BASE_SHA"], "INSTALLED_PUBLIC_SHA": installed,
+                "SOURCE_PROJECTION_SHA256": digest(encoded(snapshot["BEFORE"])),
+                "INSTALLED_RECONCILIATION_SHA256": prior["build_attempt"]["RECONCILIATION"]["SHA256"],
+            }
     summary = summarize_reconciliation(applied, plan)
     summary["BEFORE_MANIFEST"] = stash(bundle, "before-manifest.json", encoded(before) + b"\n")
     summary["CANONICAL_MANIFEST"] = stash(bundle, "manifest.json", encoded(after) + b"\n")
     validate_reconciliation_summary(bundle, summary)
     write_json(bundle / "reconciliation-summary.json", summary, exclusive=True)
-    return summary
+    return summary, projection_reuse
 
 
 def canonical_content_source_worktree(root, selected):
@@ -2015,12 +2098,16 @@ def canonical_content_source_worktree(root, selected):
 
 
 def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_receipt=None, patch=None, reused_context=None,
-           *, already_present=None, source_root=None):
+           *, already_present=None, source_root=None, content_overlay=None):
     if patch is not None and (already_present is not None or source_root is not None):
         raise ValueError("Already-present content and alternate source views are unavailable in selected-patch intake")
     attempt_id, started = uuid.uuid4().hex, now()
-    public_sha, dump_sha, public_fetch, dump_fetch = (fresh_sources(source_root or root, profile) if patch is None
-                                                    else fresh_sources(root, profile, patch))
+    if content_overlay is not None:
+        public_sha, dump_sha, public_fetch, dump_fetch = fresh_sources(root, profile, content_overlay=content_overlay)
+    elif patch is None:
+        public_sha, dump_sha, public_fetch, dump_fetch = fresh_sources(source_root or root, profile)
+    else:
+        public_sha, dump_sha, public_fetch, dump_fetch = fresh_sources(root, profile, patch)
     public_fetch["ATTEMPT_ID"] = dump_fetch["ATTEMPT_ID"] = attempt_id
     state_root = Path(profile["STATE_ROOT"])
     state_root.mkdir(parents=True, exist_ok=True)
@@ -2044,13 +2131,15 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
         raise ValueError("Canonical GameData changed without approved reconciliation")
     bundle = state_root / ("attempt-" + uuid.uuid4().hex)
     bundle.mkdir()
+    projection_reuse = None
     if not combined:
         write_json(bundle / "before-manifest.json", rows)
     if patch is None:
         plan, projected = reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, rows, resolutions,
                                          generated_receipt, surfaces_receipt, already_present=already_present, source_root=source_root)
     elif combined:
-        plan, projected = reconciled_patch_content(root, profile, bundle, selection, reused_context, rows), {}
+        plan, projection_reuse = reconciled_patch_content(root, profile, bundle, selection, reused_context, rows)
+        projected = {}
     else:
         plan, projected = unchanged_patch_content(root, profile, bundle, public_sha, dump_sha, reused_context, rows), {}
     if not combined:
@@ -2074,15 +2163,18 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
             raise ValueError("Windows patch GameData differs from the approved installed-to-target transition")
         attempt["WINDOWS_PATCH_SELECTION"] = stash(bundle, "patch-selection.json", encoded(selection) + b"\n")
         attempt["WINDOWS_PATCH_TOOL_SOURCE_SHA"] = tooling_sha
+    if projection_reuse is not None:
+        attempt["WINDOWS_INSTALLED_PUBLIC_PROJECTION_REUSE"] = projection_reuse
     write_json(bundle / "prepared.json", attempt)
     write_json(state_root / "latest-plan.json", {"BUNDLE": str(bundle), "PLAN_SHA256": digest(encoded(plan))})
     return bundle, attempt, plan, projected, states
 
 
 def apply_content(root, profile, approved_plan_sha256, resolutions=None, generated_receipt=None, surfaces_receipt=None,
-                  *, already_present=None, source_root=None):
+                  *, already_present=None, source_root=None, content_overlay=None):
     bundle, attempt, plan, projected, states = intake(root, profile, resolutions, generated_receipt, surfaces_receipt,
-                                                       already_present=already_present, source_root=source_root)
+                                                       already_present=already_present, source_root=source_root,
+                                                       content_overlay=content_overlay)
     if digest(encoded(plan)) != approved_plan_sha256:
         raise ValueError("Fresh content plan differs from the approved plan")
     canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"])
@@ -2776,6 +2868,23 @@ def validate_windows_reuse(bundle, attempt, selection):
             for value in (attempt, prior_build, prior_startup)]
     if rows[0] != rows[1] or rows[0] != rows[2]:
         raise ValueError("Windows reused output bytes differ from the prior build/startup")
+    return prior_build
+
+
+def validate_installed_public_projection(attempt, selection, reconciliation, prior_build):
+    checkpoint_public = reconciliation.get("PRIOR_CHECKPOINT", {}).get("PUBLIC_MASTER_SHA")
+    installed_public = selection["INSTALLED_PUBLIC_SHA"]
+    proof = attempt.get("WINDOWS_INSTALLED_PUBLIC_PROJECTION_REUSE")
+    if checkpoint_public == installed_public:
+        if proof is not None:
+            raise ValueError("Unexpected ancestor public projection reuse")
+        return
+    snapshot = reconciliation["SOURCE_SNAPSHOTS"]["PUBLIC_PRODUCT_DATA"]
+    if (not patch_hash(checkpoint_public, 40) or snapshot["BASE_SHA"] != checkpoint_public
+            or proof != {"CANONICAL_BASE_PUBLIC_SHA": checkpoint_public, "INSTALLED_PUBLIC_SHA": installed_public,
+                         "SOURCE_PROJECTION_SHA256": digest(encoded(snapshot["BEFORE"])),
+                         "INSTALLED_RECONCILIATION_SHA256": prior_build["RECONCILIATION"]["SHA256"]}):
+        raise ValueError("Installed scoped build lacks its measured equivalent ancestor content projection")
 
 
 def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
@@ -2806,8 +2915,11 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
         selected_fetch = key == "PUBLIC_FETCH" and selection is not None
         identity_matches = (patch_hash(fetch.get("TIP_SHA"), 40) and fetch.get("SELECTED_SHA") == attempt[field]
                             if selected_fetch else fetch.get("TIP_SHA") == attempt[field] and "SELECTED_SHA" not in fetch)
-        if selected_fetch and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH":
-            identity_matches = identity_matches and fetch.get("TIP_SHA") == attempt[field]
+        overlay = fetch.get("RELEASE_TOOLING_OVERLAY")
+        if selected_fetch and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and fetch.get("TIP_SHA") != attempt[field]:
+            validate_release_tooling_overlay(overlay, attempt[field], fetch.get("TIP_SHA"))
+        elif overlay is not None:
+            raise ValueError("Unexpected public release-tooling overlay")
         if (fetch.get("RESULT") != "SUCCESS" or not identity_matches
                 or fetch.get("ATTEMPT_ID") != attempt["ATTEMPT_ID"] or fetch.get("ROLE") != expected_role
                 or fetch.get("METHOD") != expected_method or not fetch.get("FETCHED_AT_UTC")
@@ -2819,8 +2931,7 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
     for row in binaries:
         if type(row.get("bytes")) is not int or row["bytes"] <= 0 or not re.fullmatch("[0-9a-f]{64}", row.get("sha256", "")):
             raise ValueError("Measured Windows output identity is invalid")
-    if selection is not None:
-        validate_windows_reuse(bundle, attempt, selection)
+    prior_build = validate_windows_reuse(bundle, attempt, selection) if selection is not None else None
     reconciliation = read_json(load_descriptor(bundle, attempt["RECONCILIATION"]))
     combined = selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
     rows = validate_reconciliation_summary(bundle, reconciliation,
@@ -2830,9 +2941,11 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
         if (reconciliation["CANONICAL_BEFORE_MANIFEST"] != selection["INSTALLED_GAMEDATA_MANIFEST"]
                 or not reconciliation["CHANGES"]
                 or checkpoint.get("CONTENT_DUMP_SHA") != selection["INSTALLED_CONTENT_DUMP_SHA"]
-                or checkpoint.get("WINDOWS_GAMEDATA_MANIFEST") != selection["INSTALLED_GAMEDATA_MANIFEST"]
-                or checkpoint.get("PUBLIC_MASTER_SHA") != selection["INSTALLED_PUBLIC_SHA"]):
+                or checkpoint.get("WINDOWS_GAMEDATA_MANIFEST") != selection["INSTALLED_GAMEDATA_MANIFEST"]):
             raise ValueError("Frozen combined patch requires its applied installed-to-target content transition")
+        validate_installed_public_projection(attempt, selection, reconciliation, prior_build)
+    elif "WINDOWS_INSTALLED_PUBLIC_PROJECTION_REUSE" in attempt:
+        raise ValueError("Unexpected installed public projection reuse")
     if "WINDOWS_RUNTIME_CATALOG_VALIDATION" in attempt:
         catalog_validation = attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"]
         validate_manifest(catalog_validation)
@@ -3191,6 +3304,7 @@ def main(argv=None):
     parser.add_argument("--patch-selection", type=Path)
     parser.add_argument("--approved-patch-selection-sha256")
     parser.add_argument("--patch-tool-source-sha")
+    parser.add_argument("--content-public-sha", help="Exact authorized source for content reconciliation beneath a tooling-only overlay")
     parser.add_argument("--patch-windows-baseline", type=Path)
     parser.add_argument("--patch-windows-baseline-sha256")
     parser.add_argument("--resolutions", type=Path)
@@ -3209,7 +3323,16 @@ def main(argv=None):
     args, child = parser.parse_known_args(argv)
     try:
         root = args.repository_root.resolve(strict=True)
-        patch = (args.patch_selection, args.approved_patch_selection_sha256, args.patch_tool_source_sha)
+        content_overlay = None
+        if args.content_public_sha:
+            if (args.mode not in ("prepare-build", "reconcile-content")
+                    or not patch_hash(args.content_public_sha, 40) or not patch_hash(args.patch_tool_source_sha, 40)
+                    or args.patch_selection or args.approved_patch_selection_sha256
+                    or args.already_present_content or args.content_source_worktree):
+                raise ValueError("Selected content source requires exact authorized SHA and release tooling for canonical reconciliation")
+            content_overlay = (args.content_public_sha, args.patch_tool_source_sha)
+        patch = (args.patch_selection, args.approved_patch_selection_sha256,
+                 None if content_overlay else args.patch_tool_source_sha)
         reuse = (args.patch_windows_baseline, args.patch_windows_baseline_sha256)
         if any(patch) and (not all(patch) or args.mode not in ("prepare-build", "run-build")):
             raise ValueError("Patch intake requires an exact selection, digest and public tooling commit")
@@ -3221,7 +3344,7 @@ def main(argv=None):
             release_arguments = (args.profile, args.approved_plan_sha256, args.resolutions,
                                  args.generated_items_receipt, args.generated_surfaces_receipt, args.build_attempt, args.windows_receipt,
                                  args.acceptance_evidence, args.publishing, child, patch, reuse,
-                                 args.already_present_content, args.content_source_worktree)
+                                 args.already_present_content, args.content_source_worktree, content_overlay)
             if args.mode != "verify-build-token" or any(release_arguments):
                 raise ValueError("Developer compilation cannot replace a governed build, publishing or release validation")
             print("WINDOWS_BUILD_SCOPE=DEVELOPER; PRIVATE_RELEASE_PROFILE=NOT_REQUIRED")
@@ -3257,13 +3380,15 @@ def main(argv=None):
                 raise ValueError("Explicit hash-bound safe content-plan approval required")
             apply_content(root, profile, args.approved_plan_sha256, read_json(args.resolutions) if args.resolutions else None,
                           args.generated_items_receipt, args.generated_surfaces_receipt,
-                          already_present=args.already_present_content, source_root=source_root)
+                          already_present=args.already_present_content, source_root=source_root,
+                          content_overlay=content_overlay)
         elif args.mode == "prepare-build":
             prior = load_windows_patch_baseline(read_patch_selection(patch[0], patch[1]), *reuse) if patch and reuse else None
             bundle, attempt, plan, _, _ = intake(root, profile, read_json(args.resolutions) if args.resolutions else None,
                                                 args.generated_items_receipt, args.generated_surfaces_receipt,
                                                 patch=patch, reused_context=prior,
-                                                already_present=args.already_present_content, source_root=source_root)
+                                                already_present=args.already_present_content, source_root=source_root,
+                                                content_overlay=content_overlay)
             print("CONTENT_PLAN_SHA256=" + digest(encoded(plan)))
             print("BUILD_ATTEMPT_RECEIPT=" + (bundle / "prepared.json").relative_to(root).as_posix())
             catalog_rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
