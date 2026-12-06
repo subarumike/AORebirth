@@ -974,6 +974,7 @@ namespace ZoneEngine_New.Core.Playfield
             services.AddSingleton(_inventoryMoves);
             services.AddSingleton(_inventoryFlush);
             services.AddSingleton(_trades);
+            services.AddSingleton<IShopTradeLifecycle>(_trades);
             services.AddSingleton(_characterSnapshot);
             services.AddSingleton(new WorldSimulationAccess());
             services.Add(new ServiceDescriptor(typeof(Identity), Identity));
