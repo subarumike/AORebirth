@@ -428,7 +428,9 @@ def read_patch_selection(path, expected):
         raise ValueError("Approved patch must be ZoneEngine-only with unchanged schema")
     same_dump = value["INSTALLED_CONTENT_DUMP_SHA"] == value["TARGET_CONTENT_DUMP_SHA"]
     same_manifest = value["INSTALLED_GAMEDATA_MANIFEST"] == value["TARGET_GAMEDATA_MANIFEST"]
-    if patch_class == "RUNTIME_PATCH" and not (same_dump and same_manifest):
+    # A fresh private dump revision can leave its runtime projection unchanged.
+    # Intake verifies that projection against the accepted baseline.
+    if patch_class == "RUNTIME_PATCH" and not same_manifest:
         raise ValueError("An ancestor-eligible runtime patch requires unchanged GameData")
     if patch_class == "RUNTIME_CONTENT_PATCH" and (same_dump or same_manifest):
         raise ValueError("A runtime and content patch requires both a changed private dump and reconciled GameData")
