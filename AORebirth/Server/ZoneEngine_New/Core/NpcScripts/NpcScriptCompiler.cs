@@ -956,7 +956,17 @@ public sealed class NpcScriptCompiler
                     return null;
                 }
 
-                patrol = new ScriptPatrol(route, GetBool(patrolElement, "Run", false));
+                if (patrolElement.TryGetProperty("ResumeAfterEvade", out JsonElement resume)
+                    && resume.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                {
+                    problems.Add(where + "Movement.Patrol.ResumeAfterEvade must be a boolean");
+                    return null;
+                }
+
+                patrol = new ScriptPatrol(route, GetBool(patrolElement, "Run", false))
+                {
+                    ResumeAfterEvade = resume.ValueKind == JsonValueKind.True
+                };
             }
             else if (movement.TryGetProperty("Wander", out JsonElement wanderElement))
             {
