@@ -379,7 +379,7 @@ internal sealed class NpcContentActivationService(Playfield playfield, DynelRegi
     {
         foreach (var shop in npc.OwnedShops())
         {
-            playfield.GetRequiredService<TradeService>().CloseMachine(shop, reason);
+            playfield.GetRequiredService<IShopTradeLifecycle>().CloseMachine(shop, reason);
             shop.Playfield = null;
         }
     }
@@ -409,7 +409,7 @@ internal sealed class NpcContentActivationService(Playfield playfield, DynelRegi
         _bindings.Clear();
         foreach (var shop in _standaloneShops.Keys)
         {
-            playfield.GetRequiredService<ZoneEngine_New.Core.Trade.TradeService>().CloseMachine(shop, "playfield shutdown");
+            playfield.GetRequiredService<IShopTradeLifecycle>().CloseMachine(shop, "playfield shutdown");
             shop.Playfield = null;
         }
         _standaloneShops.Clear();

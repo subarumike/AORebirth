@@ -26,7 +26,7 @@ namespace ZoneEngine_New.Core.Trade
     /// many sessions at once. All mutation runs on the owning playfield's tick thread — the registry
     /// lock only protects lookups made from another playfield (transfer, shutdown).
     /// </summary>
-    public sealed class TradeService
+    public sealed class TradeService : IShopTradeLifecycle
     {
         /// <summary>Walking further than this from the trade anchor cancels the window.</summary>
         public const double RangeCancelDistance = LootableDynel.OpenRange;
@@ -993,7 +993,7 @@ namespace ZoneEngine_New.Core.Trade
                         : new(first.Identity.Instance, firstCash, nanos[0])
                 };
                 if (second != null) characters.Add(new(second.Identity.Instance, secondCash, nanos[1]));
-                _persistence.Persist(new TradePersistenceBatch(inserts.Values.ToArray(), updates.Values.ToArray(), characters));
+                PersistPlan(new TradePersistenceBatch(inserts.Values.ToArray(), updates.Values.ToArray(), characters));
                 foreach (var flush in pending) flush?.MarkNewlyPersisted();
 
                 void Place(Item item, Identity container, int slot)
@@ -1030,6 +1030,8 @@ namespace ZoneEngine_New.Core.Trade
                 throw;
             }
         }
+
+        void PersistPlan(TradePersistenceBatch batch) => _persistence.Persist(batch);
 
         void FailedCommit(TradeSession session, Exception exception, bool durable)
         {
@@ -1683,7 +1685,7 @@ namespace ZoneEngine_New.Core.Trade
             int finalCash, Action onCommitted)
             => NanoRuntime.TryApplyPaidBuffs(npc, player, selections, DateTime.UtcNow, snapshot =>
             {
-                _persistence.Persist(new TradePersistenceBatch([], [],
+                PersistPlan(new TradePersistenceBatch([], [],
                     [new TradeCharacterWrite(player.Identity.Instance, finalCash, [], ActiveNanos: snapshot)]));
                 onCommitted();
             });
