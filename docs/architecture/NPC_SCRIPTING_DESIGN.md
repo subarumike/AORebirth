@@ -266,6 +266,8 @@ Instant unless marked blocking. Operands are constants or `$Param` slots.
 | `SpawnNpc` hash, offset, `DespawnWithOwner` | `SpawnMob` with `SpawnSource.Script`; tracked by the runner | cap (4) |
 | `Despawn` | `SpawnService.DespawnNpc(self)`, ends the program | |
 | `Gfx` id, `On` / `At` / `From`+`To` | `GfxTriggerMessage` (below) to the NPC's observers | |
+| `SpellGfx` id or `$Gfx` parameter | Plays a single attached SpellList visual for observers. Each pulse has a fresh identity. | Visual only |
+| `If` with `InCombat` and `Goto` | Checks outgoing combat, incoming attacks and pending threat. `HasTarget` still checks only the selected opponent. | Recheck after waits before effects or removal. |
 | `CastNano` id, `Self` / `Target` | existing nano runtime entry | |
 | `SetStat` stat, value | `Stats.Set(..., dirty: true)` for pose / flags style spawn states | stat by `CharacterStat` name only |
 | `SetVar` / `AddVar` / `If` var op value, `Goto` | 8 int slots, compiled predicates | `If` also supports `Health <`, `HasTarget`, `PlayersNear r`, `Chance p` |
@@ -427,7 +429,7 @@ project and `SharedBuild/source-inventory`.
 
 In: triggers `Spawned`, `Arrived`, `Stuck`, `HealthBelow`, `Death`, `Reset`, `CombatStart`, `CombatEnd`,
 `NanoEnded`, `Timer` (`EveryMs`), `Used`; verbs `Wait`, `WalkTo`/`RunTo` (object form `To` + `Direct` for a straight-line step off the navmesh), `Emote` (optional `DurationMs`), `Say`,
-`SpawnWorldItem`, `Gfx` (anchors `On: Self`, `At`, `Offset`, `From`/`To`), `Despawn`, `SetStat`, `SetVar`/`AddVar`,
+`SpawnWorldItem`, `Gfx` (anchors `On: Self`, `At`, `Offset`, `From`/`To`), `SpellGfx`, `Despawn`, `SetStat`, `SetVar`/`AddVar`,
 `If` (jumps to its `Goto` label when the condition holds), `Goto`/`Label`, `Random`, `Restart`, `ReleaseMovement`, `SetHome`,
 `End`; bindings by `Hash` (optionally per `Playfield`), `SpawnPoint`, `NpcKey`; `Movement` shorthand (`Patrol`,
 `Wander`). Timer handlers re-arm themselves and never queue up. An interrupting handler suspends the running one,
