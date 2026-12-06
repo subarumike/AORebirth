@@ -179,6 +179,16 @@
           ]
         },
         "SpellGfx": { "$ref": "#/$defs/gfxId", "description": "Play a SpellList visual on this NPC for nearby observers." },
+        "EngageNearby": {
+          "description": "An idle NPC engages the nearest visible idle NPC with this exact spawn hash.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Hash", "Radius"],
+          "properties": {
+            "Hash": { "type": "string", "minLength": 1 },
+            "Radius": { "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        },
         "Despawn": { "type": "boolean", "description": "The NPC leaves the world as a GM despawn would." },
         "SetStat": {
           "type": "object",

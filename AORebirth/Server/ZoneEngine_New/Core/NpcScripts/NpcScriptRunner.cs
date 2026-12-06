@@ -421,6 +421,10 @@ public sealed class NpcScriptRunner
                     DoSpellGfx(IntValue(op.A));
                     break;
 
+                case ScriptOpCode.EngageNearby:
+                    _npc.Brain?.EngageNearbySpawn(_program.Strings[op.A], op.B);
+                    break;
+
                 case ScriptOpCode.Despawn:
                     _handler = -1;
                     _suspendedHandler = -1;

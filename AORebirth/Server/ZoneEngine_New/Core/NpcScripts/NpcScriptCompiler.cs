@@ -366,6 +366,17 @@ public sealed class NpcScriptCompiler
                     ctx.Error("SpellGfx needs a valid effect id or a $Gfx parameter");
                 return;
 
+            case "EngageNearby":
+            {
+                string? hash = GetString(value, "Hash");
+                int radius = GetInt(value, "Radius", 0);
+                if (string.IsNullOrWhiteSpace(hash) || !_gameData.HasMobTemplate(hash) || radius is < 1 or > 100)
+                    ctx.Error("EngageNearby needs a known NPC spawn hash and a radius of 1..100 meters");
+                else
+                    ctx.Ops.Add(new ScriptOp(ScriptOpCode.EngageNearby, ctx.String(hash), radius));
+                return;
+            }
+
             case "Despawn":
                 ctx.Ops.Add(new ScriptOp(ScriptOpCode.Despawn));
                 return;

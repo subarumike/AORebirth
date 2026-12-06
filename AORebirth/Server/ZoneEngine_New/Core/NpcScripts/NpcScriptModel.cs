@@ -85,7 +85,10 @@ public enum ScriptOpCode : byte
     SetHome,
 
     /// <summary>A = gfx id value ref for a SpellList effect attached to the NPC.</summary>
-    SpellGfx
+    SpellGfx,
+
+    /// <summary>A = exact spawn hash in the string table, B = search radius in meters.</summary>
+    EngageNearby
 }
 
 public enum GfxAnchor
