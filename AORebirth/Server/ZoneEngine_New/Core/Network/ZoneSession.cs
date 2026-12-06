@@ -83,7 +83,7 @@ namespace ZoneEngine_New.Core.Network
         private const int CompressedSendTimeoutMilliseconds = 60_000;
         private SocketSendStream? _sendStream;
         private ZLibStream? _zStream;
-        private short _packetNumber;
+        private ushort _packetNumber;
         private bool _outboundCompressed;
         private volatile bool _closed;
         private PlayfieldTransfer? _transfer;
@@ -1026,9 +1026,9 @@ namespace ZoneEngine_New.Core.Network
 
             lock (_compressSync)
             {
-                byte[] packetNumberBytes = BitConverter.GetBytes(_packetNumber++);
-                buffer[0] = packetNumberBytes[1];
-                buffer[1] = packetNumberBytes[0];
+                // Connection.dll (18.8.62_EP1) rejects sequence zero and wraps ordinary frames from 65535 to 1.
+                BinaryPrimitives.WriteUInt16BigEndian(buffer, _packetNumber);
+                _packetNumber = _packetNumber == ushort.MaxValue ? (ushort)1 : (ushort)(_packetNumber + 1);
                 zStream.Write(buffer, 0, buffer.Length);
                 zStream.Flush();
             }

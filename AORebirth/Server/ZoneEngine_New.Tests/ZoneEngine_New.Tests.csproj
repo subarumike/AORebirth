@@ -58,6 +58,13 @@
     <Compile Include="ChatNetworkTests.cs" />
     <Compile Include="ClientSendTests.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(ZoneCompressedSequenceFocusedTests)' == 'true'">
+    <ProjectReference Remove="@(ProjectReference)" />
+    <ProjectReference Include="..\ZoneEngine_New\ZoneEngine_New.csproj" />
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs" />
+    <Compile Include="ZoneCompressedSequenceTests.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(StaticDoorFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs" />
