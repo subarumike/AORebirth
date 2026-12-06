@@ -1831,6 +1831,10 @@ class PatchSourceSelectionTests(unittest.TestCase):
                     self.verify()
                 self.selection[key] = old
 
+    def test_runtime_patch_can_check_a_new_dump_with_the_same_manifest(self):
+        self.selection["TARGET_CONTENT_DUMP_SHA"] = "9" * 40
+        self.assertEqual(self.verify(), self.selection)
+
     def test_combined_patch_requires_fresh_master_and_actual_content_transition(self):
         self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
                               TARGET_GAMEDATA_MANIFEST="8" * 64)
