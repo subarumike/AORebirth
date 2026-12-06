@@ -69,6 +69,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public NpcCharacter? OwnerNpc { get; set; }
 
+        /// <summary>A named dialogue shop is announced only to the player opening its pane.</summary>
+        internal bool IsDialogueShop => OwnerNpc is { } owner && !ReferenceEquals(owner.Shop, this);
+
         public Identity PlacementIdentity { get; set; }
 
         /// <summary>Credits the machine pays per unit of item value when buying from a player.</summary>

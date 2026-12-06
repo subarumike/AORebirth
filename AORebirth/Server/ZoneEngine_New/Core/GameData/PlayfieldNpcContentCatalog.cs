@@ -88,9 +88,15 @@ public sealed class PlayfieldNpcContentCatalog
 
     internal static void RequireVendor(WorldVendorDefinition vendor)
     {
-        if (vendor == null || vendor.InstanceId <= 0 || vendor.TemplateId <= 0 || vendor.Stock == null
-            || vendor.Stock.Length == 0 || vendor.Stock.Where((row, index) => row == null || row.Slot != index
-                || row.LowId <= 0 || row.HighId <= 0 || row.Quality <= 0).Any())
-            throw new InvalidDataException("Invalid vendor identity, template or stock.");
+        if (!IsValidVendor(vendor))
+            throw new InvalidDataException("Invalid vendor identity, template, sell modifier or stock.");
     }
+
+    internal static bool IsValidVendor(WorldVendorDefinition? vendor)
+        => vendor is { InstanceId: > 0, TemplateId: > 0, Stock.Length: > 0 }
+            && vendor.SellModifier is not <= 0
+            && !vendor.Stock.Where((row, index) => row == null || row.Slot != index
+            || row.LowId <= 0 || row.HighId <= 0 || row.Quality <= 0 || row.ServiceNanoId < 0
+            || row.CrystalNanoId is <= 0 || row.MinimumRecipientLevel is <= 0
+            || (row.ServiceNanoId == 0 && (row.CrystalNanoId.HasValue || row.MinimumRecipientLevel.HasValue))).Any();
 }

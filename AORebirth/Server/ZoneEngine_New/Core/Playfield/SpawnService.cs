@@ -222,7 +222,10 @@ namespace ZoneEngine_New.Core.Playfield
                 _playfield.GetRequiredService<IInventoryRepository>());
             Metrics.TickStallWatch.Stage("spawn.rebase", identity.Instance);
             npc.Rebase();
-            TryAttachShop(npc);
+            NpcContentBinding? shopBinding = null;
+            var npcContent = _playfield.GetService<NpcContentActivationService>();
+            if (npcContent?.TryPrepareNanoServiceShop(npc, out shopBinding) != true)
+                TryAttachShop(npc);
             // Vendors fight back like any NPC; only NoCombat (blue-named or flagged) NPCs stay brainless.
             if (attachDefaultBrain && npc.Attackable)
                 NpcBrain.Create(npc, new Vector3(at.x, at.y, at.z), NpcAiProfiles.Resolve(template.Hash));
@@ -239,6 +242,8 @@ namespace ZoneEngine_New.Core.Playfield
                 _registry.Register(npc);
             else if (!_registry.TryRegister(npc))
                 throw new InvalidOperationException("The accepted NPC identity is already registered.");
+            if (npcContent != null && shopBinding != null)
+                npcContent.Bind(npc, shopBinding);
             _playfield.GetRequiredService<PlayfieldLocality>().RegisterDynel(npc);
 
             Metrics.TickStallWatch.Stage("spawn.log", identity.Instance);

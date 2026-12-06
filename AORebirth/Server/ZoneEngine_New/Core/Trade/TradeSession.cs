@@ -146,6 +146,9 @@ namespace ZoneEngine_New.Core.Trade
         public NpcCharacter? Npc { get; }
         internal ZoneEngine_New.Core.Network.IZoneSession? AcceptedShopTransport { get; }
 
+        /// <summary>The native Computer Literacy discount captured when a nano service shop opens.</summary>
+        internal int? NativeShopPricingSkillSteps { get; init; }
+
         public TradeOffer InitiatorOffer { get; }
 
         public TradeOffer PartnerOffer { get; }

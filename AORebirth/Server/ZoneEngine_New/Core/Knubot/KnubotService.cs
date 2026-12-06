@@ -16,7 +16,10 @@ using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Logging;
 using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
+using ZoneEngine_New.Core.Playfield.Locality;
 using ZoneEngine_New.Core.Trade;
+
+using Quaternion = AORebirth.Core.Vector.Quaternion;
 
 /// <summary>
 /// Knubot conversations: open picks the first opener whose conditions pass, each line applies its effects
@@ -141,6 +144,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
             }, 0));
             Say(conversation, opener.Say!, 0);
             Pump(conversation);
+            FaceSpeaker(conversation);
             opened = conversation;
         }
 
@@ -261,12 +265,43 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                     Identity = player.Identity, Target = npc.Identity, Unknown1 = 2, Unknown2 = 1
                 }, 0));
                 Pump(conversation);
+                FaceSpeaker(conversation);
             }
 
             conversation.LastActivityAt = _milliseconds();
             effects.Trades.TryOpenKnubot(player, npc, TradeText(npc), script.TradeSlots);
             return true;
         }
+    }
+
+    void FaceSpeaker(Conversation conversation)
+    {
+        NpcCharacter npc = conversation.Npc;
+        if (!conversation.Script.FacePlayerOnOpen || npc.Brain?.IsBusy == true || !Valid(conversation))
+            return;
+
+        // An NPC keeps facing its current speaker while another player opens a separate chat.
+        if (_sessions.Any(pair => !ReferenceEquals(pair.Value, conversation) && ReferenceEquals(pair.Value.Npc, npc)
+            && !pair.Value.Closing && Valid(pair.Value)))
+            return;
+
+        double x = conversation.Player.Position.x - npc.Position.x;
+        double z = conversation.Player.Position.z - npc.Position.z;
+        double distance = Math.Sqrt(x * x + z * z);
+        if (!double.IsFinite(distance) || distance < 0.001)
+            return;
+
+        float halfYaw = (float)(Math.Atan2(x, z) * 0.5);
+        npc.Rotation = new Quaternion(0, MathF.Sin(halfYaw), 0, MathF.Cos(halfYaw));
+        var direction = new Vector3((float)(x / distance), 0, (float)(z / distance));
+        conversation.Playfield.GetRequiredService<PlayfieldLocality>().Announce(npc, new SetWantedDirectionMessage
+        {
+            Identity = npc.Identity,
+            Unknown = 0,
+            DirectinVector = direction
+        });
+        logger.Debug(FormattableString.Invariant(
+            $"Knubot facing npc={npc.Identity.Instance} player={conversation.Player.Identity.Instance} x={direction.X:F4} z={direction.Z:F4}"));
     }
 
     /// <summary>An item put into or taken out of the Give Item window.</summary>
@@ -667,6 +702,8 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
     bool Valid(Conversation conversation) => Current(conversation.Transport, out Player player, out Playfield playfield)
         && ReferenceEquals(player, conversation.Player) && ReferenceEquals(playfield, conversation.Playfield)
+        && playfield.GetRequiredService<DynelRegistry>().TryGet(conversation.Npc.Identity, out var npc)
+        && ReferenceEquals(npc, conversation.Npc)
         && InReach(player, conversation.Npc)
         && _sessions.TryGetValue(player.Identity.Instance, out Conversation? current) && ReferenceEquals(current, conversation);
 
@@ -678,7 +715,8 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
     {
         player = transport?.Player!;
         playfield = player?.Playfield!;
-        return transport != null && transport.State == SessionState.InPlay && player != null && playfield != null
+        return transport != null && transport.State == SessionState.InPlay && !transport.IsClosed && !transport.IsTransferring
+            && player != null && playfield is { IsDisposed: false }
             && ReferenceEquals(player.Session, transport) && !player.IsDead && !player.IsPersistenceQuarantined
             && player.Inventory.IsHydrated && playfield.GetRequiredService<DynelRegistry>().TryGet(player.Identity, out var current)
             && ReferenceEquals(current, player);

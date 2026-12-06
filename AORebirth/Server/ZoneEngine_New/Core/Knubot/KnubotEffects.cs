@@ -211,13 +211,20 @@ public sealed record KnubotTakeItem(HashSet<int> TemplateIds, int Count) : Knubo
     }
 }
 
-/// <summary><c>{shop}</c>: opens the NPC's vendor window.</summary>
-public sealed record KnubotOpenShop : KnubotEffect
+/// <summary><c>{shop}</c> or <c>{shop CATEGORY}</c>: opens the NPC's native vendor window.</summary>
+public sealed record KnubotOpenShop(string? Category = null) : KnubotEffect
 {
-    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services) => context.Npc.Shop != null;
+    VendingMachine? FindShop(KnubotContext context)
+        => Category == null ? context.Npc.Shop : context.Npc.FindNanoServiceShop(Category);
+
+    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
+        => FindShop(context) != null;
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
-        => services.Trades.TryOpenShop(context.Player, context.Npc.Shop!);
+    {
+        if (FindShop(context) is { } shop)
+            services.Trades.TryOpenShop(context.Player, shop);
+    }
 }
 
 /// <summary><c>{opentrade}</c>: opens the NPC's Give Item window for the script's Trades.</summary>

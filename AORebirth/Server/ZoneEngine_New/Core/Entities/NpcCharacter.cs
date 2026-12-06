@@ -77,6 +77,23 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public VendingMachine? Shop { get; private set; }
 
+        IReadOnlyDictionary<string, VendingMachine>? _nanoServiceShops;
+
+        internal VendingMachine? FindNanoServiceShop(string category)
+            => _nanoServiceShops != null && _nanoServiceShops.TryGetValue(category, out var shop) ? shop : null;
+
+        internal bool OwnsShop(VendingMachine machine)
+            => ReferenceEquals(Shop, machine) || (_nanoServiceShops?.Values.Contains(machine) ?? false);
+
+        internal IEnumerable<VendingMachine> OwnedShops()
+        {
+            if (Shop != null)
+                yield return Shop;
+            if (_nanoServiceShops != null)
+                foreach (var shop in _nanoServiceShops.Values)
+                    yield return shop;
+        }
+
         public NpcBrain? Brain { get; private set; }
 
         /// <summary>The NpcScripts program this NPC runs; null for the (vast) majority that run none.</summary>
@@ -188,6 +205,14 @@ namespace ZoneEngine_New.Core.Entities
             SetCharacterFlag(CharacterFlags.HasItemsForSale, true);
         }
 
+        internal void AttachNanoServiceShops(IReadOnlyDictionary<string, VendingMachine> shops)
+        {
+            _nanoServiceShops = shops;
+            foreach (var shop in shops.Values)
+                shop.OwnerNpc = this;
+            SetCharacterFlag(CharacterFlags.HasItemsForSale, true);
+        }
+
         public void AttachBrain(NpcBrain brain)
         {
             ArgumentNullException.ThrowIfNull(brain);
@@ -266,11 +291,12 @@ namespace ZoneEngine_New.Core.Entities
             if (OwnedPets.Count > 0)
                 Playfield?.GetService<Pets.PetService>()?.DismissAll(this, "owner died");
 
-            VendingMachine? shop = Shop;
-            if (shop != null)
+            if (Shop != null || _nanoServiceShops != null)
             {
                 SetCharacterFlag(CharacterFlags.HasItemsForSale, false);
-                Playfield?.GetRequiredService<TradeService>().CloseMachine(shop, shopCloseReason);
+                var trades = Playfield?.GetRequiredService<TradeService>();
+                foreach (var shop in OwnedShops())
+                    trades?.CloseMachine(shop, shopCloseReason);
             }
         }
 

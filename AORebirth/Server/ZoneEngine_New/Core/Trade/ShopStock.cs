@@ -13,14 +13,29 @@ namespace ZoneEngine_New.Core.Trade
     /// <summary>One purchasable line in a vending machine's generated stock.</summary>
     public readonly struct ShopStockSlot
     {
-        public ShopStockSlot(int lowId, int highId, int quality, string itemHash = "", int pricePercent = 100)
+        public ShopStockSlot(int lowId, int highId, int quality, string itemHash = "", int pricePercent = 100,
+            int serviceNanoId = 0, int crystalNanoId = 0, int minimumRecipientLevel = 0, bool usesNativeRecipientRequirements = false)
         {
             LowId = lowId;
             HighId = highId;
             Quality = quality;
             ItemHash = itemHash ?? string.Empty;
             PricePercent = pricePercent > 0 ? pricePercent : 100;
+            ServiceNanoId = serviceNanoId;
+            CrystalNanoId = crystalNanoId;
+            MinimumRecipientLevel = minimumRecipientLevel;
+            UsesNativeRecipientRequirements = usesNativeRecipientRequirements;
         }
+
+        /// <summary>Server-side fulfillment for an NPC nano service; zero delivers the stocked item.</summary>
+        public int ServiceNanoId { get; }
+
+        /// <summary>Original crystal program whose recipient requirements also apply to a mapped service.</summary>
+        public int CrystalNanoId { get; }
+
+        public int MinimumRecipientLevel { get; }
+
+        internal bool UsesNativeRecipientRequirements { get; }
 
         /// <summary>The line's price as a percentage of the item's normal shop price (vending machine stock entry; 100 = normal).</summary>
         public int PricePercent { get; }
@@ -83,8 +98,8 @@ namespace ZoneEngine_New.Core.Trade
             var copy = new List<ShopStockSlot>(slots.Count);
             foreach (var slot in slots)
             {
-                if (slot.LowId <= 0 || slot.HighId <= 0 || slot.Quality <= 0)
-                    throw new InvalidOperationException("An accepted shop snapshot contains an incomplete item identity.");
+                if (slot.LowId <= 0 || slot.HighId <= 0 || slot.Quality <= 0 || slot.ServiceNanoId < 0)
+                    throw new InvalidOperationException("An accepted shop snapshot contains an invalid stock row.");
                 copy.Add(slot);
             }
             _slots.Clear(); _slots.AddRange(copy);

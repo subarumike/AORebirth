@@ -18,6 +18,7 @@ namespace ZoneEngine_New.Core.Trade
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Modules;
+    using ZoneEngine_New.Core.Nanos;
     using ZoneEngine_New.Core.Playfield;
 
     /// <summary>
@@ -25,7 +26,7 @@ namespace ZoneEngine_New.Core.Trade
     /// many sessions at once. All mutation runs on the owning playfield's tick thread — the registry
     /// lock only protects lookups made from another playfield (transfer, shutdown).
     /// </summary>
-    public sealed class TradeService
+    public sealed class TradeService : IShopTradeLifecycle
     {
         /// <summary>Walking further than this from the trade anchor cancels the window.</summary>
         public const double RangeCancelDistance = LootableDynel.OpenRange;
@@ -100,17 +101,33 @@ namespace ZoneEngine_New.Core.Trade
                 return false;
             }
 
-            // Using the shop that is already open closes it, as a second click on the vendor does live; a different
-            // trade gives way to the new shop.
+            TradeSession? categoryToClose = null;
             if (TryGetSession(player, out TradeSession open))
             {
-                if (open.Kind == TradeKind.Shop && ReferenceEquals(open.Machine, machine))
+                if (machine.IsDialogueShop)
+                {
+                    if (open.Machine is not { IsDialogueShop: true } previous
+                        || !ReferenceEquals(previous.OwnerNpc, owner) || open.Committing
+                        || !ReferenceEquals(open.AcceptedShopTransport, player.Session))
+                    {
+                        Tell(player, "Finish the current trade before choosing a buff category.");
+                        return false;
+                    }
+
+                    if (ReferenceEquals(previous, machine))
+                        return IsCurrentAcceptedShop(player, machine, open.AcceptedShopTransport);
+
+                    categoryToClose = open;
+                }
+                else if (open.Kind == TradeKind.Shop && ReferenceEquals(open.Machine, machine))
                 {
                     Close(open, "shop used again");
                     return true;
                 }
-
-                Cancel(player, "opening another trade");
+                else
+                {
+                    Cancel(player, "opening another trade");
+                }
             }
 
             int templateId = machine.Template.Id;
@@ -151,12 +168,26 @@ namespace ZoneEngine_New.Core.Trade
 
             machine.Stock.EnsureSorted(slot => _catalog.TryGet(slot.LowId, out ItemTemplate template) ? template.Name : string.Empty);
 
+            if (categoryToClose != null)
+            {
+                Close(categoryToClose, "changing buff category");
+                if (TryGetSession(player, out _))
+                    return false;
+            }
+
             Identity bag = player.Playfield.GetRequiredService<DynelRegistry>().AllocateTempBagIdentity();
-            var session = new TradeSession(bag, TradeKind.Shop, player, partner: null, machine);
+            var session = new TradeSession(bag, TradeKind.Shop, player, partner: null, machine)
+            {
+                NativeShopPricingSkillSteps = machine.Stock.Slots.Any(slot => slot.ServiceNanoId > 0)
+                    ? TradeRules.PricingSkillSteps(player)
+                    : null
+            };
             Register(player, session);
             machine.Stock.OpenTrade();
 
             Identity shopIdentity = machine.ShopIdentity;
+            if (machine.IsDialogueShop)
+                player.Session.Send(machine.BuildSpawnMessage());
             player.Session.Send(machine.Stock.BuildShopUpdate(shopIdentity));
             player.Session.Send(OpenFrame(player.Identity, shopIdentity, bag));
             player.Session.Send(OpenFrame(shopIdentity, player.Identity, bag));
@@ -305,7 +336,7 @@ namespace ZoneEngine_New.Core.Trade
             return transport != null && transport.State == ZoneEngine_New.Core.Network.SessionState.InPlay
                 && ReferenceEquals(transport.Player, player) && (expectedTransport == null || ReferenceEquals(transport, expectedTransport))
                 && field != null && !field.IsDisposed && !player.IsDead && !player.IsPersistenceQuarantined && player.Inventory.IsHydrated
-                && (owner == null || (!owner.IsDead && ReferenceEquals(owner.Shop, machine) && ReferenceEquals(owner.Playfield, field)))
+                && (owner == null || (!owner.IsDead && owner.OwnsShop(machine) && ReferenceEquals(owner.Playfield, field)))
                 && ReferenceEquals(machine.Playfield, field)
                 && player.GetEdgeDistanceTo(owner != null ? owner : machine) <= RangeCancelDistance
                 && field.GetRequiredService<DynelRegistry>().TryGet(player.Identity, out var currentPlayer)
@@ -316,7 +347,11 @@ namespace ZoneEngine_New.Core.Trade
 
         void HandleAddItem(Player player, TradeSession session, TradeMessage message)
         {
-            if (session.Committing)
+            if (session.Committing || IsOtherDialogueShopPane(player, session, message.Target))
+                return;
+
+            if (session.Machine is { IsDialogueShop: true } machine && message.Target == machine.ShopIdentity
+                && message.Container.Type != IdentityType.TradeWindow)
                 return;
 
             // Any change to the offers invalidates the other side's agreement.
@@ -338,7 +373,8 @@ namespace ZoneEngine_New.Core.Trade
             if (!machine.Stock.TryGetSlot(stockIndex, out ShopStockSlot picked))
                 return;
 
-            if (_catalog.TryGet(picked.LowId, out ItemTemplate pickedTemplate) && (pickedTemplate.Flags & (int)ItemFlags.Unique) != 0
+            if (picked.ServiceNanoId == 0 && _catalog.TryGet(picked.LowId, out ItemTemplate pickedTemplate)
+                && (pickedTemplate.Flags & (int)ItemFlags.Unique) != 0
                 && (TradeRules.WouldDuplicateUnique(player, picked.LowId, picked.HighId) || session.ShopPicks.Any(index =>
                     machine.Stock.TryGetSlot(index, out ShopStockSlot other) && (other.LowId == picked.LowId || other.HighId == picked.HighId))))
             {
@@ -349,7 +385,8 @@ namespace ZoneEngine_New.Core.Trade
 
             // Ammo and other stackables: every pick of the same line lands in one stack, so the line is one item of the
             // pane's twenty however many times it is picked (2,000 rounds was the most a 100-round line could reach).
-            bool stackable = InventoryStacking.IsStackable(_minter.Create(picked.LowId, picked.HighId, picked.Quality, ItemSource.Vendor));
+            bool stackable = picked.ServiceNanoId == 0
+                && InventoryStacking.IsStackable(_minter.Create(picked.LowId, picked.HighId, picked.Quality, ItemSource.Vendor));
             if (session.AddShopPick(stockIndex, stackable) < 0)
             {
                 ClientFeedback.Send(player, "Feedback_CantTradeMoreItems");
@@ -358,6 +395,12 @@ namespace ZoneEngine_New.Core.Trade
 
             LogShopPick(player, session, message, "added");
             Acknowledge(player, message);
+
+            if (picked.ServiceNanoId > 0 && NanoRuntime.TryGetSpell(player, picked.ServiceNanoId, out var nano) && nano != null)
+            {
+                int ncuCost = nano.ConsumesNcu ? nano.NcuCost : 0;
+                Tell(player, FormattableString.Invariant($"{nano.Name} uses {ncuCost} NCU."));
+            }
         }
 
         /// <summary>Shop buy-queue diagnostics: what the client sent and the queue (stock indexes) afterwards.</summary>
@@ -457,7 +500,7 @@ namespace ZoneEngine_New.Core.Trade
 
         void HandleRemoveItem(Player player, TradeSession session, TradeMessage message)
         {
-            if (session.Committing)
+            if (session.Committing || IsOtherDialogueShopPane(player, session, message.Target))
                 return;
 
             session.ClearAcceptances();
@@ -950,7 +993,7 @@ namespace ZoneEngine_New.Core.Trade
                         : new(first.Identity.Instance, firstCash, nanos[0])
                 };
                 if (second != null) characters.Add(new(second.Identity.Instance, secondCash, nanos[1]));
-                _persistence.Persist(new TradePersistenceBatch(inserts.Values.ToArray(), updates.Values.ToArray(), characters));
+                PersistPlan(new TradePersistenceBatch(inserts.Values.ToArray(), updates.Values.ToArray(), characters));
                 foreach (var flush in pending) flush?.MarkNewlyPersisted();
 
                 void Place(Item item, Identity container, int slot)
@@ -988,6 +1031,8 @@ namespace ZoneEngine_New.Core.Trade
             }
         }
 
+        void PersistPlan(TradePersistenceBatch batch) => _persistence.Persist(batch);
+
         void FailedCommit(TradeSession session, Exception exception, bool durable)
         {
             _logger.Error(exception, "Trade persistence failed; completion was not acknowledged.");
@@ -1015,6 +1060,12 @@ namespace ZoneEngine_New.Core.Trade
         {
             if (session.Committing)
                 return;
+            if (session.NativeShopPricingSkillSteps is int pricingSkillSteps)
+            {
+                CommitShopNanoService(player, session, pricingSkillSteps);
+                return;
+            }
+
             VendingMachine machine = session.Machine!;
             if (machine.Stock.IsConfiguredSnapshot && (!ReferenceEquals(player, session.Initiator)
                 || session.AcceptedShopTransport == null || !IsCurrentAcceptedShop(player, machine, session.AcceptedShopTransport)))
@@ -1191,6 +1242,151 @@ namespace ZoneEngine_New.Core.Trade
                     buyTotal,
                     sellTotal,
                     currency));
+        }
+
+        void CommitShopNanoService(Player player, TradeSession session, int pricingSkillSteps)
+        {
+            lock (player.PersistenceGate)
+            {
+                if (session.Committing || !TryGetSession(player, out TradeSession current) || !ReferenceEquals(current, session))
+                    return;
+
+                VendingMachine machine = session.Machine!;
+                NpcCharacter? owner = machine.OwnerNpc;
+                var transport = session.AcceptedShopTransport;
+                if (!ReferenceEquals(player, session.Initiator) || owner == null || transport == null
+                    || transport.IsClosed || transport.IsTransferring || !IsCurrentAcceptedShop(player, machine, transport)
+                    || !player.Playfield!.GetRequiredService<DynelRegistry>().TryGet(owner.Identity, out var currentOwner)
+                    || !ReferenceEquals(currentOwner, owner))
+                {
+                    Close(session, "nano service vendor ownership changed");
+                    return;
+                }
+
+                if (session.InitiatorOffer.Count != 0 || session.ShopPicks.Count == 0)
+                {
+                    Tell(player, "Select buffs and leave Sold Items empty.");
+                    return;
+                }
+
+                if (machine.CurrencyStat != CharacterStat.Cash || machine.PricingSkill != (int)CharacterStat.ComputerLiteracy)
+                {
+                    Tell(player, "This buff shop is unavailable.");
+                    return;
+                }
+
+                var selections = new NanoRuntime.PaidBuffSelection[session.ShopPicks.Count];
+                long price = 0;
+                for (int i = 0; i < selections.Length; i++)
+                {
+                    if (!machine.Stock.TryGetSlot(session.ShopPicks[i], out ShopStockSlot stock) || stock.ServiceNanoId <= 0
+                        || stock.LowId != stock.HighId || stock.PricePercent != 100)
+                    {
+                        Tell(player, "A selected buff is unavailable.");
+                        return;
+                    }
+
+                    if (!_catalog.TryGet(stock.ServiceNanoId, out var nano)
+                        || !CheckShopNanoRecipient(player, owner, nano, nano.Name, stock.MinimumRecipientLevel,
+                            stock.UsesNativeRecipientRequirements))
+                        return;
+                    if (stock.CrystalNanoId > 0 && (!_catalog.TryGet(stock.CrystalNanoId, out var original)
+                        || !CheckShopNanoRecipient(player, owner, original, original.Name)))
+                        return;
+
+                    // The client truncates the modified base and Computer Literacy discount for each row before summing.
+                    int value = TradeRules.ItemValue(_catalog, stock.LowId, stock.HighId, stock.Quality);
+                    long modified = (long)value * machine.SellModifier / 100;
+                    long rowPrice = modified - modified * pricingSkillSteps / 100;
+                    if (rowPrice <= 0)
+                    {
+                        Tell(player, "A selected buff is unavailable.");
+                        return;
+                    }
+
+                    selections[i] = new NanoRuntime.PaidBuffSelection(stock.ServiceNanoId, stock.UsesNativeRecipientRequirements);
+                    price += rowPrice;
+                }
+
+                int cash = player.Stats.GetOrZero(CharacterStat.Cash);
+                if (price > TradeRules.MaxCash || cash < price)
+                {
+                    ClientFeedback.Send(player, "Feedback_NotEnoughCredits");
+                    return;
+                }
+
+                int finalCash = cash - (int)price;
+                session.Committing = true;
+                bool durable = false;
+                bool accepted = false;
+                try
+                {
+                    _flush.WithExclusivePlayers(player, null, () =>
+                    {
+                        accepted = ApplyAndPersistPaidNanos(owner, player, selections, finalCash, () =>
+                        {
+                            durable = true;
+                            SetCashQuietly(player, finalCash);
+                        });
+                    });
+                }
+                catch (Exception exception)
+                {
+                    FailedCommit(session, exception, durable);
+                    return;
+                }
+
+                if (!accepted)
+                {
+                    session.Committing = false;
+                    _flush.NotifyDirty(player);
+                    Tell(player, "Your credits are intact. Check the selected buffs for duplicates, stacking conflicts, requirements and available NCU.");
+                    return;
+                }
+
+                Unregister(player);
+                machine.Stock.CloseTrade();
+                Identity shopIdentity = machine.ShopIdentity;
+                transport.Send(EndFrame(player.Identity, TradeAction.Complete, shopIdentity, shopIdentity));
+                DespawnDialogueShop(player, machine);
+                SendTradeCash(player);
+                _logger.Info(string.Format(CultureInfo.InvariantCulture,
+                    "Shop nano service completed player={0} npc={1} machine={2} nanos={3} charged={4}",
+                    player.Identity.Instance, owner.Identity.Instance, shopIdentity.Instance,
+                    string.Join(",", selections.Select(selection => selection.NanoId)), price));
+            }
+        }
+
+        static bool CheckShopNanoRecipient(Player player, NpcCharacter source, ItemTemplate nano, string name,
+            int minimumRecipientLevel = 0, bool usesNativeRecipientRequirements = false)
+        {
+            int level = player.Stats.GetOrZero(CharacterStat.Level);
+            if (level >= minimumRecipientLevel)
+            {
+                if (NanoRuntime.MeetsPaidRecipientRequirements(source, player, nano, usesNativeRecipientRequirements))
+                    return true;
+
+                // The paid-nano predicate decides rejection. Explain a failed target level leaf
+                // without exposing the original caster's level or skill requirements to the buyer.
+                var unmet = usesNativeRecipientRequirements
+                    ? nano.UnmetActionRequirements(stat => player.Stats.Get(stat), ActionType.ToUse, player.ResolveRequirement)
+                    : nano.UnmetActionRequirements(stat => source.Stats.Get(stat), ActionType.ToUse,
+                        source.ResolveRequirement, stat => player.Stats.Get(stat), player.ResolveRequirement);
+
+                minimumRecipientLevel = unmet
+                    .Where(failure => (usesNativeRecipientRequirements || failure.OnTarget)
+                        && failure.Requirement.StatNumber == (int)CharacterStat.Level
+                        && failure.Requirement.Operator == (int)Operator.GreaterThan
+                        && failure.Requirement.Value < int.MaxValue)
+                    .Select(failure => failure.Requirement.Value + 1)
+                    .DefaultIfEmpty(0)
+                    .Max();
+            }
+
+            Tell(player, minimumRecipientLevel > level
+                ? FormattableString.Invariant($"{name} requires level {minimumRecipientLevel} or higher. Your credits are intact.")
+                : $"{name} cannot be applied. Check its recipient requirements. Your credits are intact.");
+            return false;
         }
 
         /// <summary>
@@ -1485,6 +1681,15 @@ namespace ZoneEngine_New.Core.Trade
             return true;
         }
 
+        bool ApplyAndPersistPaidNanos(NpcCharacter npc, Player player, IReadOnlyList<NanoRuntime.PaidBuffSelection> selections,
+            int finalCash, Action onCommitted)
+            => NanoRuntime.TryApplyPaidBuffs(npc, player, selections, DateTime.UtcNow, snapshot =>
+            {
+                PersistPlan(new TradePersistenceBatch([], [],
+                    [new TradeCharacterWrite(player.Identity.Instance, finalCash, [], ActiveNanos: snapshot)]));
+                onCommitted();
+            });
+
         /// <summary>Ends <paramref name="player"/>'s Knubot trade with <paramref name="npc"/>, handing everything back.</summary>
         public void EndKnubot(Player player, NpcCharacter npc, int refundCredits, string reason)
         {
@@ -1691,6 +1896,7 @@ namespace ZoneEngine_New.Core.Trade
                 session.Machine?.Stock.CloseTrade();
                 session.Initiator.Session?.Send(
                     EndFrame(session.Initiator.Identity, TradeAction.Decline, Identity.None, Identity.None));
+                DespawnDialogueShop(session.Initiator, session.Machine);
                 SendSocialStatus(session.Initiator, 4);
             }
             else
@@ -1706,6 +1912,12 @@ namespace ZoneEngine_New.Core.Trade
                     session.Kind,
                     session.Initiator.Identity.Instance,
                     reason));
+        }
+
+        static void DespawnDialogueShop(Player player, VendingMachine? machine)
+        {
+            if (machine is { IsDialogueShop: true })
+                player.Session?.Send(new DespawnMessage { Identity = machine.ShopIdentity, Unknown = 1 });
         }
 
         /// <summary>
@@ -1886,11 +2098,14 @@ namespace ZoneEngine_New.Core.Trade
                 _byPlayer.Remove(player.Identity.Instance);
         }
 
+        // Dialogue categories share an NPC but each stock pane has its own native identity.
+        static bool IsOtherDialogueShopPane(Player player, TradeSession session, Identity target)
+            => session.Machine is { IsDialogueShop: true } machine
+                && target != machine.ShopIdentity && target != player.Identity;
+
         /// <summary>
-        /// Whether a client frame addresses the machine pane rather than the player's own. The owning
-        /// NPC counts too, since that is the identity the player used to open the shop. Compares whole
-        /// identities: a Dynels.dat machine instance can collide numerically with a character id, and
-        /// matching on instance alone would let one pane answer for the other.
+        /// Whether a client frame addresses the machine pane. Ordinary NPC shops also accept their
+        /// owner identity. Compare whole identities because machine and player instances can overlap.
         /// </summary>
         static bool IsShopSide(TradeSession session, Identity target)
         {
@@ -1898,11 +2113,11 @@ namespace ZoneEngine_New.Core.Trade
             if (machine == null)
                 return false;
 
-            if (target == machine.Identity)
+            if (target == machine.ShopIdentity)
                 return true;
 
             NpcCharacter? owner = machine.OwnerNpc;
-            return owner != null && target == owner.Identity;
+            return !machine.IsDialogueShop && owner != null && target == owner.Identity;
         }
 
         #endregion

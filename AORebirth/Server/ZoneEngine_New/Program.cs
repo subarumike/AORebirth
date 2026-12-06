@@ -371,6 +371,7 @@ namespace ZoneEngine_New
             services.AddSingleton<InventoryMoveService>();
             services.AddSingleton<ITradePersistence, MySqlTradePersistence>();
             services.AddSingleton<TradeService>();
+            services.AddSingleton<IShopTradeLifecycle>(provider => provider.GetRequiredService<TradeService>());
             services.AddSingleton<ZoneMessageCodec>();
 
             //Chat

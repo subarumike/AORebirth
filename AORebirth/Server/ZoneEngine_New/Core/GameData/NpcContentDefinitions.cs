@@ -64,6 +64,9 @@ public sealed class WorldVendorDefinition
 {
     public int InstanceId { get; set; }
     public int TemplateId { get; set; }
+    /// <summary>Optional sale price percentage applied to this machine's existing SellModifier stat.</summary>
+    public int? SellModifier { get; set; }
+
     public WorldVendorStock[] Stock { get; set; } = [];
     public JsonElement? CompanionPacket { get; set; }
 }
@@ -74,4 +77,12 @@ public sealed class WorldVendorStock
     public int LowId { get; set; }
     public int HighId { get; set; }
     public int Quality { get; set; }
+    /// <summary>When positive, an NPC purchase applies the nano uploaded by this crystal.</summary>
+    public int ServiceNanoId { get; set; }
+
+    /// <summary>The original nano uploaded by the crystal when the service applies its native recipient variant.</summary>
+    public int? CrystalNanoId { get; set; }
+
+    /// <summary>Optional shop requirement in addition to the nano's native recipient requirements.</summary>
+    public int? MinimumRecipientLevel { get; set; }
 }
