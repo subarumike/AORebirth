@@ -142,26 +142,27 @@ proposal. Optionally add `--catalog-root <GameData>` for authoritative mission
 item and NPC family resolution and `--output <report>` for structured findings.
 Keep private catalog output in the owning ignored workspace.
 
-The CI workflow applies the source graph and public catalog checks on pull
-requests and relevant pushes. The check rejects new findings and newly
+The [local Windows validation command](../ai/WORKFLOW.md#local-validation-before-merge)
+applies the source graph and public catalog checks to the exact proposed
+change. The check rejects new findings and newly
 unresolved project inputs. It inventories inherited findings separately by
 path, rule, syntax fingerprint and occurrence count. A moved, edited or copied
 violation cannot reuse an inherited occurrence. Treat inherited findings as
 remediation work. The existing full-inventory modes retain their report contract.
 
-Public CI can check catalog structure, recorded payload fields and declarations
+The local public-source checks cover catalog structure, recorded payload fields and declarations
 of coverage. Authoritative private hash references require the selected
 GameData. Production loaders and targeted tests validate the actual item
 definitions and typed protocol fields. The Roslyn checks cover documented source
 patterns and the existing project graph inventory. Semantic review remains
 required for new APIs and indirect flows outside those patterns.
 
-The existing `content-boundary` job also runs the runtime catalog contract.
+The local validation command also runs the runtime catalog contract.
 The contract compares fixed `GameDataPaths.ResolveFile` dependencies and PORK
 catalog declarations with the exact PR base. A newly discovered dependency needs
 runtime admission, a schema contract, and a focused production reader fixture.
 The public fixture executes the production Legacy PvP loader using synthetic
-content. The job identifies which changes require private review.
+content. The validation result identifies which changes require private review.
 
 Before merging a change flagged for private review, an authorized maintainer
 reviews the exact proposed source and runs the existing catalog contract from a
@@ -179,7 +180,7 @@ awaiting governed reconciliation, pass `--catalog-root` with a private staged
 selection inside the owning profile's ignored state root. Keep the selected
 GameData, logs and exact source/content/manifest receipt in that private state.
 Run the check again if the source, content or selected manifest changes before
-merge. Public CI receives no private input or private validation credentials.
+merge. Keep private inputs and credentials in the owning local environment.
 
 ## Data Flow
 

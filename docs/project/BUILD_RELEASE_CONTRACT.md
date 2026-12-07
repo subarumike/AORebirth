@@ -141,9 +141,13 @@ cache decisions automatically and bound retries to the affected operation.
 Reuse unchanged verified evidence. Broader FULL RELEASE work must remain tied
 to its recorded material trigger or Mike's explicit request.
 
-Keep hosted production build triggers disabled. The local production path
-must work without GitHub Actions artifact dependencies. Keep useful manual
-CI validation independent of production build and deployment.
+Use GitHub for source control, pull requests, collaboration and repository
+history. Keep GitHub Actions disabled in both repositories and exclude hosted
+checks from branch protection. Run the applicable architecture, governance,
+catalog and runtime checks using the canonical local validation commands before
+merging changes they govern. Record the exact base, candidate and actual result
+in the pull request. Repeat validation when its inputs change. Keep private
+validation inputs and logs in the owning checkout.
 
 Use content identities for no-change decisions. Bind reuse to the exact
 accepted source and content, the verified installed baseline, the build inputs
@@ -333,7 +337,7 @@ user-acceptance cycle. Changed inputs invalidate the prior acceptance.
    runtime compatibility before transfer. Reject Windows artifacts. Keep
    Windows and Linux outputs and intermediates separate. Production receives
    validated artifacts and never compiles them. GitHub remains source control.
-   GitHub Actions may run optional manual CI validation.
+   Use the local validation gate in the workflow instructions for applicable changes.
 5. Produce `LINUX_GAMEDATA_MANIFEST` with the same complete deterministic
    algorithm and require equality with `WINDOWS_GAMEDATA_MANIFEST`.
 6. Build/publish only the impacted engine/project dependency closure. Reuse

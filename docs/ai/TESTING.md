@@ -23,6 +23,11 @@ The build wrapper checks required package folders before MSBuild and runs explic
 
 ## Automated Smoke Tests
 
+The [local validation gate](WORKFLOW.md#local-validation-before-merge) replaces
+hosted validation for proposed changes. Run it with the exact reviewed base
+when it applies. Preserve required private catalog review separately in the
+owning checkout.
+
 Run test scripts only through approved `cmd.exe` or Git Bash workflows. PowerShell and `.ps1` validation wrappers are deprecated for Codex use. If a command fails with permission or access denied, stop and report the exact command, working directory, target path, and full error before retrying with any elevated Codex permission.
 
 The `CellAOCombatSmokeTests` directory name is a legacy tool folder name retained in-place; it is not current repository branding or a reason to rename AO Rebirth.

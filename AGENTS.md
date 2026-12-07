@@ -150,9 +150,13 @@ cache decisions automatically and bound retries to the affected operation.
 Reuse unchanged verified evidence. Broader FULL RELEASE work must remain tied
 to its recorded material trigger or Mike's explicit request.
 
-Keep hosted production build triggers disabled. The local production path
-must work without GitHub Actions artifact dependencies. Keep useful manual
-CI validation independent of production build and deployment.
+Use GitHub for source control, pull requests, collaboration and repository
+history. Keep GitHub Actions disabled in both repositories and exclude hosted
+checks from branch protection. Run the applicable architecture, governance,
+catalog and runtime checks using the canonical local validation commands before
+merging changes they govern. Record the exact base, candidate and actual result
+in the pull request. Repeat validation when its inputs change. Keep private
+validation inputs and logs in the owning checkout.
 
 Use content identities for no-change decisions. Bind reuse to the exact
 accepted source and content, the verified installed baseline, the build inputs
@@ -446,7 +450,7 @@ Keep recorded packet payloads in offline evidence and test fixtures. Runtime
 offer generation uses validated typed definitions and reusable eligibility data.
 
 The [runtime data architecture check](docs/project/ARCHITECTURE.md#data-oriented-gameplay)
-runs against proposed changes in CI. A new violation blocks validation even when
+runs locally against proposed changes. A new violation blocks validation even when
 compilation succeeds. Inherited findings stay visible as open remediation work.
 
 ## DAO and gameplay module boundaries
