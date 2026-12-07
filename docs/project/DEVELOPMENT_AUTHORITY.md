@@ -24,7 +24,7 @@ production promotion. It complements the system description in
 
 The permanent [build/release contract](BUILD_RELEASE_CONTRACT.md) defines the
 mandatory source/content checks, Mike's explicit Windows acceptance, frozen
-release inputs, online Linux/live-server builder and identical Windows/Linux/live
+release inputs, local production Linux builder and identical Windows/Linux/live
 GameData manifest chain. Apply it before any build or release; older descriptions
 must not bypass its acceptance stop or replace accepted inputs with moving tips.
 Exact private content/repository/tooling bindings remain in private governance.
@@ -38,7 +38,7 @@ unrelated inherited failure. The complete GameData manifest is a logical result
 of the verified checkpoint and accepted delta, including removals; completeness
 does not require copying or transferring the whole tree again. These scope and
 reuse rules preserve fresh source/content intake, explicit Windows acceptance,
-frozen inputs, online-only Linux publication and separate deployment authority.
+frozen inputs, local Linux publication and separate deployment authority.
 
 ## Checkout ownership and deployment-tooling access
 
@@ -172,7 +172,7 @@ STOP for Mike's testing and explicit Windows acceptance
         |
 Freeze accepted public SHA, dump SHA and Windows GameData manifest
         |
-Existing private GitHub Actions impacted Linux build/package with verified reuse
+Private local Linux build when required and delta package with verified reuse
         |
 Linux/package validation and identical Windows/Linux GameData manifests
         |
@@ -319,9 +319,10 @@ synchronization model.
     preserving legitimate private/generated content and canonical repairs.
 21. Freeze accepted source/dump/manifest inputs. Newer tips belong to the next
     release unless Mike requests re-reconciliation and accepts the new build.
-22. Build Linux and live-server package files only through the existing private
-    GitHub Actions online builder; local Docker/WSL or production builds are not
-    substitutes.
+22. Build production binaries and packages through the configured private local
+    Linux workflow. Use the production Linux architecture and runtime. Keep
+    Linux and Windows output/cache roots separate. Production never compiles
+    its binaries. GitHub Actions is independent CI validation.
 23. Supply Linux with the exact Windows-accepted canonical data and require the
     same complete deterministic manifest through Windows, Linux and live.
 24. Deploy the complete accepted content delta, including removals; fail closed
