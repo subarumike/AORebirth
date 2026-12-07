@@ -11,7 +11,8 @@ without private release configuration, content access, provenance or acceptance
 state. They cannot create release acceptance or authorize publishing/deployment.
 Explicit `AORebirthGovernedRelease=true`, active governed build capabilities and
 the existing release entrypoints retain private profile validation. Publishing
-always remains guarded; Linux release/package generation remains online-only.
+remains guarded. Production Linux builds run in the configured local Linux
+environment. Keep Windows development/test outputs separate.
 
 ## PATCH MODE default and FULL RELEASE MODE escalation
 
@@ -31,10 +32,11 @@ never silently escalates PATCH MODE.
 PATCH MODE follows this sequence:
 
 1. Fetch current public master and record its tip. Normally synchronize
-   Windows to the tip. An explicitly approved ZoneEngine-only runtime patch
-   may select an exact ancestor verified against the existing private patch
-   plan, its installed baseline and dependency closure. Require
-   LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA for the selected source.
+   Windows to that tip. An explicitly approved ZoneEngine-only runtime patch
+   may use the exact selected ancestor after replaying the existing private
+   patch plan from the installed baseline and verifying its dependency closure
+   and unchanged GameData and schema. Require LOCAL_WINDOWS_SOURCE_SHA ==
+   PUBLIC_MASTER_SHA, where the latter is the selected source for that patch.
 2. Check the configured PRIVATE_CONTENT_UPSTREAM on every build. Reconcile only
    actual approved GameData additions, modifications and removals; preserve
    legitimate private runtime repairs and generated runtime content.
@@ -43,16 +45,26 @@ PATCH MODE follows this sequence:
    control still apply. Stop for Mike's exact-input Windows acceptance.
 4. Freeze the accepted source SHA, content-dump SHA, GameData manifest and
    build/startup receipt. Never reuse acceptance for a changed tuple.
-5. Use dependency analysis and incremental detection in the existing private
-   GitHub Actions online builder to build only impacted Linux engines/projects
-   and transitive dependencies. Reuse verified unchanged engine outputs.
-6. Produce a delta package containing changed binaries/dependencies, changed or
-   added GameData, and an explicit GameData removal list (empty when no removals).
-   Do not download/reconstruct an entire previous release merely to create a patch.
-7. With explicit deployment authorization, deploy that immutable delta; validate
-   the actual-database backup, required migration state, affected service readiness
-   and dependent health, provenance, package integrity and final manifest match.
-   No local Docker/WSL or production Linux build is an alternative.
+5. Use dependency analysis and incremental detection in the private local Linux
+   builder. Build only impacted Linux engines/projects and transitive
+   dependencies. Reuse verified unchanged engine outputs. Skip Linux compilation
+   when the deployment changes only configuration or data. Keep Windows and
+   Linux outputs, intermediates and caches separate. Reject Windows artifacts
+   and incompatible Linux artifacts before transfer. Never compile on production.
+6. Produce an immutable delta containing changed binaries/dependencies, changed
+   configuration or GameData, and explicit removal lists. Do not download or
+   reconstruct an entire previous release merely to create a patch.
+7. With explicit deployment authorization, use the canonical private deployment
+   entrypoint. Select the smallest safe scope: `DATA_ONLY`, `CONFIG_ONLY`,
+   `CODE_PATCH`, `DATABASE_MIGRATION` or `FULL_RELEASE`. Stage and validate changes
+   before activating them under a deployment lock. Reload GameData where the
+   runtime supports it and restart only affected services. Back up the actual
+   database and quiesce affected services as required before migrations. Retain
+   the established rollback material. Verify required migration state, affected
+   and dependent service health, provenance, package integrity and the complete
+   live GameData manifest. Roll back release files and services automatically
+   on activation or verification failure. Follow the governed migration recovery
+   procedure when a schema change is involved.
 
 Whole-tree manifest consistency describes the complete logical target, not a
 requirement to copy or reconstruct every file. Derive the target deterministically
@@ -92,7 +104,7 @@ stays outside canonical GameData. Do not silently delete unique evidence or
 rewrite an accepted package; any cleanup delta uses normal governed ownership,
 review and an explicit removal list.
 
-Use available GitHub Actions caching for package restore, build intermediates,
+Use persistent local Linux caches for package restore, build intermediates,
 unchanged private assets and unchanged GameData. Cache keys/provenance must bind
 relevant source/dependency/content identities and reject stale or corrupt reuse.
 Automatically derive impact, manifests, source audits and receipt metadata from
@@ -101,11 +113,11 @@ outside the governed pipeline or fabricate approvals, hashes, measurements or
 acceptance. Fresh upstream checks, source parity and trust-boundary validation
 remain mandatory even on a cache hit.
 
-Optimize the shortest safe path: Windows accepted -> GitHub Actions incremental
-build -> delta package -> deployment. Record phase timings and cache decisions
-automatically; reuse unchanged verified evidence instead of hour-long manual
-release investigations. Broader FULL RELEASE work must remain tied to its
-recorded material trigger or Mike's explicit request.
+Optimize the shortest safe path: Windows acceptance -> local incremental Linux
+build when required -> delta package -> deployment. Record phase timings and
+cache decisions automatically and bound retries to the affected operation.
+Reuse unchanged verified evidence. Broader FULL RELEASE work must remain tied
+to its recorded material trigger or Mike's explicit request.
 
 These are governance requirements, not a claim that every existing wrapper
 already implements selective execution, caching or runtime-content filtering.
@@ -123,7 +135,7 @@ unsupported switches, silently perform heavyweight work or relabel it FULL.
 | `PRIVATE_CONTENT_UPSTREAM` | The configured private upstream authority for private GameData/content changes. Its exact repository binding stays in private governance. |
 | `CANONICAL_WINDOWS_GAMEDATA` | The reconciled private dataset used by Windows, including required coexisting private/generated content and canonical repairs. A cached tree is not upstream authority. |
 | `PRIVATE_LINUX_CHECKOUT` / `PRIVATE_LINUX_REPOSITORY` | The private derived source, allowlisted Linux build/packaging/service adaptations, tooling and release provenance. They do not own independent product behavior or content. |
-| `ONLINE_LINUX_BUILDER` | The existing private GitHub Actions builder for Linux binaries and deployable live-server packages. |
+| `LOCAL_LINUX_BUILDER` | The private production build workflow in a persistent WSL2-backed Linux environment with its own Linux outputs, intermediates and caches. |
 
 Private repository bindings, infrastructure, credentials, protected GameData,
 build artifacts and release receipts remain private. Public documentation uses
@@ -261,31 +273,36 @@ user-acceptance cycle. Changed inputs invalidate the prior acceptance.
 3. Supply the exact Windows-accepted logical GameData result through only its
    actual delta and explicit removal list. Reuse verified unchanged content;
    do not recopy/reconstruct the entire tree or create a separate Linux dataset.
-4. Use the existing private GitHub Actions online builder only. Do not build
-   Linux or live-server files locally through Docker/WSL, on production, or
-   through an alternate builder. GitHub Actions produces the validated Linux
-   binaries and deployable live-server package from the frozen inputs.
+4. Use the configured private local Linux builder with the SDK, runtime
+   identifier and native dependencies required by production. Publish Linux
+   executables and dependencies from the frozen inputs. Validate platform and
+   runtime compatibility before transfer. Reject Windows artifacts. Keep
+   Windows and Linux outputs and intermediates separate. Production receives
+   validated artifacts and never compiles them. GitHub remains source control.
+   GitHub Actions may run independent CI validation.
 5. Produce `LINUX_GAMEDATA_MANIFEST` with the same complete deterministic
    algorithm and require equality with `WINDOWS_GAMEDATA_MANIFEST`.
 6. Build/publish only the impacted engine/project dependency closure. Reuse
-   verified unchanged engine outputs and evidence; validate the complete target
-   inventory, package integrity, affected/dependent startup/readiness, provenance
-   and GameData completeness. WorldEngine remains included when required by the
-   current topology. Apply the PATCH MODE baseline and touched-failure rules.
-7. Push validated Linux results only to the verified private Linux destination.
-   Stop there unless deployment is explicitly authorized.
+   verified unchanged engine outputs and evidence. Skip compilation for data-only
+   and configuration-only releases. Validate complete target inventory, package
+   integrity, affected and dependent service readiness, provenance and GameData.
+   Include WorldEngine when the current topology requires it. Apply the PATCH
+   MODE baseline and touched-failure rules.
+7. Push source and tooling changes only to the verified private Linux
+   destination. Keep build outputs, caches and acceptance evidence private.
+   Stop before production access unless deployment is explicitly authorized.
 
 ## Authorized deployment and live verification
 
 Explicit Windows acceptance and build/package approval do not authorize a
-deployment. When Mike separately authorizes deployment, use the existing normal
-deployment workflow and its approved tooling-access exception.
-
-Install the exact accepted online-built Linux binaries and the complete accepted
-GameData delta: all additions, modifications and removals, together with required
-governed migrations/configuration. Changed-file/incremental transfer is allowed
-only when it yields the complete accepted result. A partial content subset is
-not an accepted deployment.
+deployment. When Mike separately authorizes deployment, use the canonical
+entrypoint and approved tooling-access exception documented in private operations.
+Stage and validate the incremental release before taking live activation steps.
+The installed result must match the complete accepted inputs, including the
+exact approved Linux binaries, configuration, required migrations and all
+GameData additions, modifications and removals. Limit transfer to the changed
+and required files. Hold the deployment lock through verification or rollback.
+Rehearse destructive and failure-injection cases in isolated staging.
 
 After deployment, compute `LIVE_GAMEDATA_MANIFEST` from the complete actual
 selected live dataset using the same deterministic algorithm. Require:
@@ -318,7 +335,8 @@ Refuse the affected build, Linux release or deployment when:
   unexplained/unallowlisted adaptation;
 - Linux consumes a different GameData manifest or an independently reconstructed
   dataset;
-- GitHub Actions is bypassed for Linux/live-server binaries or package files;
+- production code was compiled outside the configured local Linux builder, or
+  the artifacts do not match the production Linux architecture and runtime;
 - a deployment lacks explicit authorization or would omit an accepted content
   addition, modification or removal;
 - the computed live manifest differs from the accepted Windows/Linux manifest.

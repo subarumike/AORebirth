@@ -337,10 +337,12 @@ evidence or treat a successful build as Mike's approval.
 
 Freeze the accepted tuple for Linux and any separately authorized deployment.
 New upstream tips are next-release inputs, not automatic replacements or reasons
-to invalidate accepted inputs. Linux and live-server binaries/packages must be
-built by the existing private GitHub Actions online builder. Supply the exact
-Windows-accepted canonical dataset and require identical complete logical
-Windows, Linux and live GameData manifests. Use the verified checkpoint plus
+to invalidate accepted inputs. Use the canonical entrypoint in private Linux
+operations to prepare the local incremental Linux build or reuse verified outputs
+for data-only and configuration-only changes. Keep Linux outputs and intermediates
+separate from Windows. Deploy the staged delta only with explicit authorization.
+Supply the exact Windows-accepted canonical dataset and require identical complete
+logical Windows, Linux and live GameData manifests. Use the verified checkpoint plus
 every accepted addition/modification/removal to prove the result; a full logical
 manifest does not mandate whole-tree copying, hashing, transfer or republishing
 unchanged engine payloads. Preserve the contract's integrity/cache requirements

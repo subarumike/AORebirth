@@ -22,7 +22,9 @@ REQUIREMENTS = (
     "Record the changed paths, material effect and necessary broader work before escalation.",
     "Unrelated inherited failures, a new source SHA, a receipt-format issue or a missing incremental-tooling feature "
     "never silently escalates PATCH MODE.",
-    "Fetch and synchronize current public Windows master; require LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA.",
+    "Fetch current public master and record its tip. Normally synchronize Windows to that tip.",
+    "patch plan from the installed baseline and verifying its dependency closure and unchanged GameData and schema.",
+    "Require LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA, where the latter is the selected source for that patch.",
     "Check the configured PRIVATE_CONTENT_UPSTREAM on every build.",
     "Reconcile only actual approved GameData additions, modifications and removals; preserve legitimate private "
     "runtime repairs and generated runtime content.",
@@ -31,15 +33,23 @@ REQUIREMENTS = (
     "Stop for Mike's exact-input Windows acceptance.",
     "Freeze the accepted source SHA, content-dump SHA, GameData manifest and build/startup receipt. "
     "Never reuse acceptance for a changed tuple.",
-    "Use dependency analysis and incremental detection in the existing private GitHub Actions online builder "
-    "to build only impacted Linux engines/projects and transitive dependencies. Reuse verified unchanged engine outputs.",
-    "Produce a delta package containing changed binaries/dependencies, changed or added GameData, and an explicit "
-    "GameData removal list (empty when no removals).",
-    "Do not download/reconstruct an entire previous release merely to create a patch.",
-    "With explicit deployment authorization, deploy that immutable delta; validate the actual-database backup, "
-    "required migration state, affected service readiness and dependent health, provenance, package integrity "
-    "and final manifest match.",
-    "No local Docker/WSL or production Linux build is an alternative.",
+    "Use dependency analysis and incremental detection in the private local Linux builder.",
+    "Build only impacted Linux engines/projects and transitive dependencies. Reuse verified unchanged engine outputs.",
+    "Skip Linux compilation when the deployment changes only configuration or data.",
+    "Keep Windows and Linux outputs, intermediates and caches separate.",
+    "Reject Windows artifacts and incompatible Linux artifacts before transfer. Never compile on production.",
+    "Produce an immutable delta containing changed binaries/dependencies, changed configuration or GameData, "
+    "and explicit removal lists.",
+    "Do not download or reconstruct an entire previous release merely to create a patch.",
+    "With explicit deployment authorization, use the canonical private deployment entrypoint.",
+    "Select the smallest safe scope: `DATA_ONLY`, `CONFIG_ONLY`, `CODE_PATCH`, `DATABASE_MIGRATION` or `FULL_RELEASE`.",
+    "Stage and validate changes before activating them under a deployment lock.",
+    "Reload GameData where the runtime supports it and restart only affected services.",
+    "Back up the actual database and quiesce affected services as required before migrations.",
+    "Verify required migration state, affected and dependent service health, provenance, package integrity "
+    "and the complete live GameData manifest.",
+    "Roll back release files and services automatically on activation or verification failure.",
+    "Follow the governed migration recovery procedure when a schema change is involved.",
     "Derive the target deterministically from a verified base plus the accepted delta and removal list; "
     "reuse validated unchanged entries/assets.",
     "Require Windows == Linux == live complete GameData manifests.",
@@ -64,15 +74,15 @@ REQUIREMENTS = (
     "Excluded material stays outside canonical GameData.",
     "Do not silently delete unique evidence or rewrite an accepted package; any cleanup delta uses normal "
     "governed ownership, review and an explicit removal list.",
-    "Use available GitHub Actions caching for package restore, build intermediates, unchanged private assets "
+    "Use persistent local Linux caches for package restore, build intermediates, unchanged private assets "
     "and unchanged GameData.",
     "Cache keys/provenance must bind relevant source/dependency/content identities and reject stale or corrupt reuse.",
     "Automatically derive impact, manifests, source audits and receipt metadata from verified inputs and actual execution.",
     "Do not stage policy/receipt files manually outside the governed pipeline or fabricate approvals, hashes, "
     "measurements or acceptance.",
     "Fresh upstream checks, source parity and trust-boundary validation remain mandatory even on a cache hit.",
-    "Record phase timings and cache decisions automatically; reuse unchanged verified evidence instead of "
-    "hour-long manual release investigations.",
+    "Record phase timings and cache decisions automatically and bound retries to the affected operation.",
+    "Broader FULL RELEASE work must remain tied to its recorded material trigger or Mike's explicit request.",
     "These are governance requirements, not a claim that every existing wrapper already implements selective "
     "execution, caching or runtime-content filtering.",
     "If an entrypoint cannot satisfy PATCH MODE, identify its exact limitation and the smallest required tooling "
@@ -150,7 +160,7 @@ def main():
     args = parser.parse_args()
     validate_root(args.repository_root, args.contract)
     print("PATCH_MODE_DEFAULT_AND_SYNCHRONIZED=PASS")
-    print("SOURCE_ACCEPTANCE_ONLINE_AND_DEPLOYMENT_SAFEGUARDS=PASS")
+    print("SOURCE_ACCEPTANCE_LOCAL_BUILD_AND_DEPLOYMENT_SAFEGUARDS=PASS")
     print("FAILURE_BASELINE_TIMEOUT_CONTENT_AND_CACHE_POLICY=PASS")
     print("POLICY_REGRESSION_DETECTION=PASS")
     print("VALIDATION_SCOPE=POLICY_TEXT_ONLY; PIPELINE_IMPLEMENTATION_NOT_EXERCISED")

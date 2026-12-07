@@ -43,9 +43,9 @@ PATCH MODE follows this sequence:
 1. Fetch current public master and record its tip. Normally synchronize
    Windows to that tip. An explicitly approved ZoneEngine-only runtime patch
    may use the exact selected ancestor after replaying the existing private
-   patch plan and verifying its dependency closure and unchanged GameData and
-   schema. Require LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA, where the
-   latter is the selected source for that patch.
+   patch plan from the installed baseline and verifying its dependency closure
+   and unchanged GameData and schema. Require LOCAL_WINDOWS_SOURCE_SHA ==
+   PUBLIC_MASTER_SHA, where the latter is the selected source for that patch.
 2. Check the configured PRIVATE_CONTENT_UPSTREAM on every build. Reconcile only
    actual approved GameData additions, modifications and removals; preserve
    legitimate private runtime repairs and generated runtime content.
@@ -54,16 +54,26 @@ PATCH MODE follows this sequence:
    control still apply. Stop for Mike's exact-input Windows acceptance.
 4. Freeze the accepted source SHA, content-dump SHA, GameData manifest and
    build/startup receipt. Never reuse acceptance for a changed tuple.
-5. Use dependency analysis and incremental detection in the existing private
-   GitHub Actions online builder to build only impacted Linux engines/projects
-   and transitive dependencies. Reuse verified unchanged engine outputs.
-6. Produce a delta package containing changed binaries/dependencies, changed or
-   added GameData, and an explicit GameData removal list (empty when no removals).
-   Do not download/reconstruct an entire previous release merely to create a patch.
-7. With explicit deployment authorization, deploy that immutable delta; validate
-   the actual-database backup, required migration state, affected service readiness
-   and dependent health, provenance, package integrity and final manifest match.
-   No local Docker/WSL or production Linux build is an alternative.
+5. Use dependency analysis and incremental detection in the private local Linux
+   builder. Build only impacted Linux engines/projects and transitive
+   dependencies. Reuse verified unchanged engine outputs. Skip Linux compilation
+   when the deployment changes only configuration or data. Keep Windows and
+   Linux outputs, intermediates and caches separate. Reject Windows artifacts
+   and incompatible Linux artifacts before transfer. Never compile on production.
+6. Produce an immutable delta containing changed binaries/dependencies, changed
+   configuration or GameData, and explicit removal lists. Do not download or
+   reconstruct an entire previous release merely to create a patch.
+7. With explicit deployment authorization, use the canonical private deployment
+   entrypoint. Select the smallest safe scope: `DATA_ONLY`, `CONFIG_ONLY`,
+   `CODE_PATCH`, `DATABASE_MIGRATION` or `FULL_RELEASE`. Stage and validate changes
+   before activating them under a deployment lock. Reload GameData where the
+   runtime supports it and restart only affected services. Back up the actual
+   database and quiesce affected services as required before migrations. Retain
+   the established rollback material. Verify required migration state, affected
+   and dependent service health, provenance, package integrity and the complete
+   live GameData manifest. Roll back release files and services automatically
+   on activation or verification failure. Follow the governed migration recovery
+   procedure when a schema change is involved.
 
 Whole-tree manifest consistency describes the complete logical target, not a
 requirement to copy or reconstruct every file. Derive the target deterministically
@@ -103,7 +113,7 @@ stays outside canonical GameData. Do not silently delete unique evidence or
 rewrite an accepted package; any cleanup delta uses normal governed ownership,
 review and an explicit removal list.
 
-Use available GitHub Actions caching for package restore, build intermediates,
+Use persistent local Linux caches for package restore, build intermediates,
 unchanged private assets and unchanged GameData. Cache keys/provenance must bind
 relevant source/dependency/content identities and reject stale or corrupt reuse.
 Automatically derive impact, manifests, source audits and receipt metadata from
@@ -112,11 +122,11 @@ outside the governed pipeline or fabricate approvals, hashes, measurements or
 acceptance. Fresh upstream checks, source parity and trust-boundary validation
 remain mandatory even on a cache hit.
 
-Optimize the shortest safe path: Windows accepted -> GitHub Actions incremental
-build -> delta package -> deployment. Record phase timings and cache decisions
-automatically; reuse unchanged verified evidence instead of hour-long manual
-release investigations. Broader FULL RELEASE work must remain tied to its
-recorded material trigger or Mike's explicit request.
+Optimize the shortest safe path: Windows acceptance -> local incremental Linux
+build when required -> delta package -> deployment. Record phase timings and
+cache decisions automatically and bound retries to the affected operation.
+Reuse unchanged verified evidence. Broader FULL RELEASE work must remain tied
+to its recorded material trigger or Mike's explicit request.
 
 These are governance requirements, not a claim that every existing wrapper
 already implements selective execution, caching or runtime-content filtering.
@@ -174,7 +184,7 @@ Feature validation never replaces the Windows acceptance and release sequence.
 The [build/release contract](docs/project/BUILD_RELEASE_CONTRACT.md) governs
 every build and release. Its mandatory sequence is:
 
-`fetch public master and private content -> synchronize Windows -> reconcile all approved content changes -> Windows build/startup -> STOP for Mike -> explicit Windows acceptance -> freeze inputs -> online Linux build/package -> authorized deployment -> verify live manifest`
+`fetch public master and private content -> synchronize Windows -> reconcile all approved content changes -> Windows build/startup -> STOP for Mike -> explicit Windows acceptance -> freeze inputs -> local Linux build/package -> authorized deployment -> verify live manifest`
 
 Public GitHub `subarumike/AORebirth` branch `master` is the only product/runtime
 source authority. The local Windows checkout is an integration/build environment,
@@ -201,9 +211,10 @@ release unless Mike explicitly requests re-reconciliation and accepts it again.
 Linux consumes that accepted source with `PUBLIC_RUNTIME_DIFFS=0`, apart from
 explicitly allowlisted Linux build/packaging/service adaptations, and the exact
 Windows-accepted canonical GameData. Do not construct a separate Linux data set.
-Use the existing private GitHub Actions online builder for Linux binaries and
-live-server packages; local Docker/WSL Linux builds and production rebuilds are
-not permitted substitutes.
+Build production binaries in the configured private local Linux environment with
+the production SDK, runtime identifier and native dependencies. The build and
+deployment entrypoint must work independently of GitHub Actions and reject
+Windows artifacts. Keep Windows development and testing on their own outputs.
 
 Deployment requires separate explicit authorization and installs the complete
 accepted content delta, including removals. Require the deterministic manifest
@@ -281,8 +292,8 @@ Those private instructions bind `PRIVATE_LINUX_CHECKOUT`,
 `APPROVED_DEPLOYMENT_TOOLING_ROOT`, the saved connection and current launchers.
 Keep their exact locations and connection details out of public commits.
 
-After Mike's exact-input Windows acceptance, use the existing private online
-builder and normal deployment operator documented there. Preserve private
+After Mike's exact-input Windows acceptance, use the local Linux builder and
+canonical deployment entrypoint documented in private operations. Preserve private
 GameData and settings, take the required actual-database backup, apply only
 required approved migrations, and retain the established rollback material.
 Verify required engine health, World registration, source provenance and the
@@ -454,7 +465,7 @@ They are NOT current workflow authority.
 The normal Linux workflow, after Mike explicitly accepts and freezes the
 Windows release inputs, is:
 
-`accepted public-master SHA + accepted canonical Windows GameData -> port/reconcile to Linux -> online build -> validate -> package -> push to private Linux Git`
+`accepted public-master SHA + accepted canonical Windows GameData -> port/reconcile to Linux -> local Linux build when required -> validate -> package -> push source changes to private Linux Git`
 
 That is the Linux engineering workflow.
 
@@ -467,12 +478,12 @@ When Mike explicitly authorizes deployment, treat it as a NORMAL software-versio
 Normal deployment means:
 
 1. verify the approved package;
-2. stop the required live services;
-3. take a current backup of the actual live database if schema changes are involved;
-4. apply the migrations required by the accepted public-master release SHA;
-5. install the approved online-built Linux package and every accepted GameData
-   addition, modification and removal;
-6. start services;
+2. acquire the deployment lock and stage the verified changes;
+3. quiesce affected services where required before schema or file activation;
+4. back up the actual live database before applying required migrations;
+5. activate the approved delta and every accepted GameData addition, modification
+   and removal, retaining the files and state required for rollback;
+6. reload supported catalogs and start or restart only the services required by the delta;
 7. verify startup, logs, listeners, provenance and equality of live, Linux and
    accepted Windows GameData manifests;
 8. Mike performs live AO client acceptance.
@@ -811,10 +822,10 @@ freshly synchronized public Windows/master and canonical private content
 → Mike explicitly accepts the exact inputs
 → freeze source SHA, dump SHA and Windows GameData manifest
 → port/reconcile to Linux
-→ build Linux through the private GitHub Actions online builder
+→ build affected Linux projects locally when required
 → validate Linux
 → package/validate
-→ push Linux result to private Linux Git
+→ push source changes to private Linux Git
 
 Stop at private Linux Git unless Mike explicitly authorizes normal deployment.
 
@@ -949,7 +960,7 @@ fetch public master and private content upstream
 → freeze the accepted source SHA, dump SHA and GameData manifest
 → reconcile/port that source to Linux
 → supply the same accepted canonical GameData
-→ online Linux build and required target-platform validation
+→ local Linux build when required and target-platform validation
 → Linux package construction/validation
 → push validated Linux port commits to PRIVATE Linux Git
 
@@ -1030,7 +1041,7 @@ Public GitHub `master` is authoritative for AORebirth product/runtime behavior, 
 
 The required relationship is:
 
-`fetch public master/private content -> synchronize/reconcile Windows -> Windows build/startup -> Mike explicitly accepts -> freeze exact inputs -> port/reconcile to Linux -> online build -> validate -> package/validate -> push Linux result to PRIVATE Linux Git`
+`fetch public master/private content -> synchronize/reconcile Windows -> Windows build/startup -> Mike explicitly accepts -> freeze exact inputs -> port/reconcile to Linux -> local Linux build when required -> validate -> package/validate -> push source changes to PRIVATE Linux Git`
 
 Production deployment is separate and requires Mike's explicit authorization.
 
@@ -1094,7 +1105,7 @@ public master fix/validation/push
 → Windows build/startup and Mike's explicit acceptance of the new inputs
 → freeze the accepted source/dump/manifest tuple
 → reconcile/port that accepted SHA and canonical data to Linux
-→ online build
+→ local Linux build when required
 → validate
 → package
 → push resulting Linux port to private Linux Git
@@ -1119,7 +1130,7 @@ Do not assume or configure those remote names until the private repository actua
 
 ## PRIVATE LINUX PUSH RULE
 
-For an authorized Linux port/build pipeline, pushing the validated Linux result to the verified private Linux Git repository is an expected pipeline step.
+For an authorized Linux port, push validated source and tooling changes to the verified private Linux Git repository. Retain deployment artifacts and receipts in the private release workspace.
 
 Before any private Linux push:
 
