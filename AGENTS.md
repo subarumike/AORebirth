@@ -75,6 +75,28 @@ PATCH MODE follows this sequence:
    on activation or verification failure. Follow the governed migration recovery
    procedure when a schema change is involved.
 
+Prepare routine rollback from the verified installed baseline. Retain the
+exact previous releases, including modified and deleted files, and reuse
+verified unchanged files and immutable GameData. Verify contents, ownership
+and modes, and keep the active and immediately previous generations under
+bounded retention. Keep disaster-recovery backup creation and retention
+independent of routine deployment rollback. Ordinary incremental patches must
+never create a full rollback archive or recompress unchanged GameData.
+
+Treat each engine's effective production configuration and service environment
+as protected deployment inputs. Keep packaged defaults separate and preserve
+the existing settings, secrets and database connections automatically. Reject
+unexpected differences before activation. Apply intentional changes only
+through explicit authenticated deployment inputs and verify the effective
+selections again after startup.
+
+Target under 15 seconds for routine rollback preparation and preserve the
+approximately 10-second warm single-engine publication. Record rollback
+preparation, transfer, staging, activation, service restart and health
+verification separately. Skip release database operations for patches
+unrelated to schema and report timing targets that have not yet been measured
+in production.
+
 Whole-tree manifest consistency describes the complete logical target, not a
 requirement to copy or reconstruct every file. Derive the target deterministically
 from a verified base plus the accepted delta and removal list; reuse validated
