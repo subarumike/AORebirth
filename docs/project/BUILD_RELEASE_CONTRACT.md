@@ -119,6 +119,38 @@ cache decisions automatically and bound retries to the affected operation.
 Reuse unchanged verified evidence. Broader FULL RELEASE work must remain tied
 to its recorded material trigger or Mike's explicit request.
 
+Keep hosted production build triggers disabled. The local production path
+must work without GitHub Actions artifact dependencies. Keep useful manual
+CI validation independent of production build and deployment.
+
+Use content identities for no-change decisions. Bind reuse to the exact
+accepted source and content, the verified installed baseline, the build inputs
+of each affected engine, and the toolchain and runtime identity. Return a
+measured no-op when these checks prove no work is needed. Skip source copying,
+dependency restore, compilation, publication, manifest regeneration and
+packaging when the inputs and verified outputs for those steps are unchanged.
+For ordinary C# patches with unchanged GameData or Git LFS assets, reuse their
+verified identities and protected storage. Use a complete verified file set
+and identity-bound file states to detect drift without rereading unchanged
+payload bytes. On a cache miss or unexpected state, verify the affected inputs
+before use. File names or timestamps alone cannot prove content equality.
+
+Configure a measured storage budget for persistent caches and enforce the
+documented free-space reserves. Automatically retire obsolete, reproducible
+cache entries and owned scratch when unused. Preserve useful build and restore
+caches, canonical inputs, active jobs, accepted artifacts, installed-baseline
+evidence and required rollback material. Record measured cache size, reuse,
+invalidations and cleanup. After a repeatable failure, retain diagnostics and
+stop retrying that operation.
+
+Target under 5 seconds for a no-change build, under 30 seconds for a
+GameData-only deployment, under 2 minutes for a minor Linux code patch and
+under 5 minutes for a standard Linux deployment. Measure actual elapsed time
+and record build, GameData processing, delta generation, transfer, service
+restart and health verification separately where performed. Record processes
+that were skipped, approval waits and the measured bottleneck when a target is
+missed. Apply existing verification and rollback requirements at every target.
+
 These are governance requirements, not a claim that every existing wrapper
 already implements selective execution, caching or runtime-content filtering.
 If an entrypoint cannot satisfy PATCH MODE, identify its exact limitation and
@@ -279,7 +311,7 @@ user-acceptance cycle. Changed inputs invalidate the prior acceptance.
    runtime compatibility before transfer. Reject Windows artifacts. Keep
    Windows and Linux outputs and intermediates separate. Production receives
    validated artifacts and never compiles them. GitHub remains source control.
-   GitHub Actions may run independent CI validation.
+   GitHub Actions may run optional manual CI validation.
 5. Produce `LINUX_GAMEDATA_MANIFEST` with the same complete deterministic
    algorithm and require equality with `WINDOWS_GAMEDATA_MANIFEST`.
 6. Build/publish only the impacted engine/project dependency closure. Reuse
