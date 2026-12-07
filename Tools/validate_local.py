@@ -127,10 +127,12 @@ def validate_quest_successors(root, environment, scratch, step):
     image = re.search(r'private const string Image = "(mysql@sha256:[0-9a-f]{64})";', fixture_source)
     if not image or '"--quest-successor-only"' not in fixture_source:
         raise ValueError("The selected checkout does not implement the pinned disposable quest successor fixture")
-    endpoint = environment.get("DOCKER_HOST") or subprocess.check_output(
-        ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
-        cwd=root, env=environment, text=True, timeout=20).strip()
-    if not endpoint.startswith(("npipe://", "unix://")):
+    endpoint = environment.get("DOCKER_HOST")
+    if environment.get("DOCKER_CONTEXT") or not endpoint:
+        endpoint = subprocess.check_output(
+            ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+            cwd=root, env=environment, text=True, timeout=20).strip()
+    if not endpoint.startswith(("npipe:////./pipe/", "unix:///")):
         raise ValueError("The disposable quest successor fixture requires a local Docker endpoint")
     focused_tests(scratch, step, "MissionDestinationFocusedTests", QUEST_SUCCESSOR_FIXTURES)
     if subprocess.run(["docker", "image", "inspect", image[1]], cwd=root, env=environment,
