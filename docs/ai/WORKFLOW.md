@@ -32,6 +32,25 @@ control.
 
 ## First Checks
 
+### Windows GameData-only acceptance
+
+After governed reconciliation, prepare a reuse attempt against a prior
+exact accepted Windows bundle. Use the actual acceptance receipt path and
+SHA-256. The wrapper measures the retained binaries and rejects changed
+engine inputs or an unmatched runtime before permitting startup.
+
+```cmd
+cmd /d /c tools\windows_release_contract.cmd reuse-data-only --data-only-windows-baseline <prior-acceptance.json> --data-only-windows-baseline-sha256 <sha256>
+cmd /d /c start-engines.cmd -ReleaseBuildAttempt <new-build-attempt-receipt>
+```
+
+Use canonical GameData for the governed startup. Run the targeted reader
+checks for the changed files, record the actual startup receipt with the
+existing `record-startup` command, and get Mike's explicit acceptance with
+`accept-windows` for that exact tuple. The earlier acceptance establishes
+binary provenance. The new receipt establishes readiness for the changed
+GameData.
+
 ### Historical Legacy-retirement validation
 
 This subsection records the completed retirement workflow. It is not a routine

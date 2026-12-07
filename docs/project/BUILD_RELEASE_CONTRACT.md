@@ -66,6 +66,15 @@ PATCH MODE follows this sequence:
    on activation or verification failure. Follow the governed migration recovery
    procedure when a schema change is involved.
 
+For a GameData-only release, reuse Windows binaries only through the governed
+data-only receipt. Verify the prior accepted build and startup, unchanged engine
+source and dependency inputs, current runtime requirements, and each retained
+binary hash. Reconcile the complete canonical GameData, start those binaries
+against that tree, validate the changed content, and obtain Mike's explicit
+acceptance of the new manifest and startup receipt. Reuse the verified Linux
+engines when the plan proves unchanged build inputs. A content-only release
+with verified reusable Windows and Linux binaries requires no compilation.
+
 Prepare routine rollback from the verified installed baseline. Retain the
 exact previous releases, including modified and deleted files, and reuse
 verified unchanged files and immutable GameData. Verify contents, ownership
