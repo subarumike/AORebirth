@@ -73,12 +73,12 @@ def make_generated_fixture(root, data=b"new generated fixture"):
     return path, receipt, proof
 
 
-def make_portable_fixture(root, generated=False, catalogs=False):
+def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"upstream":1,"private":2}\n'):
     """Synthetic dataset and measured-looking fixture; never a real release."""
     root = Path(root)
     canonical = root / "canonical"
     canonical.mkdir(parents=True)
-    (canonical / "catalog.json").write_bytes(b'{"upstream":1,"private":2}\n')
+    (canonical / "catalog.json").write_bytes(catalog)
     (canonical / "items.dat").write_bytes(b"generated-fixture")
     required = gate.release_catalog_contract().required_catalog_paths(ROOT) if catalogs else ()
     for path in required:
@@ -818,6 +818,59 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual(loaded["acceptance"]["WINDOWS_USER_ACCEPTED"], "YES")
         self.assertEqual(loaded["build_attempt"]["PUBLIC_MASTER_SHA"], PUBLIC)
         self.assertFalse((relocated / "binaries").exists())
+
+    def test_data_only_reuse_measures_binaries_and_cannot_accept_before_new_startup(self):
+        old, _ = make_portable_fixture(self.root / "old")
+        root = self.root / "target"
+        bundle, profile = make_portable_fixture(root, catalogs=True, catalog=b'{"upstream":2,"private":2}\n')
+        path = bundle / "build-attempt.json"
+        attempt = gate.read_json(path)
+        for field in ("WINDOWS_BUILD_EXIT_CODE", "WINDOWS_CONTENT_VALIDATION"):
+            del attempt[field]
+        attempt["PHASE_TIMINGS"] = {}
+        path.unlink()
+        (bundle / "reconciliation-summary.json").unlink()
+        plan = gate.read_json(bundle / "reconciliation.json")
+        _, states = gate.inventory(Path(profile["CANONICAL_GAMEDATA_ROOT"]))
+        approved = old / "acceptance.json"
+        with (mock.patch.object(gate, "intake", return_value=(bundle, attempt, plan, {}, states)),
+              mock.patch.object(gate, "data_only_source_changes", return_value=["docs/WORKFLOW.md"]),
+              mock.patch.object(gate, "validate_runtime_catalogs", return_value=attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"]),
+              redirect_stdout(io.StringIO())):
+            gate.reuse_data_only_windows(root, profile, approved, gate.digest(approved.read_bytes()))
+            receipt = gate.read_json(path)
+            self.assertEqual(receipt["WINDOWS_BUILD_METHOD"], gate.DATA_ONLY_BUILD_METHOD)
+            self.assertEqual(receipt["WINDOWS_USER_ACCEPTED"], "NO")
+            self.assertEqual(receipt["DEPLOYABLE"], "NO")
+            self.assertEqual(receipt["PRODUCT_COMPILER_HOOKS"], [])
+            self.assertNotIn("WINDOWS_BUILD_EXIT_CODE", receipt)
+            with self.assertRaises(ValueError):
+                gate.load_accepted_release(root, bundle / "acceptance.json")
+            wrong = copy.deepcopy(receipt)
+            wrong["BINARIES"][0]["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "binary bytes differ"):
+                gate.require_successful_attempt(bundle, wrong, repository_root=root)
+
+    def test_data_only_reuse_compares_git_objects_and_rejects_dependency_drift(self):
+        git = lambda *args: gate.git(self.root, *args).decode().strip()
+        git("init", "-b", "master")
+        git("config", "user.name", "Release gate fixture")
+        git("config", "user.email", "fixture@example.invalid")
+        (self.root / "Directory.Build.props").write_text("<Project />")
+        git("add", ".")
+        git("commit", "-m", "Accepted Windows inputs")
+        base = git("rev-parse", "HEAD")
+        (self.root / "docs").mkdir()
+        (self.root / "docs/WORKFLOW.md").write_text("Documentation")
+        git("add", ".")
+        git("commit", "-m", "Documentation-only update")
+        self.assertEqual(gate.data_only_source_changes(self.root, base, git("rev-parse", "HEAD")),
+                         ["docs/WORKFLOW.md"])
+        (self.root / "Directory.Build.props").write_text("<Project><PropertyGroup /></Project>")
+        git("add", ".")
+        git("commit", "-m", "Dependency inputs changed")
+        with self.assertRaisesRegex(ValueError, "Directory.Build.props"):
+            gate.data_only_source_changes(self.root, base, git("rev-parse", "HEAD"))
 
     def test_portable_export_omits_local_payload_history_and_requires_one_summary_schema(self):
         bundle, _ = make_portable_fixture(self.root)

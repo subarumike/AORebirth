@@ -54,6 +54,13 @@ PATCH_FORBIDDEN_SOURCE = ("aorebirth/gamedata/", "aorebirth/libraries/source/aor
                           "aorebirth/libraries/source/aorebirth.database/sqltables/",
                           "aorebirth/libraries/source/aorebirth.database.schema/", "tools/databasemigrationtool/")
 PATCH_OUTPUTS = tuple(path for path in OUTPUTS if "/ZoneEngine_New/" in path)
+DATA_ONLY_BUILD_METHOD = "VERIFIED_DATA_ONLY_BINARY_REUSE"
+DATA_ONLY_VALIDATION_PATHS = frozenset({
+    ".github/workflows/runtime-data-architecture.yml",
+    "AGENTS.md", "AI_START_HERE.md", "README.md",
+    "Tools/tests/test_patch_mode_governance.py", "Tools/tests/test_windows_release_contract.py",
+    "Tools/validate_local.cmd", "Tools/validate_local.py", PATCH_TOOL,
+})
 PRIVATE_CHEST_CATALOGS = {"Loot/MissionChestRKAllowlist.json", "Loot/MissionChestSeasonalExclusions.json", "Loot/MissionChestSpecialExclusions.json"}
 INDEPENDENT_PRIVATE_CATALOGS = {"QuestRewards.json", "ObjectStateMachines.json"}
 STEALTH_MULTIPLIERS = "SpecialAttackMultipliers.json"
@@ -2487,6 +2494,86 @@ def measured_binaries(root, names):
     return binaries
 
 
+def data_only_source_changes(root, base, candidate):
+    public_ancestor(root, base, candidate)
+    raw = git(root, "--no-replace-objects", "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z",
+              base, candidate, "--")
+    changed = sorted(path for path in raw.decode("utf-8").split("\0") if path)
+    for path in changed:
+        if path not in DATA_ONLY_VALIDATION_PATHS and not (path.startswith("docs/") and path.endswith(".md")):
+            raise ValueError("DATA_ONLY binary reuse cannot include changed runtime or build inputs: " + path)
+    return changed
+
+
+def data_only_binary_match(attempt, prior_build, prior_startup):
+    def identities(receipt):
+        rows = receipt["BINARIES"]
+        if len(rows) != len(OUTPUTS) or {row["path"] for row in rows} != set(OUTPUTS):
+            raise ValueError("DATA_ONLY reuse requires each of the eight accepted Windows outputs")
+        return {row["path"]: (row["bytes"], row["sha256"]) for row in rows}
+    if not identities(attempt) == identities(prior_build) == identities(prior_startup):
+        raise ValueError("Current Windows binary bytes differ from the accepted build and startup")
+
+
+def validate_runtime_catalogs(root, profile, bundle, attempt, plan):
+    contract = release_catalog_contract()
+    required = contract.required_catalog_paths(root)
+    rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
+    result = catalog_manifest_validation(required, rows, plan)
+    if contract.verify_runtime_catalogs(root, Path(profile["CANONICAL_GAMEDATA_ROOT"]), runtime_content_path) != required:
+        raise ValueError("Required runtime catalog validation scope changed")
+    return result
+
+
+def reuse_data_only_windows(root, profile, baseline_path, expected_sha256):
+    baseline_path = Path(baseline_path).resolve(strict=True)
+    raw = baseline_path.read_bytes()
+    if not patch_hash(expected_sha256, 64) or digest(raw) != expected_sha256:
+        raise ValueError("Approved DATA_ONLY Windows acceptance digest differs")
+    prior = load_accepted_release(baseline_path.parent, baseline_path, selected_checkpoint=True)
+    if prior["acceptance"].get("WINDOWS_USER_ACCEPTED") != "YES":
+        raise ValueError("DATA_ONLY reuse requires the prior explicit Windows acceptance")
+    bundle, attempt, plan, _, states = intake(root, profile)
+    if (plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"]
+            or attempt["WINDOWS_GAMEDATA_MANIFEST"] == prior["acceptance"]["WINDOWS_GAMEDATA_MANIFEST"]):
+        raise ValueError("DATA_ONLY reuse requires changed and fully reconciled canonical GameData")
+    started = now()
+    changed = data_only_source_changes(root, prior["acceptance"]["PUBLIC_MASTER_SHA"], attempt["PUBLIC_MASTER_SHA"])
+    attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"] = validate_runtime_catalogs(root, profile, bundle, attempt, plan)
+    attempt["BINARIES"] = measured_binaries(root, OUTPUTS)
+    data_only_binary_match(attempt, prior["build_attempt"], prior["windows"])
+    if content_states(profile["CANONICAL_GAMEDATA_ROOT"])[0] != states:
+        raise ValueError("Canonical file set or state changed during Windows binary reuse verification")
+    summary = summarize_reconciliation(bundle, plan)
+    write_json(bundle / "reconciliation-summary.json", summary, exclusive=True)
+    path = prior["descriptors"]
+    evidence = dict(
+        ACCEPTANCE=stash(bundle, "data-only-prior-acceptance.json", raw),
+        BUILD_ATTEMPT=stash(bundle, "data-only-prior-build.json", path["attempt_path"].read_bytes()),
+        STARTUP_RECEIPT=stash(bundle, "data-only-prior-startup.json", path["windows_path"].read_bytes()),
+        ACCEPTANCE_EVIDENCE=stash(bundle, "data-only-prior-human-acceptance.json",
+            load_descriptor(baseline_path.parent, prior["acceptance"]["EXPLICIT_ACCEPTANCE_EVIDENCE"]).read_bytes()),
+        PUBLIC_NON_RUNTIME_CHANGES=changed,
+    )
+    finished = now()
+    attempt.update(WINDOWS_BUILD="PASS", WINDOWS_BUILD_METHOD=DATA_ONLY_BUILD_METHOD,
+                   WINDOWS_DATA_ONLY_REUSE=evidence, PRODUCT_COMPILER_HOOKS=[],
+                   APPROVED_BUILD_ENTRYPOINT="reuse-data-only", BUILD_STARTED_UTC=started, BUILD_FINISHED_UTC=finished,
+                   DEPLOYABLE="NO", RECONCILIATION=descriptor(bundle, bundle / "reconciliation-summary.json"))
+    attempt["PHASE_TIMINGS"].update(WINDOWS_COMPILATION_SECONDS=0,
+        WINDOWS_BINARY_REUSE_VERIFICATION_SECONDS=round((timestamp(finished) - timestamp(started)).total_seconds(), 3))
+    attempt["WINDOWS_CONTENT_VALIDATION"] = {"METHOD": "LOCAL_GUARDED_REPLAY_AND_WHOLE_TREE_MEASUREMENT",
+        "SUMMARY_SHA256": attempt["RECONCILIATION"]["SHA256"], "LOCAL_REPLAY_SHA256": summary["LOCAL_REPLAY_SHA256"],
+        "CANONICAL_MANIFEST": attempt["WINDOWS_GAMEDATA_MANIFEST"], "VALIDATED_AT_UTC": finished}
+    require_successful_attempt(bundle, attempt, repository_root=root)
+    receipt = bundle / "build-attempt.json"
+    write_json(receipt, attempt, exclusive=True)
+    print("BUILD_ATTEMPT_RECEIPT=" + receipt.relative_to(root).as_posix())
+    print("WINDOWS_BUILD_METHOD=" + DATA_ONLY_BUILD_METHOD)
+    print("WINDOWS_USER_ACCEPTED=NO")
+    print("DEPLOYABLE=NO")
+
+
 def load_windows_patch_baseline(selection, baseline_path, expected):
     baseline_path = Path(baseline_path).resolve(strict=True)
     if not patch_hash(expected, 64) or digest(baseline_path.read_bytes()) != expected:
@@ -2536,13 +2623,7 @@ def run_build(root, profile, child, patch=None, reuse=None):
     combined = patch is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
     if not combined and plan["CANONICAL_BEFORE_MANIFEST"] != plan["WINDOWS_GAMEDATA_MANIFEST"]:
         raise ValueError("Approved content A/M/D must be reconciled before Windows build; inspect latest-plan.json")
-    contract = release_catalog_contract()
-    required_catalogs = contract.required_catalog_paths(root)
-    catalog_rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
-    catalog_validation = catalog_manifest_validation(required_catalogs, catalog_rows, plan)
-    if contract.verify_runtime_catalogs(root, Path(profile["CANONICAL_GAMEDATA_ROOT"]), runtime_content_path) != required_catalogs:
-        raise ValueError("Required runtime catalog validation scope changed")
-    attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"] = catalog_validation
+    attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"] = validate_runtime_catalogs(root, profile, bundle, attempt, plan)
     current_states, directories = content_states(profile["CANONICAL_GAMEDATA_ROOT"])
     if current_states != states:
         raise ValueError("Canonical file set/state changed before compilation")
@@ -2873,6 +2954,38 @@ def validate_windows_reuse(bundle, attempt, selection):
     return prior_build
 
 
+def validate_data_only_reuse(root, bundle, attempt):
+    evidence = attempt.get("WINDOWS_DATA_ONLY_REUSE")
+    if (root is None or not isinstance(evidence, dict)
+            or set(evidence) != {"ACCEPTANCE", "BUILD_ATTEMPT", "STARTUP_RECEIPT", "ACCEPTANCE_EVIDENCE",
+                                "PUBLIC_NON_RUNTIME_CHANGES"}):
+        raise ValueError("DATA_ONLY reuse requires its prior Windows evidence and public source comparison")
+    accepted = read_json(load_descriptor(bundle, evidence["ACCEPTANCE"]))
+    build = read_json(load_descriptor(bundle, evidence["BUILD_ATTEMPT"]))
+    startup = read_json(load_descriptor(bundle, evidence["STARTUP_RECEIPT"]))
+    instruction = read_json(load_descriptor(bundle, evidence["ACCEPTANCE_EVIDENCE"]))
+    if (accepted.get("FORMAT_VERSION") != 1 or accepted.get("WINDOWS_USER_ACCEPTED") != "YES"
+            or not frozen_release_decision(accepted) or accepted.get("ACCEPTED_BY") != "Mike"
+            or accepted["BUILD_ATTEMPT_RECEIPT"]["SHA256"] != evidence["BUILD_ATTEMPT"]["SHA256"]
+            or startup["BUILD_ATTEMPT_RECEIPT"]["SHA256"] != evidence["BUILD_ATTEMPT"]["SHA256"]
+            or accepted["WINDOWS_RECEIPT"]["SHA256"] != evidence["STARTUP_RECEIPT"]["SHA256"]
+            or accepted["WINDOWS_RECEIPT_SHA256"] != evidence["STARTUP_RECEIPT"]["SHA256"]
+            or accepted["EXPLICIT_ACCEPTANCE_EVIDENCE"]["SHA256"] != evidence["ACCEPTANCE_EVIDENCE"]["SHA256"]
+            or build.get("WINDOWS_BUILD") != "PASS" or startup.get("WINDOWS_STARTUP") != "PASS"
+            or startup.get("WINDOWS_BUILD") != "PASS"
+            or timestamp(accepted["ACCEPTED_UTC"]) > timestamp(attempt["BUILD_STARTED_UTC"])
+            or any(build.get(key) != accepted[key] or startup.get(key) != accepted[key] for key in TUPLE)):
+        raise ValueError("DATA_ONLY reuse lacks the prior exact accepted build and startup chain")
+    expected = {key: accepted[key] for key in (*TUPLE, "WINDOWS_RECEIPT_SHA256")}
+    validate_release_authorization(accepted, startup, instruction, expected)
+    if attempt["WINDOWS_GAMEDATA_MANIFEST"] == accepted["WINDOWS_GAMEDATA_MANIFEST"]:
+        raise ValueError("DATA_ONLY reuse requires a changed canonical GameData manifest")
+    changed = data_only_source_changes(root, accepted["PUBLIC_MASTER_SHA"], attempt["PUBLIC_MASTER_SHA"])
+    if evidence["PUBLIC_NON_RUNTIME_CHANGES"] != changed:
+        raise ValueError("DATA_ONLY public source comparison differs from the recorded Git inputs")
+    data_only_binary_match(attempt, build, startup)
+
+
 def validate_installed_public_projection(attempt, selection, reconciliation, prior_build):
     checkpoint_public = reconciliation.get("PRIOR_CHECKPOINT", {}).get("PUBLIC_MASTER_SHA")
     installed_public = selection["INSTALLED_PUBLIC_SHA"]
@@ -2889,17 +3002,26 @@ def validate_installed_public_projection(attempt, selection, reconciliation, pri
         raise ValueError("Installed scoped build lacks its measured equivalent ancestor content projection")
 
 
-def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
+def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, repository_root=None):
     if attempt.get("BUILD_PURPOSE", "PRODUCTION_RELEASE") != "PRODUCTION_RELEASE":
         raise ValueError("Feature validation is not a production build or Windows acceptance")
-    if (attempt.get("FORMAT_VERSION") != 1 or attempt.get("WINDOWS_BUILD") != "PASS"
-            or attempt.get("WINDOWS_BUILD_EXIT_CODE") != 0 or not attempt.get("BUILD_FINISHED_UTC")
+    method = attempt.get("WINDOWS_BUILD_METHOD")
+    data_only = method == DATA_ONLY_BUILD_METHOD
+    if (method not in (None, DATA_ONLY_BUILD_METHOD) or data_only != ("WINDOWS_DATA_ONLY_REUSE" in attempt)
+            or attempt.get("FORMAT_VERSION") != 1 or attempt.get("WINDOWS_BUILD") != "PASS"
+            or (not data_only and attempt.get("WINDOWS_BUILD_EXIT_CODE") != 0) or not attempt.get("BUILD_FINISHED_UTC")
             or not attempt.get("BUILD_STARTED_UTC") or timestamp(attempt["BUILD_STARTED_UTC"]) > timestamp(attempt["BUILD_FINISHED_UTC"])
             or attempt.get("LOCAL_WINDOWS_SOURCE_SHA") != attempt.get("PUBLIC_MASTER_SHA")):
         raise ValueError("Prepared, failed or unfinished Windows build cannot be accepted")
     selection = attempt_patch_selection(bundle, attempt)
     products = set(attempt.get("PRODUCT_COMPILER_HOOKS", []))
-    if selection is None:
+    if data_only:
+        entrypoint = "reuse-data-only"
+        hooks_match = (selection is None and attempt.get("PRODUCT_COMPILER_HOOKS") == []
+                       and attempt.get("WINDOWS_USER_ACCEPTED") == attempt.get("DEPLOYABLE") == "NO"
+                       and "WINDOWS_BUILD_EXIT_CODE" not in attempt
+                       and attempt.get("PHASE_TIMINGS", {}).get("WINDOWS_COMPILATION_SECONDS") == 0)
+    elif selection is None:
         entrypoint = "NewZoneEngineBuild/build.cmd"
         hooks_match = {"ChatEngine.WinNet10", "LoginEngine.WinNet10", "WorldEngine", "ZoneEngine_New"} <= products
     else:
@@ -2933,6 +3055,8 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
     for row in binaries:
         if type(row.get("bytes")) is not int or row["bytes"] <= 0 or not re.fullmatch("[0-9a-f]{64}", row.get("sha256", "")):
             raise ValueError("Measured Windows output identity is invalid")
+    if data_only:
+        validate_data_only_reuse(repository_root, bundle, attempt)
     prior_build = validate_windows_reuse(bundle, attempt, selection) if selection is not None else None
     reconciliation = read_json(load_descriptor(bundle, attempt["RECONCILIATION"]))
     combined = selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
@@ -2977,7 +3101,7 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False):
 
 
 def current_matches(root, profile, bundle, attempt):
-    require_successful_attempt(bundle, attempt)
+    require_successful_attempt(bundle, attempt, repository_root=root)
     if "WINDOWS_RUNTIME_CATALOG_VALIDATION" not in attempt:
         raise ValueError("Current Windows startup requires runtime catalog validation")
     selection = attempt.get("WINDOWS_PATCH_SELECTION")
@@ -3006,6 +3130,7 @@ def validate_startup(bundle, windows, attempt):
             or windows.get("WINDOWS_RUNTIME_DIFFS") != 0
             or any(windows.get(key) != attempt[key] for key in TUPLE)
             or windows.get("WINDOWS_PATCH_SELECTION") != attempt.get("WINDOWS_PATCH_SELECTION")
+            or windows.get("WINDOWS_BUILD_METHOD") != attempt.get("WINDOWS_BUILD_METHOD")
             or windows.get("WORLD_RECOVERY_COMPLETE") is not True):
         raise ValueError("Actual successful current-tuple Windows startup required")
     if {row["path"]: (row["sha256"], row["bytes"]) for row in windows.get("BINARIES", [])} != {
@@ -3198,6 +3323,8 @@ def record_startup(root, profile, attempt_path, raw_receipt_path):
     windows["BUILD_ATTEMPT_RECEIPT"] = descriptor(bundle, attempt_path)
     windows["RAW_WINDOWS_RECEIPT"] = stash(bundle, "raw-windows-receipt.json", raw.read_bytes())
     windows["WINDOWS_USER_ACCEPTED"] = "NO"
+    if "WINDOWS_BUILD_METHOD" in attempt:
+        windows["WINDOWS_BUILD_METHOD"] = attempt["WINDOWS_BUILD_METHOD"]
     if "WINDOWS_PATCH_SELECTION" in attempt:
         windows["WINDOWS_PATCH_SELECTION"] = attempt["WINDOWS_PATCH_SELECTION"]
     selections = bundle / "startup-selection"
@@ -3276,7 +3403,8 @@ def load_accepted_release(repository_root, acceptance_path, *, selected_checkpoi
     attempt_path = load_descriptor(bundle, acceptance["BUILD_ATTEMPT_RECEIPT"])
     windows_path = load_descriptor(bundle, acceptance["WINDOWS_RECEIPT"])
     attempt, windows = read_json(attempt_path), read_json(windows_path)
-    rows, reconciliation = require_successful_attempt(bundle, attempt, selected_checkpoint=selected_checkpoint)
+    rows, reconciliation = require_successful_attempt(bundle, attempt, selected_checkpoint=selected_checkpoint,
+                                                       repository_root=repository_root)
     validate_startup(bundle, windows, attempt)
     if (windows["BUILD_ATTEMPT_RECEIPT"] != acceptance["BUILD_ATTEMPT_RECEIPT"]
             or acceptance.get("WINDOWS_PATCH_SELECTION") != attempt.get("WINDOWS_PATCH_SELECTION")):
@@ -3293,13 +3421,15 @@ def load_accepted_release(repository_root, acceptance_path, *, selected_checkpoi
     return {"acceptance": acceptance, "windows": windows, "build_attempt": attempt, "manifest": rows,
             "reconciliation": reconciliation, "tuple": expected,
             "descriptors": {"bundle": bundle, "windows_path": windows_path, "attempt_path": attempt_path},
+            **({"data_only_reuse": True} if attempt.get("WINDOWS_BUILD_METHOD") == DATA_ONLY_BUILD_METHOD else {}),
             **({"authorization": dict(WAIVED_PACKAGE_AUTHORIZATION)}
                if acceptance.get("WINDOWS_ACCEPTANCE_METHOD") == PULL_REQUEST_AUTHORIZATION else {})}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("prepare-build", "reconcile-content", "run-build", "run-feature-validation", "verify-build-token", "verify-startup-attempt", "record-startup", "accept-windows"))
+    parser.add_argument("mode", choices=("prepare-build", "reconcile-content", "run-build", "reuse-data-only",
+        "run-feature-validation", "verify-build-token", "verify-startup-attempt", "record-startup", "accept-windows"))
     parser.add_argument("--repository-root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--profile", type=Path)
     parser.add_argument("--approved-plan-sha256")
@@ -3309,6 +3439,8 @@ def main(argv=None):
     parser.add_argument("--content-public-sha", help="Exact authorized source for content reconciliation beneath a tooling-only overlay")
     parser.add_argument("--patch-windows-baseline", type=Path)
     parser.add_argument("--patch-windows-baseline-sha256")
+    parser.add_argument("--data-only-windows-baseline", type=Path)
+    parser.add_argument("--data-only-windows-baseline-sha256")
     parser.add_argument("--resolutions", type=Path)
     parser.add_argument("--already-present-content", type=Path)
     parser.add_argument("--content-source-worktree", type=Path)
@@ -3336,6 +3468,9 @@ def main(argv=None):
         patch = (args.patch_selection, args.approved_patch_selection_sha256,
                  None if content_overlay else args.patch_tool_source_sha)
         reuse = (args.patch_windows_baseline, args.patch_windows_baseline_sha256)
+        data_only = (args.data_only_windows_baseline, args.data_only_windows_baseline_sha256)
+        if bool(any(data_only)) != (args.mode == "reuse-data-only") or (any(data_only) and not all(data_only)):
+            raise ValueError("DATA_ONLY binary reuse requires the exact accepted Windows baseline and SHA-256")
         if any(patch) and (not all(patch) or args.mode not in ("prepare-build", "run-build")):
             raise ValueError("Patch intake requires an exact selection, digest and public tooling commit")
         if any(reuse) and (not all(reuse) or not all(patch) or args.mode not in ("prepare-build", "run-build")):
@@ -3346,7 +3481,7 @@ def main(argv=None):
             release_arguments = (args.profile, args.approved_plan_sha256, args.resolutions,
                                  args.generated_items_receipt, args.generated_surfaces_receipt, args.build_attempt, args.windows_receipt,
                                  args.acceptance_evidence, args.publishing, child, patch, reuse,
-                                 args.already_present_content, args.content_source_worktree, content_overlay)
+                                 args.already_present_content, args.content_source_worktree, content_overlay, any(data_only))
             if args.mode != "verify-build-token" or any(release_arguments):
                 raise ValueError("Developer compilation cannot replace a governed build, publishing or release validation")
             print("WINDOWS_BUILD_SCOPE=DEVELOPER; PRIVATE_RELEASE_PROFILE=NOT_REQUIRED")
@@ -3377,6 +3512,11 @@ def main(argv=None):
             return run_build(root, profile, child, patch=patch, reuse=reuse)
         elif child:
             raise ValueError("Unknown contract command arguments")
+        elif args.mode == "reuse-data-only":
+            if any((args.approved_plan_sha256, args.resolutions, args.acceptance_evidence, args.build_attempt,
+                    args.windows_receipt, args.entrypoint, args.product, args.publishing)):
+                raise ValueError("DATA_ONLY reuse only verifies already-reconciled GameData and retained binaries")
+            reuse_data_only_windows(root, profile, *data_only)
         elif args.mode == "reconcile-content":
             if not args.approved_plan_sha256:
                 raise ValueError("Explicit hash-bound safe content-plan approval required")
