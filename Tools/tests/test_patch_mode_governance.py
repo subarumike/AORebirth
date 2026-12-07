@@ -83,6 +83,10 @@ REQUIREMENTS = (
     "Fresh upstream checks, source parity and trust-boundary validation remain mandatory even on a cache hit.",
     "Record phase timings and cache decisions automatically and bound retries to the affected operation.",
     "Broader FULL RELEASE work must remain tied to its recorded material trigger or Mike's explicit request.",
+    "Keep GitHub Actions disabled in both repositories and exclude hosted checks from branch protection.",
+    "Run the applicable architecture, governance, catalog and runtime checks using the canonical local "
+    "validation commands before merging changes they govern.",
+    "Record the exact base, candidate and actual result in the pull request.",
     "These are governance requirements, not a claim that every existing wrapper already implements selective "
     "execution, caching or runtime-content filtering.",
     "If an entrypoint cannot satisfy PATCH MODE, identify its exact limitation and the smallest required tooling "

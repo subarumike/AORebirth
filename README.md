@@ -52,6 +52,11 @@ preserve the past, flexible enough to support future development.
 - Community collaboration
 - Historical preservation
 
+## Developer validation
+
+Use the [local validation workflow](docs/ai/WORKFLOW.md#local-validation-before-merge)
+before merging changes. GitHub Actions is disabled.
+
 ## Acknowledgments
 
 AO Rebirth would not exist without the work of the original CellAO team and the

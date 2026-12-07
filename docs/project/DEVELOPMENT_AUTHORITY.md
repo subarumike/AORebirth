@@ -322,7 +322,7 @@ synchronization model.
 22. Build production binaries and packages through the configured private local
     Linux workflow. Use the production Linux architecture and runtime. Keep
     Linux and Windows output/cache roots separate. Production never compiles
-    its binaries. GitHub Actions is independent CI validation.
+    its binaries. Run the applicable local validation gates before merging.
 23. Supply Linux with the exact Windows-accepted canonical data and require the
     same complete deterministic manifest through Windows, Linux and live.
 24. Deploy the complete accepted content delta, including removals; fail closed

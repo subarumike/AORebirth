@@ -26,6 +26,10 @@ inputs, the governed local production Linux builder and identical GameData manif
 Before editing source code, project files, or build/deployment implementation,
 also read [docs/ai/CODE_STANDARDS.md](docs/ai/CODE_STANDARDS.md).
 
+Before merging a proposed change, use the applicable
+[local validation gates](docs/ai/WORKFLOW.md#local-validation-before-merge).
+Record exact inputs and actual results in the pull request. GitHub Actions is disabled.
+
 Conditional/reference instructions:
 
 - Read [docs/ai/TESTING.md](docs/ai/TESTING.md) when Mike explicitly requests

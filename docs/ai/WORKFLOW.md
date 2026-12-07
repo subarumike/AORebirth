@@ -6,6 +6,30 @@ only when Mike explicitly requests them. A section described as mandatory is
 mandatory only for an explicitly requested workflow or acceptance event within
 that section's scope.
 
+## Local validation before merge
+
+Run the applicable checks in the owning checkout before merging. GitHub stores
+source, reviews and history. Its Actions service is disabled in both
+repositories, so PR authors record the exact candidate, reviewed base and
+actual local result in the PR. Re-run the affected gate after either commit or
+another checked input changes. A failing required local check blocks the merge.
+
+Run the public-source gate from the owning Windows product checkout with the
+exact base commit of the proposed change. Keep its diagnostics and test results
+in the local ignored workspace.
+
+```cmd
+cmd /d /c tools\validate_local.cmd --base <exact-base-sha>
+```
+
+This runs the architecture mutation and changed-source checks, public catalog
+and governance checks, and the focused runtime fixtures. Use the
+[private catalog review](../project/ARCHITECTURE.md#data-oriented-gameplay) when
+the result flags authoritative private content. Private Linux operations
+validation uses `aorebirth.py validate-local` in its pinned local WSL2
+environment. These checks authorize neither a production release nor client
+control.
+
 ## First Checks
 
 ### Historical Legacy-retirement validation
