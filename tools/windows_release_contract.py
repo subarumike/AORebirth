@@ -3403,8 +3403,9 @@ def load_accepted_release(repository_root, acceptance_path, *, selected_checkpoi
     attempt_path = load_descriptor(bundle, acceptance["BUILD_ATTEMPT_RECEIPT"])
     windows_path = load_descriptor(bundle, acceptance["WINDOWS_RECEIPT"])
     attempt, windows = read_json(attempt_path), read_json(windows_path)
+    # Portable metadata can be outside Git. Compare public commits in the checkout supplying this validator.
     rows, reconciliation = require_successful_attempt(bundle, attempt, selected_checkpoint=selected_checkpoint,
-                                                       repository_root=repository_root)
+                                                       repository_root=Path(__file__).resolve().parents[1])
     validate_startup(bundle, windows, attempt)
     if (windows["BUILD_ATTEMPT_RECEIPT"] != acceptance["BUILD_ATTEMPT_RECEIPT"]
             or acceptance.get("WINDOWS_PATCH_SELECTION") != attempt.get("WINDOWS_PATCH_SELECTION")):

@@ -73,7 +73,7 @@ def make_generated_fixture(root, data=b"new generated fixture"):
     return path, receipt, proof
 
 
-def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"upstream":1,"private":2}\n'):
+def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-01-01", catalog=b'{"upstream":1,"private":2}\n'):
     """Synthetic dataset and measured-looking fixture; never a real release."""
     root = Path(root)
     canonical = root / "canonical"
@@ -117,13 +117,13 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"
     attempt_id = "c" * 32
     attempt = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": PUBLIC, "LOCAL_WINDOWS_SOURCE_SHA": PUBLIC,
                "CONTENT_DUMP_SHA": DUMP, "WINDOWS_GAMEDATA_MANIFEST": index, "ATTEMPT_ID": attempt_id,
-               "ATTEMPT_STARTED_UTC": "2026-01-01T00:00:00Z", "CREATED_UTC": "2026-01-01T00:00:03Z",
+               "ATTEMPT_STARTED_UTC": f"{date}T00:00:00Z", "CREATED_UTC": f"{date}T00:00:03Z",
                "PUBLIC_FETCH": {"ROLE": "PUBLIC_PRODUCT", "METHOD": "GIT_FETCH", "RESULT": "SUCCESS",
-                                "TIP_SHA": PUBLIC, "ATTEMPT_ID": attempt_id, "FETCHED_AT_UTC": "2026-01-01T00:00:01Z"},
+                                "TIP_SHA": PUBLIC, "ATTEMPT_ID": attempt_id, "FETCHED_AT_UTC": f"{date}T00:00:01Z"},
                "CONTENT_DUMP_FETCH": {"ROLE": "PRIVATE_CONTENT_UPSTREAM", "METHOD": "AUTHENTICATED_GITHUB_API",
                                       "RESULT": "SUCCESS", "TIP_SHA": DUMP, "ATTEMPT_ID": attempt_id,
-                                      "FETCHED_AT_UTC": "2026-01-01T00:00:02Z"},
-               "BUILD_STARTED_UTC": "2026-01-01T00:00:04Z", "BUILD_FINISHED_UTC": "2026-01-01T00:00:05Z",
+                                      "FETCHED_AT_UTC": f"{date}T00:00:02Z"},
+               "BUILD_STARTED_UTC": f"{date}T00:00:04Z", "BUILD_FINISHED_UTC": f"{date}T00:00:05Z",
                "WINDOWS_BUILD": "PASS", "WINDOWS_BUILD_EXIT_CODE": 0, "WINDOWS_USER_ACCEPTED": "NO",
                "APPROVED_BUILD_ENTRYPOINT": "NewZoneEngineBuild/build.cmd",
                "PRODUCT_COMPILER_HOOKS": ["ChatEngine.WinNet10", "LoginEngine.WinNet10", "WorldEngine", "ZoneEngine_New"],
@@ -131,7 +131,7 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"
                "RECONCILIATION": gate.descriptor(bundle, bundle / "reconciliation-summary.json"),
                "WINDOWS_CONTENT_VALIDATION": {"METHOD": "LOCAL_GUARDED_REPLAY_AND_WHOLE_TREE_MEASUREMENT",
                    "SUMMARY_SHA256": gate.digest(gate.encoded(summary)), "LOCAL_REPLAY_SHA256": summary["LOCAL_REPLAY_SHA256"],
-                   "CANONICAL_MANIFEST": index, "VALIDATED_AT_UTC": "2026-01-01T00:00:05Z"},
+                   "CANONICAL_MANIFEST": index, "VALIDATED_AT_UTC": f"{date}T00:00:05Z"},
                "CANONICAL_MANIFEST": gate.descriptor(bundle, bundle / "manifest.json")}
     if catalogs:
         attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"] = gate.catalog_manifest_validation(required, rows, reconciliation)
@@ -142,9 +142,9 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"
         exe = next(path for path in gate.OUTPUTS if path.endswith("/" + engine + ".exe"))
         held.append({"engine": engine, "pid": number, "executable": "C:/product-fixture/" + exe,
                      "expected_executable": "C:/product-fixture/" + exe, "handle_opened": True,
-                     "start_time_utc": "2026-01-01T00:00:06Z"})
+                     "start_time_utc": f"{date}T00:00:06Z"})
     ready = {"PUBLIC_MASTER_SHA": PUBLIC, "FAILURE": None, "HELD_PROCESSES": held,
-             "COMMANDS": {"startup": {"exit_code": 0, "started_utc": "2026-01-01T00:00:06Z"},
+             "COMMANDS": {"startup": {"exit_code": 0, "started_utc": f"{date}T00:00:06Z"},
                           "status": {"exit_code": 0}}}
     world = {"world": {"epoch": 123, "recovering": False,
                        "instances": [{"role": role, "connected": True, "heartbeatAgeMs": 1}
@@ -154,14 +154,14 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"
     gate.write_json(capture / "startup-ready.json", ready)
     gate.write_json(capture / "world-status.json", world)
     gate.write_json(capture / "world-status-observation.json", {"source": PUBLIC,
-                    "requested_utc": "2026-01-01T00:00:07Z", "captured_utc": "2026-01-01T00:00:08Z",
+                    "requested_utc": f"{date}T00:00:07Z", "captured_utc": f"{date}T00:00:08Z",
                     "sha256": gate.digest((capture / "world-status.json").read_bytes())})
     (capture / "status.log").write_text("\n".join(f"engine={row['engine']} processPid={row['pid']} port=1 ownership=PASS" for row in held))
     (capture / "LoginEngine.out.full.log").write_text("[Info] LoginEngine GameData root: " + selected_root + " \n")
     (capture / "ZoneEngine_New.out.delta.log").write_text("[Info] GameData ready root=" + selected_root + " mobs=1 hashTemplates=1\n" +
         ("[Info] Loaded 3 item templates from " + selected_root + "/items.dat\n[Info] ItemTemplateCatalog ready with 3 templates\n" if generated else ""))
     evidence = {path.relative_to(bundle).as_posix(): gate.digest(path.read_bytes()) for path in capture.iterdir()}
-    raw = {"FORMAT_VERSION": 1, "CREATED_UTC": "2026-01-01T00:00:09Z", "PUBLIC_MASTER_SHA": PUBLIC,
+    raw = {"FORMAT_VERSION": 1, "CREATED_UTC": f"{date}T00:00:09Z", "PUBLIC_MASTER_SHA": PUBLIC,
            "WINDOWS_PRODUCT_SOURCE_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP,
            "WINDOWS_GAMEDATA_MANIFEST": index, "WINDOWS_BUILD": "PASS", "WINDOWS_STARTUP": "PASS",
            "WORLD_RECOVERY_COMPLETE": True, "WORLD_EPOCH": 123, "WORLD_LEASE_TTL_MS": 15000,
@@ -174,7 +174,7 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"
                "STARTUP_GAMEDATA_MANIFEST": attempt["CANONICAL_MANIFEST"], "GAMEDATA_SELECTION_EVIDENCE": []}
     for row in held:
         selection = {"Engine": row["engine"], "Pid": row["pid"], "Path": row["executable"],
-                     "ProcessStartUtc": row["start_time_utc"], "CapturedUtc": "2026-01-01T00:00:06Z",
+                     "ProcessStartUtc": row["start_time_utc"], "CapturedUtc": f"{date}T00:00:06Z",
                      "InheritedGameData": selected_root, "InheritedOverride": "", "ResolvedGameDataRoot": selected_root,
                      "BuildAttemptSha256": windows["BUILD_ATTEMPT_RECEIPT"]["SHA256"], "PublicMasterSha": PUBLIC,
                      "GameDataManifest": index, "LauncherSha256": attempt["LAUNCHER_SHA256"]}
@@ -185,11 +185,11 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, catalog=b'{"
     expected = {**{key: attempt[key] for key in gate.TUPLE},
                 "WINDOWS_RECEIPT_SHA256": gate.digest((bundle / "windows-receipt.json").read_bytes())}
     human = {**expected, "AUTHOR": "Mike", "ROLE": "user", "MESSAGE_ID": "synthetic-fixture-user-message",
-             "RECORDED_UTC": "2026-01-01T00:00:10Z", "TEXT": "I accept this Windows build for the frozen inputs.",
+             "RECORDED_UTC": f"{date}T00:00:10Z", "TEXT": "I accept this Windows build for the frozen inputs.",
              "EXPLICIT_ACCEPTANCE": True, "FIXTURE_ONLY": True}
     gate.write_json(bundle / "human.json", human)
     acceptance = {"FORMAT_VERSION": 1, **expected, "WINDOWS_USER_ACCEPTED": "YES", "ACCEPTED_BY": "Mike",
-                  "ACCEPTED_UTC": "2026-01-01T00:00:11Z", "EXPLICIT_ACCEPTANCE_EVIDENCE": gate.descriptor(bundle, bundle / "human.json"),
+                  "ACCEPTED_UTC": f"{date}T00:00:11Z", "EXPLICIT_ACCEPTANCE_EVIDENCE": gate.descriptor(bundle, bundle / "human.json"),
                   "BUILD_ATTEMPT_RECEIPT": windows["BUILD_ATTEMPT_RECEIPT"],
                   "WINDOWS_RECEIPT": gate.descriptor(bundle, bundle / "windows-receipt.json")}
     gate.write_json(bundle / "acceptance.json", acceptance)
@@ -822,7 +822,8 @@ class ReleaseContractTests(unittest.TestCase):
     def test_data_only_reuse_measures_binaries_and_cannot_accept_before_new_startup(self):
         old, _ = make_portable_fixture(self.root / "old")
         root = self.root / "target"
-        bundle, profile = make_portable_fixture(root, catalogs=True, catalog=b'{"upstream":2,"private":2}\n')
+        bundle, profile = make_portable_fixture(root, catalogs=True, date="2026-01-02",
+                                                catalog=b'{"upstream":2,"private":2}\n')
         path = bundle / "build-attempt.json"
         attempt = gate.read_json(path)
         for field in ("WINDOWS_BUILD_EXIT_CODE", "WINDOWS_CONTENT_VALIDATION"):
@@ -834,8 +835,9 @@ class ReleaseContractTests(unittest.TestCase):
         _, states = gate.inventory(Path(profile["CANONICAL_GAMEDATA_ROOT"]))
         approved = old / "acceptance.json"
         with (mock.patch.object(gate, "intake", return_value=(bundle, attempt, plan, {}, states)),
-              mock.patch.object(gate, "data_only_source_changes", return_value=["docs/WORKFLOW.md"]),
+              mock.patch.object(gate, "data_only_source_changes", return_value=["docs/WORKFLOW.md"]) as source,
               mock.patch.object(gate, "validate_runtime_catalogs", return_value=attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"]),
+              mock.patch.object(gate, "now", side_effect=["2026-01-02T00:00:04Z", "2026-01-02T00:00:05Z"]),
               redirect_stdout(io.StringIO())):
             gate.reuse_data_only_windows(root, profile, approved, gate.digest(approved.read_bytes()))
             receipt = gate.read_json(path)
@@ -850,6 +852,40 @@ class ReleaseContractTests(unittest.TestCase):
             wrong["BINARIES"][0]["sha256"] = "0" * 64
             with self.assertRaisesRegex(ValueError, "binary bytes differ"):
                 gate.require_successful_attempt(bundle, wrong, repository_root=root)
+
+            windows_path = bundle / "windows-receipt.json"
+            windows = gate.read_json(windows_path)
+            windows["BUILD_ATTEMPT_RECEIPT"] = gate.descriptor(bundle, path)
+            windows["WINDOWS_BUILD_METHOD"] = gate.DATA_ONLY_BUILD_METHOD
+            selections = []
+            for item in windows["GAMEDATA_SELECTION_EVIDENCE"]:
+                selection_path = gate.load_descriptor(bundle, item)
+                selection = gate.read_json(selection_path)
+                selection["BuildAttemptSha256"] = windows["BUILD_ATTEMPT_RECEIPT"]["SHA256"]
+                gate.write_json(selection_path, selection)
+                selections.append(gate.descriptor(bundle, selection_path))
+            windows["GAMEDATA_SELECTION_EVIDENCE"] = selections
+            gate.write_json(windows_path, windows)
+            acceptance_path = bundle / "acceptance.json"
+            acceptance = gate.read_json(acceptance_path)
+            acceptance.update(BUILD_ATTEMPT_RECEIPT=windows["BUILD_ATTEMPT_RECEIPT"],
+                              WINDOWS_RECEIPT=gate.descriptor(bundle, windows_path),
+                              WINDOWS_RECEIPT_SHA256=gate.digest(windows_path.read_bytes()))
+            human_path = bundle / "human.json"
+            human = gate.read_json(human_path)
+            human["WINDOWS_RECEIPT_SHA256"] = acceptance["WINDOWS_RECEIPT_SHA256"]
+            gate.write_json(human_path, human)
+            acceptance["EXPLICIT_ACCEPTANCE_EVIDENCE"] = gate.descriptor(bundle, human_path)
+            gate.write_json(acceptance_path, acceptance)
+
+            source.reset_mock()
+            portable = gate.export_accepted_bundle(root, bundle, acceptance_path)
+            external = self.root / "transport"
+            shutil.move(portable.parent, external)
+            accepted = gate.load_accepted_release(external, external / "acceptance.json")
+            self.assertIs(accepted["data_only_reuse"], True)
+            self.assertEqual(source.call_count, 3)
+            self.assertTrue(all(call.args[0] == ROOT for call in source.call_args_list))
 
     def test_data_only_reuse_compares_git_objects_and_rejects_dependency_drift(self):
         git = lambda *args: gate.git(self.root, *args).decode().strip()
