@@ -8,6 +8,8 @@ using System.Text.Json;
 
 using AORebirth.Core.GameData;
 
+using ZoneEngine_New.Core.NpcScripts;
+
 public sealed class PlayfieldNpcContentCatalog
 {
     public static PlayfieldNpcContentCatalog Empty { get; } = new();
@@ -19,6 +21,7 @@ public sealed class PlayfieldNpcContentCatalog
     public WorldNpcDefinition[] Npcs { get; set; } = [];
 
     public WorldStandaloneShopDefinition[] StandaloneShops { get; set; } = [];
+    public HashSpawnDeathSpawnDefinition[] DeathSpawns { get; set; } = [];
 
     public static PlayfieldNpcContentCatalog Load(string root, int playfieldId)
     {
@@ -39,7 +42,7 @@ public sealed class PlayfieldNpcContentCatalog
 
     public void Validate(int expectedPlayfieldId)
     {
-        if (SchemaVersion != 1 || PlayfieldId != expectedPlayfieldId || Npcs == null || StandaloneShops == null)
+        if (SchemaVersion != 1 || PlayfieldId != expectedPlayfieldId || Npcs == null || StandaloneShops == null || DeathSpawns == null)
             throw new InvalidDataException("Unsupported or incomplete playfield NPC content document.");
 
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -77,6 +80,23 @@ public sealed class PlayfieldNpcContentCatalog
             if (!shopIdentities.Add(shop.Vendor.InstanceId))
                 throw new InvalidDataException("Duplicate playfield shop identity.");
         }
+
+        var spawnPoints = new HashSet<string>(StringComparer.Ordinal);
+        foreach (HashSpawnDeathSpawnDefinition deathSpawn in DeathSpawns)
+        {
+            if (deathSpawn == null || string.IsNullOrWhiteSpace(deathSpawn.SpawnPoint)
+                || deathSpawn.SpawnPoint != SpawnPointKey.Normalize(deathSpawn.SpawnPoint)
+                || !spawnPoints.Add(deathSpawn.SpawnPoint)
+                || string.IsNullOrWhiteSpace(deathSpawn.SuccessorHash)
+                || deathSpawn.SpawnPoint.StartsWith(deathSpawn.SuccessorHash + "@", StringComparison.Ordinal)
+                || deathSpawn.SuccessorLevel <= 0 || deathSpawn.DelaySeconds < 0
+                || deathSpawn.PositionOffset is not { Length: 3 } || deathSpawn.PositionOffset.Any(v => !float.IsFinite(v))
+                || deathSpawn.FacingDegrees is < 0 or > 360
+                || deathSpawn.TerminationItemIds is not { Length: 2 }
+                || deathSpawn.TerminationItemIds[0] <= 0 || deathSpawn.TerminationItemIds[1] < deathSpawn.TerminationItemIds[0]
+                || string.IsNullOrWhiteSpace(deathSpawn.Provenance))
+                throw new InvalidDataException($"Invalid or duplicate death spawn binding in playfield {PlayfieldId}.");
+        }
     }
 
     internal static void RequireTransform(float[] position, float[] rotation, string key)
@@ -99,4 +119,17 @@ public sealed class PlayfieldNpcContentCatalog
             || row.LowId <= 0 || row.HighId <= 0 || row.Quality <= 0 || row.ServiceNanoId < 0
             || row.CrystalNanoId is <= 0 || row.MinimumRecipientLevel is <= 0
             || (row.ServiceNanoId == 0 && (row.CrystalNanoId.HasValue || row.MinimumRecipientLevel.HasValue))).Any();
+}
+
+/// <summary>One authored successor for a specific world spawn point and its equipped termination effect.</summary>
+public sealed record HashSpawnDeathSpawnDefinition
+{
+    public required string SpawnPoint { get; init; }
+    public required string SuccessorHash { get; init; }
+    public required int SuccessorLevel { get; init; }
+    public required float[] PositionOffset { get; init; }
+    public required int FacingDegrees { get; init; }
+    public required int DelaySeconds { get; init; }
+    public required int[] TerminationItemIds { get; init; }
+    public required string Provenance { get; init; }
 }

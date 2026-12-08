@@ -40,6 +40,9 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly Dictionary<int, Playfield> _playfields = new();
         private readonly Dictionary<int, Player> _playersByCharacterId = new();
 
+        // Only configured follow-up points in unloaded worlds carry a phase or cooldown across recreation.
+        private readonly Dictionary<int, Dictionary<string, HashSpawnFollowUpState>> _unloadedFollowUps = new();
+
         /// <summary>Playfields being built off every tick thread; one build per id, shared by every waiter.</summary>
         private readonly ConcurrentDictionary<int, Lazy<Task<Playfield>>> _building = new();
 
@@ -542,6 +545,8 @@ namespace ZoneEngine_New.Core.Playfield
                     return raced;
                 }
 
+                if (_unloadedFollowUps.Remove(playfieldId, out Dictionary<string, HashSpawnFollowUpState>? followUps))
+                    created.GetRequiredService<HashSpawnSystem>().RestoreFollowUps(followUps);
                 _playfields[playfieldId] = created;
 
                 _logger.Info(
@@ -646,6 +651,8 @@ namespace ZoneEngine_New.Core.Playfield
                     {
                         // Keep the retiring instance published until all its cleanup has finished.
                         // Admissions wait on its completion, preventing overlapping worlds of one ID.
+                        Dictionary<string, HashSpawnFollowUpState>? followUps =
+                            playfield.GetService<HashSpawnSystem>()?.CaptureFollowUps(nowUtc);
                         playfield.Dispose();
                         lock (_sync)
                         {
@@ -655,6 +662,8 @@ namespace ZoneEngine_New.Core.Playfield
                             {
                                 if (_gameData is GameDataStore store)
                                     store.ReleasePlayfieldCache(id);
+                                if (followUps is { Count: > 0 })
+                                    _unloadedFollowUps[id] = followUps;
                                 _metricsRegistry.Remove(id);
                                 _playfields.Remove(id);
                             }
@@ -945,6 +954,7 @@ namespace ZoneEngine_New.Core.Playfield
                 playfields = new List<Playfield>(_playfields.Values);
                 _playfields.Clear();
                 _playersByCharacterId.Clear();
+                _unloadedFollowUps.Clear();
             }
 
             foreach (Playfield playfield in playfields)

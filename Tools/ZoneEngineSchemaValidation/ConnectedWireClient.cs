@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
+using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Serialization;
 
@@ -17,6 +19,7 @@ sealed class ConnectedWireClient : IDisposable
     public List<MessageBody> Received { get; } = [];
     public List<byte[]> Packets { get; } = [];
     public byte[] LastMissionRollRequest { get; private set; } = [];
+    public bool ObserveCorpsePrefixes { get; set; }
     public ConnectedWireClient(int port, bool paddedLoginFrames = false)
     {
         this.paddedLoginFrames = paddedLoginFrames;
@@ -41,23 +44,36 @@ sealed class ConnectedWireClient : IDisposable
         network.Write(bytes); network.Flush();
         Console.WriteLine("WIRE_SENT=" + body.GetType().Name);
     }
-    public T Wait<T>(Func<T, bool>? matches = null) where T : MessageBody
+    public T Wait<T>(Func<T, bool>? matches = null, TimeSpan? timeout = null, bool trace = true) where T : MessageBody
     {
         var deadline = Stopwatch.StartNew();
-        while (deadline.Elapsed < TimeSpan.FromSeconds(30))
+        TimeSpan wait = timeout ?? TimeSpan.FromSeconds(30);
+        int previousReadTimeout = timeout.HasValue ? network.ReadTimeout : 0;
+        try
         {
-            MessageBody? body;
-            try { body = Read(); }
-            catch (IOException exception)
+            while (deadline.Elapsed < wait)
             {
-                string reason = exception is EndOfStreamException ? "end-of-stream"
-                    : exception.InnerException is SocketException socket ? socket.SocketErrorCode.ToString()
-                    : exception.GetType().Name;
-                throw new FixtureFailure("connected-read-failed-waiting-" + typeof(T).Name + "-" + reason);
+                if (timeout.HasValue)
+                    network.ReadTimeout = Math.Max(1, (int)Math.Ceiling((wait - deadline.Elapsed).TotalMilliseconds));
+                MessageBody? body;
+                try { body = Read(); }
+                catch (IOException exception)
+                {
+                    string reason = exception is EndOfStreamException ? "end-of-stream"
+                        : exception.InnerException is SocketException socket ? socket.SocketErrorCode.ToString()
+                        : exception.GetType().Name;
+                    throw new FixtureFailure("connected-read-failed-waiting-" + typeof(T).Name + "-" + reason);
+                }
+                if (trace)
+                    Console.WriteLine("WIRE_RECEIVED=" + (body?.GetType().Name ?? "transport-or-unmapped"));
+                if (body != null) Received.Add(body);
+                if (body is T result && (matches == null || matches(result))) return result;
             }
-            Console.WriteLine("WIRE_RECEIVED=" + (body?.GetType().Name ?? "transport-or-unmapped"));
-            if (body != null) Received.Add(body);
-            if (body is T result && (matches == null || matches(result))) return result;
+        }
+        finally
+        {
+            if (timeout.HasValue)
+                network.ReadTimeout = previousReadTimeout;
         }
         throw new FixtureFailure("connected-packet-timeout-" + typeof(T).Name);
     }
@@ -83,6 +99,10 @@ sealed class ConnectedWireClient : IDisposable
             return null;
         }
         Packets.Add(packet);
+        if (ObserveCorpsePrefixes && packet.Length >= 20
+            && BinaryPrimitives.ReadInt16BigEndian(header.AsSpan(2, 2)) == (short)PacketType.N3Message
+            && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == (uint)N3MessageType.CorpseFullUpdate)
+            return ConnectedCorpseObservation.Decode(packet);
         using var stream = new MemoryStream(packet);
         SerializationContext? context = null;
         try
@@ -136,5 +156,63 @@ sealed class ConnectedWireClient : IDisposable
     {
         client.Dispose();
         if (!ReferenceEquals(input, network)) input.Dispose();
+    }
+}
+
+/// <summary>Observed corpse identity and position, without interpreting the variable animation tail.</summary>
+sealed class ConnectedCorpseObservation : N3Message
+{
+    public int PlayfieldId { get; private init; }
+    public Identity DeadNpc { get; private init; }
+    public Vector3 Position { get; private init; }
+    public string Name { get; private init; } = "";
+
+    public static ConnectedCorpseObservation Decode(ReadOnlySpan<byte> frame)
+    {
+        // Keep the fixed prefix checked by decode_npc_lifecycle_capture.py. The X3F1 stat
+        // array and length-prefixed, NUL-terminated name precede the unsupported tail.
+        const int statCountOffset = 87;
+        const int statOffset = statCountOffset + sizeof(int);
+        const int statWidth = sizeof(int) * 2;
+        if (frame.Length < statOffset + sizeof(int) + 1)
+            throw new FixtureFailure("connected-corpse-prefix-truncated");
+        int encodedCount = BinaryPrimitives.ReadInt32BigEndian(frame[statCountOffset..]);
+        if (encodedCount < 0x3F1 || encodedCount % 0x3F1 != 0)
+            throw new FixtureFailure("connected-corpse-invalid-stat-count");
+        int count = encodedCount / 0x3F1 - 1;
+        if (count > (frame.Length - statOffset - sizeof(int) - 1) / statWidth)
+            throw new FixtureFailure("connected-corpse-truncated-stats");
+        int nameLengthOffset = statOffset + count * statWidth;
+        int nameLength = BinaryPrimitives.ReadInt32BigEndian(frame[nameLengthOffset..]);
+        int nameOffset = nameLengthOffset + sizeof(int);
+        if (nameLength < 2 || nameLength > frame.Length - nameOffset || frame[nameOffset + nameLength - 1] != 0)
+            throw new FixtureFailure("connected-corpse-invalid-name");
+
+        var corpse = new Identity { Type = (IdentityType)BinaryPrimitives.ReadInt32BigEndian(frame[20..]),
+            Instance = BinaryPrimitives.ReadInt32BigEndian(frame[24..]) };
+        if (corpse.Type != IdentityType.Corpse || corpse.Instance <= 0)
+            throw new FixtureFailure("connected-corpse-invalid-identity");
+        var deadNpc = new Identity();
+        for (int i = 0; i < count; i++)
+        {
+            int offset = statOffset + i * statWidth;
+            var stat = (CharacterStat)BinaryPrimitives.ReadInt32BigEndian(frame[offset..]);
+            int value = BinaryPrimitives.ReadInt32BigEndian(frame[(offset + sizeof(int))..]);
+            if (stat == CharacterStat.CorpseType)
+                deadNpc.Type = (IdentityType)value;
+            if (stat == CharacterStat.CorpseInstance)
+                deadNpc.Instance = value;
+        }
+
+        return new ConnectedCorpseObservation
+        {
+            N3MessageType = N3MessageType.CorpseFullUpdate,
+            Identity = corpse,
+            DeadNpc = deadNpc,
+            Position = new Vector3(BinaryPrimitives.ReadSingleBigEndian(frame[45..]),
+                BinaryPrimitives.ReadSingleBigEndian(frame[49..]), BinaryPrimitives.ReadSingleBigEndian(frame[53..])),
+            PlayfieldId = BinaryPrimitives.ReadInt32BigEndian(frame[73..]),
+            Name = Encoding.ASCII.GetString(frame.Slice(nameOffset, nameLength - 1))
+        };
     }
 }

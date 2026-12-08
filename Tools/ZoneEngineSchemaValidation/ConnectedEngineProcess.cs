@@ -27,7 +27,24 @@ sealed class ConnectedEngineProcess : IDisposable
     public string Name { get; }
     public string BinarySha256 { get; }
     public bool UsedProvenShutdownBaseline { get; private set; }
+    public bool HasExited => process.HasExited;
     public int OutputMark { get { lock (output) return output.Length; } }
+
+    public string WaitForObservedLine(Func<string, bool> matches, TimeSpan timeout, string failure)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (elapsed.Elapsed < timeout && !HasExited)
+        {
+            using var captured = new StringReader(CapturedOutput());
+            while (captured.ReadLine() is { } line)
+            {
+                if (matches(line))
+                    return line;
+            }
+            Thread.Sleep(1000);
+        }
+        throw new FixtureFailure(failure);
+    }
 
     public bool HasPlayfieldAssignment(int playfield)
     {

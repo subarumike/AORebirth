@@ -240,6 +240,8 @@ namespace ZoneEngine_New.Core.Entities
             return Playfield.GetRequiredService<TradeService>().TryOpenShop(player, shop);
         }
 
+        internal event Action<NpcCharacter>? DeathStarted;
+
         /// <summary>
         /// Shops close the moment the vendor dies, not when the corpse swap lands: the flag has to be
         /// gone before <see cref="Character.OnDeath"/> snapshots stats onto the corpse, and shoppers
@@ -253,7 +255,10 @@ namespace ZoneEngine_New.Core.Entities
             ReleaseForDeath("vendor died");
             Brain?.ScriptReleaseMovement();
             Scripts?.Raise(NpcScripts.NpcScriptTrigger.Death);
+            if (IsDead)
+                return;
             base.OnDeath(killer);
+            DeathStarted?.Invoke(this);
         }
 
         /// <summary>

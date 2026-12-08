@@ -9,12 +9,14 @@ namespace ZoneEngine_New.Core.Playfield
 
     using AORebirth.Core.GameData;
     using AORebirth.Core.Vector;
+    using AORebirth.Enums;
 
     using Utility;
 
     using ZoneEngine_New.Core.Configuration;
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.GameData;
+    using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Mobs;
     using ZoneEngine_New.Core.Playfield.Locality;
@@ -84,6 +86,29 @@ namespace ZoneEngine_New.Core.Playfield
 
         internal float Radius { get; }
     }
+
+    internal sealed record HashSpawnFollowUp(
+        string Hash, int Level, Vector3 Position, Vector3 Offset, int FacingDegrees,
+        int DelaySeconds, int ItemLowId, int ItemHighId)
+    {
+        internal bool Matches(ItemTemplate item)
+            => item.SpellList.TryGetValue(EventType.OnTerminate, out List<ItemSpell>? spells)
+                && spells.Any(Matches);
+
+        // Argument 6 is retained in the item payload; its meaning is not established by this binding.
+        private bool Matches(ItemSpell spell)
+            => spell.Is(FunctionType.DelayedSpawnNpc) && spell.Target == (int)ItemTarget.Wearer
+                && spell.Requirements.Count == 0 && spell.ArgumentCount == 9
+                && spell.TryReadString(0, out string hash) && hash == Hash
+                && ReadMatches(spell, 1, Level)
+                && ReadMatches(spell, 2, Offset.xf) && ReadMatches(spell, 3, Offset.yf) && ReadMatches(spell, 4, Offset.zf)
+                && ReadMatches(spell, 5, FacingDegrees) && ReadMatches(spell, 7, DelaySeconds) && ReadMatches(spell, 8, 0);
+
+        private static bool ReadMatches(ItemSpell spell, int index, double expected)
+            => spell.TryReadInt(index, out int actual) && actual == expected;
+    }
+
+    internal readonly record struct HashSpawnFollowUpState(string Hash, int Level, bool Successor, DateTime DueAt);
 
     /// <summary>
     /// Runtime HashSpawnPoint: district spawn entry plus Alive/Dead state and the dynels it owns.
@@ -164,6 +189,9 @@ namespace ZoneEngine_New.Core.Playfield
 
         /// <summary>NpcScripts binding key (<see cref="NpcScripts.SpawnPointKey"/>): hash, position and stack ordinal.</summary>
         internal string? Key { get; set; }
+
+        internal HashSpawnFollowUp? FollowUp { get; set; }
+        internal bool IsSuccessorPhase { get; set; }
 
         /// <summary>Accepted mission branches; keep their ordinals through sleep and reconstruction.</summary>
         internal MobTemplate[]? FrozenTemplates { get; init; }
@@ -268,6 +296,7 @@ namespace ZoneEngine_New.Core.Playfield
             LoadSpawns(locality.Grid);
             LoadDistrictSpawns(locality.Grid);
             AssignSpawnPointKeys();
+            BindFollowUps(locality.Grid);
             locality.AttachHashSpawns(
                 _pointsByCell.Keys,
                 ScriptedSpawnCells(),
@@ -450,6 +479,71 @@ namespace ZoneEngine_New.Core.Playfield
             }
 
             _playfield.GetService<NpcScripts.NpcScriptCatalog>()?.ReportUnmatchedSpawnPoints(_playfield.ResourceId, keys);
+        }
+
+        private void BindFollowUps(CellGrid grid)
+        {
+            HashSpawnDeathSpawnDefinition[] definitions = _gameData.GetPlayfieldNpcs(_playfield.ResourceId).DeathSpawns;
+            if (definitions.Length == 0)
+                return;
+
+            IItemTemplateCatalog items = _playfield.GetRequiredService<IItemTemplateCatalog>();
+            foreach (HashSpawnDeathSpawnDefinition definition in definitions)
+            {
+                HashSpawnPoint? point = _allPoints.Find(candidate => candidate.Key == definition.SpawnPoint);
+                if (point == null || point.IsStatic || point.Wanders || point.Sites.Length != 1
+                    || point.MinLevel != point.MaxLevel || point.FollowUp != null
+                    || !_gameData.TryResolveMobTemplate(point.HashText, point.MinLevel, out MobTemplate source)
+                    || source.Hash != point.HashText || !NpcTemplateValidation.CanSpawn(source)
+                    || !source.Equipment.Any(pair => pair.SequenceEqual(definition.TerminationItemIds)))
+                    throw new InvalidDataException($"Invalid death spawn source {definition.SpawnPoint} in playfield {_playfield.ResourceId}.");
+
+                Vector3 centre = point.Sites[0].Centre;
+                float[] offset = definition.PositionOffset;
+                var position = new Vector3(centre.xf + offset[0], centre.yf + offset[1], centre.zf + offset[2]);
+                var followUp = new HashSpawnFollowUp(definition.SuccessorHash, definition.SuccessorLevel,
+                    position, new Vector3(offset[0], offset[1], offset[2]), definition.FacingDegrees,
+                    definition.DelaySeconds, definition.TerminationItemIds[0], definition.TerminationItemIds[1]);
+                if (followUp.Hash == point.HashText || !grid.TryResolveCell(position, out _)
+                    || !TryResolveFollowUp(followUp, out _)
+                    || !items.TryGet(followUp.ItemLowId, out ItemTemplate low) || !followUp.Matches(low)
+                    || !items.TryGet(followUp.ItemHighId, out ItemTemplate high) || !followUp.Matches(high))
+                    throw new InvalidDataException($"Invalid death spawn successor or source item for {definition.SpawnPoint} in playfield {_playfield.ResourceId}.");
+
+                point.FollowUp = followUp;
+            }
+        }
+
+        private bool TryResolveFollowUp(HashSpawnFollowUp followUp, out MobTemplate template)
+            => _gameData.TryResolveMobTemplate(followUp.Hash, followUp.Level, out template)
+                && template.Hash == followUp.Hash && NpcTemplateValidation.CanSpawn(template)
+                && followUp.Level >= template.MinLevel && followUp.Level <= template.MaxLevel;
+
+        internal Dictionary<string, HashSpawnFollowUpState> CaptureFollowUps(DateTime now)
+        {
+            var active = new Dictionary<string, HashSpawnFollowUpState>(StringComparer.Ordinal);
+            foreach (HashSpawnPoint point in _allPoints)
+            {
+                if (point.FollowUp is { } followUp && point.HasSpawned
+                    && (point.IsSuccessorPhase || (point.State == HashSpawnState.Dead && point.NextSpawnTime > now)))
+                    active.Add(point.Key!, new HashSpawnFollowUpState(followUp.Hash, followUp.Level,
+                        point.IsSuccessorPhase, point.NextSpawnTime));
+            }
+            return active;
+        }
+
+        internal void RestoreFollowUps(IReadOnlyDictionary<string, HashSpawnFollowUpState> active)
+        {
+            foreach (HashSpawnPoint point in _allPoints)
+            {
+                if (point.FollowUp is not { } followUp || !active.TryGetValue(point.Key!, out HashSpawnFollowUpState state)
+                    || state.Hash != followUp.Hash || state.Level != followUp.Level)
+                    continue;
+                point.HasSpawned = true;
+                point.State = HashSpawnState.Dead;
+                point.IsSuccessorPhase = state.Successor;
+                point.NextSpawnTime = state.DueAt;
+            }
         }
 
         /// <summary>A district's respawn time in seconds: Districts.json stores minutes. Zero or negative means no timer.</summary>
@@ -865,15 +959,15 @@ namespace ZoneEngine_New.Core.Playfield
 
             // A 0% point never spawns, first time included.
             bool firstSpawn = !point.HasSpawned && point.RespawnChance > 0;
-            if (point.State == HashSpawnState.Dead && !skipRespawnChance && !firstSpawn && !TryConsumeRespawnChance(point))
+            if (!point.IsSuccessorPhase && point.State == HashSpawnState.Dead
+                && !skipRespawnChance && !firstSpawn && !TryConsumeRespawnChance(point))
                 return false;
 
             try
             {
                 int? level = point.HoldsRoll ? point.RolledLevel : RollLevel(point);
-                int spawned = point.IsStatic
-                    ? SpawnStaticBranches(point, level)
-                    : SpawnMobBranches(point, level);
+                int spawned = point.IsSuccessorPhase ? SpawnFollowUp(point)
+                    : point.IsStatic ? SpawnStaticBranches(point, level) : SpawnMobBranches(point, level);
                 point.HoldsRoll = false;
                 point.HeldTemplates = null;
                 if (spawned == 0)
@@ -1054,15 +1148,57 @@ namespace ZoneEngine_New.Core.Playfield
                     spawnHash: point.HashText,
                     configure: configure,
                     spawnPointKey: point.Key);
-                point.AddMember(character);
-                _pointBySpawned[character] = point;
-                character.Died += OnSpawnedDied;
+                TrackMob(point, character);
                 point.OnBranchSpawned?.Invoke(character, i);
                 LogSpawn("spawn", point, character.Identity.Instance, character.Name, position);
                 spawned++;
             }
 
             return spawned;
+        }
+
+        private int SpawnFollowUp(HashSpawnPoint point)
+        {
+            HashSpawnFollowUp followUp = point.FollowUp!;
+            if (!TryResolveFollowUp(followUp, out MobTemplate template))
+                throw new InvalidDataException($"Unresolved death spawn successor {followUp.Hash} at {point.Key}.");
+
+            NpcCharacter successor = _spawnService.SpawnMob(template, followUp.Position,
+                SpawnHeading.FromFacingDegrees(followUp.FacingDegrees), followUp.Level,
+                SpawnSource.HashSpawn, spawnHash: followUp.Hash);
+            TrackMob(point, successor);
+            LogSpawn("death-spawn", point, successor.Identity.Instance, successor.Name, successor.Position);
+            return 1;
+        }
+
+        private void TrackMob(HashSpawnPoint point, NpcCharacter npc)
+        {
+            point.AddMember(npc);
+            _pointBySpawned.Add(npc, point);
+            npc.Died += OnSpawnedDied;
+            if (point.FollowUp != null)
+                npc.DeathStarted += OnFollowUpDeathStarted;
+        }
+
+        private void StopTrackingMob(NpcCharacter npc)
+        {
+            npc.Died -= OnSpawnedDied;
+            npc.DeathStarted -= OnFollowUpDeathStarted;
+        }
+
+        private void OnFollowUpDeathStarted(NpcCharacter npc)
+        {
+            if (!_pointBySpawned.TryGetValue(npc, out HashSpawnPoint? point) || point.FollowUp is not { } followUp
+                || point.State != HashSpawnState.Alive || point.MemberCount != 1)
+                return;
+
+            // Only the authored item actually worn at death can start the successor phase. An administrative
+            // removal never raises DeathStarted; the ordinary Died listener still removes its ownership.
+            bool spawnSuccessor = !point.IsSuccessorPhase && npc.Equipment.Content.Values.Any(item =>
+                item.LowId == followUp.ItemLowId && item.HighId == followUp.ItemHighId && followUp.Matches(item.Definition));
+            point.IsSuccessorPhase = spawnSuccessor;
+            point.State = HashSpawnState.Dead;
+            point.NextSpawnTime = DateTime.UtcNow.AddSeconds(spawnSuccessor ? followUp.DelaySeconds : point.RespawnTimeSeconds);
         }
 
         private int SpawnStaticBranches(HashSpawnPoint point, int? level)
@@ -1131,8 +1267,9 @@ namespace ZoneEngine_New.Core.Playfield
             }
 
             // Stay Alive — sleep-despawned; respawn on next awake tick with the same roll (its survivors only), not a new one.
-            point.State = HashSpawnState.Alive;
-            if (point.FrozenTemplates == null)
+            if (point.FollowUp == null)
+                point.State = HashSpawnState.Alive;
+            if (point.FrozenTemplates == null && point.State == HashSpawnState.Alive)
             {
                 MobTemplate[] survivors = members.OfType<NpcCharacter>().Select(npc => npc.MobTemplate)
                     .OfType<MobTemplate>().ToArray();
@@ -1155,7 +1292,7 @@ namespace ZoneEngine_New.Core.Playfield
                 Vector3 position = spawned.Position;
                 if (spawned is NpcCharacter character)
                 {
-                    character.Died -= OnSpawnedDied;
+                    StopTrackingMob(character);
                     _spawnService.DespawnNpc(character);
                 }
                 else if (spawned is StaticDynel dynel)
@@ -1174,7 +1311,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (!_pointBySpawned.TryGetValue(npc, out HashSpawnPoint? point))
                 return;
 
-            npc.Died -= OnSpawnedDied;
+            StopTrackingMob(npc);
             _pointBySpawned.Remove(npc);
             point.RemoveMember(npc);
             int instance = npc.Identity.Instance;
@@ -1184,6 +1321,13 @@ namespace ZoneEngine_New.Core.Playfield
             if (npc.Playfield != null)
                 _spawnService.DespawnNpc(npc);
 
+            if (point.FollowUp != null && point.State == HashSpawnState.Dead)
+            {
+                LogSpawnDeath(point, instance, name);
+                return;
+            }
+
+            point.IsSuccessorPhase = false;
             MarkMemberDead(point, instance, name);
         }
 
@@ -1282,15 +1426,16 @@ namespace ZoneEngine_New.Core.Playfield
                     continue;
 
                 if (spawned is NpcCharacter character)
-                    character.Died -= OnSpawnedDied;
+                    StopTrackingMob(character);
                 _pointBySpawned.Remove(spawned);
                 point.RemoveMember(spawned);
                 removed = true;
             }
 
-            if (!removed || point.MemberCount > 0)
+            if (!removed || point.MemberCount > 0 || (point.FollowUp != null && point.State == HashSpawnState.Dead))
                 return;
 
+            point.IsSuccessorPhase = false;
             point.State = HashSpawnState.Dead;
             point.NextSpawnTime = DateTime.UtcNow.AddSeconds(point.RespawnTimeSeconds);
         }
