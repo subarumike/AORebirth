@@ -243,6 +243,7 @@ namespace ZoneEngine_New.Core.Entities
         internal Action<bool, Action>? CommitSpawnTermination { get; set; }
         internal AORebirth.Interfaces.Persistence.World.WorldSpawnCorpse? DurableCorpse { get; set; }
         internal IReadOnlyList<AORebirth.Interfaces.Persistence.World.WorldQuestKillCredit>? FrozenWorldKillCredits { get; set; }
+        internal bool WorldKillXpCaptured { get; set; }
         internal Action? SpawnCombatReset { get; set; }
 
         /// <summary>

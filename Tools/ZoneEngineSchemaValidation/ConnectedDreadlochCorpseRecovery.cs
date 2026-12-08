@@ -447,6 +447,7 @@ static partial class ConnectedAcceptanceSmoke
         Require(connection.Database == DisposableSchemaDatabase.DatabaseName
             && FixtureSql.Scalar(connection, "SELECT COUNT(*) FROM world_spawn_corpses") == 0,
             "dreadloch-corpse-rollback-empty-disposable-schema");
+        RunDreadlochRollbackScript(connection, WorldKillXpRollbackFile);
         FixtureSql.Execute(connection, "INSERT INTO world_spawn_corpses "
             + "(CorpseId,Playfield,Instance,OperationId,ExpiresAtUtcTicks,Credits,Appearance) "
             + $"VALUES ({testCorpse},900001,900002,UNHEX('00000000000000000000000000000001'),{DateTime.UtcNow.AddMinutes(1).Ticks},1,'{{}}')");

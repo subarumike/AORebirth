@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using AORebirth.Interfaces.Persistence.Characters;
 using AORebirth.Interfaces.Persistence.World;
 
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -153,11 +154,17 @@ public sealed partial class HashSpawnSystem
             && npc.Equipment.Content.Values.Any(item => item.LowId == followUp.ItemLowId
                 && item.HighId == followUp.ItemHighId && followUp.Matches(item.Definition));
         WorldSpawnCorpse? draft = null;
+        IReadOnlyList<WorldKillXpAward> experience = [];
         if (combatDeath && (npc.Pet == null || npc.Pet.IsCharmed))
         {
             try
             {
                 draft = _spawnService.FreezeWorldCorpse(npc, now);
+                if (_playfield.GetService<PlayfieldManager>()?.WorldKillXp is not null)
+                {
+                    experience = npc.CaptureWorldKillXp(_playfield);
+                    npc.WorldKillXpCaptured = true;
+                }
                 if (_playfield.GetService<QuestService>() is { } quests)
                     npc.FrozenWorldKillCredits = quests.FreezeWorldKillCredits(npc, npc.CollectKillQuestPlayers(_playfield), now);
             }
@@ -176,7 +183,7 @@ public sealed partial class HashSpawnSystem
             WorldSpawnPhase phase = spawnSuccessor ? WorldSpawnPhase.PendingSuccessor : WorldSpawnPhase.Cooldown;
             int delay = spawnSuccessor ? followUp.DelaySeconds : point.RespawnTimeSeconds;
             PersistEncounter(point, CreateEncounterState(point, phase, now.AddSeconds(delay),
-                startCycle: point.Phase == WorldSpawnPhase.Ready), complete, npc, draft);
+                startCycle: point.Phase == WorldSpawnPhase.Ready), complete, npc, draft, experience);
         }
 
         if (point.LifecycleWritePending)
@@ -209,15 +216,15 @@ public sealed partial class HashSpawnSystem
     }
 
     private void PersistEncounter(HashSpawnPoint point, WorldSpawnLifecycleState next, Action? continuation = null,
-        NpcCharacter? corpseOwner = null, WorldSpawnCorpse? draft = null)
+        NpcCharacter? corpseOwner = null, WorldSpawnCorpse? draft = null, IReadOnlyList<WorldKillXpAward>? experience = null)
     {
         point.LifecycleWritePending = true;
         _encounterWrites++;
-        _ = WriteEncounterAsync(point, next, continuation, corpseOwner, draft);
+        _ = WriteEncounterAsync(point, next, continuation, corpseOwner, draft, experience ?? []);
     }
 
     private async Task WriteEncounterAsync(HashSpawnPoint point, WorldSpawnLifecycleState next, Action? continuation,
-        NpcCharacter? corpseOwner, WorldSpawnCorpse? draft)
+        NpcCharacter? corpseOwner, WorldSpawnCorpse? draft, IReadOnlyList<WorldKillXpAward> experience)
     {
         Exception? failure = null;
         bool committed = false;
@@ -239,7 +246,7 @@ public sealed partial class HashSpawnSystem
                 {
                     saved ??= await _lifecycleDao!.AllocateCorpseAsync(draft, timeout.Token).ConfigureAwait(false);
                     WorldSpawnCommitResult result = await _lifecycleDao!.CommitDeathAsync(
-                        LifecycleScope, point.Key!, next.Version - 1, next, saved, questCredits, timeout.Token)
+                        LifecycleScope, point.Key!, next.Version - 1, next, saved, questCredits, experience, timeout.Token)
                         .ConfigureAwait(false);
                     committed = result.Committed;
                     questProgress = result.QuestProgress;
@@ -278,6 +285,7 @@ public sealed partial class HashSpawnSystem
                     $"Spawn lifecycle committed playfield={LifecycleScope.Playfield} instance={LifecycleScope.Instance} placement={point.Key} cycle={next.Cycle} phase={next.Phase} deadline={next.DeadlineUtc:O}"));
             if (corpseOwner != null)
                 corpseOwner.DurableCorpse = saved;
+            RequestKillXpDelivery(experience);
             PublishKillQuestProgress(questProgress);
             continuation?.Invoke();
             if (point.DeferredTermination is { } terminate)
@@ -294,6 +302,18 @@ public sealed partial class HashSpawnSystem
             }
             CompleteDeferredSleep(point);
         });
+    }
+
+    private void RequestKillXpDelivery(IReadOnlyList<WorldKillXpAward> experience)
+    {
+        if (experience.Count == 0 || _playfield.GetService<PlayfieldManager>() is not { WorldKillXp: { } delivery } manager)
+            return;
+
+        foreach (WorldKillXpAward award in experience)
+        {
+            if (manager.FindPlayer(award.CharacterId, out Player player) && player.Playfield is { } owner)
+                owner.DispatchPlayerProjection(player, () => delivery.Request(player));
+        }
     }
 
     private void CompleteDeferredSleep(HashSpawnPoint point)

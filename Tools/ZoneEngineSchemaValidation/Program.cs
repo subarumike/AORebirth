@@ -34,13 +34,14 @@ bool connectedTeamMissions = args.Length == 9 && args[0] == "--run-connected-tea
     && args[7] == "--chat-engine" && File.Exists(args[8]);
 bool connectedEncounters = args.Length == 7 && (args[0] is "--run-connected-encounters"
     or "--run-connected-encounters-natural-reset" or "--run-connected-encounters-persistence"
-    or "--run-connected-encounters-ncu" or "--run-connected-encounters-idle" or "--run-connected-encounters-corpse") && args[3] == "--login-engine"
+    or "--run-connected-encounters-ncu" or "--run-connected-encounters-idle"
+    or "--run-connected-encounters-corpse" or "--run-connected-world-kill-xp") && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connected = connectedChests || connectedLifecycle || connectedBackpack || connectedTeamMissions || connectedEncounters
     || args.Length == 5 && args[0] == "--run-connected" && args[3] == "--login-engine" && File.Exists(args[4]);
 if (!dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
 {
-    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
+    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
     return 64;
 }
 #endif
@@ -151,6 +152,8 @@ try
                 ConnectedAcceptanceSmoke.ValidateDreadlochNcu(args[2], args[4], args[6], fixture, connection);
             else if (args[0] == "--run-connected-encounters-corpse")
                 ConnectedAcceptanceSmoke.ValidateDreadlochCorpseRecovery(args[2], args[4], args[6], fixture, connection);
+            else if (args[0] == "--run-connected-world-kill-xp")
+                ConnectedAcceptanceSmoke.ValidateWorldKillXp(args[2], args[4], args[6], fixture, connection);
             else
                 ConnectedAcceptanceSmoke.ValidateDreadlochEncounters(args[2], args[4], args[6], fixture, connection);
             return 0;

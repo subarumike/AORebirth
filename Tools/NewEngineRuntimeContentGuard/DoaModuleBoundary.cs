@@ -9,6 +9,7 @@ internal static class DoaModuleBoundary
     private const string Core = Zone + "Core/";
     private const string Database = "AORebirth/Libraries/Source/AORebirth.Database/";
     private const string Persistence = "AORebirth/Libraries/Source/AORebirth.Interfaces/Persistence/";
+    internal const string CharacterPersistenceContract = Persistence + "Characters/ICharacterPersistenceDao.cs";
     internal const string WorldSpawnLifecycleContract = Persistence + "World/IWorldSpawnLifecycleDao.cs";
     private const string TerminalHandler = Core + "MessageHandlers/QuestAlternativeMessageHandler.cs";
     private const string AcceptanceHandler = Core + "MessageHandlers/CreateQuestMessageHandler.cs";
@@ -137,6 +138,7 @@ internal static class DoaModuleBoundary
                 if (zone && path != DungeonGeneratorModule && type is "DungeonGenerator" or "DungeonLayoutGenerator")
                     yield return (declaration, "DOA_COMPETING_DUNGEON_GENERATION", "Use the existing mission dungeon generation module and AO generator.");
                 if (IsPersistenceContract(type)
+                    && (path != CharacterPersistenceContract || type != "ICharacterPersistenceDao")
                     && (path != WorldSpawnLifecycleContract || type != "IWorldSpawnLifecycleDao"))
                     yield return (declaration, "DOA_COMPETING_PERSISTENCE", "Extend the existing persistence contract instead of adding a separate persistence abstraction.");
             }

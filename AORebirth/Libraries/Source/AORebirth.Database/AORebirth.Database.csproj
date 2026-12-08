@@ -117,6 +117,7 @@
     <Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.Inventory.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.Transactions.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.DailyLogin.cs" />
+    <Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.WorldKillXp.cs" />
 	<Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.OrgVote.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.Legacy.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterDao.Legacy.cs" />

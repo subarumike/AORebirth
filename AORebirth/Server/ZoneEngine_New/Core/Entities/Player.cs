@@ -39,7 +39,7 @@ namespace ZoneEngine_New.Core.Entities
     /// <summary>
     /// Online player character. Session is attached at login via SpawnService.
     /// </summary>
-    public class Player : Character
+    public partial class Player : Character
     {
         readonly IItemBuilder _items;
         private IDisposable? _onlineOwnership;
@@ -628,6 +628,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public bool TryTrainPerk(int perkId, Action? confirm = null)
         {
+            if (SaveState.DeferExperience(() => TryTrainPerk(perkId, confirm)))
+                return true;
+
             if (!PerkCatalog.TryGetItemId(perkId, out int itemId) || TrainedPerks.Contains(perkId))
                 return false;
 
@@ -680,6 +683,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public bool TryUntrainPerk(int perkId, Action? confirm = null)
         {
+            if (SaveState.DeferExperience(() => TryUntrainPerk(perkId, confirm)))
+                return true;
+
             // Research is earned with research XP and permanent: it is never reset like a perk.
             if (!TrainedPerks.Contains(perkId) || PerkCatalog.IsResearch(perkId))
                 return false;
@@ -716,6 +722,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public void ResetAllPerks()
         {
+            if (SaveState.DeferExperience(ResetAllPerks))
+                return;
+
             bool removed = false;
             foreach (int perkId in TrainedPerks.Snapshot())
             {
@@ -741,6 +750,9 @@ namespace ZoneEngine_New.Core.Entities
         public void ReplacePerksAndResearch(IEnumerable<int> perkIds)
         {
             ArgumentNullException.ThrowIfNull(perkIds);
+            if (SaveState.DeferExperience(() => ReplacePerksAndResearch(perkIds)))
+                return;
+
             TrainedPerks.Replace(perkIds);
             Research.Clear();
             if (Stats.Get(CharacterStat.PersonalResearchGoal, StatDetail.Base) != 0)
@@ -754,6 +766,9 @@ namespace ZoneEngine_New.Core.Entities
 
         public void SetXpGainOptions(int flags)
         {
+            if (SaveState.DeferExperience(() => SetXpGainOptions(flags)))
+                return;
+
             // The client preserves other AutoAttackFlags bits and updates the same stat locally.
             Stats.Set(CharacterStat.AutoAttackFlags, flags, StatDetail.Base, dirty: true);
             FlushDirtyStats();
@@ -788,6 +803,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public void SetPersonalResearchShare(int percent)
         {
+            if (SaveState.DeferExperience(() => SetPersonalResearchShare(percent)))
+                return;
+
             int clamped = Math.Clamp(percent, 0, 100);
             if (Stats.Get(CharacterStat.PersonalResearchLevel, StatDetail.Base) != clamped)
                 Stats.Set(CharacterStat.PersonalResearchLevel, clamped, StatDetail.Base);
@@ -803,6 +821,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public bool TrySelectPersonalResearch(int researchId)
         {
+            if (SaveState.DeferExperience(() => TrySelectPersonalResearch(researchId)))
+                return true;
+
             if (researchId != 0 && !CanResearch(researchId))
             {
                 SendOwnStat(CharacterStat.PersonalResearchGoal, Math.Max(0, Stats.GetOrZero(CharacterStat.PersonalResearchGoal)));
@@ -822,11 +843,15 @@ namespace ZoneEngine_New.Core.Entities
         /// goal that stopped qualifying earns nothing.
         /// </summary>
         public bool CanResearch(int researchId)
-            => ResearchCatalog.TryGet(researchId, out ResearchTier tier)
-                && tier.AllowsProfession(Stats.GetOrZero(CharacterStat.Profession))
-                && !TrainedPerks.Contains(researchId)
-                && (tier.PreviousId == 0 || TrainedPerks.Contains(tier.PreviousId))
-                && Stats.GetOrOne(CharacterStat.Level) >= tier.MinLevel;
+            => TryGetTrainableResearch(researchId, Stats.GetOrOne(CharacterStat.Level),
+                Stats.GetOrZero(CharacterStat.Profession), TrainedPerks.Contains, out _);
+
+        bool TryGetTrainableResearch(int researchId, int level, int profession, Func<int, bool> hasPerk, out ResearchTier tier)
+            => ResearchCatalog.TryGet(researchId, out tier)
+                && tier.AllowsProfession(profession)
+                && !hasPerk(researchId)
+                && (tier.PreviousId == 0 || hasPerk(tier.PreviousId))
+                && level >= tier.MinLevel;
 
         /// <summary>
         /// The research share of an XP grant: PersonalResearchLevel percent of <paramref name="amount"/>, rounded down,
@@ -834,17 +859,17 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         internal long ResearchShareOf(long amount)
         {
-            if (amount <= 0 || !CanResearch(Stats.GetOrZero(CharacterStat.PersonalResearchGoal)))
+            if (amount <= 0 || !TryGetTrainableResearch(Stats.GetOrZero(CharacterStat.PersonalResearchGoal),
+                Stats.GetOrOne(CharacterStat.Level), Stats.GetOrZero(CharacterStat.Profession), TrainedPerks.Contains, out ResearchTier tier))
                 return 0;
 
-            int percent = Math.Clamp(Stats.GetOrZero(CharacterStat.PersonalResearchLevel), 0, 100);
-            long share = amount * percent / 100;
-            // Gameplay.json xp.caps.research: one grant's research share is capped at a percent of the XP the selected
-            // tier needs in all.
-            if (share > 0 && ResearchCatalog.TryGet(Stats.GetOrZero(CharacterStat.PersonalResearchGoal), out ResearchTier tier))
-                share = Math.Min(share, GameplayXpCaps.Of(XpCaps.Research, tier.Xp));
-            return share;
+            return CalculateResearchShare(amount, Stats.GetOrZero(CharacterStat.PersonalResearchLevel),
+                XpCaps.Research, tier.Xp);
         }
+
+        // Gameplay.json xp.caps.research limits one grant to a share of the tier's whole bar.
+        static long CalculateResearchShare(long amount, int percent, double cap, int tierXp)
+            => Math.Min(amount * Math.Clamp(percent, 0, 100) / 100, GameplayXpCaps.Of(cap, tierXp));
 
         /// <summary>
         /// Without changing anything: the research XP a grant of <paramref name="amount"/> would put into the selected goal,
@@ -966,8 +991,15 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>Rebuilds <see cref="PerkTemplates"/> and <see cref="PerkActions"/> from <see cref="TrainedPerks"/>.</summary>
         public void RebasePerkTemplates()
         {
-            int[] perkIds = TrainedPerks.Snapshot();
-            var templates = new List<ItemTemplate>(perkIds.Length);
+            _wornShadowBreedItemId = Stats.GetOrZero(CharacterStat.ShadowBreedTemplate, StatDetail.Base);
+            _perkTemplates = ResolvePerkTemplates(TrainedPerks.Snapshot(), _wornShadowBreedItemId);
+            RebasePerkActions();
+            RebasePerkPulses();
+        }
+
+        ItemTemplate[] ResolvePerkTemplates(IReadOnlyList<int> perkIds, int shadowBreedItemId)
+        {
+            var templates = new List<ItemTemplate>(perkIds.Count);
             foreach (int perkId in perkIds)
             {
                 if (!PerkCatalog.TryGetItemId(perkId, out int itemId))
@@ -991,8 +1023,6 @@ namespace ZoneEngine_New.Core.Entities
             // The Shadowbreed is worn like a perk: ShadowBreedTemplate (579) names the current phase's item, set by
             // uploading "The Lighter Side" / "The Darker Side". Its OnWear grants the Shadowbreed perk action and the
             // ShadowBreed (532) stat.
-            int shadowBreedItemId = Stats.GetOrZero(CharacterStat.ShadowBreedTemplate, StatDetail.Base);
-            _wornShadowBreedItemId = shadowBreedItemId;
             if (shadowBreedItemId > 0)
             {
                 try
@@ -1007,9 +1037,7 @@ namespace ZoneEngine_New.Core.Entities
                 }
             }
 
-            _perkTemplates = templates.ToArray();
-            RebasePerkActions();
-            RebasePerkPulses();
+            return templates.ToArray();
         }
 
         /// <summary>The ShadowBreedTemplate item <see cref="PerkTemplates"/> was last built with (0 for none).</summary>
@@ -1592,13 +1620,17 @@ namespace ZoneEngine_New.Core.Entities
         /// character below a perk's level keeps it trained but gets none of its bonuses), so the server matches it.
         /// </summary>
         void RebasePerks(StatCollection stats)
+            => RebasePerks(stats, _perkTemplates, ResolvePerkRequirement);
+
+        static void RebasePerks(StatCollection stats, IEnumerable<ItemTemplate> templates,
+            Func<ItemRequirement, bool?> resolve)
         {
-            foreach (ItemTemplate perk in _perkTemplates)
+            foreach (ItemTemplate perk in templates)
             {
-                if (!perk.MeetsActionRequirements(stat => stats.Get(stat), ActionType.ToWear, ResolvePerkRequirement))
+                if (!perk.MeetsActionRequirements(stat => stats.Get(stat), ActionType.ToWear, resolve))
                     continue;
                 if (perk.SpellList.TryGetValue(EventType.OnWear, out List<ItemSpell>? wear))
-                    StatModifierSpells.Apply(wear, stats, resolve: ResolvePerkRequirement);
+                    StatModifierSpells.Apply(wear, stats, resolve: resolve);
             }
         }
 
@@ -2044,6 +2076,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public bool InsuranceSave()
         {
+            if (SaveState.DeferExperience(() => InsuranceSave()))
+                return true;
+
             IGameData? gameData = Playfield?.GetService<IGameData>();
             if (gameData == null)
                 return false;
@@ -2086,6 +2121,9 @@ namespace ZoneEngine_New.Core.Entities
             if (Playfield == null)
                 return false;
 
+            if (SaveState.DeferExperience(() => SaveHere()))
+                return true;
+
             StoreSavePoint();
             int xp = Stats.GetOrZero(CharacterStat.XP, StatDetail.Base);
             Stats.Set(CharacterStat.SavedXP, xp, StatDetail.Base, dirty: true);
@@ -2116,6 +2154,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         void ApplyDeathXpLoss()
         {
+            if (SaveState.DeferExperience(ApplyDeathXpLoss))
+                return;
+
             IGameData? gameData = Playfield?.GetService<IGameData>();
             int level = Stats.GetOrOne(CharacterStat.Level);
             if (gameData == null || level < XpRules.DeathXpLossGraceLevel || level >= 200)
@@ -2142,10 +2183,10 @@ namespace ZoneEngine_New.Core.Entities
         internal int AddToDeathXpPool(int xp)
         {
             int pool = Math.Max(0, Stats.GetOrZero(CharacterStat.DeathXpPool, StatDetail.Base));
-            if (xp <= 0)
+            if (xp <= 0 || SaveState.DeferExperience(() => AddToDeathXpPool(xp)))
                 return pool;
 
-            int grown = (int)Math.Min(int.MaxValue, (long)pool + xp);
+            int grown = GrowDeathXpPool(pool, xp);
             SetDeathXpPool(grown);
             FlushDirtyStats();
             SaveState.MarkDirty();
@@ -2163,13 +2204,22 @@ namespace ZoneEngine_New.Core.Entities
         internal int TakeDeathPoolRecovery(int killXp)
         {
             int pool = Stats.GetOrZero(CharacterStat.DeathXpPool, StatDetail.Base);
-            long percent = (long)XpRules.DefaultXpPoolRecoveryPercent + Math.Max(0, Stats.GetOrZero(CharacterStat.RegainXPPercentage));
-            if (pool <= 0 || percent <= 0 || killXp <= 0)
-                return 0;
+            int recovered = CalculateDeathPoolRecovery(pool, killXp, XpRules.DefaultXpPoolRecoveryPercent,
+                Stats.GetOrZero(CharacterStat.RegainXPPercentage));
 
-            int recovered = (int)Math.Min(pool, Math.Max(1L, (long)killXp * percent / 100));
-            SetDeathXpPool(pool - recovered);
+            if (recovered > 0)
+                SetDeathXpPool(pool - recovered);
             return recovered;
+        }
+
+        static int GrowDeathXpPool(int pool, int xp)
+            => (int)Math.Min(int.MaxValue, (long)Math.Max(0, pool) + xp);
+
+        static int CalculateDeathPoolRecovery(int pool, int killXp, int basePercent, int bonusPercent)
+        {
+            long percent = (long)basePercent + Math.Max(0, bonusPercent);
+            return pool <= 0 || percent <= 0 || killXp <= 0
+                ? 0 : (int)Math.Min(pool, Math.Max(1L, (long)killXp * percent / 100));
         }
 
         /// <summary>
@@ -2723,6 +2773,10 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>Prospective level-up bonus layers, without changing worn items or the live actor.</summary>
         internal StatCollection ProjectLevelUpStats(IReadOnlyDictionary<CharacterStat, int> values)
+            => ProjectProgressionStats(values, [], null, settleOverEquip: false);
+
+        StatCollection ProjectProgressionStats(IReadOnlyDictionary<CharacterStat, int> values,
+            IReadOnlyList<InventoryMoveService.LevelingArmorChange> armor, HashSet<int>? trained, bool settleOverEquip)
         {
             var projected = new StatCollection();
             foreach (var entry in Stats.GetEntries())
@@ -2732,17 +2786,13 @@ namespace ZoneEngine_New.Core.Entities
 
             Container[] pages = Inventory.IsHydrated
                 ? [Inventory.Equipment, Inventory.Armor, Inventory.Implant] : [];
+            Dictionary<Item, Item> replacements = armor.ToDictionary(change => change.Current, change => change.Rescaled);
+            ItemTemplate[] templates = trained == null ? _perkTemplates
+                : ResolvePerkTemplates(trained.Order().ToArray(), projected.GetOrZero(CharacterStat.ShadowBreedTemplate, StatDetail.Base));
             var overEquip = new Dictionary<Item, int>();
             ApplyLayers();
-            bool anyOverEquip = false;
-            foreach (Container page in pages)
-                foreach (var slot in page.EnumerateSlots())
-                {
-                    int level = OverEquip.ComputeLevel(slot.Value, page.Identity.Type, slot.Key, projected);
-                    overEquip[slot.Value] = level;
-                    anyOverEquip |= level > 0;
-                }
-            if (anyOverEquip)
+            int passes = settleOverEquip ? MaxOverEquipPasses : 1;
+            for (int pass = 0; pass < passes && UpdateOverEquip(); pass++)
                 ApplyLayers();
 
             if (MaxHealthCalculator.TryCompute(projected, out int health))
@@ -2751,15 +2801,38 @@ namespace ZoneEngine_New.Core.Entities
                 projected.Set(CharacterStat.MaxNanoEnergy, nano);
             return projected;
 
+            bool UpdateOverEquip()
+            {
+                bool changed = false;
+                foreach (Container page in pages)
+                    foreach (var slot in page.EnumerateSlots())
+                    {
+                        Item item = replacements.GetValueOrDefault(slot.Value, slot.Value);
+                        int level = OverEquip.ComputeLevel(item, page.Identity.Type, slot.Key, projected);
+                        changed |= level != overEquip.GetValueOrDefault(item);
+                        overEquip[item] = level;
+                    }
+                return changed;
+            }
+
+            bool? ResolveProjectedPerk(ItemRequirement requirement)
+            {
+                if (trained != null && (Operator)requirement.Operator is Operator.HasPerk or Operator.HasNotPerk)
+                    return trained.Contains(requirement.Value) == ((Operator)requirement.Operator == Operator.HasPerk);
+                return ResolvePerkRequirement(requirement);
+            }
+
             void ApplyLayers()
             {
                 projected.ClearBonuses();
                 foreach (Container page in pages)
                     foreach (var slot in page.EnumerateSlots())
-                        if (slot.Value.Definition != null)
-                            WearBonusApplier.ApplyItem(slot.Value, page == Inventory.Equipment, projected,
-                                overEquip.TryGetValue(slot.Value, out int level) ? level : 0);
-                RebasePerks(projected);
+                    {
+                        Item item = replacements.GetValueOrDefault(slot.Value, slot.Value);
+                        if (item.Definition != null)
+                            WearBonusApplier.ApplyItem(item, page == Inventory.Equipment, projected, overEquip.GetValueOrDefault(item));
+                    }
+                RebasePerks(projected, templates, ResolveProjectedPerk);
                 ApplyBuffStatBonuses(projected);
                 ApplyTimedEffectBonuses(projected);
                 projected.AddBonus(CharacterStat.IP, TotalIpEarnedAtLevel(projected.GetOrOne(CharacterStat.Level)));

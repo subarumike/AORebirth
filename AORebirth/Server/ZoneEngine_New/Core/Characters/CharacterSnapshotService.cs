@@ -5,6 +5,9 @@ namespace ZoneEngine_New.Core.Characters
     using System.Globalization;
     using System.Threading;
     using AORebirth.Database.Dao;
+    using AORebirth.Interfaces.Persistence.Characters;
+    using AORebirth.World.Contracts;
+    using AORebirth.World.Contracts.V1;
 
     using ZoneEngine_New.Core.World;
 
@@ -225,6 +228,28 @@ namespace ZoneEngine_New.Core.Characters
             return (record, stats);
         }
 
+        /// <summary>Runs off tick under the same aggregate fence as checkpoint and logout writes.</summary>
+        internal bool CommitWorldKillXp(Player player, WorldKillXpPending grant, WorldKillXpMutation mutation,
+            Func<WorldKillXpPending, WorldKillXpMutation, Func<bool>, bool> commit)
+        {
+            lock (player.PersistenceGate)
+            {
+                LeaseToken? lease = _world?.TokenOf(grant.CharacterId);
+                bool StillOwnsCharacter() => !player.IsPersistenceQuarantined
+                    && (_world == null || _world.OwnsLease(grant.CharacterId)
+                        && LeaseTokens.SameAs(lease, _world.TokenOf(grant.CharacterId)));
+                if (player.Identity.Instance != grant.CharacterId || !StillOwnsCharacter()
+                    || !SharedCharacterPersistence.Run(() => commit(grant, mutation, StillOwnsCharacter)))
+                    return false;
+
+                var committed = new List<StatRecord>(mutation.Stats.Count);
+                foreach (CharacterStatData stat in mutation.Stats)
+                    committed.Add(new StatRecord { StatId = stat.StatId, StatValue = stat.StatValue });
+                player.SaveState.MarkCommitted(player.SaveState.NextSequence(), committed, null);
+                return true;
+            }
+        }
+
         /// <summary>
         /// Queues a checkpoint (location + base stats) when the player's save is due. Must run on the owning
         /// playfield tick: state is copied here because the writer thread may not read the live aggregate.
@@ -234,7 +259,8 @@ namespace ZoneEngine_New.Core.Characters
         internal void CheckpointIfDue(Player player, long nowMs)
         {
             ArgumentNullException.ThrowIfNull(player);
-            if (_disposed || player.IsPersistenceQuarantined || player.Identity.Instance <= 0)
+            if (_disposed || player.IsPersistenceQuarantined || player.SaveState.ProgressionPending
+                || player.Identity.Instance <= 0)
                 return;
             if (!player.SaveState.TakeDue(nowMs, player.Identity.Instance))
                 return;
@@ -292,7 +318,7 @@ namespace ZoneEngine_New.Core.Characters
             {
                 // Runtime-only: fight bookkeeping, taken pet slots (pets never outlive the session) and the
                 // equipped weapon criteria, all rebuilt every session.
-                if (StatCollection.IsRuntimeOnly(entry.Stat))
+                if (StatCollection.IsRuntimeOnly(entry.Stat) || player.SaveState.IsProgressionWrite((int)entry.Stat))
                     continue;
 
                 if (StatCollection.IsUnset(entry.Base))
@@ -361,7 +387,7 @@ namespace ZoneEngine_New.Core.Characters
             lock (player.PersistenceGate)
             {
                 // A logout snapshot or newer checkpoint already made this capture obsolete.
-                if (player.IsPersistenceQuarantined || !state.IsNewerThanCommitted(checkpoint.Sequence))
+                if (player.IsPersistenceQuarantined || state.ProgressionPending || !state.IsNewerThanCommitted(checkpoint.Sequence))
                     return;
                 if (!OwnsLease(player.Identity.Instance))
                 {
@@ -502,6 +528,65 @@ namespace ZoneEngine_New.Core.Characters
         private long _dueAtMs;
         private long _deadlineMs;
         private long _nextCheckpointMs;
+        private HashSet<int>? _progressionStats;
+        private Queue<Action>? _afterProgression;
+        private Queue<Action>? _afterWorldKillXp;
+
+        internal bool ProgressionPending => Volatile.Read(ref _progressionStats) != null;
+        internal bool WorldKillXpDraining { get; set; }
+
+        internal bool DeferExperience(Action action)
+        {
+            if (!WorldKillXpDraining)
+                return DeferProgression(action);
+
+            (_afterWorldKillXp ??= new Queue<Action>()).Enqueue(action);
+            return true;
+        }
+
+        internal void EndWorldKillXpDrain(bool quarantined, Action<Action> dispatch)
+        {
+            var deferred = _afterWorldKillXp;
+            _afterWorldKillXp = null;
+            WorldKillXpDraining = false;
+            if (!quarantined)
+                while (deferred != null && deferred.TryDequeue(out Action? action))
+                    dispatch(action);
+        }
+
+        internal bool IsProgressionWrite(int statId) => Volatile.Read(ref _progressionStats)?.Contains(statId) == true;
+
+        internal void BeginProgression(IList<CharacterStatData> stats)
+        {
+            if (ProgressionPending)
+                throw new InvalidOperationException("A character progression write is already pending.");
+            var ids = new HashSet<int>();
+            foreach (CharacterStatData stat in stats)
+                ids.Add(stat.StatId);
+            Volatile.Write(ref _progressionStats, ids);
+        }
+
+        internal bool DeferProgression(Action action)
+        {
+            if (!ProgressionPending)
+                return false;
+
+            (_afterProgression ??= new Queue<Action>()).Enqueue(action);
+            return true;
+        }
+
+        internal void EndProgression(bool quarantined, Action<Action> enqueue)
+        {
+            var deferred = _afterProgression;
+            _afterProgression = null;
+            Volatile.Write(ref _progressionStats, null);
+            if (quarantined)
+                return;
+
+            MarkDirty();
+            while (deferred != null && deferred.TryDequeue(out Action? action))
+                enqueue(action);
+        }
 
         /// <summary>Requests a coalesced checkpoint. Call from the owning playfield tick.</summary>
         public void MarkDirty()

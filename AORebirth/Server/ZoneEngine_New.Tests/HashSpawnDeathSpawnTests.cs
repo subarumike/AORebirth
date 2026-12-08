@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 
 using AORebirth.Core.GameData;
 using AORebirth.Enums;
+using AORebirth.Interfaces.Persistence.Characters;
 using AORebirth.Interfaces.Persistence.World;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -205,7 +206,8 @@ public sealed class HashSpawnDeathSpawnTests
 
         public async Task<WorldSpawnCommitResult> CommitDeathAsync(WorldSpawnScope scope, string placement,
             long expectedVersion, WorldSpawnLifecycleState next, WorldSpawnCorpse corpse,
-            IReadOnlyList<WorldQuestKillCredit> questCredits, CancellationToken cancellationToken)
+            IReadOnlyList<WorldQuestKillCredit> questCredits, IReadOnlyList<WorldKillXpAward> experience,
+            CancellationToken cancellationToken)
             => new(await TryCommitAsync(scope, placement, expectedVersion, next, cancellationToken), []);
 
         public Task<WorldSpawnCorpse> AllocateCorpseAsync(WorldSpawnCorpse draft, CancellationToken cancellationToken)
@@ -224,6 +226,9 @@ public sealed class HashSpawnDeathSpawnTests
 
         public Task ExpireCorpseAsync(WorldSpawnScope scope, int corpseId, DateTime nowUtc,
             CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<int> SweepExpiredCorpsesAsync(DateTime nowUtc, CancellationToken cancellationToken)
+            => Task.FromResult(0);
     }
 
     sealed class EncounterPlayfield : IDisposable

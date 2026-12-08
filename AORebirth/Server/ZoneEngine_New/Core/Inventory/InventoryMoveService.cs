@@ -84,7 +84,7 @@ namespace ZoneEngine_New.Core.Inventory
                     }
 
                     pending.RemainingSeconds -= deltaTime;
-                    if (pending.RemainingSeconds > 0)
+                    if (pending.RemainingSeconds > 0 || pending.Player.SaveState.ProgressionPending)
                         continue;
 
                     (due ??= []).Add(pending);
@@ -916,17 +916,39 @@ namespace ZoneEngine_New.Core.Inventory
         public bool RescaleLevelingArmor(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
-            IItemBuilder? items = player.Playfield?.GetService<IItemBuilder>();
-            if (items == null || player.Session == null || !player.Inventory.IsHydrated)
+            if (player.Session == null)
                 return false;
 
-            int level = player.Stats.GetOrOne(CharacterStat.Level);
             Container page = player.Inventory.Armor;
             bool changed = false;
-            foreach (KeyValuePair<int, Item> worn in new List<KeyValuePair<int, Item>>(page.Content))
+            foreach (LevelingArmorChange change in PlanLevelingArmor(player, player.Stats.GetOrOne(CharacterStat.Level)))
             {
-                int slot = worn.Key;
-                Item current = worn.Value;
+                bool committed = _actions.TryCommit(player,
+                    [new InventoryRowChange(change.Rescaled, page.Identity, change.Slot, change.Rescaled.StackCount,
+                        PreviousQuality: change.Current.Quality)],
+                    () => !change.Current.Locked && ReferenceEquals(page.Content.GetValueOrDefault(change.Slot), change.Current),
+                    () => ReplaceLevelingArmor(page, change));
+                if (!committed)
+                    continue;
+
+                AnnounceLevelingArmor(player, change);
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        internal readonly record struct LevelingArmorChange(int Slot, Item Current, Item Rescaled);
+
+        internal static LevelingArmorChange[] PlanLevelingArmor(Player player, int level, IItemBuilder? items = null)
+        {
+            items ??= player.Playfield?.GetService<IItemBuilder>();
+            if (items == null || !player.Inventory.IsHydrated)
+                return [];
+
+            var changes = new List<LevelingArmorChange>();
+            foreach ((int slot, Item current) in player.Inventory.Armor.Content)
+            {
                 if (!IsLevelingItem(current) || current.Locked || current.InstanceId <= 0 || current.Quality == level)
                     continue;
 
@@ -936,30 +958,42 @@ namespace ZoneEngine_New.Core.Inventory
                     continue;
                 rescaled.IsPersisted = current.IsPersisted;
                 rescaled.PlayshiftSuppressed = current.PlayshiftSuppressed;
-
-                bool committed = _actions.TryCommit(player,
-                    [new InventoryRowChange(rescaled, page.Identity, slot, rescaled.StackCount, PreviousQuality: current.Quality)],
-                    () => !current.Locked && ReferenceEquals(page.Content.GetValueOrDefault(slot), current),
-                    () =>
-                    {
-                        page.Content.Remove(slot);
-                        if (!page.Add(slot, rescaled))
-                            throw new InvalidOperationException("Leveling armor slot changed.");
-                    });
-                if (!committed)
-                    continue;
-
-                SendUnequipCharacterAction(player, slot);
-                AnnounceWearTemplateAction(player, current, page.Identity.Type, slot, TemplateActionType.Remove);
-                SendEquipCharacterAction(player, rescaled, slot);
-                AnnounceWearTemplateAction(player, rescaled, page.Identity.Type, slot, TemplateActionType.Wear);
-                _logger.Info(string.Format(CultureInfo.InvariantCulture,
-                    "Leveling armor char={0} instance={1} {2} ql{3} -> ql{4}",
-                    player.Identity.Instance, current.InstanceId, current.Name, current.Quality, rescaled.Quality));
-                changed = true;
+                changes.Add(new LevelingArmorChange(slot, current, rescaled));
             }
+            return changes.ToArray();
+        }
 
-            return changed;
+        internal static void PublishLevelingArmor(Player player, IReadOnlyList<LevelingArmorChange> changes, bool recovering)
+        {
+            Container page = player.Inventory.Armor;
+            if (changes.Count > 0)
+                player.InvalidateOwnedItemCache();
+            foreach (LevelingArmorChange change in changes)
+            {
+                ReplaceLevelingArmor(page, change);
+                if (!recovering)
+                    AnnounceLevelingArmor(player, change);
+            }
+        }
+
+        static void ReplaceLevelingArmor(Container page, LevelingArmorChange change)
+        {
+            if (!ReferenceEquals(page.Content.GetValueOrDefault(change.Slot), change.Current))
+                throw new InvalidOperationException("Leveling armor slot changed.");
+            page.Content.Remove(change.Slot);
+            if (!page.Add(change.Slot, change.Rescaled))
+                throw new InvalidOperationException("Leveling armor slot changed.");
+        }
+
+        static void AnnounceLevelingArmor(Player player, LevelingArmorChange change)
+        {
+            SendUnequipCharacterAction(player, change.Slot);
+            AnnounceWearTemplateAction(player, change.Current, player.Inventory.Armor.Identity.Type, change.Slot, TemplateActionType.Remove);
+            SendEquipCharacterAction(player, change.Rescaled, change.Slot);
+            AnnounceWearTemplateAction(player, change.Rescaled, player.Inventory.Armor.Identity.Type, change.Slot, TemplateActionType.Wear);
+            player.Logger.Info(string.Format(CultureInfo.InvariantCulture,
+                "Leveling armor char={0} instance={1} {2} ql{3} -> ql{4}",
+                player.Identity.Instance, change.Current.InstanceId, change.Current.Name, change.Current.Quality, change.Rescaled.Quality));
         }
 
         bool ApplyMove(

@@ -3,11 +3,14 @@ namespace AORebirth.Database.Domain.World;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
+using AORebirth.Database.Domain.Characters;
 using AORebirth.Database.Domain.Missions;
+using AORebirth.Interfaces.Persistence.Characters;
 using AORebirth.Interfaces.Persistence.World;
 
 using MySqlConnector;
@@ -44,18 +47,18 @@ public sealed partial class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> cr
 
     public async Task<bool> TryCommitAsync(WorldSpawnScope scope, string placement, long expectedVersion,
         WorldSpawnLifecycleState next, CancellationToken cancellationToken)
-        => (await CommitAsync(scope, placement, expectedVersion, next, null, [], cancellationToken)
+        => (await CommitAsync(scope, placement, expectedVersion, next, null, [], [], cancellationToken)
             .ConfigureAwait(false)).Committed;
 
     public Task<WorldSpawnCommitResult> CommitDeathAsync(WorldSpawnScope scope, string placement, long expectedVersion,
         WorldSpawnLifecycleState next, WorldSpawnCorpse corpse, IReadOnlyList<WorldQuestKillCredit> questCredits,
-        CancellationToken cancellationToken)
-        => Task.Run(() => CommitAsync(scope, placement, expectedVersion, next, corpse, questCredits, cancellationToken),
+        IReadOnlyList<WorldKillXpAward> experience, CancellationToken cancellationToken)
+        => Task.Run(() => CommitAsync(scope, placement, expectedVersion, next, corpse, questCredits, experience, cancellationToken),
             cancellationToken);
 
     private async Task<WorldSpawnCommitResult> CommitAsync(WorldSpawnScope scope, string placement, long expectedVersion,
         WorldSpawnLifecycleState next, WorldSpawnCorpse? corpse, IReadOnlyList<WorldQuestKillCredit> questCredits,
-        CancellationToken cancellationToken)
+        IReadOnlyList<WorldKillXpAward> experience, CancellationToken cancellationToken)
     {
         if (expectedVersion < 0 || next.Version != checked(expectedVersion + 1) || next.Operation == Guid.Empty)
             throw new ArgumentException("A lifecycle operation requires a new version and operation ID.", nameof(next));
@@ -103,6 +106,9 @@ public sealed partial class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> cr
         {
             if (transaction == null)
                 return new WorldSpawnCommitResult(true, []);
+            if (experience.Count != 0)
+                MySqlCharacterPersistenceDao.EnqueueWorldKillXp(connection, transaction, next.Operation, experience,
+                    questCredits.Where(credit => credit.Completion).Select(credit => credit.CharacterId), cancellationToken);
             await InsertCorpseAsync(connection, transaction, scope, next.Operation, corpse!, cancellationToken)
                 .ConfigureAwait(false);
             return await CommitQuestCreditsAsync(readOnly: false).ConfigureAwait(false);

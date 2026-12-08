@@ -488,7 +488,8 @@ namespace ZoneEngine_New.Core.Playfield
 
         internal Task DrainSpawnLifecyclesAsync()
         {
-            if (IsDisposed || !GetRequiredService<HashSpawnSystem>().HasEncounterLifecycles)
+            if (IsDisposed || !GetRequiredService<HashSpawnSystem>().HasEncounterLifecycles
+                && !_dynelRegistry.HasPlayers())
                 return Task.CompletedTask;
 
             var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -828,7 +829,8 @@ namespace ZoneEngine_New.Core.Playfield
                     // During shutdown keep dispatching persistence acknowledgements without
                     // advancing combat or scheduling a new spawn.
                     HashSpawnSystem lifecycles = GetRequiredService<HashSpawnSystem>();
-                    if (!lifecycles.HasPendingLifecycleWrites)
+                    if (!lifecycles.HasPendingLifecycleWrites
+                        && !_dynelRegistry.PlayerEntities().Any(player => player.SaveState.ProgressionPending))
                     {
                         if (lifecycles.HasFaultedLifecycle)
                             drain.TrySetException(new InvalidOperationException("An encounter lifecycle write failed during Zone ownership."));

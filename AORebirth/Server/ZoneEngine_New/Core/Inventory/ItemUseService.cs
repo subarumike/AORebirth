@@ -514,7 +514,7 @@ namespace ZoneEngine_New.Core.Inventory
                         continue;
 
                     front.RemainingSeconds -= deltaTime;
-                    if (front.RemainingSeconds > 0)
+                    if (front.RemainingSeconds > 0 || front.Player.SaveState.ProgressionPending)
                         continue;
 
                     due.Add(front);

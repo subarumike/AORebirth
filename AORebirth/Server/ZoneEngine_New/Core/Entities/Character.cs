@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.Entities
     using AORebirth.Core.Textures;
 
     using AORebirth.Enums;
+    using AORebirth.Interfaces.Persistence.Characters;
     using AORebirth.Interfaces.Persistence.World;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
@@ -641,6 +642,9 @@ namespace ZoneEngine_New.Core.Entities
             if (amount <= 0 || !IsPlayer)
                 return;
 
+            if (this is Player pending && pending.SaveState.DeferExperience(() => AwardXp(amount, source)))
+                return;
+
             IGameData? gameData = Playfield?.GetRequiredService<IGameData>();
             if (gameData == null)
                 return;
@@ -679,11 +683,8 @@ namespace ZoneEngine_New.Core.Entities
                     suppressed = researcher;
             }
 
-            if (current.NextLevelXp > 0 && source != XpSource.Daily)
-            {
-                double capPercent = source == XpSource.Kill ? XpCaps.KillXp : XpCaps.Quest;
-                amount = (int)Math.Min(amount, GameplayXpCaps.Of(capPercent, current.NextLevelXp));
-            }
+            if (source != XpSource.Daily)
+                amount = CapXpGrant(amount, source == XpSource.Kill ? XpCaps.KillXp : XpCaps.Quest, current.NextLevelXp);
 
             // XP gain turned off: what research did not take goes into the death pool instead, to come back later.
             if (suppressed != null)
@@ -702,26 +703,17 @@ namespace ZoneEngine_New.Core.Entities
             }
 
             int levelBefore = level;
-            int xp = Stats.GetOrZero(CharacterStat.XP) + amount;
-            while (level < MaxXpLevel
-                && current.NextLevelXp > 0
-                && xp >= current.FloorXp + current.NextLevelXp)
-            {
-                if (!gameData.TryGetXpLevel(level + 1, out XpLevelEntry next))
-                    break;
-
-                level = next.Level;
-                current = next;
-            }
+            (int xp, int levelAfter, int lastXp, int nextXp) =
+                ResolveRegularXpAward(gameData, levelBefore, Stats.GetOrZero(CharacterStat.XP), amount, current);
 
             Stats.Set(CharacterStat.XP, xp, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.Level, level, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.LastXP, current.FloorXp, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.NextXP, current.NextLevelXp > 0 ? current.FloorXp + current.NextLevelXp : 0, StatDetail.Base, dirty: true);
+            Stats.Set(CharacterStat.Level, levelAfter, StatDetail.Base, dirty: true);
+            Stats.Set(CharacterStat.LastXP, lastXp, StatDetail.Base, dirty: true);
+            Stats.Set(CharacterStat.NextXP, nextXp, StatDetail.Base, dirty: true);
 
-            if (level > levelBefore)
+            if (levelAfter > levelBefore)
             {
-                ApplyLevelUp(gameData, levelBefore, level, amount);
+                ApplyLevelUp(gameData, levelBefore, levelAfter, amount);
             }
             else
             {
@@ -729,13 +721,33 @@ namespace ZoneEngine_New.Core.Entities
                 FlushDirtyStats();
             }
 
-            // Live, after the UnsavedXP and XP stats (capture 2026-10-27T16:10:51Z): the side bonus, then what came back
-            // from the death pool and what is left in it. The client says "You received N xp." itself from the XP stat.
+            SendRegularXpFeedback(sideBonus, recouped, Stats.GetOrZero(CharacterStat.DeathXpPool, StatDetail.Base));
+        }
+
+        internal static int CapXpGrant(int amount, double capPercent, int bar)
+            => bar > 0 ? (int)Math.Min(amount, GameplayXpCaps.Of(capPercent, bar)) : amount;
+
+        internal static (int Xp, int Level, int LastXp, int NextXp) ResolveRegularXpAward(
+            IGameData gameData, int level, int previousXp, int gained, XpLevelEntry current)
+        {
+            int xp = previousXp + gained;
+            while (level < MaxXpLevel && current.NextLevelXp > 0 && xp >= current.FloorXp + current.NextLevelXp)
+            {
+                if (!gameData.TryGetXpLevel(level + 1, out XpLevelEntry next))
+                    break;
+                level = next.Level;
+                current = next;
+            }
+            return (xp, level, current.FloorXp, current.NextLevelXp > 0 ? current.FloorXp + current.NextLevelXp : 0);
+        }
+
+        // Live, after the UnsavedXP and XP stats (capture 2026-10-27T16:10:51Z). The client reads the XP delta itself.
+        internal void SendRegularXpFeedback(int sideBonus, int recouped, int pool)
+        {
             if (sideBonus > 0)
                 ClientFeedback.SendFormatted(this, ClientFeedback.SideXpBonus, sideBonus);
             if (recouped > 0)
-                ClientFeedback.SendFormatted(this, ClientFeedback.DeathXpRecouped, recouped,
-                    Math.Max(0, Stats.GetOrZero(CharacterStat.DeathXpPool, StatDetail.Base)));
+                ClientFeedback.SendFormatted(this, ClientFeedback.DeathXpRecouped, recouped, Math.Max(0, pool));
         }
 
         /// <summary>
@@ -744,6 +756,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public void AwardLevelPercentXp(int percent)
         {
+            if (this is Player pending && pending.SaveState.DeferExperience(() => AwardLevelPercentXp(percent)))
+                return;
+
             if (percent <= 0 || Playfield?.GetService<IGameData>() is not IGameData gameData
                 || !gameData.TryGetXpLevel(Stats.GetOrOne(CharacterStat.Level), out XpLevelEntry current)
                 || current.NextLevelXp <= 0)
@@ -765,6 +780,9 @@ namespace ZoneEngine_New.Core.Entities
             IGameData? gameData = Playfield?.GetRequiredService<IGameData>();
             if (gameData == null || !gameData.TryGetXpLevel(level, out XpLevelEntry entry))
                 return false;
+
+            if (this is Player pending && pending.SaveState.DeferExperience(() => TrySetLevel(level)))
+                return true;
 
             int levelBefore = Stats.GetOrOne(CharacterStat.Level);
 
@@ -812,6 +830,9 @@ namespace ZoneEngine_New.Core.Entities
             if (alienLevel > 0 && !gameData.TryGetAlienXpLevel(alienLevel, out _))
                 return false;
 
+            if (this is Player pending && pending.SaveState.DeferExperience(() => TrySetAlienLevel(alienLevel)))
+                return true;
+
             int next = gameData.TryGetAlienXpLevel(alienLevel + 1, out AlienXpLevelEntry step) && step.NextLevelXp > 0
                 ? step.NextLevelXp
                 : 0;
@@ -835,17 +856,17 @@ namespace ZoneEngine_New.Core.Entities
             if (!IsPlayer || after <= before)
                 return;
 
-            GameplayResetPoints? table = Playfield?.GetService<GameplaySettings>()?.IpResetPoints;
-            if (table == null)
-                return;
-
-            int points = GameplayResetPoints.Between(alien ? table.AlienLevels : table.TitleLevels, before, after);
+            int points = ResetPointsBetween(Playfield?.GetService<GameplaySettings>()?.IpResetPoints, before, after, alien);
             if (points <= 0)
                 return;
 
             int current = Math.Max(0, Stats.GetOrZero(CharacterStat.RP, StatDetail.Base));
             Stats.Set(CharacterStat.RP, current + points, StatDetail.Base, dirty: true);
         }
+
+        internal static int ResetPointsBetween(GameplayResetPoints? table, int before, int after, bool alien)
+            => table == null || after <= before
+                ? 0 : GameplayResetPoints.Between(alien ? table.AlienLevels : table.TitleLevels, before, after);
 
         void ApplyLevelUp(IGameData gameData, int levelBefore, int levelAfter, int lastGain)
         {
@@ -887,7 +908,8 @@ namespace ZoneEngine_New.Core.Entities
                 Stats.Set(CharacterStat.CurrentNano, maxNano, StatDetail.Base, dirty: true);
         }
 
-        NewLevelMessage BuildNewLevelMessage(IGameData gameData, int level, int lastGain)
+        internal NewLevelMessage BuildNewLevelMessage(
+            IGameData gameData, int level, int lastGain, int? experience = null, int? availableIp = null)
         {
             int lastSaveXp = 0;
             int nextLevelXp = 0;
@@ -902,8 +924,8 @@ namespace ZoneEngine_New.Core.Entities
                 Identity = Identity,
                 Unknown = 0,
                 Level = level,
-                Ip = Math.Max(0, AvailableIp),
-                Xp = Stats.GetOrZero(CharacterStat.XP),
+                Ip = Math.Max(0, availableIp ?? AvailableIp),
+                Xp = experience ?? Stats.GetOrZero(CharacterStat.XP),
                 LastSaveXp = lastSaveXp,
                 NextLevelXp = nextLevelXp,
                 Unknown1 = 0,
@@ -1004,8 +1026,11 @@ namespace ZoneEngine_New.Core.Entities
             if (present.Count == 0)
                 return null;
 
-            AwardRegularXp(playfield, present);
-            AwardAlienXp(playfield, present);
+            if (this is not NpcCharacter { WorldKillXpCaptured: true })
+            {
+                ShareRegularKillXp(playfield, static (recipient, amount) => recipient.AwardXp(amount, XpSource.Kill));
+                ShareAlienKillXp(playfield, static (recipient, amount) => recipient.AwardAlienKillXp(amount));
+            }
             AwardPvpTitle(present);
             AdvanceKillQuests(playfield, present);
             return present;
@@ -1027,6 +1052,48 @@ namespace ZoneEngine_New.Core.Entities
 
         internal IReadOnlyList<Player> CollectKillQuestPlayers(Playfield playfield)
             => CollectKillQuestPlayers(playfield, CollectPresentQualifiers(playfield));
+
+        internal IReadOnlyList<WorldKillXpAward> CaptureWorldKillXp(Playfield playfield)
+        {
+            if (CollectPresentQualifiers(playfield).Count == 0)
+                return [];
+
+            var grants = new Dictionary<int, List<WorldKillXpGrant>>();
+            ShareRegularKillXp(playfield, (recipient, amount) =>
+            {
+                int earned = recipient.ApplyXpRateModifier(recipient.ApplyXpModifier(amount));
+                if (earned > 0)
+                    Add(recipient, new WorldKillXpGrant(false, earned, recipient.ApplySideXpBonus(earned),
+                        recipient.XpCaps.KillXp, false));
+            });
+            var projections = new Dictionary<int, (int Level, int XpModifier)>();
+            ShareAlienKillXp(playfield, (recipient, amount) =>
+                Add(recipient, new WorldKillXpGrant(true, 0, ApplyXpModifier(amount, AfterRegularAward(recipient).XpModifier),
+                    recipient.XpCaps.KillXp, true)), recipient => AfterRegularAward(recipient).Level);
+            return grants.Select(entry => new WorldKillXpAward(entry.Key, entry.Value.ToArray())).ToArray();
+
+            (int Level, int XpModifier) AfterRegularAward(Character recipient)
+            {
+                int characterId = recipient.Identity.Instance;
+                if (projections.TryGetValue(characterId, out var projection))
+                    return projection;
+
+                // The ordinary kill path applies regular XP before resolving alien eligibility and shares.
+                projection = recipient is Player player && grants.TryGetValue(characterId, out var awards)
+                    ? player.PreviewWorldKillProgression(awards, playfield.GetRequiredService<IGameData>(),
+                        playfield.GetService<GameplaySettings>())
+                    : (recipient.Stats.GetOrOne(CharacterStat.Level), recipient.Stats.GetOrZero(CharacterStat.XPModifier));
+                projections.Add(characterId, projection);
+                return projection;
+            }
+
+            void Add(Character recipient, WorldKillXpGrant grant)
+            {
+                if (!grants.TryGetValue(recipient.Identity.Instance, out var awards))
+                    grants.Add(recipient.Identity.Instance, awards = []);
+                awards.Add(grant);
+            }
+        }
 
         private List<Player> CollectKillQuestPlayers(Playfield playfield, IReadOnlyList<int> present)
         {
@@ -1117,7 +1184,7 @@ namespace ZoneEngine_New.Core.Entities
             return catalog != null ? catalog.GivesNoKillXp(npcFamily) : xpRules.GivesNoKillXp(npcFamily);
         }
 
-        void AwardRegularXp(Playfield playfield, IReadOnlyList<int> present)
+        void ShareRegularKillXp(Playfield playfield, Action<Character, int> award)
         {
             if (IsPlayer)
                 return;
@@ -1181,7 +1248,7 @@ namespace ZoneEngine_New.Core.Entities
                     // whatever the share.
                     if (IsGreyFor(recipients[r], victimLevel, gameData))
                     {
-                        recipients[r].AwardXp(1, XpSource.Kill);
+                        award(recipients[r], 1);
                         continue;
                     }
 
@@ -1190,7 +1257,7 @@ namespace ZoneEngine_New.Core.Entities
                         continue;
 
                     amount = ScaleForLevelDifference(amount, victimLevel, recipients[r].Stats.GetOrOne(CharacterStat.Level), percentPerLevel);
-                    recipients[r].AwardXp(amount, XpSource.Kill);
+                    award(recipients[r], amount);
                 }
             }
         }
@@ -1211,8 +1278,10 @@ namespace ZoneEngine_New.Core.Entities
         /// Xp.json row below them. The XP table decides, not the character's own XPKillRange stat.
         /// </summary>
         static bool IsGreyFor(Character recipient, int victimLevel, IGameData gameData)
+            => IsGreyFor(recipient.Stats.GetOrOne(CharacterStat.Level), victimLevel, gameData);
+
+        static bool IsGreyFor(int level, int victimLevel, IGameData gameData)
         {
-            int level = recipient.Stats.GetOrOne(CharacterStat.Level);
             int range = gameData.TryGetXpLevel(level, out XpLevelEntry entry) ? entry.XpKillRange : 0;
             return range > 0 && victimLevel < level - range;
         }
@@ -1226,20 +1295,22 @@ namespace ZoneEngine_New.Core.Entities
             Playfield playfield,
             DynelRegistry registry,
             Character killer,
-            List<Character>? tooLow = null)
+            List<Character>? tooLow = null,
+            Func<Character, int>? levelOf = null)
         {
             List<Character> nearby = CollectNearbyTeamMembers(playfield, registry, killer);
             if (nearby.Count < 2)
                 return nearby;
 
+            levelOf ??= static recipient => recipient.Stats.GetOrOne(CharacterStat.Level);
             int highest = 0;
             for (int i = 0; i < nearby.Count; i++)
-                highest = Math.Max(highest, nearby[i].Stats.GetOrOne(CharacterStat.Level));
+                highest = Math.Max(highest, levelOf(nearby[i]));
 
             var eligible = new List<Character>(nearby.Count);
             for (int i = 0; i < nearby.Count; i++)
             {
-                if (TeamLevelEligibility.Current.IsTooLowForMember(highest, nearby[i].Stats.GetOrOne(CharacterStat.Level)))
+                if (TeamLevelEligibility.Current.IsTooLowForMember(highest, levelOf(nearby[i])))
                     tooLow?.Add(nearby[i]);
                 else
                     eligible.Add(nearby[i]);
@@ -1277,7 +1348,7 @@ namespace ZoneEngine_New.Core.Entities
         /// Alien kills (NPCFamily 220). Each team's (or solo player's) damage share is a fraction of the solo AXP,
         /// computed per recipient level, then split evenly with the nearby team like regular XP.
         /// </summary>
-        void AwardAlienXp(Playfield playfield, IReadOnlyList<int> present)
+        void ShareAlienKillXp(Playfield playfield, Action<Character, int> award, Func<Character, int>? levelOf = null)
         {
             if (IsPlayer || Stats.GetOrZero(CharacterStat.NPCFamily) != AlienNpcFamily)
                 return;
@@ -1286,6 +1357,7 @@ namespace ZoneEngine_New.Core.Entities
             GameplayXp xpRules = playfield.GetService<GameplaySettings>()?.Xp ?? new GameplayXp();
             IGameData gameData = playfield.GetRequiredService<IGameData>();
             DynelRegistry registry = playfield.GetRequiredService<DynelRegistry>();
+            levelOf ??= static recipient => recipient.Stats.GetOrOne(CharacterStat.Level);
             List<GroupShare> shares = _killRewards.DivideByGroup(
                 AlienShareBasis,
                 CollectPresentDamagers(registry),
@@ -1298,26 +1370,31 @@ namespace ZoneEngine_New.Core.Entities
                 if (!registry.TryGet(identity, out Dynel? dynel) || dynel is not Character killer)
                     continue;
 
-                List<Character> recipients = CollectNearbyTeam(playfield, registry, killer);
+                List<Character> recipients = CollectNearbyTeam(playfield, registry, killer, levelOf: levelOf);
                 for (int r = 0; r < recipients.Count; r++)
                 {
                     Character recipient = recipients[r];
                     // Grey aliens pay nothing. Any other pays the recipient's cut of the formula, but at least the
                     // configured minimum, solo or in a team.
-                    if (IsGreyFor(recipient, monsterLevel, gameData))
+                    int recipientLevel = levelOf(recipient);
+                    if (IsGreyFor(recipientLevel, monsterLevel, gameData))
                         continue;
-                    long solo = SoloAlienXp(recipient.Stats.GetOrOne(CharacterStat.Level), monsterLevel);
+                    long solo = SoloAlienXp(recipientLevel, monsterLevel);
                     // NOTE: Gameplay.json xp.teamMemberPercent is a stand-in table, not live's team XP rule.
                     long amount = (long)(solo * share.Amount / AlienShareBasis * xpRules.MemberPercent(recipients.Count) / 100);
                     amount = Math.Max(amount, xpRules.AlienMinimumXp);
                     if (amount > 0 && recipient.IsPlayer)
-                    {
-                        recipient.AwardAlienXp((int)Math.Min(amount, int.MaxValue));
-                        // Every player paid alien XP for the kill counts it; pets earn neither.
-                        recipient.IncrementStat(CharacterStat.InvadersKilled);
-                    }
+                        award(recipient, (int)Math.Min(amount, int.MaxValue));
                 }
             }
+        }
+
+        private void AwardAlienKillXp(int amount)
+        {
+            if (this is Player player && player.SaveState.DeferExperience(() => AwardAlienKillXp(amount)))
+                return;
+            AwardAlienXp(amount);
+            IncrementStat(CharacterStat.InvadersKilled);
         }
 
         double SideXpBonusPercent => Playfield?.GetService<GameplaySettings>()?.Xp.SideBonusPercent ?? 0;
@@ -1344,8 +1421,11 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>Kill and alien XP scaled by the XPModifier percentage, before the per-grant cap.</summary>
         int ApplyXpModifier(int amount)
+            => ApplyXpModifier(amount, Stats.GetOrZero(CharacterStat.XPModifier));
+
+        static int ApplyXpModifier(int amount, int modifier)
         {
-            long scaled = (long)amount * (100 + Stats.GetOrZero(CharacterStat.XPModifier)) / 100;
+            long scaled = (long)amount * (100 + modifier) / 100;
             return (int)Math.Clamp(scaled, 0, int.MaxValue);
         }
 
@@ -1370,6 +1450,9 @@ namespace ZoneEngine_New.Core.Entities
             if (amount <= 0 || !IsPlayer)
                 return;
 
+            if (this is Player pending && pending.SaveState.DeferExperience(() => AwardAlienXp(amount)))
+                return;
+
             IGameData? gameData = Playfield?.GetRequiredService<IGameData>();
             if (gameData == null)
                 return;
@@ -1381,10 +1464,8 @@ namespace ZoneEngine_New.Core.Entities
             int alienLevel = Stats.GetOrZero(CharacterStat.AlienLevel);
 
             // Like kill XP, one grant is capped at xp.caps.killXp percent of the current alien level's bar.
-            if (gameData.TryGetAlienXpLevel(alienLevel + 1, out AlienXpLevelEntry current) && current.NextLevelXp > 0)
-            {
-                amount = (int)Math.Min(amount, GameplayXpCaps.Of(XpCaps.KillXp, current.NextLevelXp));
-            }
+            if (gameData.TryGetAlienXpLevel(alienLevel + 1, out AlienXpLevelEntry current))
+                amount = CapXpGrant(amount, XpCaps.KillXp, current.NextLevelXp);
 
             SettleAlienXp(gameData, (long)Stats.GetOrZero(CharacterStat.AlienXP) + amount);
         }
@@ -1396,6 +1477,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public void AwardAlienLevelPercentXp(int percent)
         {
+            if (this is Player pending && pending.SaveState.DeferExperience(() => AwardAlienLevelPercentXp(percent)))
+                return;
+
             if (percent <= 0 || !IsPlayer || Playfield?.GetService<IGameData>() is not IGameData gameData
                 || !gameData.TryGetAlienXpLevel(Stats.GetOrZero(CharacterStat.AlienLevel) + 1, out AlienXpLevelEntry current)
                 || current.NextLevelXp <= 0)
@@ -1412,10 +1496,21 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         void SettleAlienXp(IGameData gameData, long progress)
         {
-            int alienLevel = Stats.GetOrZero(CharacterStat.AlienLevel);
-            int alienBefore = alienLevel;
+            int alienBefore = Stats.GetOrZero(CharacterStat.AlienLevel);
+            (int alienLevel, int remaining, int next) = ResolveAlienXpLevel(
+                gameData, Stats.GetOrOne(CharacterStat.Level), alienBefore, progress);
+
+            Stats.Set(CharacterStat.AlienLevel, alienLevel, StatDetail.Base, dirty: true);
+            Stats.Set(CharacterStat.AlienXP, remaining, StatDetail.Base, dirty: true);
+            Stats.Set(CharacterStat.AlienNextXP, next, StatDetail.Base, dirty: true);
+            GrantResetPoints(alienBefore, alienLevel, alien: true);
+            FlushDirtyStats();
+        }
+
+        internal static (int Level, int Remaining, int Next) ResolveAlienXpLevel(
+            IGameData gameData, int level, int alienLevel, long progress)
+        {
             int next = 0;
-            int level = Stats.GetOrOne(CharacterStat.Level);
             while (gameData.TryGetAlienXpLevel(alienLevel + 1, out AlienXpLevelEntry step) && step.NextLevelXp > 0)
             {
                 next = step.NextLevelXp;
@@ -1439,11 +1534,7 @@ namespace ZoneEngine_New.Core.Entities
             if (next == 0)
                 progress = 0;
 
-            Stats.Set(CharacterStat.AlienLevel, alienLevel, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.AlienXP, (int)Math.Min(progress, int.MaxValue), StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.AlienNextXP, next, StatDetail.Base, dirty: true);
-            GrantResetPoints(alienBefore, alienLevel, alien: true);
-            FlushDirtyStats();
+            return (alienLevel, (int)Math.Min(progress, int.MaxValue), next);
         }
 
         void AwardPvpTitle(IReadOnlyList<int> present)

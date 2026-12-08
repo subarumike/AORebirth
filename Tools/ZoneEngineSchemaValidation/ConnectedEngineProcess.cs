@@ -150,7 +150,8 @@ sealed class ConnectedEngineProcess : IDisposable
     }
     public ConnectedEngineProcess(string assembly, bool login, DisposableSchemaDatabase fixture, string? gameDataRoot = null,
         bool world = false, bool chat = false, int? zonePort = null, string? instanceName = null, string? artifactDirectory = null,
-        int? worldHandoffSeconds = null, Func<string, bool>? retainOutput = null)
+        int? worldHandoffSeconds = null, Func<string, bool>? retainOutput = null,
+        WorldKillXpSqlFence? worldKillXpFence = null)
     {
         this.fixture = fixture;
         this.retainOutput = retainOutput;
@@ -183,7 +184,9 @@ sealed class ConnectedEngineProcess : IDisposable
         start.ArgumentList.Add(login ? "/headless" : "--headless");
         start.ArgumentList.Add(login ? "/shutdown-file" : "--shutdown-file");
         start.ArgumentList.Add(shutdown);
-        start.Environment["AO_REBIRTH_MYSQL_CONNECTION"] = fixture.ConnectionString;
+        if (worldKillXpFence != null && role != "zone")
+            throw new FixtureFailure("world-kill-xp-fence-requires-disposable-zone");
+        start.Environment["AO_REBIRTH_MYSQL_CONNECTION"] = worldKillXpFence?.ConnectionFor(fixture) ?? fixture.ConnectionString;
         start.Environment["AO_REBIRTH_CONFIG_PATH"] = fixture.ConfigPath;
         start.Environment["AO_REBIRTH_BIND_MODE"] = "Loopback";
         start.Environment["AO_REBIRTH_EXPECTED_DATABASE"] = DisposableSchemaDatabase.DatabaseName;

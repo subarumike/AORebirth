@@ -129,7 +129,7 @@ public sealed partial class QuestService
         => roster.AcceptingCharacterId == characterId && current is { IsRaid: false }
             && current.TeamId == roster.TeamId && current.MemberIds.Contains(characterId);
 
-    static bool CanDeliver(Player player) => !player.IsDead && !player.IsPersistenceQuarantined
+    static bool CanDeliver(Player player) => !player.IsDead && !player.IsPersistenceQuarantined && !player.SaveState.WorldKillXpDraining
         && player.Inventory.IsHydrated && player.Playfield != null
         && player.Session is { State: SessionState.InPlay } session && ReferenceEquals(session.Player, player);
 

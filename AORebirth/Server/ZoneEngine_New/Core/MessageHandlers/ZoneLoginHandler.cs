@@ -336,7 +336,11 @@ namespace ZoneEngine_New.Core.MessageHandlers
             CharacterHydrationResult? hydration;
             try
             {
-                hydration = await Task.Run(() => _hydration.LoadForLogin(characterId)).ConfigureAwait(false);
+                hydration = await Task.Run(() =>
+                {
+                    _playfieldManager.WorldKillXp?.SynchronizeBeforeHydration(characterId);
+                    return _hydration.LoadForLogin(characterId);
+                }).ConfigureAwait(false);
             }
             catch (Exception exception)
             {

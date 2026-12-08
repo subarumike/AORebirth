@@ -104,10 +104,12 @@ namespace ZoneEngine_New.Core.Playfield
             IMissionDungeonObjectivePlacement? dungeonObjectives = null,
             IMissionDungeonDoorModule? dungeonDoors = null,
             IWorldSpawnLifecycleDao? spawnLifecycle = null,
-            InventoryActionService? inventoryActions = null)
+            InventoryActionService? inventoryActions = null,
+            WorldKillXpDelivery? worldKillXp = null)
         {
             SpawnLifecycle = spawnLifecycle;
             InventoryActions = inventoryActions;
+            WorldKillXp = worldKillXp;
             World = world;
             _crossInstance = crossInstance;
             Vicinity = vicinity;
@@ -166,6 +168,7 @@ namespace ZoneEngine_New.Core.Playfield
                     SweepEmptyPlayfields(DateTime.UtcNow);
                     try { Teams.AdvanceTeamLevels(); }
                     catch (Exception exception) { _logger.Error(exception, "Local team coordination sweep failed"); }
+                    SweepExpiredWorldCorpses();
                 },
                 null,
                 TimeSpan.FromSeconds(30),
@@ -174,6 +177,29 @@ namespace ZoneEngine_New.Core.Playfield
 
         internal IWorldSpawnLifecycleDao? SpawnLifecycle { get; }
         internal InventoryActionService? InventoryActions { get; }
+        internal WorldKillXpDelivery? WorldKillXp { get; }
+
+        private int _sweepingWorldCorpses;
+
+        private void SweepExpiredWorldCorpses()
+        {
+            if (SpawnLifecycle is not { } lifecycle || Interlocked.Exchange(ref _sweepingWorldCorpses, 1) != 0)
+                return;
+
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                lifecycle.SweepExpiredCorpsesAsync(DateTime.UtcNow, timeout.Token).GetAwaiter().GetResult();
+            }
+            catch (Exception error)
+            {
+                _logger.Error(error, "Expired world corpse maintenance failed.");
+            }
+            finally
+            {
+                Volatile.Write(ref _sweepingWorldCorpses, 0);
+            }
+        }
 
         public TeamService Teams { get; }
         public AuthoredQuestService AuthoredQuests { get; }

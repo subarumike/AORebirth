@@ -40,6 +40,9 @@ namespace ZoneEngine_New.Core.Playfield
         public void Depart()
         {
             Source.RequireTransferTick();
+            if (Player.SaveState.DeferProgression(Depart))
+                return;
+
             // The write-behind failure path may close the session while holding this gate.
             // Take the same aggregate-before-session order; never wait for it under a session lock.
             lock (Player.PersistenceGate)

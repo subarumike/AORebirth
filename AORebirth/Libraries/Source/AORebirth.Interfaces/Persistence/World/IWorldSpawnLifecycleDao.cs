@@ -61,7 +61,7 @@ public interface IWorldSpawnLifecycleDao
 
     Task<WorldSpawnCommitResult> CommitDeathAsync(WorldSpawnScope scope, string placement, long expectedVersion,
         WorldSpawnLifecycleState next, WorldSpawnCorpse corpse, IReadOnlyList<WorldQuestKillCredit> questCredits,
-        CancellationToken cancellationToken);
+        IReadOnlyList<WorldKillXpAward> experience, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<WorldSpawnCorpse>> LoadCorpsesAsync(
         WorldSpawnScope scope, DateTime nowUtc, CancellationToken cancellationToken);
@@ -69,4 +69,7 @@ public interface IWorldSpawnLifecycleDao
     Task<WorldSpawnCorpse> AllocateCorpseAsync(WorldSpawnCorpse draft, CancellationToken cancellationToken);
 
     Task ExpireCorpseAsync(WorldSpawnScope scope, int corpseId, DateTime nowUtc, CancellationToken cancellationToken);
+
+    /// <summary>Removes one bounded oldest-first batch, including corpses from unloaded scopes.</summary>
+    Task<int> SweepExpiredCorpsesAsync(DateTime nowUtc, CancellationToken cancellationToken);
 }

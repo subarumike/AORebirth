@@ -13,6 +13,15 @@ namespace AORebirth.Interfaces.Persistence.Characters
     {
         CharacterStateData LoadCharacter(int characterId);
         IList<CharacterStatData> LoadStats(int characterId);
+
+        IReadOnlyList<WorldKillXpPending> LoadPendingWorldKillXp(int characterId);
+
+        /// <summary>Waits for any previous owner's in-flight progression commit before loading a character.</summary>
+        void SynchronizeWorldKillXp(int characterId);
+
+        /// <summary>Writes progression and consumes the exact pending head in the same transaction.</summary>
+        bool TryApplyWorldKillXp(WorldKillXpPending expected, WorldKillXpMutation mutation, Func<bool> ownsCharacter);
+
         /// <summary>The organizations row for an org id (stats Clan), or null when none exists.</summary>
         PersistedOrganizationData LoadOrganization(int organizationId);
         /// <summary>True when another organization already uses this name (case-insensitive).</summary>

@@ -320,6 +320,7 @@ static partial class ConnectedAcceptanceSmoke
         Require(connection.Database == DisposableSchemaDatabase.DatabaseName, "world-lifecycle-rollback-disposable-database");
         FixtureSql.Execute(connection, $"DELETE FROM world_spawn_lifecycle WHERE Playfield={scope.Playfield} AND Instance={scope.Instance}");
         // The migration ledger accepts a contiguous prefix. Roll back the newer empty table first.
+        RunDreadlochRollbackScript(connection, WorldKillXpRollbackFile);
         RunDreadlochRollbackScript(connection, WorldCorpseRollbackFile);
         RunDreadlochRollbackScript(connection, rollbackFile);
         Require(FixtureSql.Scalar(connection, "SELECT COUNT(*) FROM information_schema.TABLES "

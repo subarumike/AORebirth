@@ -1010,6 +1010,7 @@ namespace ZoneEngine_New.Core.Playfield
             // hash-spawns never send SCFU and the client cannot see or tab NPCs.
             _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player);
             Metrics.TickStallWatch.Stage("arrive.content", characterId);
+            _playfieldManager.WorldKillXp?.Request(player);
             TryRestorePostSpawnContent(player);
             // A fresh client's overflow window is empty: send the saved one.
             OverflowGrants.Resend(player);
@@ -1116,6 +1117,7 @@ namespace ZoneEngine_New.Core.Playfield
             _playfield.GetService<Characters.CharacterPlayedClock>()?.Start(player.Identity.Instance, player.Name ?? string.Empty);
             TryEnsureMissionChests();
             _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player);
+            _playfieldManager.WorldKillXp?.Request(player, reconnect: true);
             TryRestorePostSpawnContent(player);
             if (freshClient)
                 OverflowGrants.Resend(player);
@@ -1262,7 +1264,7 @@ namespace ZoneEngine_New.Core.Playfield
             DateTime now = DateTime.UtcNow;
             foreach (Player player in _registry.PlayerEntities())
             {
-                if (!player.HasLinkDeadExpired(now))
+                if (player.SaveState.ProgressionPending || !player.HasLinkDeadExpired(now))
                     continue;
 
                 DespawnPlayer(player);
@@ -1649,6 +1651,9 @@ namespace ZoneEngine_New.Core.Playfield
 
         private void DespawnPlayer(Player player)
         {
+            if (player.SaveState.DeferProgression(() => DespawnPlayer(player)))
+                return;
+
             int characterId = player.Identity.Instance;
             player.CancelSelfTermination();
             _playfield.GetService<Organizations.OrgMembershipService>()?.Detach(player);

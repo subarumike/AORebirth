@@ -17,6 +17,8 @@ using SmokeLounge.AOtomation.Messaging.GameData;
 
 public sealed partial class MySqlWorldSpawnLifecycleDao
 {
+    private const int CorpseExpiryBatchSize = 64;
+
     public Task<WorldSpawnCorpse> AllocateCorpseAsync(WorldSpawnCorpse draft, CancellationToken cancellationToken)
         => Task.Run(() =>
         {
@@ -111,34 +113,68 @@ public sealed partial class MySqlWorldSpawnLifecycleDao
     }
 
     public Task ExpireCorpseAsync(WorldSpawnScope scope, int corpseId, DateTime nowUtc, CancellationToken cancellationToken)
-        => Task.Run(async () =>
-        {
-            await using var connection = createConnection();
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await using MySqlTransaction transaction =
-                await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
-            await ExpireCorpsesAsync(connection, transaction, scope, nowUtc, corpseId, cancellationToken).ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        }, cancellationToken);
+        => Task.Run(() => RunCorpseExpiryAsync(scope, corpseId, nowUtc, cancellationToken), cancellationToken);
 
-    private static async Task ExpireCorpsesAsync(MySqlConnection connection, MySqlTransaction transaction,
-        WorldSpawnScope scope, DateTime nowUtc, int? corpseId, CancellationToken cancellationToken)
+    public Task<int> SweepExpiredCorpsesAsync(DateTime nowUtc, CancellationToken cancellationToken)
+        => RunCorpseExpiryAsync(null, null, nowUtc, cancellationToken);
+
+    private async Task<int> RunCorpseExpiryAsync(WorldSpawnScope? scope, int? corpseId, DateTime nowUtc,
+        CancellationToken cancellationToken)
     {
+        await using var connection = createConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using MySqlTransaction transaction =
+            await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        int removed = await ExpireCorpsesAsync(connection, transaction, scope, nowUtc, corpseId, cancellationToken)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return removed;
+    }
+
+    private static async Task<int> ExpireCorpsesAsync(MySqlConnection connection, MySqlTransaction transaction,
+        WorldSpawnScope? scope, DateTime nowUtc, int? corpseId, CancellationToken cancellationToken)
+    {
+        if (nowUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("Corpse expiry cutoff must use UTC.", nameof(nowUtc));
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        string predicate = ScopePredicate + " AND ExpiresAtUtcTicks<=@now";
+        string predicate = "ExpiresAtUtcTicks<=@now";
+        if (scope.HasValue)
+        {
+            predicate += " AND " + ScopePredicate;
+            BindScope(command, scope.Value);
+        }
         if (corpseId.HasValue)
         {
             predicate += " AND CorpseId=@corpse";
             command.Parameters.AddWithValue("@corpse", corpseId.Value);
         }
-        BindScope(command, scope);
         command.Parameters.AddWithValue("@now", nowUtc.Ticks);
-        command.CommandText = "DELETE FROM item_instances WHERE ContainerType=@type AND ContainerInstance IN "
-            + "(SELECT CorpseId FROM world_spawn_corpses WHERE " + predicate + ")";
+        command.Parameters.AddWithValue("@limit", CorpseExpiryBatchSize);
+        // Cash claims lock corpse metadata before inventory, so expiry uses the same order.
+        command.CommandText = "SELECT CorpseId FROM world_spawn_corpses WHERE " + predicate
+            + " ORDER BY ExpiresAtUtcTicks,CorpseId LIMIT @limit FOR UPDATE";
+        var expired = new List<int>(CorpseExpiryBatchSize);
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+        {
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                expired.Add(reader.GetInt32(0));
+        }
+        if (expired.Count == 0)
+            return 0;
+
+        command.Parameters.Clear();
+        string[] ids = new string[expired.Count];
+        for (int i = 0; i < expired.Count; i++)
+        {
+            ids[i] = "@id" + i;
+            command.Parameters.AddWithValue(ids[i], expired[i]);
+        }
+        string owned = " IN (" + string.Join(",", ids) + ")";
         command.Parameters.AddWithValue("@type", (int)IdentityType.Corpse);
+        command.CommandText = "DELETE FROM item_instances WHERE ContainerType=@type AND ContainerInstance" + owned;
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-        command.CommandText = "DELETE FROM world_spawn_corpses WHERE " + predicate;
-        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        command.CommandText = "DELETE FROM world_spawn_corpses WHERE CorpseId" + owned;
+        return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 }

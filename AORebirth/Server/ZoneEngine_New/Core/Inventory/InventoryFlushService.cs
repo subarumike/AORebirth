@@ -201,7 +201,7 @@ namespace ZoneEngine_New.Core.Inventory
 
         void FlushCharacter(Player player)
         {
-            if (!player.Inventory.IsHydrated)
+            if (!player.Inventory.IsHydrated || player.SaveState.ProgressionPending)
                 return;
 
             if (!HasDirtyState(player))
@@ -211,7 +211,7 @@ namespace ZoneEngine_New.Core.Inventory
             {
                 if (player.IsPersistenceQuarantined)
                     throw new InvalidOperationException("Inventory persistence is quarantined pending database reconciliation.");
-                if (!HasDirtyState(player))
+                if (player.SaveState.ProgressionPending || !HasDirtyState(player))
                     return;
 
                 PlayerInventory.InventoryDirtyFlush? inventory = player.Inventory.TakeDirty();
