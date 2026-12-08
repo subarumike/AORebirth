@@ -119,11 +119,114 @@ public sealed class EditableNpcContentTests
         entry.MaxLevel = 2; entry.Radius = -1; Assert.IsFalse(SpawnContentValidation.IsValid(entry));
     }
 
+    [TestMethod]
+    public void PlacementNpcBindingPreservesTheNativeHashAndRequiresARealTemplate()
+    {
+        using var fixture = new TempContent();
+        const int id = 4582;
+        File.WriteAllText(Path.Combine(fixture.Root, "NpcTemplates.json"),
+            """
+            {"AAAA":{"Templates":[{"Name":"Placeholder","Level":1}]},
+             "OBSERVED":{"Templates":[{"Name":"Actor","Level":1}]},
+             "FAMILY":{"Children":["OBSERVED","OBSERVED"]},
+             "UNSAFE":{"Children":["OBSERVED","AAAA"]}}
+            """);
+        var path = Path.Combine(fixture.Root, "Playfields", id.ToString());
+        Directory.CreateDirectory(path);
+        var entry = new PlayfieldSpawnEntry
+        {
+            HashText = "SOURCE", NpcTemplateHash = "OBSERVED", Position = [10, 20, 30],
+            MinLevel = 1, MaxLevel = 1, RespawnChance = 100
+        };
+        string spawns = Path.Combine(path, "Spawns.json");
+        void Write() => File.WriteAllText(spawns, JsonSerializer.Serialize(new PlayfieldSpawnsData
+        {
+            SchemaVersion = 1, PlayfieldId = id, Spawns = [entry]
+        }));
+        Write();
+        var data = new GameDataStore(new StubLogger(), null, fixture.Root);
+        Assert.AreEqual(1, Register(id, data));
+        Assert.AreEqual("SOURCE", data.GetPlayfieldSpawns(id).Spawns[0].HashText);
+        CollectionAssert.AreEqual(entry.Position, data.GetPlayfieldSpawns(id).Spawns[0].Position);
+
+        entry.NpcTemplateHash = "FAMILY";
+        Write();
+        Assert.AreEqual(1, Register(id, new GameDataStore(new StubLogger(), null, fixture.Root)));
+        entry.NpcTemplateHash = "UNSAFE";
+        Write();
+        Assert.AreEqual(0, Register(id, new GameDataStore(new StubLogger(), null, fixture.Root)));
+        entry.NpcTemplateHash = "MISSING";
+        Write();
+        Assert.AreEqual(0, Register(id, new GameDataStore(new StubLogger(), null, fixture.Root)));
+        entry.NpcTemplateHash = MobTemplate.FallbackHash;
+        Write();
+        Assert.AreEqual(0, Register(id, new GameDataStore(new StubLogger(), null, fixture.Root)));
+        entry.StaticTemplateId = 100;
+        Assert.IsFalse(SpawnContentValidation.IsValid(entry));
+    }
+
+    [TestMethod]
+    public void TemplateMaterializationPreservesDistinctCaptureTextureAndMeshLayers()
+    {
+        var catalog = NpcTemplateCatalog.Parse("""
+            {"LOOK":{"Templates":[{"Name":"Actor","Level":1,"Textures":{"0":100,"1":101},
+            "Meshes":[{"Position":0,"Id":820,"OverrideTextureId":0,"Layer":2},
+            {"Position":0,"Id":821,"OverrideTextureId":42,"Layer":4}]}]}}
+            """);
+        Assert.IsTrue(catalog.TryResolve("LOOK", 1, out MobTemplate first));
+        Assert.IsTrue(catalog.TryResolve("LOOK", 1, out MobTemplate second));
+        Assert.AreEqual(101, first.Textures[1]);
+        CollectionAssert.AreEqual(new uint[] { 820, 821 }, first.Meshes.Select(mesh => mesh.Id).ToArray());
+        CollectionAssert.AreEqual(new byte[] { 2, 4 }, first.Meshes.Select(mesh => mesh.Layer).ToArray());
+        first.Meshes[0].Id = 999;
+        first.Textures[1] = 999;
+        Assert.AreEqual(820u, second.Meshes[0].Id);
+        Assert.AreEqual(101, second.Textures[1]);
+        var withoutMeshes = NpcTemplateCatalog.Parse("""{"LOOK":{"Templates":[{"Name":"Actor","Level":1,"Meshes":null}]}}""");
+        Assert.IsTrue(withoutMeshes.TryResolve("LOOK", 1, out MobTemplate noMeshes));
+        Assert.AreEqual(0, noMeshes.Meshes.Count);
+        Assert.ThrowsExactly<JsonException>(() =>
+            NpcTemplateCatalog.Parse("""{"LOOK":{"Templates":[{"Name":"Actor","Level":1,"Meshes":[null]}]}}"""));
+    }
+
+    [TestMethod]
+    public void StandaloneShopBindingRequiresOneMatchingPlacement()
+    {
+        using var fixture = new TempContent();
+        const int id = 4582;
+        var npcPath = Path.Combine(fixture.Root, "PlayfieldContent", id.ToString());
+        Directory.CreateDirectory(npcPath);
+        File.WriteAllText(Path.Combine(npcPath, "Npcs.json"), """
+            {"SchemaVersion":1,"PlayfieldId":4582,"StandaloneShops":[
+            {"Key":"owned-shop","Provenance":"fixture","PlayfieldId":4582,"Position":[10,20,30],"Rotation":[0,0,0,1],
+            "Vendor":{"InstanceId":5,"TemplateId":10,"Stock":[{"Slot":0,"LowId":42,"HighId":42,"Quality":1}]}}]}
+            """);
+        var path = Path.Combine(fixture.Root, "Playfields", id.ToString());
+        Directory.CreateDirectory(path);
+        var entry = new PlayfieldSpawnEntry
+        {
+            HashText = "SOURCE", StandaloneShopKey = "owned-shop", Position = [10, 20, 30],
+            MinLevel = 1, MaxLevel = 1, Radius = 0.01f, RespawnChance = 100
+        };
+        string spawns = Path.Combine(path, "Spawns.json");
+        void Write() => File.WriteAllText(spawns, JsonSerializer.Serialize(new PlayfieldSpawnsData
+        {
+            SchemaVersion = 1, PlayfieldId = id, Spawns = [entry, entry]
+        }));
+        Write();
+        Assert.AreEqual(1, Register(id, new GameDataStore(new StubLogger(), null, fixture.Root)));
+        entry.Position = [10.2f, 20, 30];
+        Write();
+        Assert.AreEqual(0, Register(id, new GameDataStore(new StubLogger(), null, fixture.Root)));
+    }
+
     static int Register(int id, IGameData data)
     {
         var field = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
         typeof(Playfield).GetField("<Identity>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(field, new Identity { Type = IdentityType.Playfield2, Instance = id });
+        typeof(Playfield).GetField("<ResourceId>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(field, id);
         var service = (SpawnService)RuntimeHelpers.GetUninitializedObject(typeof(SpawnService));
         var system = new HashSpawnSystem(field, service, data, new StubLogger());
         system.Initialize(new PlayfieldLocality(id, null));

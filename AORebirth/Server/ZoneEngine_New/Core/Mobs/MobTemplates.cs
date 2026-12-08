@@ -63,6 +63,8 @@ namespace ZoneEngine_New.Core.Mobs
         /// <summary>SCFU texture overrides keyed by place. Empty omits the texture block.</summary>
         public Dictionary<int, int> Textures { get; set; } = new();
 
+        public List<Mesh> Meshes { get; set; } = new();
+
         /// <summary>Opaque SCFU extended texture override payload copied from template data.</summary>
         public List<TextureOverride> TextureOverrides { get; set; } = new();
 

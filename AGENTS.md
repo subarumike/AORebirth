@@ -482,6 +482,37 @@ The [runtime data architecture check](docs/project/ARCHITECTURE.md#data-oriented
 runs locally against proposed changes. A new violation blocks validation even when
 compilation succeeds. Inherited findings stay visible as open remediation work.
 
+### Capture-backed NPC spawn authoring
+
+For official spawn placement hashes, use this workflow to turn corroborated
+retail observations into editable canonical GameData bindings.
+
+1. Identify all official placements sharing the hash.
+2. Search the relevant retained retail captures.
+3. Match NPC observations by position and time in the corresponding playfield.
+4. Correlate MonsterData, names, levels, and appearance using the captured NPC
+   identities.
+5. Use death and respawn evidence where available.
+6. Record direct observations and inferred assignments with their evidence and
+   confidence. Preserve placement-level differences within a hash group.
+7. Author supported bindings into canonical GameData using the existing
+   content owners and loaders.
+8. Validate the resulting production spawns through the existing validation
+   and acceptance workflow.
+
+Retail spawn-hash-to-NPC-template mappings are unavailable. Their absence is
+never a blocker when the retained evidence supports a reasonable assignment.
+Carry supported assignments through GameData authoring and validation after
+identifying the NPC. Leave a placement unresolved only when the evidence is
+genuinely contradictory or insufficient, and record the specific gap.
+
+Use identity-linked observations to establish NPC fields. Position and time
+can support a placement binding when the other evidence corroborates it.
+Preserve the official placement records as source evidence and identify each
+authored binding as capture-backed. Keep private capture material and
+protected GameData in their approved private locations. Existing release
+and client acceptance requirements apply.
+
 ## DAO and gameplay module boundaries
 
 The existing DAO contracts and implementations own persistence. Extend the

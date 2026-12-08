@@ -33,6 +33,19 @@ internal sealed class NpcContentActivationService(Playfield playfield, DynelRegi
     internal IReadOnlyDictionary<string, string> UnavailableVendorEndpoints => _unavailableVendorEndpoints;
     bool _stopped;
 
+    internal bool TryGetStandaloneShop(string key, out VendingMachine shop)
+    {
+        foreach (var (machine, binding) in _standaloneShops)
+        {
+            if (!string.Equals(key, binding.PlacementIdentity, StringComparison.Ordinal))
+                continue;
+            shop = machine;
+            return true;
+        }
+        shop = null!;
+        return false;
+    }
+
     internal void Activate()
     {
         if (_stopped) return;

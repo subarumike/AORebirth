@@ -249,6 +249,14 @@ internal sealed class GameDataContentProvider
     static StringComparison PathComparison => OperatingSystem.IsWindows()
         ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
+    // GameDataStore owns the cache and schema validation for this existing per-playfield catalog.
+    internal byte[]? ReadPlayfieldSpawns(int playfieldId)
+    {
+        string relativePath = GameDataPaths.PlayfieldSpawnsRelativePath(playfieldId).Replace('\\', '/');
+        byte[]? overridden = _overrideRoot is null ? null : ReadCanonicalFile(_overrideRoot, relativePath);
+        return overridden ?? ReadCanonicalFile(_root, relativePath);
+    }
+
     internal static byte[]? ReadCanonicalFile(string root, string relativePath)
     {
         if (!IsRelative(relativePath))

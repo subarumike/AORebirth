@@ -105,6 +105,8 @@ namespace ZoneEngine_New.Core.GameData
                 if (bands == null || bands.Length == 0)
                     continue;
 
+                if (bands.Any(band => band == null || band.Meshes?.Any(mesh => mesh == null) == true))
+                    throw new JsonException("Invalid level band or mesh in NPC template " + hash);
                 Array.Sort(bands, static (left, right) => left.Level.CompareTo(right.Level));
                 leaves[hash] = new NpcLeaf(hash, bands);
             }
@@ -125,6 +127,26 @@ namespace ZoneEngine_New.Core.GameData
         /// <summary>True when <paramref name="hash"/> resolves to an authored template, ignoring the placeholder fallback.</summary>
         public bool HasTemplate(string hash)
             => !string.IsNullOrEmpty(hash) && CanResolveCore(hash, new HashSet<string>(StringComparer.Ordinal));
+
+        internal bool CanBindSpawn(string hash)
+            => CanBindSpawn(hash, new HashSet<string>(StringComparer.Ordinal));
+
+        bool CanBindSpawn(string hash, HashSet<string> trail)
+        {
+            if (string.IsNullOrWhiteSpace(hash) || hash == MobTemplate.FallbackHash || !trail.Add(hash))
+                return false;
+            try
+            {
+                if (_leaves.TryGetValue(hash, out NpcLeaf? leaf))
+                    return leaf.Bands.All(band => !string.IsNullOrWhiteSpace(band.Name));
+                return _families.TryGetValue(hash, out string[]? children)
+                    && children.All(child => CanBindSpawn(child, trail));
+            }
+            finally
+            {
+                trail.Remove(hash);
+            }
+        }
 
         public bool TryGetLeaf(string hash, out NpcLeaf leaf)
         {
@@ -385,6 +407,11 @@ namespace ZoneEngine_New.Core.GameData
             SelectBands(bands, level, out NpcLevelBand low, out NpcLevelBand high, out double t);
             NpcLevelBand nearest = t <= 0.5 ? low : high;
             Dictionary<int, int> stats = InterpolateStats(low, high, t);
+            // A movement mode is a posture choice, so an in-between level must not synthesize a different mode.
+            if (nearest.Stats?.TryGetValue((int)CharacterStat.CurrentMovementMode, out int movementMode) == true)
+                stats[(int)CharacterStat.CurrentMovementMode] = movementMode;
+            else
+                stats.Remove((int)CharacterStat.CurrentMovementMode);
             if (nearest.CharacterFlags.HasValue)
                 stats[(int)CharacterStat.Flags] = nearest.CharacterFlags.Value;
 
@@ -403,6 +430,14 @@ namespace ZoneEngine_New.Core.GameData
                 MaxLevel = max,
                 UnresolvedPlaceholder = isFallback,
                 Equipment = CopyPairs(nearest.Equipment),
+                Textures = CopyStats(nearest.Textures),
+                Meshes = (nearest.Meshes ?? []).Select(mesh => new Mesh
+                {
+                    Position = mesh.Position,
+                    Id = mesh.Id,
+                    OverrideTextureId = mesh.OverrideTextureId,
+                    Layer = mesh.Layer
+                }).ToList(),
                 TextureOverrides = new List<TextureOverride>(nearest.TextureOverrides),
                 CorpseFullUpdateTemplate = CopyCorpseFullUpdateTemplate(nearest.CorpseFullUpdateTemplate),
                 KnuBotId = nearest.KnuBotId,
@@ -620,6 +655,10 @@ namespace ZoneEngine_New.Core.GameData
         public int KnuBotId { get; set; }
 
         public List<List<int>> Equipment { get; set; } = new();
+
+        public Dictionary<int, int>? Textures { get; set; }
+
+        public List<Mesh>? Meshes { get; set; }
 
         /// <summary>Material texture overrides sent on the spawn packet (SCFU extended textures).</summary>
         public List<TextureOverride> TextureOverrides { get; set; } = new();

@@ -66,6 +66,11 @@ namespace ZoneEngine_New.Core.GameData
         /// <summary>Like <see cref="CanResolveMobHash"/> but false when only the placeholder fallback would match.</summary>
         bool HasMobTemplate(string hash) => CanResolveMobHash(hash);
 
+        /// <summary>True when every branch of an explicit placement binding is an authored, non-placeholder NPC.</summary>
+        bool CanBindNpcSpawn(string hash)
+            => TryGetMobTemplate(hash, out MobTemplate template) && NpcTemplateValidation.CanSpawn(template)
+                && !template.UnresolvedPlaceholder;
+
         /// <summary>
         /// True when <paramref name="hash"/> has no authored NPC template but is in ItemTemplates.json, so it
         /// spawns as a static dynel instead of the placeholder NPC.

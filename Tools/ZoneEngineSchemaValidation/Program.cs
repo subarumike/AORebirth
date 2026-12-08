@@ -27,6 +27,8 @@ bool connectedChests = args.Length == 7 && args[0] == "--run-connected-chests" &
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedLifecycle = args.Length == 7 && args[0] == "--run-connected-lifecycle" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
+bool connectedArete = args.Length == 7 && args[0] == "--run-connected-arete" && args[3] == "--login-engine"
+    && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedBackpack = args.Length == 7 && args[0] == "--run-connected-backpack" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedTeamMissions = args.Length == 9 && args[0] == "--run-connected-team-missions" && args[3] == "--login-engine"
@@ -39,19 +41,19 @@ bool connectedEncounters = args.Length == 7 && (args[0] is "--run-connected-enco
     or "--run-connected-world-kill-xp-ordering"
     or "--run-connected-world-kill-xp-rejected-predecessor") && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
-bool connected = connectedChests || connectedLifecycle || connectedBackpack || connectedTeamMissions || connectedEncounters
+bool connected = connectedChests || connectedLifecycle || connectedArete || connectedBackpack || connectedTeamMissions || connectedEncounters
     || args.Length == 5 && args[0] == "--run-connected" && args[3] == "--login-engine" && File.Exists(args[4]);
 if (!dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
 {
-    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp/--run-connected-world-kill-xp-ordering/--run-connected-world-kill-xp-rejected-predecessor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
+    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-arete/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp/--run-connected-world-kill-xp-ordering/--run-connected-world-kill-xp-rejected-predecessor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
     return 64;
 }
 #endif
 try
 {
 #if !LOGIN_CHARACTER_CREATION_TESTS
-    if (connectedBackpack || connectedEncounters)
-        ConnectedAcceptanceSmoke.VerifyBackpackEnginePaths(args[2], args[4], args[6]);
+    if (connectedBackpack || connectedEncounters || connectedArete)
+        ConnectedAcceptanceSmoke.VerifyOwnedEnginePaths(args[2], args[4], args[6], useValidationZone: connectedArete);
 #if !MISSION_CHEST_CONNECTED_TESTS
     if (connectedEncounters)
         throw new FixtureFailure("connected-encounters-requires-the-focused-connected-build");
@@ -88,9 +90,9 @@ try
         Console.WriteLine("DAILY_LOGIN_PERSISTENCE_VALIDATION=PASS PRODUCTION_CONTACT=NO ENGINES_STARTED=NO");
         return 0;
     }
-    string? chestSchema = connectedChests || connectedLifecycle || connectedBackpack || connectedTeamMissions || connectedEncounters
+    string? chestSchema = connectedChests || connectedLifecycle || connectedArete || connectedBackpack || connectedTeamMissions || connectedEncounters
         ? Environment.GetEnvironmentVariable("AO_REBIRTH_CHEST_FIXTURE_SCHEMA_PATH") : null;
-    if (connectedLifecycle || connectedTeamMissions)
+    if (connectedLifecycle || connectedArete || connectedTeamMissions)
         Require(!string.IsNullOrWhiteSpace(chestSchema), "connected-mode-requires-empty-schema-snapshot");
     if (!string.IsNullOrWhiteSpace(chestSchema))
     {
@@ -173,6 +175,11 @@ try
         if (connectedBackpack)
         {
             ConnectedAcceptanceSmoke.ValidateBackpacks(args[2], args[4], args[6], fixture, connection);
+            return 0;
+        }
+        if (connectedArete)
+        {
+            ConnectedAcceptanceSmoke.ValidateArete(args[2], args[4], args[6], fixture, connection);
             return 0;
         }
         if (connectedChests || connectedLifecycle)

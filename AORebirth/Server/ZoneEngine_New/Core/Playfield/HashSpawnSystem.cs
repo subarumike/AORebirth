@@ -331,6 +331,7 @@ namespace ZoneEngine_New.Core.Playfield
             PlayfieldSpawnsData data = _gameData.GetPlayfieldSpawns(_playfield.ResourceId);
             PlayfieldSpawnEntry[] entries = data.Spawns ?? [];
             SpawnExclusionCatalog exclusions = _gameData.SpawnExclusions;
+            var boundShops = new HashSet<string>(StringComparer.Ordinal);
             int skipped = 0;
             int excluded = 0;
 
@@ -369,15 +370,27 @@ namespace ZoneEngine_New.Core.Playfield
                     continue;
                 }
 
-                bool isStatic = entry.StaticTemplateId.HasValue || _gameData.IsStaticSpawnHash(spawnHash);
-                bool isMob = !isStatic && HasSpawnableMob(spawnHash, entry.MinLevel);
+                if (entry.StandaloneShopKey is string shopKey
+                    && (!MatchesStandaloneShop(entry, shopKey) || !boundShops.Add(shopKey)))
+                {
+                    _logger.Warn($"Skipping invalid standalone shop binding hash={spawnHash}, shop={shopKey}");
+                    skipped++;
+                    continue;
+                }
+
+                string? npcBinding = entry.NpcTemplateHash;
+                bool isStatic = entry.StaticTemplateId.HasValue || entry.StandaloneShopKey != null
+                    || (npcBinding == null && _gameData.IsStaticSpawnHash(spawnHash));
+                bool isMob = !isStatic && (npcBinding == null
+                    ? HasSpawnableMob(spawnHash, entry.MinLevel)
+                    : _gameData.CanBindNpcSpawn(npcBinding));
                 if (!isMob && !isStatic)
                 {
                     _logger.Warn(
                         string.Format(
                             CultureInfo.InvariantCulture,
                             "Hash spawn skipped: unresolved or invalid template={0}, playfield={1}",
-                            spawnHash,
+                            npcBinding ?? spawnHash,
                             _playfield.Identity.Instance));
                     skipped++;
                     continue;
@@ -452,6 +465,20 @@ namespace ZoneEngine_New.Core.Playfield
                         excluded,
                         _playfield.Identity.Instance));
             }
+        }
+
+        bool MatchesStandaloneShop(PlayfieldSpawnEntry entry, string shopKey)
+        {
+            WorldStandaloneShopDefinition? shop = _gameData.GetPlayfieldNpcs(_playfield.ResourceId)
+                .StandaloneShops.FirstOrDefault(definition => string.Equals(definition.Key, shopKey, StringComparison.Ordinal));
+            if (shop == null)
+                return false;
+
+            float x = shop.Position[0] - entry.Position[0];
+            float y = shop.Position[1] - entry.Position[1];
+            float z = shop.Position[2] - entry.Position[2];
+            float radius = entry.Radius + .001f;
+            return (x * x) + (y * y) + (z * z) <= radius * radius;
         }
 
         /// <summary>
@@ -1099,13 +1126,14 @@ namespace ZoneEngine_New.Core.Playfield
             else
             {
                 var resolved = new List<MobTemplate>();
-                _gameData.CollectMobSpawns(point.HashText, level, resolved);
+                _gameData.CollectMobSpawns(point.Source.NpcTemplateHash ?? point.HashText, level, resolved);
                 templates = resolved;
             }
             int spawned = 0;
             for (int i = 0; i < templates.Count; i++)
             {
-                if (point.IsBranchKilled?.Invoke(i) == true || !NpcTemplateValidation.CanSpawn(templates[i]))
+                if (point.IsBranchKilled?.Invoke(i) == true || !NpcTemplateValidation.CanSpawn(templates[i])
+                    || (point.Source.NpcTemplateHash != null && templates[i].UnresolvedPlaceholder))
                     continue;
 
                 Metrics.TickStallWatch.Stage("spawn.place", point.CellId);
@@ -1185,6 +1213,15 @@ namespace ZoneEngine_New.Core.Playfield
 
         private int SpawnStaticBranches(HashSpawnPoint point, int? level)
         {
+            if (point.Source.StandaloneShopKey is string shopKey)
+            {
+                if (_playfield.GetService<NpcContentActivationService>()?.TryGetStandaloneShop(shopKey, out var shop) != true)
+                    return 0;
+
+                point.AddMember(shop);
+                return 1;
+            }
+
             var instances = new List<HashInstance>();
             if (point.HoldsRoll && point.RolledStatics != null)
                 instances.AddRange(point.RolledStatics);
@@ -1241,6 +1278,11 @@ namespace ZoneEngine_New.Core.Playfield
             }
 
             point.SleepDeferred = false;
+
+            // Standalone shop activation owns this member, including its lifetime and stock.
+            if (point.Source.StandaloneShopKey != null)
+                return;
+
             Dynel[] members = point.MembersSnapshot();
             if (members.Length == 0)
                 return;

@@ -77,6 +77,24 @@ sealed class ConnectedEngineProcess : IDisposable
         throw new FixtureFailure("chest-world-dungeon-assignment-timeout");
     }
 
+    public void WaitForOutput(string marker, int after, TimeSpan timeout)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (elapsed.Elapsed < timeout)
+        {
+            lock (output)
+            {
+                if (output.ToString(after, output.Length - after).Contains(marker, StringComparison.Ordinal)
+                    || recentOutput.Any(line => line.Contains(marker, StringComparison.Ordinal)))
+                    return;
+            }
+            if (process.HasExited)
+                throw new FixtureFailure("connected-engine-exited-before-" + marker);
+            Thread.Sleep(250);
+        }
+        throw new FixtureFailure("connected-engine-output-timeout-" + marker);
+    }
+
     public void WaitForChestPopulation(string quest, int expected)
     {
         string pattern = "Mission chests loaded quest=" + System.Text.RegularExpressions.Regex.Escape(quest) + @" count=(\d+)(?:\s|$)";
@@ -152,7 +170,7 @@ sealed class ConnectedEngineProcess : IDisposable
     public ConnectedEngineProcess(string assembly, bool login, DisposableSchemaDatabase fixture, string? gameDataRoot = null,
         bool world = false, bool chat = false, int? zonePort = null, string? instanceName = null, string? artifactDirectory = null,
         int? worldHandoffSeconds = null, Func<string, bool>? retainOutput = null,
-        WorldKillXpSqlFence? worldKillXpFence = null)
+        WorldKillXpSqlFence? worldKillXpFence = null, string? gameDataOverride = null)
     {
         this.fixture = fixture;
         this.retainOutput = retainOutput;
@@ -201,6 +219,12 @@ sealed class ConnectedEngineProcess : IDisposable
         {
             if (!Directory.Exists(gameDataRoot)) throw new FixtureFailure("connected-gamedata-root-missing");
             start.Environment["AO_REBIRTH_GAMEDATA_PATH"] = Path.GetFullPath(gameDataRoot);
+        }
+        if (gameDataOverride != null)
+        {
+            if (role != "zone" || !Directory.Exists(gameDataOverride))
+                throw new FixtureFailure("connected-zone-gamedata-override-invalid");
+            start.Environment["AO_REBIRTH_GAMEDATA_OVERRIDE_PATH"] = Path.GetFullPath(gameDataOverride);
         }
         process = new Process { StartInfo = start };
         process.OutputDataReceived += (_, e) => AppendOutput(e.Data);

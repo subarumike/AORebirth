@@ -25,6 +25,7 @@ namespace ZoneEngine_New.Core.Playfield
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Metrics;
     using ZoneEngine_New.Core.Mobs;
+    using ZoneEngine_New.Core.Movement;
     using ZoneEngine_New.Core.Network;
     using ZoneEngine_New.Core.Playfield.Locality;
     using ZoneEngine_New.Core.Trade;
@@ -211,6 +212,8 @@ namespace ZoneEngine_New.Core.Playfield
 
             Metrics.TickStallWatch.Stage("spawn.equip", identity.Instance);
             ApplyTextures(npc, template);
+            foreach (Mesh mesh in template.Meshes)
+                npc.AddSpawnMesh(mesh);
             npc.SetTextureOverrides(template.TextureOverrides);
             npc.FillEquipment(_gameData, _logger);
             Metrics.TickStallWatch.Stage("equip.wearcast", identity.Instance);
@@ -222,6 +225,16 @@ namespace ZoneEngine_New.Core.Playfield
                 _playfield.GetRequiredService<IInventoryRepository>());
             Metrics.TickStallWatch.Stage("spawn.rebase", identity.Instance);
             npc.Rebase();
+
+            // The official-client seated NPC spawn update carries Walk as its previous speed mode.
+            // Seed the motor before registration, since the initial update reads the motor rather than the stat.
+            if (resolvedStats.TryGetValue((int)CharacterStat.CurrentMovementMode, out int movementMode)
+                && movementMode == (int)MovementState.Sit)
+            {
+                npc.Motor.ApplyAction(MovementAction.SwitchToWalk);
+                npc.Motor.ApplyAction(MovementAction.SwitchToSit);
+            }
+
             NpcContentBinding? shopBinding = null;
             var npcContent = _playfield.GetService<NpcContentActivationService>();
             if (npcContent?.TryPrepareNanoServiceShop(npc, out shopBinding) != true)
