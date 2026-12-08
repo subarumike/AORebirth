@@ -584,6 +584,7 @@ namespace ZoneEngine_New.Core.Inventory
             DynelRegistry? registry = player.Playfield.GetService<DynelRegistry>();
             if (registry == null || !registry.TryGet(lootIdentity, out Dynel? dynel)
                 || dynel is not LootableDynel lootable
+                || lootable is Corpse { DurableId: > 0, IsExpired: true }
                 || lootable.OpenerIdentity != player.Identity
                 || lootable.InventoryHandle != handle)
                 return null;
@@ -1027,6 +1028,9 @@ namespace ZoneEngine_New.Core.Inventory
             bool committed = _actions.TryCommit(player, changes,
                 () => !item.Locked && existingDest?.Locked != true
                     && (lootSource is not Chest sourceChest || sourceChest.CanDistribute(item))
+                    && (lootSource is not Corpse { DurableId: > 0 } sourceCorpse
+                        || (!sourceCorpse.IsExpired && sourceCorpse.OpenerIdentity == player.Identity
+                            && ReferenceEquals(sourceCorpse.Playfield, player.Playfield)))
                     && sourcePage.Content.TryGetValue(sourceSlot, out Item? current) && ReferenceEquals(current, item)
                     && ReferenceEquals(destPage.Content.GetValueOrDefault(destSlot), existingDest),
                 () =>

@@ -163,8 +163,9 @@ static partial class ConnectedAcceptanceSmoke
                     WorldSpawnLifecycleState unchanged = Read().Single().Value;
                     Require(quiet.Id != cooldownPid && unchanged.Version == cooldown.Version
                         && unchanged.DeadlineUtc == cooldown.DeadlineUtc && HasQuestCredit()
-                        && !player.Received.OfType<ConnectedCorpseObservation>()
-                            .Any(message => message.Name == "Remains of " + site.AgentName),
+                        && player.Received.OfType<ConnectedCorpseObservation>()
+                            .Where(message => message.Name == "Remains of " + site.AgentName)
+                            .Select(message => message.Identity).Distinct().Count() == 1,
                         "dreadloch-unexpired-cooldown-rehydrated");
                     Console.WriteLine($"DREADLOCH_PERSISTENCE_PHASE=PASS SITE={site.Playfield} PHASE=COOLDOWN MODE={stopMode} OLD_PID={cooldownPid} NEW_PID={quiet.Id} CYCLE={unchanged.Cycle} DEADLINE={unchanged.DeadlineUtc:O}");
                 }
@@ -192,8 +193,7 @@ static partial class ConnectedAcceptanceSmoke
 
             ConnectedWireClient Enter()
             {
-                var player = EnterChest(fixture, passwords, out _);
-                player.ObserveCorpsePrefixes = true;
+                var player = EnterChest(fixture, passwords, out _, observeCorpsePrefixes: true);
                 VerifyDreadlochPlayfield(player, site.Playfield);
                 return player;
             }
@@ -302,12 +302,10 @@ static partial class ConnectedAcceptanceSmoke
             "world-lifecycle-durable-deadline-and-instance-isolation");
 
         const string rollbackFile = "AORebirth/Libraries/Source/AORebirth.Database/Rollbacks/20261207_world_spawn_lifecycle_empty_only.sql";
-        string script = File.ReadAllText(Path.Combine(RepositoryRoot(), rollbackFile));
-        string sql = string.Join('\n', script.Split('\n').Where(line => !line.TrimStart().StartsWith("DELIMITER", StringComparison.Ordinal)));
         bool refused = false;
         try
         {
-            RollBack();
+            RunDreadlochRollbackScript(connection, rollbackFile);
         }
         catch (MySqlException error) when (error.SqlState == "45000")
         {
@@ -321,7 +319,9 @@ static partial class ConnectedAcceptanceSmoke
             "world-lifecycle-empty-only-rollback-protects-rows");
         Require(connection.Database == DisposableSchemaDatabase.DatabaseName, "world-lifecycle-rollback-disposable-database");
         FixtureSql.Execute(connection, $"DELETE FROM world_spawn_lifecycle WHERE Playfield={scope.Playfield} AND Instance={scope.Instance}");
-        RollBack();
+        // The migration ledger accepts a contiguous prefix. Roll back the newer empty table first.
+        RunDreadlochRollbackScript(connection, WorldCorpseRollbackFile);
+        RunDreadlochRollbackScript(connection, rollbackFile);
         Require(FixtureSql.Scalar(connection, "SELECT COUNT(*) FROM information_schema.TABLES "
             + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='world_spawn_lifecycle'") == 0,
             "world-lifecycle-empty-rollback-drops-only-owned-table");
@@ -330,11 +330,14 @@ static partial class ConnectedAcceptanceSmoke
             "world-lifecycle-empty-rollback-reapply");
         Console.WriteLine("DREADLOCH_LIFECYCLE_STORAGE=PASS VERSION_CAS=YES RETRY_IDENTICAL=YES INSTANCE_SCOPE=YES POPULATED_ROLLBACK_REFUSED=YES EMPTY_ROLLBACK_AND_REAPPLY=YES");
 
-        void RollBack()
-        {
-            foreach (string statement in sql.Split("$$", StringSplitOptions.RemoveEmptyEntries))
-                if (!string.IsNullOrWhiteSpace(statement)) FixtureSql.Execute(connection, statement);
-        }
+    }
+
+    static void RunDreadlochRollbackScript(MySqlConnection connection, string rollbackFile)
+    {
+        string script = File.ReadAllText(Path.Combine(RepositoryRoot(), rollbackFile));
+        string sql = string.Join('\n', script.Split('\n').Where(line => !line.TrimStart().StartsWith("DELIMITER", StringComparison.Ordinal)));
+        foreach (string statement in sql.Split("$$", StringSplitOptions.RemoveEmptyEntries))
+            if (!string.IsNullOrWhiteSpace(statement)) FixtureSql.Execute(connection, statement);
     }
 }
 #endif

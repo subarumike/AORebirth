@@ -7,6 +7,7 @@ namespace ZoneEngine_New.Core.Quests
 
     using AORebirth.Database.Domain.Quests;
     using AORebirth.Enums;
+    using AORebirth.Interfaces.Persistence.World;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
@@ -393,6 +394,9 @@ namespace ZoneEngine_New.Core.Quests
         /// The NPC matches on the hash it was spawned from (the dump's META hash) or its resolved template.
         /// </summary>
         public void OnNpcKilled(NpcCharacter npc, IReadOnlyList<Player> players)
+            => OnNpcKilled(npc, players, null);
+
+        internal void OnNpcKilled(NpcCharacter npc, IReadOnlyList<Player> players, IReadOnlyList<WorldQuestKillCredit>? frozen)
         {
             ArgumentNullException.ThrowIfNull(npc);
             ArgumentNullException.ThrowIfNull(players);
@@ -413,12 +417,20 @@ namespace ZoneEngine_New.Core.Quests
                         _missionObjectives.AdvanceKill(player, quest, npc);
                         continue;
                     }
-                    if (quest.IsActive && quest.Template.IsKill && Matches(npc, quest.Template.Objective.Npc))
-                        (advanced ??= new List<PlayerQuest>()).Add(quest);
+                    if (!quest.IsActive || !quest.Template.IsKill || !Matches(npc, quest.Template.Objective.Npc))
+                        continue;
+                    if (frozen != null && quest.Source == QuestSource.Template)
+                    {
+                        // The completion is already durable. A remaining step can use only the
+                        // original unsuccessful FindChance draw for this exact observed assignment.
+                        if (quest.IsRewardPending || !HasFrozenPartialKill(player, quest, frozen))
+                            continue;
+                    }
+                    (advanced ??= new List<PlayerQuest>()).Add(quest);
                 }
 
                 for (int i = 0; advanced != null && i < advanced.Count; i++)
-                    Advance(player, advanced[i], npc);
+                    Advance(player, advanced[i], npc, allowFindChance: frozen == null || advanced[i].Source != QuestSource.Template);
             }
         }
 
@@ -522,11 +534,21 @@ namespace ZoneEngine_New.Core.Quests
                 || string.Equals(npc.MobTemplate?.Hash, objectiveNpc, StringComparison.Ordinal);
         }
 
-        void Advance(Player player, PlayerQuest quest, NpcCharacter npc)
+        static bool HasFrozenPartialKill(Player player, PlayerQuest quest, IReadOnlyList<WorldQuestKillCredit> frozen)
+        {
+            foreach (var credit in frozen)
+                if (credit.CharacterId == player.Identity.Instance && credit.QuestId == quest.QuestId
+                    && credit.AssignedAtUtcTicks == quest.AssignedAtUtc.Ticks && credit.RequiredCount == quest.RequiredCount)
+                    return !credit.Completion;
+            return false;
+        }
+
+        void Advance(Player player, PlayerQuest quest, NpcCharacter npc, bool allowFindChance)
         {
             quest.Progress = Math.Min(quest.RequiredCount, quest.Progress + 1);
             // A search ("find a Bio Analyzing Computer by killing robots") can end on any kill.
-            if (quest.Remaining > 0 && quest.Template.Objective.FindChance is int chance && Random.Shared.Next(100) < chance)
+            if (allowFindChance && quest.Remaining > 0 && quest.Template.Objective.FindChance is int chance
+                && Random.Shared.Next(100) < chance)
                 quest.Progress = quest.RequiredCount;
             if (quest.Remaining > 0)
             {

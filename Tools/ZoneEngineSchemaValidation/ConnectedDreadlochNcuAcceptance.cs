@@ -47,8 +47,9 @@ static partial class ConnectedAcceptanceSmoke
             using var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, gameData,
                 instanceName: "ncu-" + site.Playfield, artifactDirectory: artifacts);
             int recipient;
-            using (var primary = EnterChest(fixture, password, out _))
-            using (var companion = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner))
+            using (var primary = EnterChest(fixture, password, out _, observeCorpsePrefixes: true))
+            using (var companion = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner,
+                observeCorpsePrefixes: true))
             {
                 world.WaitForPlayfieldAssignment(site.Playfield);
                 recipient = VerifyDreadlochNcuHit(site, primary, companion);
@@ -102,8 +103,6 @@ static partial class ConnectedAcceptanceSmoke
     static int VerifyDreadlochNcuHit(DreadlochSite site, ConnectedWireClient primary, ConnectedWireClient companion)
     {
         const string failure = "dreadloch-ncu-";
-        primary.ObserveCorpsePrefixes = true;
-        companion.ObserveCorpsePrefixes = true;
         VerifyDreadlochPlayfield(primary, site.Playfield);
         VerifyDreadlochPlayfield(companion, site.Playfield);
         Identity own = ChestCharacter(Owner);
@@ -117,7 +116,10 @@ static partial class ConnectedAcceptanceSmoke
         }
 
         SimpleCharFullUpdateMessage tower = FindDreadlochNpc(primary, site.TowerName);
+        MoveDreadlochFighter(primary, Owner, tower.Coordinates);
         AttackDreadlochNpc(primary, Owner, tower.Identity);
+        Read(primary, (CharacterActionMessage message) => message.Identity == tower.Identity
+            && message.Action == CharacterActionType.Death);
         SimpleCharFullUpdateMessage agent = FindDreadlochNpc(primary, site.AgentName);
         Require(agent.MonsterData == site.AgentMonsterData && agent.Level == 300, failure + "wrong-agent");
         MoveDreadlochFighter(companion, ChestPeerOwner, agent.Coordinates);

@@ -183,6 +183,8 @@ public sealed class HashSpawnDeathSpawnTests
 
     sealed class MemoryLifecycleDao : IWorldSpawnLifecycleDao
     {
+        private int _nextItemId;
+
         public Dictionary<string, WorldSpawnLifecycleState> States { get; } = new(StringComparer.Ordinal);
 
         public Task<IReadOnlyDictionary<string, WorldSpawnLifecycleState>> LoadAsync(
@@ -200,6 +202,28 @@ public sealed class HashSpawnDeathSpawnTests
             States[placement] = next;
             return Task.FromResult(true);
         }
+
+        public async Task<WorldSpawnCommitResult> CommitDeathAsync(WorldSpawnScope scope, string placement,
+            long expectedVersion, WorldSpawnLifecycleState next, WorldSpawnCorpse corpse,
+            IReadOnlyList<WorldQuestKillCredit> questCredits, CancellationToken cancellationToken)
+            => new(await TryCommitAsync(scope, placement, expectedVersion, next, cancellationToken), []);
+
+        public Task<WorldSpawnCorpse> AllocateCorpseAsync(WorldSpawnCorpse draft, CancellationToken cancellationToken)
+        {
+            int id = ++_nextItemId;
+            foreach (var item in draft.Items)
+            {
+                item.ContainerInstance = id;
+                item.InstanceId = ++_nextItemId;
+            }
+            return Task.FromResult(draft with { Id = id });
+        }
+
+        public Task<IReadOnlyList<WorldSpawnCorpse>> LoadCorpsesAsync(WorldSpawnScope scope, DateTime nowUtc,
+            CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<WorldSpawnCorpse>>([]);
+
+        public Task ExpireCorpseAsync(WorldSpawnScope scope, int corpseId, DateTime nowUtc,
+            CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     sealed class EncounterPlayfield : IDisposable

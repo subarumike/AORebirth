@@ -14,6 +14,8 @@ sealed class ConnectedEngineProcess : IDisposable
     readonly DisposableSchemaDatabase fixture;
     readonly string role;
     readonly string? artifactDirectory;
+    readonly Func<string, bool>? retainOutput;
+    readonly Queue<string> retainedEvidence = new();
     const int TeamInitialLogCharacters = 1_500_000;
     const int TeamRecentLogCharacters = 500_000;
     const string QuestDungeonRelease = "Quest dungeon released playfield=";
@@ -148,9 +150,10 @@ sealed class ConnectedEngineProcess : IDisposable
     }
     public ConnectedEngineProcess(string assembly, bool login, DisposableSchemaDatabase fixture, string? gameDataRoot = null,
         bool world = false, bool chat = false, int? zonePort = null, string? instanceName = null, string? artifactDirectory = null,
-        int? worldHandoffSeconds = null)
+        int? worldHandoffSeconds = null, Func<string, bool>? retainOutput = null)
     {
         this.fixture = fixture;
+        this.retainOutput = retainOutput;
         this.artifactDirectory = artifactDirectory;
         role = world ? "world" : login ? "login" : chat ? "chat" : "zone";
         Name = instanceName ?? role;
@@ -241,6 +244,12 @@ sealed class ConnectedEngineProcess : IDisposable
             return;
         lock (output)
         {
+            if (retainOutput?.Invoke(line) == true)
+            {
+                retainedEvidence.Enqueue(line.Length <= 1024 ? line : line[..1024]);
+                if (retainedEvidence.Count > 64)
+                    retainedEvidence.Dequeue();
+            }
             int releaseMarker = artifactDirectory != null ? line.IndexOf(QuestDungeonRelease, StringComparison.Ordinal) : -1;
             if (releaseMarker >= 0)
             {
@@ -271,6 +280,8 @@ sealed class ConnectedEngineProcess : IDisposable
             return outputLimitReached
                 ? output.ToString() + "CONNECTED_ENGINE_LOG_LIMIT_REACHED: only the most recent lines follow"
                     + Environment.NewLine + string.Join(Environment.NewLine, recentOutput) + Environment.NewLine
+                    + (retainedEvidence.Count == 0 ? "" : "CONNECTED_ENGINE_SELECTED_EVIDENCE" + Environment.NewLine
+                        + string.Join(Environment.NewLine, retainedEvidence) + Environment.NewLine)
                 : output.ToString();
         }
     }
@@ -326,6 +337,9 @@ sealed class ConnectedEngineProcess : IDisposable
         }
         throw new FixtureFailure("connected-clean-shutdown-exit-" + process.ExitCode);
     }
+
+    public bool ReportedWorldCorpsePublication(int durableId)
+        => CapturedOutput().Contains(FormattableString.Invariant($" durable={durableId} actor="), StringComparison.Ordinal);
 
     public void Abort()
     {

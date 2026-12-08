@@ -6,6 +6,7 @@ namespace AORebirth.Tools.MissionDaoValidation
     using AORebirth.Database.Domain.Missions;
     using AORebirth.Database.Domain.Quests;
     using AORebirth.Interfaces.Persistence.Missions;
+    using AORebirth.Interfaces.Persistence.World;
     using MySqlConnector;
     using SmokeLounge.AOtomation.Messaging.GameData;
 
@@ -75,8 +76,62 @@ namespace AORebirth.Tools.MissionDaoValidation
             ValidateQuestCompletionRollbackAndConcurrency(dao, quests, connectionString);
             ValidateRepeatableQuestRewards(dao, quests, connectionString);
             ValidateQuestCompletionStatBits(dao, quests, connectionString);
+            ValidateWorldKillCredit(quests, connectionString);
             Require(Scalar(connectionString, "SELECT COUNT(*) FROM missionstates WHERE QuestId LIKE 'completion.%'") == 0,
                 "quest-completion-does-not-mirror-authored-missionstate");
+        }
+
+        private static void ValidateWorldKillCredit(MySqlCharacterQuestDao quests, string connectionString)
+        {
+            const string questId = "completion.world-kill";
+            var assignment = new CharacterQuestRow
+            {
+                CharacterId = CompletionOwner, QuestId = questId, State = 4, RequiredCount = 1,
+                AssignedAtUtcTicks = CompletionAssigned, UpdatedAtUtcTicks = 3000
+            };
+            quests.SaveCharacterQuest(assignment);
+            var kill = new WorldQuestKillCredit(CompletionOwner, questId, CompletionAssigned, 2000, 3000, 1, true);
+            var operation = Guid.NewGuid();
+            using (var connection = Open(connectionString))
+            {
+                using (var transaction = connection.BeginTransaction())
+                {
+                    Require(MySqlMissionDao.ApplyWorldKillCredits(connection, transaction, operation, new[] { kill }).Count == 1,
+                        "world-kill-before-expiry-earns-exact-assignment");
+                    transaction.Rollback();
+                }
+                Require(quests.LoadForCharacter(CompletionOwner).Single(row => row.QuestId == questId).Progress == 0
+                    && Scalar(connectionString, "SELECT COUNT(*) FROM missionrewardledger WHERE QuestId='completion.world-kill'") == 0
+                    && Scalar(connectionString, "SELECT COUNT(*) FROM missionobjectiveobservations WHERE QuestId='completion.world-kill'") == 0,
+                    "world-kill-outer-rollback-removes-progress-ledger-and-observation");
+
+                using (var transaction = connection.BeginTransaction())
+                {
+                    Require(MySqlMissionDao.ApplyWorldKillCredits(connection, transaction, operation, new[] { kill }, readOnly: true).Count == 0,
+                        "world-kill-replay-cannot-create-missing-observation");
+                    var stale = new WorldQuestKillCredit(CompletionOwner, questId, CompletionAssigned + 1, 2000, 3000, 1, true);
+                    Require(MySqlMissionDao.ApplyWorldKillCredits(connection, transaction, operation, new[] { stale }).Count == 0,
+                        "world-kill-rejects-different-assignment");
+                    Require(MySqlMissionDao.ApplyWorldKillCredits(connection, transaction, operation, new[] { kill }).Count == 1,
+                        "world-kill-projection-is-bound-to-committed-operation");
+                    transaction.Commit();
+                }
+                using (var replay = connection.BeginTransaction())
+                {
+                    var progress = MySqlMissionDao.ApplyWorldKillCredits(connection, replay, operation, new[] { kill }, readOnly: true).Single();
+                    Require(progress.Progress == 1 && progress.AssignedAtUtcTicks == CompletionAssigned
+                        && MySqlMissionDao.ApplyWorldKillCredits(connection, replay, Guid.NewGuid(), new[] { kill }, readOnly: true).Count == 0
+                        && MySqlMissionDao.ApplyWorldKillCredits(connection, replay, operation, new[] { kill }).Count == 0,
+                        "world-kill-verified-replay-projects-once");
+                    replay.Commit();
+                }
+            }
+
+            var earned = quests.LoadForCharacter(CompletionOwner).Single(row => row.QuestId == questId);
+            Require(earned.State == 1 && earned.Progress == 1
+                && Scalar(connectionString, "SELECT COUNT(*) FROM missionrewardledger WHERE QuestId='completion.world-kill' AND Status=1") == 1
+                && Scalar(connectionString, "SELECT COUNT(*) FROM missionobjectiveobservations WHERE QuestId='completion.world-kill'") == 1,
+                "world-kill-exact-reward-awaits-existing-delivery-after-crash");
         }
 
         private static void ValidateQuestCompletionRejections(MySqlMissionDao dao, MySqlCharacterQuestDao quests, string connectionString)

@@ -37,7 +37,7 @@ namespace ZoneEngine_New.Core.Playfield
     /// <summary>
     /// Playfield-scoped spawn. Constructs players via DI; session/DB row are method args.
     /// </summary>
-    public sealed class SpawnService
+    public sealed partial class SpawnService
     {
         private readonly IServiceProvider _services;
         private readonly DynelRegistry _registry;
@@ -604,8 +604,19 @@ namespace ZoneEngine_New.Core.Playfield
         {
             ArgumentNullException.ThrowIfNull(dead);
 
-            Identity identity = _registry.AllocateCorpseIdentity();
-            Corpse corpse = new Corpse(identity, dead, _gameData)
+            if (dead is NpcCharacter { DurableCorpse: { } saved })
+                return PublishWorldCorpse(saved, announceRights: true);
+
+            Corpse corpse = PrepareCorpse(_registry.AllocateCorpseIdentity(), dead, DateTime.UtcNow, durable: false);
+            if (corpse.LootWinner != Identity.None)
+                AnnounceLootRights(corpse.LootWinner);
+            RegisterCorpse(corpse, dead is NpcCharacter && !dead.PlayersEarnedSpoils());
+            return corpse;
+        }
+
+        private Corpse PrepareCorpse(Identity identity, Character dead, DateTime publishAt, bool durable)
+        {
+            Corpse corpse = new Corpse(identity, dead, _gameData, durable)
             {
                 Playfield = _playfield,
                 SpawnSource = SpawnSource.Corpse
@@ -614,9 +625,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (dead.TryGetLootWinner(out Identity lootWinner) && lootWinner.Instance != 0)
             {
                 corpse.LootWinner = lootWinner;
-                corpse.ReservedUntilUtc = DateTime.UtcNow.AddSeconds(Corpse.LootReserveSeconds);
-
-                AnnounceLootRights(lootWinner);
+                corpse.ReservedUntilUtc = publishAt.AddSeconds(Corpse.LootReserveSeconds);
             }
 
             // An NPC killed by NPCs, with no player over the damage bar, leaves no loot roll and no credits.
@@ -625,8 +634,13 @@ namespace ZoneEngine_New.Core.Playfield
                 corpse.ForfeitSpoils();
 
             corpse.ResolveLoot(_hashItems,
-                _playfield.GetService<Configuration.GameplaySettings>()?.Loot.QualityVariancePercent ?? new Configuration.GameplayLoot().QualityVariancePercent);
+                _playfield.GetService<Configuration.GameplaySettings>()?.Loot.QualityVariancePercent ?? new Configuration.GameplayLoot().QualityVariancePercent,
+                durable ? (low, high, quality) => _items.Create(low, high, quality, AORebirth.Enums.ItemSource.Loot) : null);
+            return corpse;
+        }
 
+        private void RegisterCorpse(Corpse corpse, bool forfeited = false)
+        {
             _registry.Register(corpse);
             _playfield.GetRequiredService<PlayfieldLocality>().RegisterDynel(corpse);
 
@@ -634,13 +648,11 @@ namespace ZoneEngine_New.Core.Playfield
                 string.Format(
                     CultureInfo.InvariantCulture,
                     "Spawned corpse id={0} owner={1} name={2} loot={3}{4}",
-                    identity.Instance,
-                    dead.Identity.Instance,
+                    corpse.Identity.Instance,
+                    corpse.Owner.Instance,
                     corpse.Name,
                     corpse.Loot.Content.Count,
                     forfeited ? " spoils=forfeited (NPC kill)" : string.Empty));
-
-            return corpse;
         }
 
         /// <summary>
@@ -730,6 +742,7 @@ namespace ZoneEngine_New.Core.Playfield
         public void Tick()
         {
             DespawnExpiredLinkDeadPlayers();
+            PublishRecoveredWorldCorpses();
             _playfield.GetRequiredService<Pets.PetService>().DismissUnclaimed(DateTime.UtcNow);
             _registry.CopyDynels(_tickSnapshot);
             DespawnExpiredCorpses(_tickSnapshot);
@@ -765,6 +778,8 @@ namespace ZoneEngine_New.Core.Playfield
                 if (snapshot[i] is not Corpse corpse || !IsLive(corpse) || !corpse.IsExpired)
                     continue;
 
+                if (corpse.DurableId > 0)
+                    ExpireWorldCorpse(corpse.DurableId);
                 DespawnLootable(corpse);
             }
         }

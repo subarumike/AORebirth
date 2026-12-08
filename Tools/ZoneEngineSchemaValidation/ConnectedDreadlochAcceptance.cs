@@ -70,8 +70,9 @@ static partial class ConnectedAcceptanceSmoke
                     using var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot);
                     Require(zone.Id != previousZoneId, "dreadloch-zone-restart-must-use-distinct-process");
                     previousZoneId = zone.Id;
-                    using (var primary = EnterChest(fixture, password, out _))
-                    using (var companion = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner))
+                    using (var primary = EnterChest(fixture, password, out _, observeCorpsePrefixes: true))
+                    using (var companion = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner,
+                        observeCorpsePrefixes: true))
                     {
                         world.WaitForPlayfieldAssignment(site.Playfield);
                         VerifyDreadlochCycle(site, placement, primary, companion);
@@ -147,8 +148,6 @@ static partial class ConnectedAcceptanceSmoke
     static void VerifyDreadlochCycle(DreadlochSite site, PlayfieldSpawnEntry placement, ConnectedWireClient primary,
         ConnectedWireClient companion)
     {
-        primary.ObserveCorpsePrefixes = true;
-        companion.ObserveCorpsePrefixes = true;
         VerifyDreadlochPlayfield(primary, site.Playfield);
         VerifyDreadlochPlayfield(companion, site.Playfield);
         SimpleCharFullUpdateMessage tower = FindDreadlochNpc(primary, site.TowerName);

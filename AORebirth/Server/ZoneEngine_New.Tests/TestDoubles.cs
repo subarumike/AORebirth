@@ -441,7 +441,12 @@ namespace ZoneEngine_New.Tests
                 };
 
         public bool TryFromInstanceRecord(ItemInstanceRecord row, out Item item)
-            => throw new NotSupportedException();
+        {
+            item = Create(row.LowId, row.HighId, row.Quality, row.Source, row.StackCount, row.InstanceId,
+                new Identity { Type = (IdentityType)row.ItemType, Instance = row.InstanceId });
+            item.IsPersisted = true;
+            return true;
+        }
     }
 
     /// <summary>Every call throws: item use paths must not reach the database.</summary>

@@ -59,6 +59,27 @@ namespace AORebirth.Database.Domain.Characters
             if (mutation.CharacterId <= 0) throw new ArgumentOutOfRangeException(nameof(mutation));
             Transaction((c, t) =>
             {
+                if (mutation.WorldCorpseOpen is { } claim)
+                {
+                    if (claim.Id <= 0 || claim.Credits < 0 || claim.NowUtc.Kind != DateTimeKind.Utc)
+                        throw new ArgumentException("Invalid world corpse open claim.", nameof(mutation));
+                    if (Execute(c, t, "UPDATE world_spawn_corpses SET Opened=1,Credits=0 "
+                        + "WHERE CorpseId=@Corpse AND Playfield=@Playfield AND Instance=@Instance "
+                        + "AND Opened=0 AND Credits=@Credits AND ExpiresAtUtcTicks>@Now",
+                        "@Corpse", claim.Id, "@Playfield", claim.Playfield, "@Instance", claim.Instance,
+                        "@Credits", claim.Credits, "@Now", claim.NowUtc.Ticks) != 1)
+                    {
+                        using (var check = Command(c, t, "SELECT 1 FROM world_spawn_corpses "
+                            + "WHERE CorpseId=@Corpse AND Playfield=@Playfield AND Instance=@Instance AND Opened=1 AND ExpiresAtUtcTicks>@Now",
+                            "@Corpse", claim.Id, "@Playfield", claim.Playfield, "@Instance", claim.Instance,
+                            "@Now", claim.NowUtc.Ticks))
+                        {
+                            if (check.ExecuteScalar() != null)
+                                throw new WorldCorpseAlreadyOpenedException();
+                        }
+                        throw new InvalidOperationException("The durable corpse open claim is no longer valid.");
+                    }
+                }
                 AssertExpectedSources(c, t, mutation);
                 WriteItems(c, t, mutation.Inserts, mutation.Locations);
                 AssertContainersEmpty(c, t, mutation.EmptyContainersBeforeRetire);

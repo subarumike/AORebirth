@@ -107,8 +107,7 @@ static partial class ConnectedAcceptanceSmoke
     static NaturalDreadlochCycle StartNaturalDreadlochCycle(DisposableSchemaDatabase fixture, string password,
         ConnectedEngineProcess zone, DreadlochSite site, PlayfieldSpawnEntry placement, string account, int owner)
     {
-        using var client = EnterChest(fixture, password, out _, account, owner);
-        client.ObserveCorpsePrefixes = true;
+        using var client = EnterChest(fixture, password, out _, account, owner, observeCorpsePrefixes: true);
         VerifyDreadlochPlayfield(client, site.Playfield);
         SimpleCharFullUpdateMessage tower = FindDreadlochNpc(client, site.TowerName);
         VerifyNaturalDreadlochTower(site, placement, tower);
@@ -187,7 +186,7 @@ static partial class ConnectedAcceptanceSmoke
         ConnectedWireClient Reenter()
         {
             lock (reentryGate)
-                return EnterChest(fixture, password, out _, cycle.Account, cycle.Owner);
+                return EnterChest(fixture, password, out _, cycle.Account, cycle.Owner, observeCorpsePrefixes: true);
         }
     }
 

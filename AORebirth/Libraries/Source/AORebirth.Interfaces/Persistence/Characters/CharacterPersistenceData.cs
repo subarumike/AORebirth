@@ -72,6 +72,21 @@ namespace AORebirth.Interfaces.Persistence.Characters
         public int FinalQuality { get; set; }
     }
 
+    public sealed class WorldCorpseOpenClaim
+    {
+        public int Playfield { get; set; }
+        public int Instance { get; set; }
+        public int Id { get; set; }
+        public int Credits { get; set; }
+        public DateTime NowUtc { get; set; }
+    }
+
+    /// <summary>A previous open already committed the cash claim, possibly before an interrupted response.</summary>
+    public sealed class WorldCorpseAlreadyOpenedException : InvalidOperationException
+    {
+        public WorldCorpseAlreadyOpenedException() : base("The durable corpse's cash has already been claimed.") { }
+    }
+
     public sealed class CharacterInventoryMutationData
     {
         public int CharacterId { get; set; }
@@ -83,6 +98,7 @@ namespace AORebirth.Interfaces.Persistence.Characters
         public IList<ItemQualityData> Qualities { get; set; } = new List<ItemQualityData>();
         public IList<int> UploadedNanoIds { get; set; } = new List<int>();
         public IList<CharacterStatData> FinalStats { get; set; } = new List<CharacterStatData>();
+        public WorldCorpseOpenClaim? WorldCorpseOpen { get; set; }
         public IList<int> EmptyContainersBeforeRetire { get; set; } = new List<int>();
     }
 

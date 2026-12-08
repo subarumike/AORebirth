@@ -103,9 +103,11 @@ namespace ZoneEngine_New.Core.Playfield
             IMissionDungeonPopulationModule? dungeonPopulation = null,
             IMissionDungeonObjectivePlacement? dungeonObjectives = null,
             IMissionDungeonDoorModule? dungeonDoors = null,
-            IWorldSpawnLifecycleDao? spawnLifecycle = null)
+            IWorldSpawnLifecycleDao? spawnLifecycle = null,
+            InventoryActionService? inventoryActions = null)
         {
             SpawnLifecycle = spawnLifecycle;
+            InventoryActions = inventoryActions;
             World = world;
             _crossInstance = crossInstance;
             Vicinity = vicinity;
@@ -171,6 +173,7 @@ namespace ZoneEngine_New.Core.Playfield
         }
 
         internal IWorldSpawnLifecycleDao? SpawnLifecycle { get; }
+        internal InventoryActionService? InventoryActions { get; }
 
         public TeamService Teams { get; }
         public AuthoredQuestService AuthoredQuests { get; }

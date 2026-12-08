@@ -78,6 +78,7 @@
     <Compile Include="Persistence\Missions\IMissionInventoryMutationTransaction.cs" />
     <Compile Include="Persistence\Missions\IMissionChestPopulationTransaction.cs" />
     <Compile Include="Persistence\Missions\ICharacterQuestCompletionTransaction.cs" />
+    <Compile Include="Persistence\World\WorldQuestKillCredit.cs" />
     <Compile Include="Persistence\Shops\IShopDao.cs" />
     <Compile Include="Persistence\Shops\ShopStockData.cs" />
     <Compile Include="Persistence\Shops\ShopVendorData.cs" />

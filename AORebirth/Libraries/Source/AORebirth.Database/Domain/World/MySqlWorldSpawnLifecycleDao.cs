@@ -2,15 +2,18 @@ namespace AORebirth.Database.Domain.World;
 
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
+using AORebirth.Database.Domain.Missions;
 using AORebirth.Interfaces.Persistence.World;
 
 using MySqlConnector;
 
-public sealed class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> createConnection) : IWorldSpawnLifecycleDao
+public sealed partial class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> createConnection, Func<int>? allocateIdentity = null)
+    : IWorldSpawnLifecycleDao
 {
     const string ScopePredicate = "Playfield=@playfield AND Instance=@instance";
     const string PlacementPredicate = ScopePredicate + " AND Placement=@placement";
@@ -39,12 +42,20 @@ public sealed class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> createConn
         return result;
     }
 
-    public Task<bool> TryCommitAsync(WorldSpawnScope scope, string placement, long expectedVersion,
+    public async Task<bool> TryCommitAsync(WorldSpawnScope scope, string placement, long expectedVersion,
         WorldSpawnLifecycleState next, CancellationToken cancellationToken)
-        => Task.Run(() => CommitAsync(scope, placement, expectedVersion, next, cancellationToken), cancellationToken);
+        => (await CommitAsync(scope, placement, expectedVersion, next, null, [], cancellationToken)
+            .ConfigureAwait(false)).Committed;
 
-    private async Task<bool> CommitAsync(WorldSpawnScope scope, string placement, long expectedVersion,
-        WorldSpawnLifecycleState next, CancellationToken cancellationToken)
+    public Task<WorldSpawnCommitResult> CommitDeathAsync(WorldSpawnScope scope, string placement, long expectedVersion,
+        WorldSpawnLifecycleState next, WorldSpawnCorpse corpse, IReadOnlyList<WorldQuestKillCredit> questCredits,
+        CancellationToken cancellationToken)
+        => Task.Run(() => CommitAsync(scope, placement, expectedVersion, next, corpse, questCredits, cancellationToken),
+            cancellationToken);
+
+    private async Task<WorldSpawnCommitResult> CommitAsync(WorldSpawnScope scope, string placement, long expectedVersion,
+        WorldSpawnLifecycleState next, WorldSpawnCorpse? corpse, IReadOnlyList<WorldQuestKillCredit> questCredits,
+        CancellationToken cancellationToken)
     {
         if (expectedVersion < 0 || next.Version != checked(expectedVersion + 1) || next.Operation == Guid.Empty)
             throw new ArgumentException("A lifecycle operation requires a new version and operation ID.", nameof(next));
@@ -53,7 +64,10 @@ public sealed class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> createConn
 
         await using var connection = createConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using MySqlTransaction? transaction = corpse == null ? null
+            : await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = expectedVersion == 0
             ? "INSERT INTO world_spawn_lifecycle "
                 + "(Playfield,Instance,Placement,Version,OperationId,Cycle,Phase,SuccessorHash,SuccessorLevel,DeadlineUtcTicks,Health,Damage)"
@@ -75,24 +89,51 @@ public sealed class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> createConn
         if (expectedVersion != 0)
             command.Parameters.AddWithValue("@expected", expectedVersion);
 
+        int changed = 0;
         try
         {
-            if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1)
-                return true;
+            changed = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (MySqlException error) when (expectedVersion == 0 && error.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
         {
             // A racing writer or a retried insert owns this placement now. Read its operation ID.
         }
 
+        if (changed == 1)
+        {
+            if (transaction == null)
+                return new WorldSpawnCommitResult(true, []);
+            await InsertCorpseAsync(connection, transaction, scope, next.Operation, corpse!, cancellationToken)
+                .ConfigureAwait(false);
+            return await CommitQuestCreditsAsync(readOnly: false).ConfigureAwait(false);
+        }
+
         using var verify = connection.CreateCommand();
+        verify.Transaction = transaction;
         verify.CommandText = "SELECT 1 FROM world_spawn_lifecycle WHERE " + PlacementPredicate
             + " AND Version=@version AND OperationId=@operation";
+        if (corpse != null)
+        {
+            verify.CommandText += " AND EXISTS (SELECT 1 FROM world_spawn_corpses WHERE CorpseId=@corpse AND OperationId=@operation)";
+            verify.Parameters.AddWithValue("@corpse", corpse.Id);
+        }
         BindScope(verify, scope);
         verify.Parameters.AddWithValue("@placement", placement);
         verify.Parameters.AddWithValue("@version", next.Version);
         verify.Parameters.AddWithValue("@operation", next.Operation.ToByteArray());
-        return await verify.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) != null;
+        if (await verify.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) == null)
+            return new WorldSpawnCommitResult(false, []);
+        return transaction == null ? new WorldSpawnCommitResult(true, [])
+            : await CommitQuestCreditsAsync(readOnly: true).ConfigureAwait(false);
+
+        async Task<WorldSpawnCommitResult> CommitQuestCreditsAsync(bool readOnly)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<WorldQuestKillProgress> progress =
+                MySqlMissionDao.ApplyWorldKillCredits(connection, transaction!, next.Operation, questCredits, readOnly);
+            await transaction!.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return new WorldSpawnCommitResult(true, progress);
+        }
     }
 
     static void BindScope(MySqlCommand command, WorldSpawnScope scope)

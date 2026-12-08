@@ -11,7 +11,7 @@ namespace AORebirth.Database.Domain.Characters
 
     public sealed partial class MySqlCharacterPersistenceDao
     {
-        private const string ItemColumns = "InstanceId,ContainerType,ContainerInstance,ContainerPlacement,ItemType,LowId,HighId,Quality,StackCount,Source";
+        internal const string ItemColumns = "InstanceId,ContainerType,ContainerInstance,ContainerPlacement,ItemType,LowId,HighId,Quality,StackCount,Source";
 
         public IList<PersistedItemData> LoadCarriedItems(int characterId)
         {
@@ -61,7 +61,7 @@ namespace AORebirth.Database.Domain.Characters
                 ReadItem, "@Type", type, "@Id", instance);
         }
 
-        private static PersistedItemData ReadItem(IDataRecord r)
+        internal static PersistedItemData ReadItem(IDataRecord r)
         {
             return new PersistedItemData { InstanceId = r.GetInt32(0), ContainerType = r.GetInt32(1),
                 ContainerInstance = r.GetInt32(2), ContainerPlacement = r.GetInt32(3), ItemType = r.GetInt32(4),
@@ -106,7 +106,7 @@ namespace AORebirth.Database.Domain.Characters
             Transaction((c, t) => { WriteItems(c, t, inserts, locations); return 0; });
         }
 
-        private static void WriteItem(IDbConnection c, IDbTransaction t, PersistedItemData v)
+        internal static void WriteItem(IDbConnection c, IDbTransaction t, PersistedItemData v)
         {
             if (v.InstanceId <= 0) throw new ArgumentOutOfRangeException(nameof(v), "Insert requires a pre-allocated InstanceId.");
             Execute(c, t, "INSERT INTO item_instances (" + ItemColumns + ") VALUES (@Id,@Type,@Owner,@Slot,@ItemType,@Low,@High,@Quality,@Count,@Source)",

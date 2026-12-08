@@ -998,6 +998,8 @@ namespace ZoneEngine_New.Core.Playfield
             services.AddSingleton(_hashItems);
             services.AddSingleton(_inventoryRepository);
             services.AddSingleton(_instanceIds);
+            if (_playfieldManager.InventoryActions is { } inventoryActions)
+                services.AddSingleton(inventoryActions);
             services.AddSingleton(_inventoryMoves);
             services.AddSingleton(_inventoryFlush);
             services.AddSingleton(_trades);

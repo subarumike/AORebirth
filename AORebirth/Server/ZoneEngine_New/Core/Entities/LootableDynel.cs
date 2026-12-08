@@ -32,13 +32,13 @@ namespace ZoneEngine_New.Core.Entities
         // Everyone given a client handle for this loot, so despawn can hand the handles back to their pools.
         readonly HashSet<Identity> _handleHolders = new();
 
-        protected LootableDynel(Identity identity, IdentityType lootContainerType, int lootCapacity)
+        protected LootableDynel(Identity identity, IdentityType lootContainerType, int lootCapacity, int? storageInstanceId = null)
             : base(identity)
         {
             if (lootCapacity < 1)
                 throw new ArgumentOutOfRangeException(nameof(lootCapacity));
 
-            Loot = new Container(lootContainerType, offset: 0, capacity: lootCapacity, instanceId: identity.Instance)
+            Loot = new Container(lootContainerType, offset: 0, capacity: lootCapacity, instanceId: storageInstanceId ?? identity.Instance)
             {
                 Flags = ContainerFlags.CanRemove
             };
@@ -82,7 +82,7 @@ namespace ZoneEngine_New.Core.Entities
         /// against the loot catalog into the remaining <see cref="Loot"/> slots. Each rolled item gets a unique in-memory
         /// <see cref="Item.InstanceId"/> (no DB write). Persistence happens on loot via MarkDirty / flush.
         /// </summary>
-        public void ResolveLoot(HashItemMinter minter, int qualityVariancePercent)
+        public void ResolveLoot(HashItemMinter minter, int qualityVariancePercent, Func<int, int, int, Item>? buildUnpersisted = null)
         {
             ArgumentNullException.ThrowIfNull(minter);
 
@@ -105,7 +105,9 @@ namespace ZoneEngine_New.Core.Entities
             for (int i = 0; i < rolled.Count; i++, slot++)
             {
                 (int lowId, int highId, int quality) = rolled[i];
-                if (!Loot.Add(slot, minter.CreateWithNewInstance(lowId, highId, quality, ItemSource.Loot)))
+                Item item = buildUnpersisted?.Invoke(lowId, highId, quality)
+                    ?? minter.CreateWithNewInstance(lowId, highId, quality, ItemSource.Loot);
+                if (!Loot.Add(slot, item))
                     return;
             }
         }
@@ -184,6 +186,12 @@ namespace ZoneEngine_New.Core.Entities
             _inventoryHandle = player.Inventory.GetOrAllocateLootHandle(Identity);
             if (_inventoryHandle == 0)
                 return false;
+            if (!PrepareOpen(player))
+            {
+                player.Inventory.ReleaseLootHandle(Identity);
+                _inventoryHandle = 0;
+                return false;
+            }
             _handleHolders.Add(player.Identity);
 
             OpenerIdentity = player.Identity;
@@ -200,6 +208,9 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         protected virtual bool CanOpenLoot(Player player)
+            => true;
+
+        protected virtual bool PrepareOpen(Player player)
             => true;
 
         /// <summary>

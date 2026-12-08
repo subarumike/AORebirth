@@ -269,7 +269,9 @@ namespace ZoneEngine_New.Core.Inventory
 
         internal bool TryCommit(Player player, IReadOnlyList<InventoryRowChange> changes,
             Func<bool> validate, Action publish, IReadOnlyList<StatRecord>? finalStats = null,
-            IReadOnlyList<ItemInstanceRecord>? expectedSources = null)
+            IReadOnlyList<ItemInstanceRecord>? expectedSources = null,
+            AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim? worldCorpseOpen = null,
+            Action? publishPreviouslyOpenedCorpse = null)
         {
             bool committed = false;
             player.InvalidateOwnedItemCache();
@@ -319,12 +321,19 @@ namespace ZoneEngine_New.Core.Inventory
                         {
                             ExpectedSources = expectedSources ?? [],
                             FinalStats = finalStats ?? [],
+                            WorldCorpseOpen = worldCorpseOpen,
                             Qualities = qualities,
                             EmptyContainersBeforeRetire = changes.Where(change => change.Retired
                                 && InventoryMoveService.IsBagItem(change.Item)).Select(change => change.Item.InstanceId).ToArray()
                         });
                         committed = true;
                         pending?.MarkNewlyPersisted();
+                        if (worldCorpseOpen != null && finalStats is { Count: > 0 })
+                        {
+                            // A checkpoint already queued before this atomic cash award cannot overwrite it.
+                            player.SaveState.MarkCommitted(player.SaveState.NextSequence(), finalStats, null);
+                            player.SaveState.MarkDirty();
+                        }
                         foreach (InventoryRowChange change in changes)
                             if (!change.Retired) change.Item.IsPersisted = true;
                         publish();
@@ -345,6 +354,13 @@ namespace ZoneEngine_New.Core.Inventory
                         throw;
                     }
                 });
+            }
+            catch (AORebirth.Interfaces.Persistence.Characters.WorldCorpseAlreadyOpenedException)
+                when (publishPreviouslyOpenedCorpse != null)
+            {
+                _flush.NotifyDirty(player);
+                publishPreviouslyOpenedCorpse();
+                return true;
             }
             catch (Exception exception)
             {

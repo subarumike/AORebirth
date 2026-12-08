@@ -44,7 +44,8 @@ public static class SchemaContract
         "20261112_org_vote.sql",
         "20261116_pork_meta.sql",
         "20261121_organizations_name_unique.sql",
-        "20261207_world_spawn_lifecycle.sql"
+        "20261207_world_spawn_lifecycle.sql",
+        "20261208_world_spawn_corpses.sql"
     });
 
     // Other governed components may legitimately record these unrelated migrations.
@@ -67,7 +68,7 @@ public static class SchemaContract
         "characterperklocks", "characterresearch", "characternanolinelocks", "characterpetnames", "dailyloginclaims",
         "account_sanctions", "org_lockout", "org_anar_pend_kick", "characterplayedborn", "org_member_tax",
                 "org_vote", "org_vote_choice", "org_vote_member",
-        "character_bio_meta", "org_stats_meta", "org_online_meta", "world_spawn_lifecycle"
+        "character_bio_meta", "org_stats_meta", "org_online_meta", "world_spawn_lifecycle", "world_spawn_corpses"
     });
 
     public static readonly IReadOnlyList<(string Table, string Columns)> UniqueKeys = Array.AsReadOnly(new[]
@@ -98,7 +99,8 @@ public static class SchemaContract
         ("org_vote", "vote_id"), ("org_vote_choice", "vote_id,choice_no"), ("org_vote_member", "vote_id,char_id"),
         ("character_bio_meta", "id_char"), ("org_stats_meta", "id_org"), ("org_online_meta", "id_org"),
         ("organizations", "Name"),
-        ("world_spawn_lifecycle", "Playfield,Instance,Placement")
+        ("world_spawn_lifecycle", "Playfield,Instance,Placement"),
+        ("world_spawn_corpses", "CorpseId"), ("world_spawn_corpses", "OperationId")
     });
 
     private static IReadOnlyList<ColumnRequirement> BuildColumns()
@@ -131,6 +133,11 @@ public static class SchemaContract
         Add("world_spawn_lifecycle", "binary", "OperationId");
         Add("world_spawn_lifecycle", "tinyint", "Phase", true);
         Add("world_spawn_lifecycle", "mediumtext", "Damage");
+        Add("world_spawn_corpses", "int", "CorpseId Playfield Instance Credits", false);
+        Add("world_spawn_corpses", "binary", "OperationId");
+        Add("world_spawn_corpses", "bigint", "ExpiresAtUtcTicks", false);
+        Add("world_spawn_corpses", "tinyint", "Opened", true);
+        Add("world_spawn_corpses", "mediumtext", "Appearance");
         Add("missionrewardledger", "int", "CharacterId Status Attempts");
         Add("missionrewardledger", "varchar", "QuestId RewardKey RewardType EffectReference LastError ClaimToken");
         Add("missionrewardledger", "bigint", "AppliedAtUtcTicks CreatedAtUtcTicks UpdatedAtUtcTicks Version ClaimedAtUtcTicks ClaimExpiresAtUtcTicks");

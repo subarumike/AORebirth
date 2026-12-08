@@ -1020,6 +1020,16 @@ namespace ZoneEngine_New.Core.Entities
             if (this is not NpcCharacter npc || playfield.GetService<Quests.QuestService>() is not Quests.QuestService quests)
                 return;
 
+            List<Player> players = CollectKillQuestPlayers(playfield, present);
+            if (players.Count > 0)
+                quests.OnNpcKilled(npc, players, npc.FrozenWorldKillCredits);
+        }
+
+        internal IReadOnlyList<Player> CollectKillQuestPlayers(Playfield playfield)
+            => CollectKillQuestPlayers(playfield, CollectPresentQualifiers(playfield));
+
+        private List<Player> CollectKillQuestPlayers(Playfield playfield, IReadOnlyList<int> present)
+        {
             DynelRegistry registry = playfield.GetRequiredService<DynelRegistry>();
             var players = new List<Player>();
             var seen = new HashSet<int>();
@@ -1036,8 +1046,7 @@ namespace ZoneEngine_New.Core.Entities
                 }
             }
 
-            if (players.Count > 0)
-                quests.OnNpcKilled(npc, players);
+            return players;
         }
 
         /// <summary>

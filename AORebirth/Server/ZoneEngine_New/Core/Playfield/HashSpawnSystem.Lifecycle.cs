@@ -13,6 +13,7 @@ using AORebirth.Interfaces.Persistence.World;
 using SmokeLounge.AOtomation.Messaging.GameData;
 
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.Quests;
 
 public sealed partial class HashSpawnSystem
 {
@@ -55,6 +56,8 @@ public sealed partial class HashSpawnSystem
 
             ApplyEncounterPhase(point, saved);
         }
+        _spawnService.RestoreWorldCorpses(
+            await dao.LoadCorpsesAsync(LifecycleScope, DateTime.UtcNow, timeout.Token).ConfigureAwait(false));
     }
 
     private bool PrepareEncounterSpawn(HashSpawnPoint point)
@@ -149,20 +152,31 @@ public sealed partial class HashSpawnSystem
         bool spawnSuccessor = combatDeath && point.Phase == WorldSpawnPhase.Ready
             && npc.Equipment.Content.Values.Any(item => item.LowId == followUp.ItemLowId
                 && item.HighId == followUp.ItemHighId && followUp.Matches(item.Definition));
+        WorldSpawnCorpse? draft = null;
+        if (combatDeath && (npc.Pet == null || npc.Pet.IsCharmed))
+        {
+            try
+            {
+                draft = _spawnService.FreezeWorldCorpse(npc, now);
+                if (_playfield.GetService<QuestService>() is { } quests)
+                    npc.FrozenWorldKillCredits = quests.FreezeWorldKillCredits(npc, npc.CollectKillQuestPlayers(_playfield), now);
+            }
+            catch (Exception error)
+            {
+                point.LifecycleFaulted = true;
+                _logger.Error(error, $"World spawn rewards could not be prepared at {point.Key}; the durable cycle was retained.");
+                DespawnForSleep(point);
+                return;
+            }
+        }
 
         void Terminate()
         {
-            // The terminal state is committed before the existing NPC death path can award
-            // XP, credit, or publish a lootable corpse. Recovery never replays that death.
-            if (spawnSuccessor)
-            {
-                PersistEncounter(point, CreateEncounterState(point, WorldSpawnPhase.PendingSuccessor,
-                    now.AddSeconds(followUp.DelaySeconds), startCycle: true), complete);
-            }
-            else
-            {
-                CommitCooldown(point, now, complete);
-            }
+            // Roll the remains once and persist them with the phase before publishing any death effects.
+            WorldSpawnPhase phase = spawnSuccessor ? WorldSpawnPhase.PendingSuccessor : WorldSpawnPhase.Cooldown;
+            int delay = spawnSuccessor ? followUp.DelaySeconds : point.RespawnTimeSeconds;
+            PersistEncounter(point, CreateEncounterState(point, phase, now.AddSeconds(delay),
+                startCycle: point.Phase == WorldSpawnPhase.Ready), complete, npc, draft);
         }
 
         if (point.LifecycleWritePending)
@@ -194,24 +208,42 @@ public sealed partial class HashSpawnSystem
         point.NextSpawnTime = next.DeadlineUtc ?? DateTime.MinValue;
     }
 
-    private void PersistEncounter(HashSpawnPoint point, WorldSpawnLifecycleState next, Action? continuation = null)
+    private void PersistEncounter(HashSpawnPoint point, WorldSpawnLifecycleState next, Action? continuation = null,
+        NpcCharacter? corpseOwner = null, WorldSpawnCorpse? draft = null)
     {
         point.LifecycleWritePending = true;
         _encounterWrites++;
-        _ = WriteEncounterAsync(point, next, continuation);
+        _ = WriteEncounterAsync(point, next, continuation, corpseOwner, draft);
     }
 
-    private async Task WriteEncounterAsync(HashSpawnPoint point, WorldSpawnLifecycleState next, Action? continuation)
+    private async Task WriteEncounterAsync(HashSpawnPoint point, WorldSpawnLifecycleState next, Action? continuation,
+        NpcCharacter? corpseOwner, WorldSpawnCorpse? draft)
     {
         Exception? failure = null;
         bool committed = false;
+        WorldSpawnCorpse? saved = null;
+        IReadOnlyList<WorldQuestKillProgress> questProgress = [];
+        WorldQuestKillCredit[] questCredits = corpseOwner?.FrozenWorldKillCredits?
+            .Where(credit => credit.Completion).ToArray() ?? [];
         for (int attempt = 0; attempt < 2; attempt++)
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
             try
             {
-                committed = await _lifecycleDao!.TryCommitAsync(
-                    LifecycleScope, point.Key!, next.Version - 1, next, timeout.Token).ConfigureAwait(false);
+                if (draft == null)
+                {
+                    committed = await _lifecycleDao!.TryCommitAsync(
+                        LifecycleScope, point.Key!, next.Version - 1, next, timeout.Token).ConfigureAwait(false);
+                }
+                else
+                {
+                    saved ??= await _lifecycleDao!.AllocateCorpseAsync(draft, timeout.Token).ConfigureAwait(false);
+                    WorldSpawnCommitResult result = await _lifecycleDao!.CommitDeathAsync(
+                        LifecycleScope, point.Key!, next.Version - 1, next, saved, questCredits, timeout.Token)
+                        .ConfigureAwait(false);
+                    committed = result.Committed;
+                    questProgress = result.QuestProgress;
+                }
                 break;
             }
             catch (Exception error)
@@ -244,6 +276,9 @@ public sealed partial class HashSpawnSystem
             if (phaseChanged)
                 _logger.Info(string.Create(CultureInfo.InvariantCulture,
                     $"Spawn lifecycle committed playfield={LifecycleScope.Playfield} instance={LifecycleScope.Instance} placement={point.Key} cycle={next.Cycle} phase={next.Phase} deadline={next.DeadlineUtc:O}"));
+            if (corpseOwner != null)
+                corpseOwner.DurableCorpse = saved;
+            PublishKillQuestProgress(questProgress);
             continuation?.Invoke();
             if (point.DeferredTermination is { } terminate)
             {
@@ -269,5 +304,21 @@ public sealed partial class HashSpawnSystem
         point.SleepDeferred = false;
         if (point.LifecycleFaulted || _playfield.GetRequiredService<Locality.PlayfieldLocality>().IsCellAsleep(point.CellId))
             DespawnForSleep(point);
+    }
+
+    private void PublishKillQuestProgress(IReadOnlyList<WorldQuestKillProgress> progress)
+    {
+        if (progress.Count == 0 || _playfield.GetService<QuestService>() is not { } quests)
+            return;
+
+        PlayfieldManager? manager = _playfield.GetService<PlayfieldManager>();
+        if (manager == null)
+            return;
+
+        foreach (WorldQuestKillProgress credit in progress)
+        {
+            if (manager.FindPlayer(credit.CharacterId, out Player player) && player.Playfield is { } owner)
+                owner.DispatchPlayerProjection(player, () => quests.PublishWorldKillProgress(player, credit));
+        }
     }
 }
