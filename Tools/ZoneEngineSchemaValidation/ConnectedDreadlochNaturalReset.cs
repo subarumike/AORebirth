@@ -18,7 +18,8 @@ using ZoneEngine_New.Core.Quests;
 static partial class ConnectedAcceptanceSmoke
 {
     sealed record NaturalDreadlochCycle(DreadlochSite Site, PlayfieldSpawnEntry Placement, string Account, int Owner,
-        long KillAttemptTimestamp, DateTime DueAtUtc, int MeritBoards, int CorpseId, InventoryUpdateMessage Loot);
+        long KillAttemptTimestamp, DateTime DueAtUtc, int MeritBoards,
+        ConnectedCorpseObservation Corpse, InventoryUpdateMessage Loot);
 
     sealed record DreadlochIdleCamp(DreadlochSite Site, PlayfieldSpawnEntry Placement, string Key);
 
@@ -120,14 +121,14 @@ static partial class ConnectedAcceptanceSmoke
                 int participantIndex = ((round - 1) * camps.Length + index) * 2;
                 var primary = roster[participantIndex];
                 var companion = roster[participantIndex + 1];
-                (NaturalDreadlochCycle cycle, WorldSpawnLifecycleState cooldown, int board) =
-                    CompleteBattle(camp, primary, companion);
+                var (cycle, cooldown, board, durableCorpseId) = CompleteBattle(camp, primary, companion);
                 Require(cooldown.Cycle == previousCycles.GetValueOrDefault(camp.Site.Playfield) + 1,
                     "dreadloch-idle-cycle-sequence-" + camp.Site.Playfield);
                 previousCycles[camp.Site.Playfield] = cooldown.Cycle;
                 battles.Add((camp, cycle, cooldown, Stopwatch.GetTimestamp(), board));
                 Evidence(camp, round, "COMBAT_NCU_QUEST_AND_ITEM_COMMITTED",
-                    $"CYCLE={cooldown.Cycle} CORPSE={cycle.CorpseId} BOARD={board} AUTHORED_DUE_UTC={cycle.DueAtUtc:O}");
+                    $"CYCLE={cooldown.Cycle} OPERATION={cooldown.Operation} WIRE_CORPSE={cycle.Corpse.Identity.Instance} "
+                    + $"DURABLE_CORPSE={durableCorpseId} BOARD={board} AUTHORED_DUE_UTC={cycle.DueAtUtc:O}");
             }
 
             var enteredBeforeExpiry = new Dictionary<int, long>();
@@ -182,7 +183,8 @@ static partial class ConnectedAcceptanceSmoke
             + $"ZONE_PID={zone.Id} ZONE_SHA256={zone.BinarySha256} NATURAL_IDLE_SECONDS=600 "
             + "COOLDOWN_ADVANCED_AFTER_UNCHANGED_READ=YES RETAIL_CLIENT=NOT_EXERCISED PRODUCTION_CONTACT=NO");
 
-        (NaturalDreadlochCycle Cycle, WorldSpawnLifecycleState Cooldown, int Board) CompleteBattle(DreadlochIdleCamp camp,
+        (NaturalDreadlochCycle Cycle, WorldSpawnLifecycleState Cooldown, int Board, int DurableCorpseId) CompleteBattle(
+            DreadlochIdleCamp camp,
             (int Owner, string Account) primary, (int Owner, string Account) companion)
         {
             foreach (int character in new[] { primary.Owner, companion.Owner })
@@ -210,18 +212,39 @@ static partial class ConnectedAcceptanceSmoke
             WorldSpawnLifecycleState cooldown = Read(camp);
             Require(cooldown.Phase == WorldSpawnPhase.Cooldown && cooldown.DeadlineUtc == cycle.DueAtUtc
                 && cycle.MeritBoards == 1, "dreadloch-idle-agent-death-cooldown-and-loot-" + camp.Site.Playfield);
+            var scope = new WorldSpawnScope(camp.Site.Playfield, camp.Site.Playfield);
+            // The cooldown and the durable corpse were written by the same death transaction.
+            using var lookup = new MySqlCommand("""
+                SELECT CorpseId FROM world_spawn_corpses
+                WHERE Playfield=@Playfield AND Instance=@Instance AND OperationId=@Operation
+                """, connection);
+            lookup.Parameters.AddWithValue("@Playfield", scope.Playfield);
+            lookup.Parameters.AddWithValue("@Instance", scope.Instance);
+            lookup.Parameters.AddWithValue("@Operation", cooldown.Operation.ToByteArray());
+            int durableCorpseId = Convert.ToInt32(lookup.ExecuteScalar(), CultureInfo.InvariantCulture);
+            Require(durableCorpseId > 0, "dreadloch-idle-corpse-missing-for-death-operation-" + cooldown.Operation);
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var corpse = lifecycle.LoadCorpsesAsync(new(camp.Site.Playfield, camp.Site.Playfield), DateTime.UtcNow,
-                deadline.Token).GetAwaiter().GetResult().Single(row => row.Id == cycle.CorpseId);
-            Require(corpse.Opened && corpse.Appearance.OwnerInstance == agent.Identity.Instance
-                && corpse.Appearance.LootWinner == primary.Owner, "dreadloch-idle-durable-corpse-owner-and-open");
+            var corpse = lifecycle.LoadCorpsesAsync(scope, DateTime.UtcNow, deadline.Token).GetAwaiter().GetResult()
+                .Single(row => row.Id == durableCorpseId);
+            Require(corpse.Opened && corpse.Appearance.OwnerType == (int)cycle.Corpse.DeadNpc.Type
+                && corpse.Appearance.OwnerInstance == cycle.Corpse.DeadNpc.Instance && cycle.Corpse.DeadNpc == agent.Identity
+                && corpse.Appearance.Name == cycle.Corpse.Name && corpse.Appearance.Level == agent.Level
+                && corpse.Appearance.LootWinner == primary.Owner
+                && AtDreadlochPoint(cycle.Corpse.Position, corpse.Appearance.X, corpse.Appearance.Z, 0.25f),
+                "dreadloch-idle-durable-corpse-owner-and-open");
             PersistedItemData board = corpse.Items.Single(item => item.LowId == meritBoard && item.HighId == meritBoard
-                && item.Quality == 1 && item.StackCount == 1);
+                && item.Quality == 1 && item.StackCount == 1 && item.ContainerInstance == durableCorpseId
+                && item.ContainerType == (int)IdentityType.Corpse);
+            Require(cycle.Loot.BagIdentity == cycle.Corpse.Identity
+                && cycle.Loot.Entries.Count(entry => entry.Identity.Instance == board.InstanceId
+                    && entry.LowId == board.LowId && entry.HighId == board.HighId && entry.Quality == board.Quality
+                    && entry.Slotnumber == board.ContainerPlacement) == 1,
+                "dreadloch-idle-merit-board-wire-and-durable-slot-disagree");
             TakeChestItem(lead, cycle.Loot, board, 80, primary.Owner);
             Until(() => HasQuestCredit(primary.Owner, camp.Site.Quest), "dreadloch-idle-durable-agent-quest");
             Require(persistence.LoadCarriedItems(primary.Owner).Count(item => item.InstanceId == board.InstanceId
                 && item.ContainerPlacement == 80) == 1, "dreadloch-idle-durable-merit-board");
-            return (cycle, cooldown, board.InstanceId);
+            return (cycle, cooldown, board.InstanceId, durableCorpseId);
         }
 
         bool HasQuestCredit(int character, string quest)
@@ -306,7 +329,7 @@ static partial class ConnectedAcceptanceSmoke
         Console.WriteLine($"DREADLOCH_NATURAL_RESET_STARTED PLAYFIELD={site.Playfield} ZONE_PID={zone.Id} " +
             $"AGENT_ATTACK_UTC={attackAtUtc:O} AGENT_CORPSE_UTC={corpseAtUtc:O} RESET_START_UTC={resetAtUtc:O} DUE_UTC={dueAtUtc:O}");
         return new NaturalDreadlochCycle(site, placement, account, owner, startTimestamp, dueAtUtc, meritBoards,
-            corpse.Identity.Instance, loot);
+            corpse, loot);
     }
 
     static void ObserveNaturalDreadlochReset(DisposableSchemaDatabase fixture, string password, ConnectedEngineProcess zone,
