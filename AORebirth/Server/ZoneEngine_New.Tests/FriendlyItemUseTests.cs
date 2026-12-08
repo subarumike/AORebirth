@@ -463,6 +463,108 @@ public sealed class FriendlyItemUseTests
         Assert.AreEqual(2, item.StackCount);
     }
 
+    [TestMethod]
+    [DataRow(CanFlags.Carry, true)]
+    [DataRow(CanFlags.ApplyOnSelf, false)]
+    public void NpcFamilySelectionKeepsOriginalRecipientAndRespectsExplicitSelf(CanFlags can, bool usesSelected)
+    {
+        using var h = new Harness();
+        NpcCharacter target = h.HostileNpc(444);
+        target.Attackable = false;
+        target.Stats.Set(CharacterStat.NPCFamily, 80);
+        h.User.Stats.Set(CharacterStat.NPCFamily, 80);
+        h.User.SetTarget(target.Identity);
+        Item item = FamilyTargetedItem(h, can);
+
+        Assert.AreEqual(ItemUseStart.Started, h.Uses.TryBegin(h.User, Slot(64), item));
+        NpcCharacter nextSelection = h.HostileNpc(445);
+        nextSelection.Stats.Set(CharacterStat.NPCFamily, 80);
+        h.User.SetTarget(nextSelection.Identity);
+        h.Uses.Tick(2);
+
+        AssertVitals(target, usesSelected ? 50 + HealthRestored : 50, 40);
+        AssertVitals(h.User, usesSelected ? 50 : 50 + HealthRestored, 40);
+        AssertVitals(nextSelection, 50, 40);
+        Assert.AreEqual(2, item.StackCount);
+        AssertUseAnnouncement(h, item, usesSelected ? target : h.User);
+    }
+
+    [TestMethod]
+    public void NpcFamilyUseWithSelectedWorldObjectRejectsWithoutConsuming()
+    {
+        using var h = new Harness();
+        h.User.SetTarget(h.WorldObject().Identity);
+        Item item = FamilyTargetedItem(h, CanFlags.Carry);
+
+        Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.User, Slot(64), item));
+        Assert.AreEqual(3, item.StackCount);
+        Assert.IsFalse(item.Locked);
+    }
+
+    [TestMethod]
+    public void NpcFamilyUseLosingRecipientDuringDelayCancelsWithoutConsuming()
+    {
+        using var h = new Harness();
+        NpcCharacter target = h.HostileNpc(444);
+        target.Stats.Set(CharacterStat.NPCFamily, 80);
+        h.User.SetTarget(target.Identity);
+        Item item = FamilyTargetedItem(h, CanFlags.Carry);
+
+        Assert.AreEqual(ItemUseStart.Started, h.Uses.TryBegin(h.User, Slot(64), item));
+        target.Playfield = null;
+        h.Uses.Tick(2);
+
+        AssertVitals(target, 50, 40);
+        Assert.AreEqual(3, item.StackCount);
+        Assert.IsFalse(item.Locked);
+    }
+
+    [TestMethod]
+    public void NpcFamilyUseDuringCombatRejectsWithoutConsuming()
+    {
+        using var h = new Harness();
+        NpcCharacter target = h.HostileNpc(444);
+        target.Stats.Set(CharacterStat.NPCFamily, 80);
+        h.User.SetTarget(target.Identity);
+        target.SetFightingTarget(h.User.Identity);
+        Assert.AreEqual(1, h.User.Stats.GetOrZero(CharacterStat.NumberOfFightingOpponents));
+        Item item = FamilyTargetedItem(h, CanFlags.Carry);
+        item.Definition.Actions.Add(new ItemAction
+        {
+            ActionType = (int)ActionType.ToUse,
+            Requirements =
+            [
+                new() { StatNumber = (int)CharacterStat.NumberOfFightingOpponents, Operator = (int)Operator.EqualTo, Value = 0 }
+            ]
+        });
+
+        Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.User, Slot(64), item));
+        AssertVitals(target, 50, 40);
+        Assert.AreEqual(3, item.StackCount);
+    }
+
+    static Item FamilyTargetedItem(Harness h, CanFlags can)
+    {
+        Item item = h.Stim(delay: 100, can: can);
+        item.SpellList[EventType.OnUse] =
+        [
+            new() { FunctionType = (int)FunctionType.Hit, Target = (int)ItemTarget.Target,
+                Arguments = [(int)CharacterStat.Health, HealthRestored, HealthRestored, 0],
+                Requirements =
+                [
+                    new() { StatNumber = (int)CharacterStat.NPCFamily, Operator = (int)Operator.EqualTo, Value = 80 }
+                ] },
+            new() { FunctionType = (int)FunctionType.SystemText, Target = (int)ItemTarget.Wearer,
+                Arguments = ["Wrong family"],
+                Requirements =
+                [
+                    new() { Operator = (int)Operator.OnTarget },
+                    new() { StatNumber = (int)CharacterStat.NPCFamily, Operator = (int)Operator.Unequal, Value = 80 }
+                ] }
+        ];
+        return item;
+    }
+
     static Identity Slot(int placement) => new() { Type = IdentityType.Inventory, Instance = placement };
 
     static void AssertUseAnnouncement(Harness h, Item item, Character recipient)
@@ -509,6 +611,7 @@ public sealed class FriendlyItemUseTests
             Uses = new ItemUseService(User.Playfield!, new StubLogger(), moves, new StubInventoryRepository(), new StubItemBuilder());
             _services = new ServiceCollection().AddSingleton(_registry).AddSingleton<WorldSimulationAccess>()
                 .AddSingleton<IGameData>(new StubGameData(HashItemCatalog.Parse("{}")))
+                .AddSingleton<IItemTemplateCatalog>(new StubCatalog())
                 .AddSingleton(new PlayfieldLocality(4582, null)).AddSingleton(_world.Flush)
                 .AddSingleton(moves).AddSingleton(Uses).BuildServiceProvider();
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!

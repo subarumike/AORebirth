@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 
 using AORebirth.Core.GameData;
 using AORebirth.Enums;
+using AORebirth.Interfaces.Persistence.World;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -146,37 +147,59 @@ public sealed class HashSpawnDeathSpawnTests
             source.Tick(Character.CorpseSwapDelayMilliseconds / 1000.0);
         });
 
-        Dictionary<string, HashSpawnFollowUpState> saved = original.CaptureFollowUps();
-        (string spawnKey, HashSpawnFollowUpState pending) = saved.Single();
-        Assert.IsTrue(pending.Successor);
+        MemoryLifecycleDao saved = original.Lifecycle;
+        (string spawnKey, WorldSpawnLifecycleState pending) = saved.States.Single();
+        Assert.AreEqual(WorldSpawnPhase.PendingSuccessor, pending.Phase);
         using var beforeDue = new EncounterPlayfield(saved);
         Assert.AreEqual(0, beforeDue.LinkedSources.Length);
         Assert.AreEqual(0, beforeDue.Successors.Length);
 
-        saved[spawnKey] = pending with { DueAt = DateTime.UtcNow.AddSeconds(-1) };
+        saved.States[spawnKey] = pending with { DeadlineUtc = DateTime.UtcNow.AddSeconds(-1) };
         using var afterDue = new EncounterPlayfield(saved);
         NpcCharacter successor = afterDue.Successors.Single();
         afterDue.TickCell();
         Assert.AreEqual(1, afterDue.Successors.Length);
         Assert.AreEqual(0, afterDue.LinkedSources.Length);
+        Assert.AreEqual(WorldSpawnPhase.ActiveSuccessor, saved.States[spawnKey].Phase);
+        Assert.AreEqual(pending.Cycle, saved.States[spawnKey].Cycle);
 
         afterDue.OnTick(() =>
         {
             Assert.IsTrue(successor.ApplyDamage(afterDue.First, 1000, HitType.Normal));
             successor.Tick(Character.CorpseSwapDelayMilliseconds / 1000.0);
         });
-        saved = afterDue.CaptureFollowUps();
-        HashSpawnFollowUpState resetting = saved[spawnKey];
-        Assert.IsFalse(resetting.Successor);
+        WorldSpawnLifecycleState resetting = saved.States[spawnKey];
+        Assert.AreEqual(WorldSpawnPhase.Cooldown, resetting.Phase);
         using var coolingDown = new EncounterPlayfield(saved);
         Assert.AreEqual(0, coolingDown.LinkedSources.Length);
         Assert.AreEqual(0, coolingDown.Successors.Length);
-        Assert.AreEqual(resetting.DueAt, coolingDown.CaptureFollowUps()[spawnKey].DueAt);
+        Assert.AreEqual(resetting.DeadlineUtc, saved.States[spawnKey].DeadlineUtc);
 
-        saved[spawnKey] = resetting with { DueAt = DateTime.UtcNow.AddSeconds(-1) };
+        saved.States[spawnKey] = resetting with { DeadlineUtc = DateTime.UtcNow.AddSeconds(-1) };
         using var reset = new EncounterPlayfield(saved);
         Assert.AreEqual(1, reset.LinkedSources.Length);
         Assert.AreEqual(0, reset.Successors.Length);
+    }
+
+    sealed class MemoryLifecycleDao : IWorldSpawnLifecycleDao
+    {
+        public Dictionary<string, WorldSpawnLifecycleState> States { get; } = new(StringComparer.Ordinal);
+
+        public Task<IReadOnlyDictionary<string, WorldSpawnLifecycleState>> LoadAsync(
+            WorldSpawnScope scope, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<string, WorldSpawnLifecycleState>>(States);
+
+        public Task<bool> TryCommitAsync(WorldSpawnScope scope, string placement, long expectedVersion,
+            WorldSpawnLifecycleState next, CancellationToken cancellationToken)
+        {
+            if (States.TryGetValue(placement, out WorldSpawnLifecycleState? current)
+                && current.Operation == next.Operation)
+                return Task.FromResult(true);
+            if ((current?.Version ?? 0) != expectedVersion)
+                return Task.FromResult(false);
+            States[placement] = next;
+            return Task.FromResult(true);
+        }
     }
 
     sealed class EncounterPlayfield : IDisposable
@@ -194,6 +217,7 @@ public sealed class HashSpawnDeathSpawnTests
         readonly int _neighborCellId;
 
         public DynelRegistry Registry { get; } = new();
+        public MemoryLifecycleDao Lifecycle { get; }
         public Player First { get; }
         public Player Second { get; }
         public NpcCharacter[] LinkedSources => Registry.Dynels().OfType<NpcCharacter>()
@@ -205,8 +229,9 @@ public sealed class HashSpawnDeathSpawnTests
         public NpcCharacter Source => LinkedSources.Single();
         public NpcCharacter Neighbor => Neighbors.Single();
 
-        public EncounterPlayfield(IReadOnlyDictionary<string, HashSpawnFollowUpState>? saved = null)
+        public EncounterPlayfield(MemoryLifecycleDao? saved = null)
         {
+            Lifecycle = saved ?? new MemoryLifecycleDao();
             string spawnKey = SpawnPointKey.Build(SourceHash, SourcePosition.xf, SourcePosition.yf, SourcePosition.zf, 1);
             var sourceBand = Band("Source", SourceLevel, 90);
             sourceBand.Equipment.Add([TerminationItemId, TerminationItemId]);
@@ -280,13 +305,13 @@ public sealed class HashSpawnDeathSpawnTests
                 .AddSingleton(provider => new SpawnService(provider, Registry, logger, _field,
                     Blank<PlayfieldManager>(), data, items, minter, Blank<InventoryFlushService>(),
                     Blank<TradeService>(), Blank<CharacterSnapshotService>()))
-                .AddSingleton(provider => new HashSpawnSystem(_field, provider.GetRequiredService<SpawnService>(), data, logger))
+                .AddSingleton(provider => new HashSpawnSystem(_field, provider.GetRequiredService<SpawnService>(),
+                    data, logger, lifecycleDao: Lifecycle))
                 .BuildServiceProvider();
             SetField("_serviceProvider", _services);
             _spawns = _services.GetRequiredService<HashSpawnSystem>();
             _spawns.Initialize(_locality);
-            if (saved != null)
-                _spawns.RestoreFollowUps(saved);
+            _spawns.LoadEncounterLifecyclesAsync().GetAwaiter().GetResult();
             Assert.IsTrue(_locality.Grid.TryGetCellId(SourcePosition, out _cellId));
             Assert.IsTrue(_locality.Grid.TryGetCellId(NeighborPosition, out _neighborCellId));
             First = AddPlayer(1);
@@ -327,8 +352,6 @@ public sealed class HashSpawnDeathSpawnTests
             return player;
         }
 
-        public Dictionary<string, HashSpawnFollowUpState> CaptureFollowUps() => _spawns.CaptureFollowUps(DateTime.UtcNow);
-
         public HashSpawnPoint GetPoint(NpcCharacter npc)
         {
             Assert.IsTrue(_spawns.TryGetSpawnPoint(npc, out HashSpawnPoint point));
@@ -353,6 +376,7 @@ public sealed class HashSpawnDeathSpawnTests
         public void MakeDueAndTick(HashSpawnPoint point) => OnTick(() =>
         {
             point.NextSpawnTime = DateTime.UtcNow.AddSeconds(-1);
+            CellTick.Invoke(_spawns, [point.CellId]);
             CellTick.Invoke(_spawns, [point.CellId]);
         });
 

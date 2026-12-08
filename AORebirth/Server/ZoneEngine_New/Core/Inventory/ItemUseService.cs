@@ -133,9 +133,10 @@ namespace ZoneEngine_New.Core.Inventory
 
             player.SyncCharState();
             CanFlags can = UseTargetRules.CanOf(item.Definition);
+            bool useNpcFamilySelection = UseTargetRules.UsesNpcFamilySelection(item.Definition, can);
             Character useTarget = player;
-            if ((UseTargetRules.IsHostileTargeted(can) || UseTargetRules.AppliesToFriendly(can))
-                && !UseTargetRules.TryResolve(player, can, out useTarget, out UseTargetRules.Failure targetFailure))
+            if ((useNpcFamilySelection || UseTargetRules.IsHostileTargeted(can) || UseTargetRules.AppliesToFriendly(can))
+                && !UseTargetRules.TryResolve(player, can, out useTarget, out UseTargetRules.Failure targetFailure, useNpcFamilySelection))
             {
                 UseTargetRules.SendFailure(player, targetFailure, player.TryResolveFightingTarget());
                 return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, TargetRefusal(targetFailure), "target rules");
@@ -173,7 +174,7 @@ namespace ZoneEngine_New.Core.Inventory
                     noFightingTarget ? ActionRefusal.Target : ActionRefusal.Requirements, "use requirements", useTarget.Identity);
             }
 
-            if (UseTargetRules.AppliesToFriendly(can)
+            if ((useNpcFamilySelection || UseTargetRules.AppliesToFriendly(can))
                 && UseTargetRules.CheckFriendlyReach(player, item.Definition, useTarget) is { } reachFailure)
             {
                 UseTargetRules.SendFailure(player, reachFailure, useTarget);
@@ -192,7 +193,7 @@ namespace ZoneEngine_New.Core.Inventory
                 string.Format(CultureInfo.InvariantCulture, "slot={0}:{1} low={2} instanceId={3} target={4}",
                     slot.Type, slot.Instance, item.LowId, instanceId, useTarget.Identity.Instance),
                 () => RevalidateInventory(player, slot, item, instanceId)
-                    ?? UseTargetRules.Revalidate(player, can, useTarget) switch
+                    ?? UseTargetRules.Revalidate(player, can, useTarget, useNpcFamilySelection) switch
                     {
                         null => null,
                         UseTargetRules.Failure.NoFightingTarget => UseTargetRules.LostFightingTarget,
@@ -669,7 +670,7 @@ namespace ZoneEngine_New.Core.Inventory
             // An item's use-target failure comes back as "target " + the UseTargetRules.Failure name.
             "target OutOfRange" => ActionRefusal.Range,
             "target NoLineOfSight" => ActionRefusal.LineOfSight,
-            "target NoHostileTarget" or "target NotAttackable" or "target NoFriendlyTarget" => ActionRefusal.Target,
+            "target NoHostileTarget" or "target NotAttackable" or "target NoFriendlyTarget" or "target NoSelectedTarget" => ActionRefusal.Target,
             _ => Player.PerkFailureRefusal(failure)
         };
 

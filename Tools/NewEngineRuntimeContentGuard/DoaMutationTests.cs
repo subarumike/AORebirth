@@ -201,6 +201,14 @@ internal static class DoaMutationTests
         Block("interface ITerminalQuestSpareDao { void Save(); }", "DOA_COMPETING_PERSISTENCE");
         Block("class AddedDbContext : DbContext {}", "DOA_COMPETING_PERSISTENCE");
         Require(!Rules("interface IMissionTerminalModule { void Roll(); }").Any());
+
+        const string world = DoaModuleBoundary.WorldSpawnLifecycleContract;
+        Require(!DoaRules.SourceIssues(world, Parse("interface IWorldSpawnLifecycleDao { void Load(); }")).Any());
+        Require(DoaRules.SourceIssues(world, Parse("interface IAlternateWorldSpawnDao { void Save(); }"))
+            .Any(issue => issue.Rule == "DOA_COMPETING_PERSISTENCE"));
+        Block("interface IWorldSpawnLifecycleDao { void Load(); }", "DOA_COMPETING_PERSISTENCE");
+        Require(DoaRules.SourceIssues(world, Parse("using MySqlConnector; interface IWorldSpawnLifecycleDao { void Load(); }"))
+            .Any(issue => issue.Rule == "DOA_DIRECT_DATABASE_ACCESS"));
     }
 
     private static void CheckDungeonModuleBoundaries()

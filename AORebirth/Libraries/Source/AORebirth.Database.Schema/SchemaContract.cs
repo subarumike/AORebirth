@@ -43,7 +43,8 @@ public static class SchemaContract
         "20261112_org_member_tax.sql",
         "20261112_org_vote.sql",
         "20261116_pork_meta.sql",
-        "20261121_organizations_name_unique.sql"
+        "20261121_organizations_name_unique.sql",
+        "20261207_world_spawn_lifecycle.sql"
     });
 
     // Other governed components may legitimately record these unrelated migrations.
@@ -66,7 +67,7 @@ public static class SchemaContract
         "characterperklocks", "characterresearch", "characternanolinelocks", "characterpetnames", "dailyloginclaims",
         "account_sanctions", "org_lockout", "org_anar_pend_kick", "characterplayedborn", "org_member_tax",
                 "org_vote", "org_vote_choice", "org_vote_member",
-        "character_bio_meta", "org_stats_meta", "org_online_meta"
+        "character_bio_meta", "org_stats_meta", "org_online_meta", "world_spawn_lifecycle"
     });
 
     public static readonly IReadOnlyList<(string Table, string Columns)> UniqueKeys = Array.AsReadOnly(new[]
@@ -96,7 +97,8 @@ public static class SchemaContract
         ("org_member_tax", "char_id"),
         ("org_vote", "vote_id"), ("org_vote_choice", "vote_id,choice_no"), ("org_vote_member", "vote_id,char_id"),
         ("character_bio_meta", "id_char"), ("org_stats_meta", "id_org"), ("org_online_meta", "id_org"),
-        ("organizations", "Name")
+        ("organizations", "Name"),
+        ("world_spawn_lifecycle", "Playfield,Instance,Placement")
     });
 
     private static IReadOnlyList<ColumnRequirement> BuildColumns()
@@ -123,6 +125,12 @@ public static class SchemaContract
         Add("item_instance_id_sequence", "int", "NextInstanceId", false);
         Add("schema_migrations", "varchar", "MigrationName");
         Add("schema_migrations", "datetime", "AppliedAtUtc");
+        Add("world_spawn_lifecycle", "int", "Playfield Instance SuccessorLevel Health", false);
+        Add("world_spawn_lifecycle", "varchar", "Placement SuccessorHash");
+        Add("world_spawn_lifecycle", "bigint", "Version Cycle DeadlineUtcTicks", false);
+        Add("world_spawn_lifecycle", "binary", "OperationId");
+        Add("world_spawn_lifecycle", "tinyint", "Phase", true);
+        Add("world_spawn_lifecycle", "mediumtext", "Damage");
         Add("missionrewardledger", "int", "CharacterId Status Attempts");
         Add("missionrewardledger", "varchar", "QuestId RewardKey RewardType EffectReference LastError ClaimToken");
         Add("missionrewardledger", "bigint", "AppliedAtUtcTicks CreatedAtUtcTicks UpdatedAtUtcTicks Version ClaimedAtUtcTicks ClaimExpiresAtUtcTicks");

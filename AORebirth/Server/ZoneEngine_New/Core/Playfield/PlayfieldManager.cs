@@ -28,6 +28,7 @@ namespace ZoneEngine_New.Core.Playfield
     using ZoneEngine.Core.Missions;
     using AORebirth.Interfaces.Persistence.Missions;
     using AORebirth.Interfaces.Persistence.Shops;
+    using AORebirth.Interfaces.Persistence.World;
 
     public sealed class PlayfieldManager : IDisposable
     {
@@ -39,9 +40,6 @@ namespace ZoneEngine_New.Core.Playfield
         private int _sweepingEmptyPlayfields;
         private readonly Dictionary<int, Playfield> _playfields = new();
         private readonly Dictionary<int, Player> _playersByCharacterId = new();
-
-        // Only configured follow-up points in unloaded worlds carry a phase or cooldown across recreation.
-        private readonly Dictionary<int, Dictionary<string, HashSpawnFollowUpState>> _unloadedFollowUps = new();
 
         /// <summary>Playfields being built off every tick thread; one build per id, shared by every waiter.</summary>
         private readonly ConcurrentDictionary<int, Lazy<Task<Playfield>>> _building = new();
@@ -104,8 +102,10 @@ namespace ZoneEngine_New.Core.Playfield
             Quests.IGeneratedMissionLifecycleModule? missionLifecycle = null,
             IMissionDungeonPopulationModule? dungeonPopulation = null,
             IMissionDungeonObjectivePlacement? dungeonObjectives = null,
-            IMissionDungeonDoorModule? dungeonDoors = null)
+            IMissionDungeonDoorModule? dungeonDoors = null,
+            IWorldSpawnLifecycleDao? spawnLifecycle = null)
         {
+            SpawnLifecycle = spawnLifecycle;
             World = world;
             _crossInstance = crossInstance;
             Vicinity = vicinity;
@@ -169,6 +169,8 @@ namespace ZoneEngine_New.Core.Playfield
                 TimeSpan.FromSeconds(30),
                 TimeSpan.FromSeconds(30));
         }
+
+        internal IWorldSpawnLifecycleDao? SpawnLifecycle { get; }
 
         public TeamService Teams { get; }
         public AuthoredQuestService AuthoredQuests { get; }
@@ -533,7 +535,16 @@ namespace ZoneEngine_New.Core.Playfield
             }
 
             ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("pf.build", playfieldId);
-            created.Build();
+            try
+            {
+                created.GetRequiredService<HashSpawnSystem>().LoadEncounterLifecyclesAsync().GetAwaiter().GetResult();
+                created.Build();
+            }
+            catch
+            {
+                created.Dispose();
+                throw;
+            }
 
             lock (_sync)
             {
@@ -545,8 +556,6 @@ namespace ZoneEngine_New.Core.Playfield
                     return raced;
                 }
 
-                if (_unloadedFollowUps.Remove(playfieldId, out Dictionary<string, HashSpawnFollowUpState>? followUps))
-                    created.GetRequiredService<HashSpawnSystem>().RestoreFollowUps(followUps);
                 _playfields[playfieldId] = created;
 
                 _logger.Info(
@@ -651,8 +660,6 @@ namespace ZoneEngine_New.Core.Playfield
                     {
                         // Keep the retiring instance published until all its cleanup has finished.
                         // Admissions wait on its completion, preventing overlapping worlds of one ID.
-                        Dictionary<string, HashSpawnFollowUpState>? followUps =
-                            playfield.GetService<HashSpawnSystem>()?.CaptureFollowUps(nowUtc);
                         playfield.Dispose();
                         lock (_sync)
                         {
@@ -662,8 +669,6 @@ namespace ZoneEngine_New.Core.Playfield
                             {
                                 if (_gameData is GameDataStore store)
                                     store.ReleasePlayfieldCache(id);
-                                if (followUps is { Count: > 0 })
-                                    _unloadedFollowUps[id] = followUps;
                                 _metricsRegistry.Remove(id);
                                 _playfields.Remove(id);
                             }
@@ -952,15 +957,26 @@ namespace ZoneEngine_New.Core.Playfield
             lock (_sync)
             {
                 playfields = new List<Playfield>(_playfields.Values);
-                _playfields.Clear();
-                _playersByCharacterId.Clear();
-                _unloadedFollowUps.Clear();
             }
 
-            foreach (Playfield playfield in playfields)
-                playfield.Dispose();
+            try
+            {
+                Task.WhenAll(playfields.Select(playfield => playfield.DrainSpawnLifecyclesAsync()))
+                    .WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+            }
+            finally
+            {
+                lock (_sync)
+                {
+                    _playfields.Clear();
+                    _playersByCharacterId.Clear();
+                }
 
-            _metricsRegistry.Clear();
+                foreach (Playfield playfield in playfields)
+                    playfield.Dispose();
+
+                _metricsRegistry.Clear();
+            }
         }
     }
 }

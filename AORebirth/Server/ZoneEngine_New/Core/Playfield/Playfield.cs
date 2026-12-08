@@ -66,6 +66,7 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly Lock _tickSync = new();
         private readonly Lock _lifecycleSync = new();
         private readonly TaskCompletionSource _idleRetirementCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private TaskCompletionSource? _spawnLifecycleDrain;
         private int _admissions;
         private DateTime? _emptySinceUtc;
         private volatile bool _retiring;
@@ -474,7 +475,8 @@ namespace ZoneEngine_New.Core.Playfield
                 }
 
                 // NPC work may defer a release, but only player activity restarts the empty grace.
-                if (nowUtc - since < emptyLifetime || _inbound.HasPendingItems || !_pendingStatRebases.IsEmpty)
+                if (nowUtc - since < emptyLifetime || _inbound.HasPendingItems || !_pendingStatRebases.IsEmpty
+                    || GetRequiredService<HashSpawnSystem>().HasPendingLifecycleWrites)
                     return false;
 
                 _retiring = true;
@@ -483,6 +485,15 @@ namespace ZoneEngine_New.Core.Playfield
         }
 
         internal Task IdleRetirementCompleted => _idleRetirementCompleted.Task;
+
+        internal Task DrainSpawnLifecyclesAsync()
+        {
+            if (IsDisposed || !GetRequiredService<HashSpawnSystem>().HasEncounterLifecycles)
+                return Task.CompletedTask;
+
+            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return PostAction(() => _spawnLifecycleDrain = completion) ? completion.Task : Task.CompletedTask;
+        }
 
         internal void CompleteIdleRetirement(Exception? failure = null)
         {
@@ -812,6 +823,20 @@ namespace ZoneEngine_New.Core.Playfield
                 SpawnService spawn = _serviceProvider.GetRequiredService<SpawnService>();
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("inbound.drain");
                 _inbound.Drain(_router, spawn, this);
+                if (_spawnLifecycleDrain is { } drain)
+                {
+                    // During shutdown keep dispatching persistence acknowledgements without
+                    // advancing combat or scheduling a new spawn.
+                    HashSpawnSystem lifecycles = GetRequiredService<HashSpawnSystem>();
+                    if (!lifecycles.HasPendingLifecycleWrites)
+                    {
+                        if (lifecycles.HasFaultedLifecycle)
+                            drain.TrySetException(new InvalidOperationException("An encounter lifecycle write failed during Zone ownership."));
+                        else
+                            drain.TrySetResult();
+                    }
+                    return;
+                }
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("spawn.tick");
                 spawn.Tick();
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("npc.activation");
@@ -938,6 +963,8 @@ namespace ZoneEngine_New.Core.Playfield
             services.AddSingleton(this);
             services.AddSingleton(_logger);
             services.AddSingleton(_playfieldManager);
+            if (_playfieldManager.SpawnLifecycle is { } spawnLifecycle)
+                services.AddSingleton(spawnLifecycle);
             services.AddSingleton(_playfieldManager.Teams);
             services.AddSingleton(_playfieldManager.AuthoredQuests);
             if (_playfieldManager.Vicinity != null)

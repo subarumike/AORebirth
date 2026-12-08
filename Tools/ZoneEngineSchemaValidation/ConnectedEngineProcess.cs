@@ -326,6 +326,19 @@ sealed class ConnectedEngineProcess : IDisposable
         }
         throw new FixtureFailure("connected-clean-shutdown-exit-" + process.ExitCode);
     }
+
+    public void Abort()
+    {
+        if (disposed || process.HasExited)
+            throw new FixtureFailure("connected-abrupt-stop-requires-running-owned-process-" + Name);
+
+        process.Kill(entireProcessTree: true);
+        if (!process.WaitForExit(10000))
+            throw new FixtureFailure("connected-abrupt-stop-timeout-" + Name);
+        process.WaitForExit();
+        Console.WriteLine($"CONNECTED_ENGINE_ABORT NAME={Name} PID={Id} EXIT_CODE={process.ExitCode}");
+    }
+
     public void Dispose()
     {
         if (disposed)

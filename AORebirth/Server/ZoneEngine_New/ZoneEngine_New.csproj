@@ -75,6 +75,8 @@
     <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Characters/MySqlCharacterPersistenceDao.DailyLogin.cs" Link="Shared/Characters/MySqlCharacterPersistenceDao.DailyLogin.cs" />
 	<Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Characters/MySqlCharacterPersistenceDao.OrgVote.cs" Link="Shared/Characters/MySqlCharacterPersistenceDao.OrgVote.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Quests/MySqlCharacterQuestDao.cs" Link="Shared/Quests/MySqlCharacterQuestDao.cs" />
+    <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/World/MySqlWorldSpawnLifecycleDao.cs" Link="Shared/World/MySqlWorldSpawnLifecycleDao.cs" />
+    <Compile Include="../../Libraries/Source/AORebirth.Interfaces/Persistence/World/IWorldSpawnLifecycleDao.cs" Link="Shared/World/IWorldSpawnLifecycleDao.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Interfaces/Persistence/Characters/ICharacterPersistenceDao.cs" Link="Shared/Characters/ICharacterPersistenceDao.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Interfaces/Persistence/Characters/CharacterPersistenceData.cs" Link="Shared/Characters/CharacterPersistenceData.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Interfaces/Persistence/Characters/PersistedOrgVoteData.cs" Link="Shared/Characters/PersistedOrgVoteData.cs" />

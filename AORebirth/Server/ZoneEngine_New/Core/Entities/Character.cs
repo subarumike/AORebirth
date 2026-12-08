@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.Entities
     using AORebirth.Core.Textures;
 
     using AORebirth.Enums;
+    using AORebirth.Interfaces.Persistence.World;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
@@ -485,7 +486,14 @@ namespace ZoneEngine_New.Core.Entities
         double _healRegenElapsed;
         double _nanoRegenElapsed;
 
-        public bool IsDead => _deathNotified;
+        /// <summary>Prevents further action while an owned NPC death is being committed.</summary>
+        protected bool DeathDeferred { get; set; }
+
+        public bool IsDead => _deathNotified || DeathDeferred;
+
+        internal WorldSpawnDamage[] CaptureSpawnDamage() => _killRewards.CaptureSpawnDamage();
+
+        internal void RestoreSpawnDamage(WorldSpawnDamage[] damage) => _killRewards.RestoreSpawnDamage(damage);
 
         /// <summary>
         /// Idempotent death entry: death action + clear fight state immediately;

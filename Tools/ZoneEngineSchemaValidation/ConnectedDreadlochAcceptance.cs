@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Xml.Linq;
 using AORebirth.Core.GameData;
 using AORebirth.Database.Domain.Quests;
+using AORebirth.Database.Domain.World;
+using AORebirth.Interfaces.Persistence.World;
 using MySqlConnector;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages;
@@ -36,6 +38,7 @@ static partial class ConnectedAcceptanceSmoke
             PrepareDreadlochFixture(fixture, connection, password);
             var data = new GameDataStore(new SilentLogger());
             var quests = new MySqlCharacterQuestDao(fixture.Open);
+            var lifecycles = new MySqlWorldSpawnLifecycleDao(() => new MySqlConnection(fixture.ConnectionString));
             using var world = new ConnectedEngineProcess(worldBinary, false, fixture, gameDataRoot, world: true);
             using var login = new ConnectedEngineProcess(loginBinary, true, fixture, gameDataRoot);
 
@@ -48,6 +51,8 @@ static partial class ConnectedAcceptanceSmoke
                 int previousZoneId = 0;
                 for (int cycle = 1; cycle <= 2; cycle++)
                 {
+                    if (cycle > 1)
+                        AccelerateFixtureCooldown(lifecycles, site.Playfield);
                     SeedDreadlochLocation(connection, site.Playfield, placement.Position);
                     SeedDreadlochFighters(connection);
                     long assignedAt = DateTime.UtcNow.Ticks;
@@ -85,12 +90,28 @@ static partial class ConnectedAcceptanceSmoke
 
             login.Stop();
             world.Stop();
-            Console.WriteLine("CONNECTED_DREADLOCH_CYCLES=4 WIRE_CLIENTS_PER_CYCLE=2 ZONE_RESTART_PER_SITE=YES RETAIL_CLIENT=NOT_EXERCISED NATURAL_RESPAWN=NOT_EXERCISED PRODUCTION_CONTACT=NO");
+            Console.WriteLine("CONNECTED_DREADLOCH_CYCLES=4 WIRE_CLIENTS_PER_CYCLE=2 ZONE_RESTART_PER_SITE=YES FIXTURE_COOLDOWN_ACCELERATED=YES RETAIL_CLIENT=NOT_EXERCISED PRODUCTION_CONTACT=NO");
         }
         finally
         {
             Environment.SetEnvironmentVariable(GameDataPaths.EnvironmentVariableName, previousGameData);
         }
+    }
+
+    static void AccelerateFixtureCooldown(IWorldSpawnLifecycleDao dao, int playfield)
+    {
+        var scope = new WorldSpawnScope(playfield, playfield);
+        var row = dao.LoadAsync(scope, CancellationToken.None).GetAwaiter().GetResult().Single();
+        Require(row.Value.Phase == WorldSpawnPhase.Cooldown && row.Value.DeadlineUtc > DateTime.UtcNow,
+            "dreadloch-fixture-requires-unexpired-cooldown");
+        var expired = row.Value with
+        {
+            Version = row.Value.Version + 1,
+            Operation = Guid.NewGuid(),
+            DeadlineUtc = DateTime.UtcNow.AddSeconds(-1)
+        };
+        Require(dao.TryCommitAsync(scope, row.Key, row.Value.Version, expired, CancellationToken.None)
+            .GetAwaiter().GetResult(), "dreadloch-fixture-expire-cooldown");
     }
 
     static void PrepareDreadlochFixture(DisposableSchemaDatabase fixture, MySqlConnection connection, string password,

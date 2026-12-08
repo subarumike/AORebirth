@@ -169,6 +169,136 @@ namespace ZoneEngine_New.Tests
             Assert.AreEqual(1, ((InventoryActionTests.Session)target.Session).Messages.OfType<BuffMessage>().Count());
         }
 
+        [TestMethod]
+        [DataRow(267141, 267142)]
+        [DataRow(267154, 267155)]
+        public void NativeWeaponNcuProcClearsUnambiguousSchools(int low, int high)
+        {
+            var catalog = new ItemTemplateCatalog(
+                new StubGameData(HashItemCatalog.Parse("{}"), rootPath: GameDataPaths.ResolveRuntimeRoot()), new StubLogger());
+            var items = new ItemBuilder(catalog, new StubLogger());
+            ItemTemplate weapon = items.CreateTemplate(low, high, quality: 300);
+            ItemSpell proc = weapon.SpellList[EventType.OnHit].Single();
+            Assert.IsTrue(proc.Is(FunctionType.CastChance));
+            Assert.IsTrue(proc.TryReadInt(0, out int nanoId));
+            Assert.AreEqual(267144, nanoId);
+            Assert.IsTrue(proc.TryReadInt(1, out int chance));
+            Assert.AreEqual(100, chance);
+
+            Player target = WatchedPlayer(2, maxNcu: 300);
+            Player watcher = WatchedPlayer(4, maxNcu: 300);
+            ShareCell(target, watcher);
+            NpcCharacter attacker = Attacker(new StubItemBuilder());
+            ApplySchoolNano(target, id: 21, school: 2, cost: 79, offense: 17);
+            ApplySchoolNano(target, id: 22, school: 2, cost: 10);
+            ApplySchoolNano(target, id: 23, school: 2, cost: 11);
+            ApplySchoolNano(target, id: 24, school: 3, cost: 10, flags: NanoFlags.IsHostile);
+            ApplySchoolNano(target, id: 25, school: 2, cost: 80);
+            ApplySchoolNano(target, id: 26, school: 1, cost: 5);
+            Assert.AreEqual(185, target.UsedNcu);
+            Assert.AreEqual(17, target.Stats.GetOrZero(CharacterStat.AMSModifier));
+
+            Assert.IsTrue(weapon.ExecuteSpells(EventType.OnHit, target, new StubInventoryRepository(), items,
+                new SpellCriteria { NextRoll = () => 100 }, source: attacker));
+
+            CollectionAssert.AreEquivalent(new[] { 25, 26 }, target.Buffs.Select(buff => buff.Id).ToArray());
+            Assert.AreEqual(85, target.UsedNcu);
+            Assert.AreEqual(0, target.Stats.GetOrZero(CharacterStat.AMSModifier));
+            foreach (Player recipient in new[] { target, watcher })
+            {
+                var session = (InventoryActionTests.Session)recipient.Session!;
+                CollectionAssert.AreEquivalent(new[] { 21, 22, 23, 24 }, session.Messages.OfType<BuffMessage>()
+                    .Where(message => message.Action == 0 && message.Identity == target.Identity)
+                    .Select(message => message.NanoProgram.Instance).ToArray());
+            }
+        }
+
+        [TestMethod]
+        public void NativeRemoveNanoEffectsLeavesSchoolUnchangedWhenSelectionOrderMatters()
+        {
+            Player target = WatchedPlayer(2, maxNcu: 60);
+            for (int id = 21; id <= 24; id++)
+                ApplySchoolNano(target, id, school: 2, cost: id - 20);
+            var items = new StubItemBuilder();
+
+            Assert.IsFalse(ItemUseFunctions.TryExecute(1, target, target, SchoolStrip(15, 2, 3),
+                new StubInventoryRepository(), items));
+            Assert.AreEqual(4, target.Buffs.Count);
+            Assert.AreEqual(10, target.UsedNcu);
+            Assert.IsFalse(((InventoryActionTests.Session)target.Session!).Messages.OfType<BuffMessage>().Any());
+        }
+
+        [TestMethod]
+        public void NativeRemoveNanoEffectsInterpolatesPowerBlastNcuCeiling()
+        {
+            var catalog = new ItemTemplateCatalog(
+                new StubGameData(HashItemCatalog.Parse("{}"), rootPath: GameDataPaths.ResolveRuntimeRoot()), new StubLogger());
+            var items = new ItemBuilder(catalog, new StubLogger());
+            ItemTemplate powerBlast = items.CreateTemplate(lowId: 226506, highId: 226507, quality: 250);
+            ItemSpell[] stripRows = powerBlast.SpellList[EventType.OnUse]
+                .Where(spell => spell.Is(FunctionType.RemoveNanoEffects)).ToArray();
+
+            Assert.AreEqual(2, stripRows.Length);
+            CollectionAssert.AreEqual(new object[] { 11, 3, 1 }, stripRows[0].Arguments.ToArray());
+            CollectionAssert.AreEqual(new object[] { 11, 2, 1 }, stripRows[1].Arguments.ToArray());
+        }
+
+        [TestMethod]
+        [DataRow(1, NanoFlags.NotRemovable)]
+        [DataRow(1, NanoFlags.NoRemoveNoNCUFriendly)]
+        [DataRow(0, NanoFlags.None)]
+        public void NativeRemoveNanoEffectsLeavesSchoolUnchangedForUnresolvedEligibility(int cost, NanoFlags flags)
+        {
+            Player target = WatchedPlayer(2, maxNcu: 60);
+            ApplySchoolNano(target, id: 21, school: 2, cost: 10);
+            ApplySchoolNano(target, id: 22, school: 2, cost, flags);
+
+            Assert.IsFalse(ItemUseFunctions.TryExecute(1, target, target, SchoolStrip(15, 2, 3),
+                new StubInventoryRepository(), new StubItemBuilder()));
+            Assert.AreEqual(2, target.Buffs.Count);
+            Assert.IsFalse(((InventoryActionTests.Session)target.Session!).Messages.OfType<BuffMessage>().Any());
+        }
+
+        [TestMethod]
+        public void NativeRemoveNanoEffectsUsesItsAuthoredRecipient()
+        {
+            Player caster = WatchedPlayer(1, maxNcu: 60);
+            Player target = WatchedPlayer(2, maxNcu: 60);
+            ApplySchoolNano(caster, id: 21, school: 1, cost: 10);
+            ApplySchoolNano(target, id: 21, school: 1, cost: 10);
+
+            var item = new ItemTemplate
+            {
+                SpellList = new Dictionary<EventType, List<ItemSpell>>
+                {
+                    [EventType.OnUse] = [SchoolStrip(15, 1, 6, ItemTarget.User)]
+                }
+            };
+            Assert.IsTrue(item.ExecuteOnUseSpells(target, new StubInventoryRepository(), new StubItemBuilder(), source: caster));
+            Assert.AreEqual(0, caster.UsedNcu);
+            Assert.AreEqual(10, target.UsedNcu);
+        }
+
+        static ItemSpell SchoolStrip(int ncuLimit, int school, int count, ItemTarget target = ItemTarget.Target)
+            => new() { FunctionType = (int)FunctionType.RemoveNanoEffects, Target = (int)target, Arguments = [ncuLimit, school, count] };
+
+        static void ApplySchoolNano(Player player, int id, int school, int cost, NanoFlags flags = NanoFlags.None, int offense = 0)
+        {
+            NanoSpell nano = TestNanos.Create(id, ncuCost: cost, flags: flags,
+                modifiers:
+                [
+                    new ItemSpell
+                    {
+                        FunctionType = (int)FunctionType.Skill,
+                        Target = (int)ItemTarget.Target,
+                        Arguments = [(int)CharacterStat.AMSModifier, offense]
+                    }
+                ]);
+            nano.Stats[CharacterStat.School] = school;
+            player.TryApplyBuff(nano, player.Identity, DateTime.UtcNow, out Buff? applied, out _);
+            Assert.IsNotNull(applied);
+        }
+
         static bool Swing(
             NpcCharacter attacker,
             Player target,

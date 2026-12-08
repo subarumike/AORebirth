@@ -266,6 +266,9 @@ namespace ZoneEngine_New
             services.AddSingleton<AORebirth.Interfaces.Persistence.Shops.IShopDao>(_ =>
                 new AORebirth.Database.Domain.Shops.MySqlShopDao(() =>
                     new MySqlConnection(MySqlConnectionSettings.GetRequiredConnectionString())));
+            services.AddSingleton<AORebirth.Interfaces.Persistence.World.IWorldSpawnLifecycleDao>(_ =>
+                new AORebirth.Database.Domain.World.MySqlWorldSpawnLifecycleDao(() =>
+                    new MySqlConnection(MySqlConnectionSettings.GetRequiredConnectionString())));
             services.AddSingleton<ICharacterRepository, MySqlCharacterRepository>();
             services.AddSingleton<IStatRepository, MySqlStatRepository>();
             services.AddSingleton<MySqlInventoryRepository>();

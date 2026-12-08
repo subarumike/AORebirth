@@ -44,6 +44,8 @@ namespace ZoneEngine_New.Core.Playfield.Locality
 
         internal CellGrid Grid => _grid;
 
+        internal bool IsCellAsleep(int cellId) => _heatScheduler.IsCellAsleep(cellId);
+
         /// <summary>
         /// Fills <paramref name="results"/> with the dynels an NPC concerns itself with: those in
         /// <paramref name="center"/>'s cell and the cells touching it. Indoors the playfield is one cell, and a

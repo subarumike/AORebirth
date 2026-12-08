@@ -140,6 +140,8 @@ namespace ZoneEngine_New.Core.Inventory
                     return RemoveNano(target, spell);
                 case FunctionType.RemoveNanoStrain:
                     return RemoveNanoStrain(target, spell);
+                case FunctionType.RemoveNanoEffects:
+                    return RemoveNanoEffects(target, spell);
                 case FunctionType.ReduceNanoStrainDuration:
                     return ReduceNanoStrainDuration(target, spell);
                 case FunctionType.CharmNpc:
@@ -672,6 +674,13 @@ namespace ZoneEngine_New.Core.Inventory
 
             return NanoRuntime.TryStripStrain(target, strain);
         }
+
+        static bool RemoveNanoEffects(Character target, ItemSpell spell)
+            => spell.ArgumentCount == 3
+                && spell.TryReadInt(0, out int ncuLimit)
+                && spell.TryReadInt(1, out int school)
+                && spell.TryReadInt(2, out int count)
+                && NanoRuntime.TryStripSchool(target, ncuLimit, school, count);
 
         /// <summary>
         /// Catalog shape: strain, seconds. The target's NCU entries of that strain end that much sooner; one this runs

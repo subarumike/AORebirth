@@ -240,7 +240,8 @@ namespace ZoneEngine_New.Core.Entities
             return Playfield.GetRequiredService<TradeService>().TryOpenShop(player, shop);
         }
 
-        internal event Action<NpcCharacter>? DeathStarted;
+        internal Action<bool, Action>? CommitSpawnTermination { get; set; }
+        internal Action? SpawnCombatReset { get; set; }
 
         /// <summary>
         /// Shops close the moment the vendor dies, not when the corpse swap lands: the flag has to be
@@ -248,17 +249,16 @@ namespace ZoneEngine_New.Core.Entities
         /// must not be able to keep trading with a dead vendor during the swap delay.
         /// </summary>
         public override void OnDeath(Character? killer = null)
-        {
-            if (IsDead)
-                return;
+            => Terminate(combatDeath: true, () => FinishDeath(killer));
 
+        private void FinishDeath(Character? killer)
+        {
             ReleaseForDeath("vendor died");
             Brain?.ScriptReleaseMovement();
             Scripts?.Raise(NpcScripts.NpcScriptTrigger.Death);
             if (IsDead)
                 return;
             base.OnDeath(killer);
-            DeathStarted?.Invoke(this);
         }
 
         /// <summary>
@@ -266,14 +266,33 @@ namespace ZoneEngine_New.Core.Entities
         /// leaves the world, including kinds that keep their dead body around for a while.
         /// </summary>
         public override void DespawnAsDeath()
-        {
-            if (IsDead)
-                return;
+            => Terminate(combatDeath: false, FinishDespawn);
 
+        private void FinishDespawn()
+        {
             ReleaseForDeath("vendor despawned");
             base.DespawnAsDeath();
             if (Playfield != null)
                 Playfield.GetRequiredService<SpawnService>().DespawnNpc(this);
+        }
+
+        private void Terminate(bool combatDeath, Action finish)
+        {
+            if (IsDead)
+                return;
+
+            if (CommitSpawnTermination is not { } commit)
+            {
+                finish();
+                return;
+            }
+
+            DeathDeferred = true;
+            commit(combatDeath, () =>
+            {
+                DeathDeferred = false;
+                finish();
+            });
         }
 
         /// <summary>What an NPC lets go of when it dies or is despawned as dead: its brain, pet bookkeeping, pets and shop.</summary>
@@ -440,6 +459,7 @@ namespace ZoneEngine_New.Core.Entities
             int maxHealth = Stats.GetOrZero(CharacterStat.MaxHealth);
             if (maxHealth > 0)
                 Stats.Set(CharacterStat.Health, maxHealth, StatDetail.Base, dirty: true);
+            SpawnCombatReset?.Invoke();
             SetFightingTarget(Identity.None);
             // Path settle is announced by NpcBrain.StopPathing before OnReset.
             Motor.ClearPath();
