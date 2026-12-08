@@ -14,6 +14,9 @@ namespace AORebirth.Interfaces.Persistence.Characters
         CharacterStateData LoadCharacter(int characterId);
         IList<CharacterStatData> LoadStats(int characterId);
 
+        /// <summary>Queues an overlapping kill award in its own transaction. Retry only after a definite rollback.</summary>
+        void EnqueueWorldKillXp(Guid operationId, IReadOnlyList<WorldKillXpAward> awards);
+
         IReadOnlyList<WorldKillXpPending> LoadPendingWorldKillXp(int characterId);
 
         /// <summary>Waits for any previous owner's in-flight progression commit before loading a character.</summary>

@@ -199,7 +199,7 @@ namespace ZoneEngine_New.Core.Playfield
         internal bool ProgressQueued { get; set; }
         internal bool ProgressDirty { get; set; }
         internal bool SleepDeferred { get; set; }
-        internal Action? DeferredTermination { get; set; }
+        internal Action<bool>? DeferredTermination { get; set; }
         internal Action<CharacterStat, int, int, bool>? ObserveHealth { get; set; }
 
         /// <summary>Accepted mission branches; keep their ordinals through sleep and reconstruction.</summary>

@@ -23,6 +23,7 @@ internal sealed class WorldKillXpPlan(
     IReadOnlyList<WorldKillXpFeedback> feedback,
     IReadOnlyList<WorldKillResearchUpdate> researchUpdates,
     IReadOnlyList<InventoryMoveService.LevelingArmorChange> armor,
+    WorldKillXpProjection projection,
     int levelAfter,
     int xpModifierAfter)
 {
@@ -33,9 +34,16 @@ internal sealed class WorldKillXpPlan(
     internal IReadOnlyList<WorldKillXpFeedback> Feedback { get; } = feedback;
     internal IReadOnlyList<WorldKillResearchUpdate> ResearchUpdates { get; } = researchUpdates;
     internal IReadOnlyList<InventoryMoveService.LevelingArmorChange> Armor { get; } = armor;
+    internal WorldKillXpProjection Projection { get; } = projection;
     internal int LevelAfter { get; } = levelAfter;
     internal int XpModifierAfter { get; } = xpModifierAfter;
 }
+
+internal sealed record WorldKillXpProjection(
+    IReadOnlyDictionary<CharacterStat, int> Stats,
+    PersistedResearchData[]? Research,
+    int[]? TrainedPerks,
+    IReadOnlyList<InventoryMoveService.LevelingArmorChange> Armor);
 
 internal readonly record struct WorldKillXpFeedback(int SideBonus, int Recouped, int Pool, bool Pooled);
 
@@ -44,26 +52,35 @@ internal readonly record struct WorldKillResearchUpdate(int ResearchId, int Appl
 public partial class Player
 {
     internal WorldKillXpPlan PlanWorldKillXp(
-        IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay = null)
-        => PlanWorldKillXp(grants, gameData, gameplay, preview: false);
+        IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay = null,
+        WorldKillXpPlan? previous = null)
+        => PlanWorldKillXp(grants, gameData, gameplay, previous, preview: false);
 
     private WorldKillXpPlan PlanWorldKillXp(
-        IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay, bool preview)
+        IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay,
+        WorldKillXpPlan? previous, bool preview)
     {
         ArgumentNullException.ThrowIfNull(grants);
         ArgumentNullException.ThrowIfNull(gameData);
+        if (previous != null && previous.Owner != Identity)
+            throw new InvalidOperationException("A kill XP projection belongs to another character.");
 
         gameplay ??= Playfield?.GetService<GameplaySettings>();
         GameplayXp xpRules = gameplay?.Xp ?? new GameplayXp();
         var values = new Dictionary<CharacterStat, int>();
+        var projectedValues = previous == null ? new Dictionary<CharacterStat, int>() : new(previous.Projection.Stats);
         var messages = new List<NewLevelMessage>();
         var feedback = new List<WorldKillXpFeedback>();
         var researchUpdates = new List<WorldKillResearchUpdate>();
-        InventoryMoveService.LevelingArmorChange[] armor = [];
-        Dictionary<int, int>? remainingResearch = null;
-        HashSet<int>? trainedPerks = null;
+        var initialArmor = ProjectedArmorOnCurrentEquipment(previous);
+        var projectedArmor = initialArmor.Values.ToArray();
+        Dictionary<int, int>? remainingResearch = previous?.Projection.Research?
+            .ToDictionary(row => row.ResearchId, row => row.RemainingXp);
+        HashSet<int>? trainedPerks = previous?.Projection.TrainedPerks?.ToHashSet();
         bool trainedChanged = false;
         StatCollection projected = Stats;
+        if (previous != null)
+            Reproject();
 
         foreach (WorldKillXpGrant grant in grants)
         {
@@ -90,8 +107,8 @@ public partial class Player
             if (grant.Amount <= 0 || !gameData.TryGetXpLevel(levelBefore, out XpLevelEntry entry))
                 continue;
 
-            int research = AllocateResearch(grant.Amount, levelBefore);
-            int afterResearch = grant.Amount - research;
+            int allocatedResearch = AllocateResearch(grant.Amount, levelBefore);
+            int afterResearch = grant.Amount - allocatedResearch;
             if (afterResearch <= 0)
                 continue;
 
@@ -129,9 +146,7 @@ public partial class Player
                 int title = TitleLevelFor(level);
                 values[CharacterStat.TitleLevel] = title;
                 AddResetPoints(TitleLevelFor(levelBefore), title, alien: false);
-                armor = InventoryMoveService.PlanLevelingArmor(this, level, _items);
-                if (!preview && armor.Any(change => !change.Current.IsPersisted))
-                    throw new InvalidOperationException("A durable level award requires the character's worn armor to be persisted.");
+                projectedArmor = ProjectLevelingArmor(level);
 
                 Reproject();
                 ProjectRefill(CharacterStat.Health, CharacterStat.MaxHealth, CharacterStat.PercentRemainingHealth);
@@ -151,12 +166,20 @@ public partial class Player
                 feedback.Add(new WorldKillXpFeedback(sideBonus, recouped, pool, Pooled: false));
         }
 
+        CopyProjectedValues();
+        var armor = ResolveArmorChanges(initialArmor, projectedArmor);
+        if (!preview && armor.Any(change => !change.Current.IsPersisted))
+            throw new InvalidOperationException("A durable level award requires the character's worn armor to be persisted.");
+
+        PersistedResearchData[]? research = researchUpdates.Count == 0 ? null : remainingResearch!.OrderBy(pair => pair.Key)
+            .Select(pair => new PersistedResearchData { ResearchId = pair.Key, RemainingXp = pair.Value }).ToArray();
+        int[]? perks = trainedChanged ? trainedPerks!.Order().ToArray() : null;
         var mutation = preview ? new WorldKillXpMutation() : new WorldKillXpMutation
         {
             Stats = values.Select(pair => new CharacterStatData { StatId = (int)pair.Key, StatValue = pair.Value }).ToArray(),
-            Research = researchUpdates.Count == 0 ? null : remainingResearch!.OrderBy(pair => pair.Key)
-                .Select(pair => new PersistedResearchData { ResearchId = pair.Key, RemainingXp = pair.Value }).ToArray(),
-            TrainedPerks = trainedChanged ? trainedPerks!.Order().ToArray() : null,
+            Research = research,
+            TrainedPerks = perks,
+            LastLevelGain = messages.Count == 0 ? null : messages[^1].LastXp,
             Qualities = armor.Select(change => new ItemQualityData
             {
                 InstanceId = change.Current.InstanceId,
@@ -165,7 +188,9 @@ public partial class Player
             }).ToArray()
         };
 
-        return new WorldKillXpPlan(Identity, values, mutation, messages, feedback, researchUpdates, armor,
+        var projection = new WorldKillXpProjection(projectedValues, research ?? previous?.Projection.Research,
+            perks ?? previous?.Projection.TrainedPerks, projectedArmor);
+        return new WorldKillXpPlan(Identity, values, mutation, messages, feedback, researchUpdates, armor, projection,
             Math.Max(1, Read(CharacterStat.Level)), Read(CharacterStat.XPModifier));
 
         int Read(CharacterStat stat, StatDetail detail = StatDetail.Full)
@@ -175,8 +200,30 @@ public partial class Player
             return detail == StatDetail.Base ? value : value + projected.GetOrZero(stat, StatDetail.Bonus);
         }
 
-        void Reproject() => projected = ProjectProgressionStats(values, armor, trainedChanged ? trainedPerks : null,
-            settleOverEquip: true);
+        void CopyProjectedValues()
+        {
+            foreach ((CharacterStat stat, int value) in values)
+                projectedValues[stat] = value;
+        }
+
+        void Reproject()
+        {
+            CopyProjectedValues();
+            var projectedPerks = trainedChanged || previous?.Projection.TrainedPerks != null ? trainedPerks : null;
+            projected = ProjectProgressionStats(projectedValues, projectedArmor, projectedPerks, settleOverEquip: true);
+        }
+
+        InventoryMoveService.LevelingArmorChange[] ProjectLevelingArmor(int level)
+        {
+            var changes = InventoryMoveService.PlanLevelingArmor(this, level, _items);
+            for (int index = 0; index < changes.Length; index++)
+            {
+                var change = changes[index];
+                if (initialArmor.TryGetValue(change.Slot, out var prior) && prior.Rescaled.Quality == change.Rescaled.Quality)
+                    changes[index] = prior;
+            }
+            return changes;
+        }
 
         void SetPool(int pool)
         {
@@ -250,12 +297,118 @@ public partial class Player
         }
     }
 
+    // A prefix may have published since the prior plan. Match its projected items against the current actor's slots.
+    private Dictionary<int, InventoryMoveService.LevelingArmorChange> ProjectedArmorOnCurrentEquipment(WorldKillXpPlan? previous)
+    {
+        var result = new Dictionary<int, InventoryMoveService.LevelingArmorChange>();
+        if (previous?.Projection.Armor is not { Count: > 0 } previousArmor || !Inventory.IsHydrated)
+            return result;
+
+        foreach (var change in previousArmor)
+        {
+            if (Inventory.Armor.Content.TryGetValue(change.Slot, out var item)
+                && item.InstanceId == change.Rescaled.InstanceId && item.Quality != change.Rescaled.Quality)
+                result.Add(change.Slot, new(change.Slot, item, change.Rescaled));
+        }
+
+        return result;
+    }
+
+    private static InventoryMoveService.LevelingArmorChange[] ResolveArmorChanges(
+        IReadOnlyDictionary<int, InventoryMoveService.LevelingArmorChange> initial,
+        InventoryMoveService.LevelingArmorChange[] final)
+    {
+        if (initial.Count == 0)
+            return final;
+
+        // This operation writes only its own change, with the previous operation's quality as its expected value.
+        var finalSlots = final.ToDictionary(change => change.Slot);
+        var changes = new List<InventoryMoveService.LevelingArmorChange>();
+        foreach (var change in final)
+        {
+            var before = initial.TryGetValue(change.Slot, out var prior) ? prior.Rescaled : change.Current;
+            if (before.Quality != change.Rescaled.Quality)
+                changes.Add(new(change.Slot, before, change.Rescaled));
+        }
+        foreach (var prior in initial.Values)
+        {
+            if (!finalSlots.ContainsKey(prior.Slot))
+                changes.Add(new(prior.Slot, prior.Rescaled, prior.Current));
+        }
+
+        return changes.ToArray();
+    }
+
     // A regular grant can cross a level threshold before the same kill's alien eligibility is calculated.
     internal (int Level, int XpModifier) PreviewWorldKillProgression(
-        IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay)
+        IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay,
+        WorldKillXpPlan? previous = null)
     {
-        WorldKillXpPlan plan = PlanWorldKillXp(grants, gameData, gameplay, preview: true);
+        WorldKillXpPlan plan = PlanWorldKillXp(grants, gameData, gameplay, previous, preview: true);
         return (plan.LevelAfter, plan.XpModifierAfter);
+    }
+
+    internal WorldKillXpPlan RestoreWorldKillXpPlan(WorldKillXpMutation mutation, IGameData gameData)
+    {
+        ArgumentNullException.ThrowIfNull(mutation);
+        ArgumentNullException.ThrowIfNull(gameData);
+
+        var values = mutation.Stats.ToDictionary(stat => (CharacterStat)stat.StatId, stat => stat.StatValue);
+        int levelBefore = Stats.GetOrOne(CharacterStat.Level);
+        int levelAfter = values.GetValueOrDefault(CharacterStat.Level, levelBefore);
+        if (levelAfter < levelBefore || levelAfter > MaxXpLevel || (levelAfter > levelBefore) != mutation.LastLevelGain.HasValue)
+            throw new InvalidOperationException("Stored kill XP level changes do not match the hydrated character.");
+
+        var armor = RestoreWorldKillXpArmor(mutation.Qualities, levelAfter);
+        var research = mutation.Research?.ToArray();
+        var perks = mutation.TrainedPerks?.ToArray();
+        var projection = new WorldKillXpProjection(values, research, perks, armor);
+        StatCollection projected = ProjectProgressionStats(values, armor, perks?.ToHashSet(), settleOverEquip: true);
+        var levels = new List<NewLevelMessage>();
+        if (mutation.LastLevelGain is int gain)
+        {
+            if (!values.TryGetValue(CharacterStat.XP, out int experience))
+                throw new InvalidOperationException("Stored kill XP level changes require a final XP value.");
+
+            int availableIp = projected.GetOrZero(CharacterStat.IP) - projected.GetOrZero(CharacterStat.UsedIP);
+            for (int level = levelBefore + 1; level <= levelAfter; level++)
+            {
+                if (!gameData.TryGetXpLevel(level, out _))
+                    throw new InvalidOperationException($"Stored kill XP level {level} is missing from GameData.");
+
+                NewLevelMessage message = BuildNewLevelMessage(gameData, level, gain, experience, availableIp);
+                if (level == levelAfter)
+                {
+                    message.LastSaveXp = values.GetValueOrDefault(CharacterStat.LastXP, message.LastSaveXp);
+                    message.NextLevelXp = values.GetValueOrDefault(CharacterStat.NextXP, message.NextLevelXp);
+                }
+                levels.Add(message);
+            }
+        }
+
+        return new WorldKillXpPlan(Identity, values, mutation, levels, [], [], armor, projection,
+            levelAfter, projected.GetOrZero(CharacterStat.XPModifier));
+    }
+
+    private InventoryMoveService.LevelingArmorChange[] RestoreWorldKillXpArmor(IList<ItemQualityData> qualities, int level)
+    {
+        if (qualities.Count == 0)
+            return [];
+
+        var available = InventoryMoveService.PlanLevelingArmor(this, level, _items)
+            .ToDictionary(change => change.Current.InstanceId);
+        var restored = new InventoryMoveService.LevelingArmorChange[qualities.Count];
+        for (int index = 0; index < qualities.Count; index++)
+        {
+            ItemQualityData quality = qualities[index];
+            if (!available.Remove(quality.InstanceId, out var change) || !change.Current.IsPersisted
+                || change.Current.Quality != quality.ExpectedQuality || change.Rescaled.Quality != quality.FinalQuality)
+                throw new InvalidOperationException($"Stored kill XP armor change does not match owned item {quality.InstanceId}.");
+
+            restored[index] = change;
+        }
+
+        return restored;
     }
 
     internal void PublishWorldKillXp(WorldKillXpPlan plan, bool recovering = false)

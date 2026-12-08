@@ -22,6 +22,7 @@ sealed class WorldKillXpSqlFence : IDisposable
     readonly TcpListener listener = new(IPAddress.Loopback, 0);
     readonly CancellationTokenSource shutdown = new();
     readonly TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    readonly TaskCompletionSource pendingReadReleased = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly List<Task> connections = [];
     readonly Task accept;
     int armed;
@@ -64,6 +65,14 @@ sealed class WorldKillXpSqlFence : IDisposable
     {
         try { reached.Task.WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(); }
         catch (TimeoutException) { throw new FixtureFailure("world-kill-xp-sql-fence-timeout-" + boundary); }
+    }
+
+    public void ReleasePendingRead()
+    {
+        if (boundary != WorldKillXpBoundary.PendingRead || !reached.Task.IsCompletedSuccessfully)
+            throw new FixtureFailure("world-kill-xp-pending-read-boundary-not-held");
+        Volatile.Write(ref armed, 0);
+        pendingReadReleased.TrySetResult();
     }
 
     async Task AcceptAsync()
@@ -185,8 +194,11 @@ sealed class WorldKillXpSqlFence : IDisposable
         if (boundary != point || Volatile.Read(ref armed) == 0)
             return;
         reached.TrySetResult();
-        // A fixture abort closes the engine and this relay. Never forward a withheld command or response.
-        await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+        // Crash fixtures close the relay without release. The comparison fixture can resume the pending read.
+        if (point == WorldKillXpBoundary.PendingRead)
+            await pendingReadReleased.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        else
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
     }
 
     public void Dispose()

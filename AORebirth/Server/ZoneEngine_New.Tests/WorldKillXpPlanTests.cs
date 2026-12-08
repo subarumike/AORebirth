@@ -98,6 +98,63 @@ public sealed class WorldKillXpPlanTests
         Assert.AreEqual(completed, plan.Mutation.TrainedPerks != null);
     }
 
+    [TestMethod]
+    [DataRow(false, 1330, 0)]
+    [DataRow(true, 1130, 200)]
+    public void OverlappingPlansMatchSequentialRegularAndAlienAwards(bool suppressSecondXp, int xp, int pool)
+    {
+        using var world = new XpWorld();
+        var sequential = world.CreatePlayer(1, withResearch: true);
+        var overlapping = world.CreatePlayer(2, withResearch: true);
+        foreach (Player player in new[] { sequential, overlapping })
+        {
+            player.Stats.Set(CharacterStat.XP, 880);
+            player.Stats.Set(CharacterStat.AlienXP, 50);
+            player.Stats.Set(CharacterStat.AlienNextXP, 50);
+            player.Stats.Set(CharacterStat.DeathXpPool, 200);
+            player.Stats.Set(CharacterStat.UnsavedXP, 200);
+            player.Stats.Set(CharacterStat.RegainXPPercentage, 10);
+            Assert.IsTrue(player.TrySelectPersonalResearch(ResearchTier));
+            player.SetPersonalResearchShare(50);
+            player.Research.Set(ResearchTier, 80);
+        }
+
+        double cap = world.Gameplay.Xp.Caps.KillXp;
+        WorldKillXpGrant[] grants = [new(false, Earned, WithSideBonus, cap, false), new(true, 0, 50, cap, false)];
+        WorldKillXpPlan first = overlapping.PlanWorldKillXp(grants, world.Data, world.Gameplay);
+        overlapping.SetXpGainOptions(suppressSecondXp ? 0x10 : 0);
+        WorldKillXpPlan second = overlapping.PlanWorldKillXp(grants, world.Data, world.Gameplay, first);
+
+        Assert.AreEqual(1, overlapping.Stats.GetOrZero(CharacterStat.Level));
+        Assert.AreEqual(880, overlapping.Stats.GetOrZero(CharacterStat.XP));
+        Assert.AreEqual(2, first.LevelAfter);
+        Assert.AreEqual(2, second.LevelAfter);
+        Assert.AreEqual(ResearchTier, first.Mutation.TrainedPerks!.Single());
+        Assert.IsNull(second.Mutation.TrainedPerks);
+        Assert.AreEqual(0, second.Levels.Count);
+        Assert.IsFalse(second.Stats.ContainsKey(CharacterStat.PersonalResearchGoal));
+
+        sequential.AwardXp(RawKillXp, XpSource.Kill);
+        sequential.AwardAlienXp(40);
+        sequential.SetXpGainOptions(suppressSecondXp ? 0x10 : 0);
+        sequential.AwardXp(RawKillXp, XpSource.Kill);
+        sequential.AwardAlienXp(40);
+
+        overlapping.PublishWorldKillXp(first);
+        overlapping.PublishWorldKillXp(second);
+        foreach (CharacterStat stat in first.Stats.Keys.Concat(second.Stats.Keys).Distinct())
+            Assert.AreEqual(sequential.Stats.GetOrZero(stat, StatDetail.Base),
+                overlapping.Stats.GetOrZero(stat, StatDetail.Base), stat.ToString());
+        Assert.AreEqual(xp, overlapping.Stats.GetOrZero(CharacterStat.XP));
+        Assert.AreEqual(pool, overlapping.Stats.GetOrZero(CharacterStat.DeathXpPool));
+        Assert.AreEqual(1, overlapping.Stats.GetOrZero(CharacterStat.AlienLevel));
+        Assert.AreEqual(40, overlapping.Stats.GetOrZero(CharacterStat.AlienXP));
+        Assert.AreEqual(sequential.AvailableIp, overlapping.AvailableIp);
+        CollectionAssert.AreEqual(sequential.Research.Snapshot(), overlapping.Research.Snapshot());
+        CollectionAssert.AreEqual(sequential.TrainedPerks.Snapshot(), overlapping.TrainedPerks.Snapshot());
+        Assert.AreEqual(1850, second.Mutation.Research!.Single().RemainingXp);
+    }
+
     static WorldKillXpPlan CompareWithOrdinaryAward(XpWorld world, Player ordinary, Player durable)
     {
         var before = durable.Stats.GetEntries().ToArray();

@@ -65,35 +65,56 @@ namespace AORebirth.Interfaces.Persistence.Characters
 
     public sealed class WorldKillXpAward
     {
-        public WorldKillXpAward(int characterId, WorldKillXpGrant[] grants)
+        public WorldKillXpAward(int characterId, WorldKillXpGrant[] grants, WorldKillXpMutation? progression = null)
         {
             CharacterId = characterId;
             Grants = grants;
+            Progression = progression;
         }
 
         public int CharacterId { get; }
         public WorldKillXpGrant[] Grants { get; }
+        public WorldKillXpMutation? Progression { get; }
     }
 
     public sealed class WorldKillXpPending
     {
-        public WorldKillXpPending(long queueId, Guid operationId, int characterId, WorldKillXpGrant[] grants)
+        public WorldKillXpPending(long queueId, Guid operationId, int characterId, WorldKillXpGrant[] grants,
+            WorldKillXpMutation? progression = null)
         {
             QueueId = queueId;
             OperationId = operationId;
             CharacterId = characterId;
             Grants = grants;
+            Progression = progression;
         }
 
         public long QueueId { get; }
         public Guid OperationId { get; }
         public int CharacterId { get; }
         public WorldKillXpGrant[] Grants { get; }
+        public WorldKillXpMutation? Progression { get; }
+    }
+
+    [DataContract]
+    public sealed class WorldKillXpPayload
+    {
+        public WorldKillXpPayload(WorldKillXpGrant[] grants, WorldKillXpMutation progression)
+        {
+            Grants = grants;
+            Progression = progression;
+        }
+
+        [DataMember(IsRequired = true)]
+        public WorldKillXpGrant[] Grants { get; private set; }
+        [DataMember(IsRequired = true)]
+        public WorldKillXpMutation Progression { get; private set; }
     }
 
     /// <summary>The existing character owner's progression writes to commit with one pending award.</summary>
     public sealed class WorldKillXpMutation
     {
+        public int? LastLevelGain { get; set; }
         public IList<CharacterStatData> Stats { get; set; } = new List<CharacterStatData>();
         /// <summary>Null keeps current research. A supplied list replaces the complete stored set.</summary>
         public IList<PersistedResearchData>? Research { get; set; }

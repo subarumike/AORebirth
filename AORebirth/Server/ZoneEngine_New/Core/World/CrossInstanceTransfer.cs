@@ -57,7 +57,7 @@ namespace ZoneEngine_New.Core.World
             ArgumentNullException.ThrowIfNull(heading);
             if (player.Playfield is not PlayfieldInstance source || player.Session is not ZoneSession session)
                 return false;
-            if (player.SaveState.DeferProgression(() => Start(player, destinationPlayfield, landing, heading, arrival, exitProxyDoor)))
+            if (player.SaveState.DeferExperience(() => Start(player, destinationPlayfield, landing, heading, arrival, exitProxyDoor)))
                 return true;
 
             int characterId = player.Identity.Instance;

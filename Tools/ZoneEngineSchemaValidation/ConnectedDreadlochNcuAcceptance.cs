@@ -69,9 +69,10 @@ static partial class ConnectedAcceptanceSmoke
         Console.WriteLine("CONNECTED_DREADLOCH_NCU=PASS CAMPS=2 RETAIL_CLIENT=NOT_EXERCISED PRODUCTION_CONTACT=NO");
     }
 
-    static void PrepareDreadlochNcuFighters(MySqlConnection connection, MySqlActiveNanoRepository nanos)
+    static void PrepareDreadlochNcuFighters(MySqlConnection connection, MySqlActiveNanoRepository nanos,
+        int primaryOwner = Owner, int companionOwner = ChestPeerOwner)
     {
-        foreach (int owner in new[] { Owner, ChestPeerOwner })
+        foreach (int owner in new[] { primaryOwner, companionOwner })
         {
             // Each fixture character can survive the camp. Zero the added defenses so the agent can
             // hit either character, and let only the primary carry the tower-killing damage bonus.
@@ -81,7 +82,7 @@ static partial class ConnectedAcceptanceSmoke
                 CharacterStat.DuckExp, CharacterStat.NanoAC, CharacterStat.Pistol
             })
                 SetStat(owner, stat, stat == CharacterStat.Pistol ? 500 : 0);
-            if (owner == ChestPeerOwner)
+            if (owner == companionOwner)
                 SetStat(owner, CharacterStat.MeleeDamageModifier, 0);
 
             nanos.WriteReplaceAll(owner, DreadlochNcuRemoved.Concat(DreadlochNcuRetained)
@@ -100,13 +101,14 @@ static partial class ConnectedAcceptanceSmoke
                 $"INSERT INTO stats (Type,Instance,StatId,StatValue) VALUES (50000,{owner},{(int)stat},{value}) ON DUPLICATE KEY UPDATE StatValue={value}");
     }
 
-    static int VerifyDreadlochNcuHit(DreadlochSite site, ConnectedWireClient primary, ConnectedWireClient companion)
+    static int VerifyDreadlochNcuHit(DreadlochSite site, ConnectedWireClient primary, ConnectedWireClient companion,
+        int primaryOwner = Owner, int companionOwner = ChestPeerOwner)
     {
         const string failure = "dreadloch-ncu-";
         VerifyDreadlochPlayfield(primary, site.Playfield);
         VerifyDreadlochPlayfield(companion, site.Playfield);
-        Identity own = ChestCharacter(Owner);
-        Identity peer = ChestCharacter(ChestPeerOwner);
+        Identity own = ChestCharacter(primaryOwner);
+        Identity peer = ChestCharacter(companionOwner);
         var expectedInitial = DreadlochNcuRemoved.Concat(DreadlochNcuRetained).Select(nano => nano.Id).ToHashSet();
         foreach ((ConnectedWireClient client, Identity seen) in new[] { (primary, peer), (companion, own) })
         {
@@ -116,14 +118,14 @@ static partial class ConnectedAcceptanceSmoke
         }
 
         SimpleCharFullUpdateMessage tower = FindDreadlochNpc(primary, site.TowerName);
-        MoveDreadlochFighter(primary, Owner, tower.Coordinates);
-        AttackDreadlochNpc(primary, Owner, tower.Identity);
+        MoveDreadlochFighter(primary, primaryOwner, tower.Coordinates);
+        AttackDreadlochNpc(primary, primaryOwner, tower.Identity);
         Read(primary, (CharacterActionMessage message) => message.Identity == tower.Identity
             && message.Action == CharacterActionType.Death);
         SimpleCharFullUpdateMessage agent = FindDreadlochNpc(primary, site.AgentName);
         Require(agent.MonsterData == site.AgentMonsterData && agent.Level == 300, failure + "wrong-agent");
-        MoveDreadlochFighter(companion, ChestPeerOwner, agent.Coordinates);
-        AttackDreadlochNpc(companion, ChestPeerOwner, agent.Identity);
+        MoveDreadlochFighter(companion, companionOwner, agent.Coordinates);
+        AttackDreadlochNpc(companion, companionOwner, agent.Identity);
         CastNanoSpellMessage cast = Read(primary, (CastNanoSpellMessage message) => message.NanoId == DreadlochNcuHack
             && message.Caster == agent.Identity && (message.Target == own || message.Target == peer));
 

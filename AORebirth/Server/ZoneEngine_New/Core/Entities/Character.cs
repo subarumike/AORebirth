@@ -1028,8 +1028,11 @@ namespace ZoneEngine_New.Core.Entities
 
             if (this is not NpcCharacter { WorldKillXpCaptured: true })
             {
-                ShareRegularKillXp(playfield, static (recipient, amount) => recipient.AwardXp(amount, XpSource.Kill));
-                ShareAlienKillXp(playfield, static (recipient, amount) => recipient.AwardAlienKillXp(amount));
+                if (playfield.GetService<PlayfieldManager>()?.WorldKillXp?.TryCaptureOverlappingKill(this, playfield) != true)
+                {
+                    ShareRegularKillXp(playfield, static (recipient, amount) => recipient.AwardXp(amount, XpSource.Kill));
+                    ShareAlienKillXp(playfield, static (recipient, amount) => recipient.AwardAlienKillXp(amount));
+                }
             }
             AwardPvpTitle(present);
             AdvanceKillQuests(playfield, present);
@@ -1053,19 +1056,37 @@ namespace ZoneEngine_New.Core.Entities
         internal IReadOnlyList<Player> CollectKillQuestPlayers(Playfield playfield)
             => CollectKillQuestPlayers(playfield, CollectPresentQualifiers(playfield));
 
-        internal IReadOnlyList<WorldKillXpAward> CaptureWorldKillXp(Playfield playfield)
+        internal bool HasKillXpCandidate(Playfield playfield, Func<Player, bool> matches)
+        {
+            if (IsPlayer)
+                return false;
+            DynelRegistry registry = playfield.GetRequiredService<DynelRegistry>();
+            foreach (int instance in CollectPresentDamagers(registry))
+            {
+                if (!_killRewards.TryGetIdentity(instance, out Identity identity)
+                    || !registry.TryGet(identity, out Dynel? dynel) || dynel is not Character killer)
+                    continue;
+                if (CollectNearbyTeamMembers(playfield, registry, killer).OfType<Player>().Any(matches))
+                    return true;
+            }
+            return false;
+        }
+
+        internal IReadOnlyList<WorldKillXpAward> CaptureWorldKillXp(
+            Playfield playfield, Func<Player, WorldKillXpPlan?>? pending = null)
         {
             if (CollectPresentQualifiers(playfield).Count == 0)
                 return [];
 
             var grants = new Dictionary<int, List<WorldKillXpGrant>>();
+            var preceding = new Dictionary<int, (int Level, int XpModifier)>();
             ShareRegularKillXp(playfield, (recipient, amount) =>
             {
-                int earned = recipient.ApplyXpRateModifier(recipient.ApplyXpModifier(amount));
+                int earned = recipient.ApplyXpRateModifier(ApplyXpModifier(amount, BeforeKill(recipient).XpModifier));
                 if (earned > 0)
                     Add(recipient, new WorldKillXpGrant(false, earned, recipient.ApplySideXpBonus(earned),
                         recipient.XpCaps.KillXp, false));
-            });
+            }, recipient => BeforeKill(recipient).Level);
             var projections = new Dictionary<int, (int Level, int XpModifier)>();
             ShareAlienKillXp(playfield, (recipient, amount) =>
                 Add(recipient, new WorldKillXpGrant(true, 0, ApplyXpModifier(amount, AfterRegularAward(recipient).XpModifier),
@@ -1081,9 +1102,22 @@ namespace ZoneEngine_New.Core.Entities
                 // The ordinary kill path applies regular XP before resolving alien eligibility and shares.
                 projection = recipient is Player player && grants.TryGetValue(characterId, out var awards)
                     ? player.PreviewWorldKillProgression(awards, playfield.GetRequiredService<IGameData>(),
-                        playfield.GetService<GameplaySettings>())
-                    : (recipient.Stats.GetOrOne(CharacterStat.Level), recipient.Stats.GetOrZero(CharacterStat.XPModifier));
+                        playfield.GetService<GameplaySettings>(), pending?.Invoke(player))
+                    : BeforeKill(recipient);
                 projections.Add(characterId, projection);
+                return projection;
+            }
+
+            (int Level, int XpModifier) BeforeKill(Character recipient)
+            {
+                int characterId = recipient.Identity.Instance;
+                if (preceding.TryGetValue(characterId, out var projection))
+                    return projection;
+                projection = recipient is Player player && pending?.Invoke(player) is { } before
+                    ? player.PreviewWorldKillProgression([], playfield.GetRequiredService<IGameData>(),
+                        playfield.GetService<GameplaySettings>(), before)
+                    : (recipient.Stats.GetOrOne(CharacterStat.Level), recipient.Stats.GetOrZero(CharacterStat.XPModifier));
+                preceding.Add(characterId, projection);
                 return projection;
             }
 
@@ -1184,7 +1218,7 @@ namespace ZoneEngine_New.Core.Entities
             return catalog != null ? catalog.GivesNoKillXp(npcFamily) : xpRules.GivesNoKillXp(npcFamily);
         }
 
-        void ShareRegularKillXp(Playfield playfield, Action<Character, int> award)
+        void ShareRegularKillXp(Playfield playfield, Action<Character, int> award, Func<Character, int>? levelOf = null)
         {
             if (IsPlayer)
                 return;
@@ -1207,6 +1241,7 @@ namespace ZoneEngine_New.Core.Entities
 
             double percentPerLevel = xpRules.KillPercentPerLevelDifference;
             DynelRegistry registry = playfield.GetRequiredService<DynelRegistry>();
+            levelOf ??= static recipient => recipient.Stats.GetOrOne(CharacterStat.Level);
             // One share per team (or solo player), split evenly between the team's nearby members, so every member gets
             // the same cut whatever they dealt and each player gets one grant per kill (the per-grant cap applies once).
             List<GroupShare> shares = _killRewards.DivideByGroup(
@@ -1230,7 +1265,7 @@ namespace ZoneEngine_New.Core.Entities
                     continue;
 
                 tooLow.Clear();
-                List<Character> recipients = CollectNearbyTeam(playfield, registry, killer, tooLow);
+                List<Character> recipients = CollectNearbyTeam(playfield, registry, killer, tooLow, levelOf);
                 for (int t = 0; t < tooLow.Count; t++)
                 {
                     if (told.Add(tooLow[t].Identity.Instance))
@@ -1246,7 +1281,8 @@ namespace ZoneEngine_New.Core.Entities
                 {
                     // A grey monster (more than its XPKillRange in the recipient's Xp.json row below them) is worth 1 XP,
                     // whatever the share.
-                    if (IsGreyFor(recipients[r], victimLevel, gameData))
+                    int recipientLevel = levelOf(recipients[r]);
+                    if (IsGreyFor(recipientLevel, victimLevel, gameData))
                     {
                         award(recipients[r], 1);
                         continue;
@@ -1256,7 +1292,7 @@ namespace ZoneEngine_New.Core.Entities
                     if (amount <= 0)
                         continue;
 
-                    amount = ScaleForLevelDifference(amount, victimLevel, recipients[r].Stats.GetOrOne(CharacterStat.Level), percentPerLevel);
+                    amount = ScaleForLevelDifference(amount, victimLevel, recipientLevel, percentPerLevel);
                     award(recipients[r], amount);
                 }
             }
@@ -1277,9 +1313,6 @@ namespace ZoneEngine_New.Core.Entities
         /// Grey for <paramref name="recipient"/>: the victim is more than the level delta (XPKillRange) of the recipient's
         /// Xp.json row below them. The XP table decides, not the character's own XPKillRange stat.
         /// </summary>
-        static bool IsGreyFor(Character recipient, int victimLevel, IGameData gameData)
-            => IsGreyFor(recipient.Stats.GetOrOne(CharacterStat.Level), victimLevel, gameData);
-
         static bool IsGreyFor(int level, int victimLevel, IGameData gameData)
         {
             int range = gameData.TryGetXpLevel(level, out XpLevelEntry entry) ? entry.XpKillRange : 0;

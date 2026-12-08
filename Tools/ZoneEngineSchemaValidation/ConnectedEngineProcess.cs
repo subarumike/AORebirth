@@ -24,6 +24,7 @@ sealed class ConnectedEngineProcess : IDisposable
     int recentOutputCharacters;
     bool outputLimitReached;
     bool disposed;
+    bool exitReported;
     public int Id { get; }
     public int Port { get; }
     public string Name { get; }
@@ -316,17 +317,22 @@ sealed class ConnectedEngineProcess : IDisposable
     {
         if (disposed)
             return;
-        if (!process.HasExited)
+        bool shutdownRequested = !process.HasExited;
+        if (shutdownRequested)
             File.WriteAllText(shutdown, "stop");
         if (!process.WaitForExit(30000)) throw new FixtureFailure("connected-clean-shutdown-timeout-" + Name);
         process.WaitForExit();
+        if (!shutdownRequested && !exitReported)
+            ReportUnexpectedExit();
         string text = CapturedOutput();
         string[] failures = System.Text.RegularExpressions.Regex.Matches(text,
                 @"(?m)^ZONEENGINE_NEW_SHUTDOWN_FAILED type=([^\r\n]*)\r?$")
             .Select(match => match.Groups[1].Value).ToArray();
         Console.WriteLine("CONNECTED_ENGINE_STOP ROLE=" + role + " NAME=" + Name + " PID=" + process.Id
             + " BINARY_SHA256=" + BinarySha256 + " EXIT_CODE=" + process.ExitCode
-            + " SHUTDOWN_FAILURE_TYPES=" + (failures.Length == 0 ? "NONE" : string.Join(",", failures)));
+            + " SHUTDOWN_FAILURE_TYPES=" + (failures.Length == 0 ? "NONE" : string.Join(",", failures))
+            + " SHUTDOWN_REQUESTED=" + (shutdownRequested ? "YES" : "NO"));
+        exitReported = true;
         if (process.ExitCode == 0)
             return;
         if (allowProvenChestShutdownBaseline && role == "zone" && process.ExitCode == 3
@@ -354,6 +360,7 @@ sealed class ConnectedEngineProcess : IDisposable
             throw new FixtureFailure("connected-abrupt-stop-timeout-" + Name);
         process.WaitForExit();
         Console.WriteLine($"CONNECTED_ENGINE_ABORT NAME={Name} PID={Id} EXIT_CODE={process.ExitCode}");
+        exitReported = true;
     }
 
     public void Dispose()
@@ -361,15 +368,19 @@ sealed class ConnectedEngineProcess : IDisposable
         if (disposed)
             return;
         disposed = true;
-        if (!process.HasExited)
+        bool forcedCleanup = !process.HasExited;
+        if (forcedCleanup)
         {
             process.Kill(entireProcessTree: true);
             if (!process.WaitForExit(5000))
                 throw new FixtureFailure("connected-engine-tree-cleanup-timeout-" + Name);
-            if (artifactDirectory != null)
-                Console.WriteLine($"CONNECTED_TEAM_FORCE_CLEANUP NAME={Name} PID={Id}");
         }
         process.WaitForExit();
+        if (forcedCleanup && artifactDirectory != null)
+            Console.WriteLine(FormattableString.Invariant(
+                $"CONNECTED_TEAM_FORCE_CLEANUP NAME={Name} PID={Id} EXIT_CODE={process.ExitCode} EXIT_CODE_HEX=0x{process.ExitCode:X8}"));
+        if (!forcedCleanup && !exitReported)
+            ReportUnexpectedExit();
         string text = CapturedOutput();
         // Persist local diagnostics without ephemeral credentials.
         string secret = new MySqlConnector.MySqlConnectionStringBuilder(fixture.ConnectionString).Password;
@@ -384,5 +395,15 @@ sealed class ConnectedEngineProcess : IDisposable
         File.WriteAllText(Path.Combine(logDirectory, logName + process.Id + ".log"), text);
         process.Dispose();
         if (File.Exists(shutdown)) File.Delete(shutdown);
+    }
+
+    private void ReportUnexpectedExit()
+    {
+        int exitCode = process.ExitCode;
+        string evidence = FormattableString.Invariant(
+            $"CONNECTED_ENGINE_UNEXPECTED_EXIT ROLE={role} NAME={Name} PID={Id} BINARY_SHA256={BinarySha256} EXIT_CODE={exitCode} EXIT_CODE_HEX=0x{exitCode:X8}");
+        Console.WriteLine(evidence);
+        AppendOutput(evidence);
+        exitReported = true;
     }
 }

@@ -205,7 +205,7 @@ static partial class ConnectedAcceptanceSmoke
         return dx * dx + dz * dz <= radius * radius;
     }
 
-    static void SeedDreadlochFighters(MySqlConnection connection)
+    static void SeedDreadlochFighters(MySqlConnection connection, params int[] owners)
     {
         // Readying the fixture before login keeps the first participant alive while the
         // second authenticates. Large Body Development survives the normal health rebase.
@@ -230,7 +230,9 @@ static partial class ConnectedAcceptanceSmoke
             (CharacterStat.PoisonAC, 500_000),
             (CharacterStat.FireAC, 500_000)
         ];
-        foreach (int owner in new[] { Owner, ChestPeerOwner })
+        if (owners.Length == 0)
+            owners = [Owner, ChestPeerOwner];
+        foreach (int owner in owners)
         {
             foreach ((CharacterStat stat, int value) in stats)
             {

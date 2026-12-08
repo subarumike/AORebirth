@@ -40,7 +40,7 @@ namespace ZoneEngine_New.Core.Playfield
         public void Depart()
         {
             Source.RequireTransferTick();
-            if (Player.SaveState.DeferProgression(Depart))
+            if (Player.SaveState.DeferExperience(Depart))
                 return;
 
             // The write-behind failure path may close the session while holding this gate.

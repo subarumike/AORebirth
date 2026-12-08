@@ -16,6 +16,22 @@ namespace AORebirth.Database.Domain.Characters
 
     public sealed partial class MySqlCharacterPersistenceDao
     {
+        public void EnqueueWorldKillXp(Guid operationId, IReadOnlyList<WorldKillXpAward> awards)
+        {
+            if (operationId == Guid.Empty)
+                throw new ArgumentException("Kill XP requires an operation identity.", nameof(operationId));
+            if (awards == null)
+                throw new ArgumentNullException(nameof(awards));
+            if (awards.Count == 0)
+                return;
+
+            Transaction((connection, transaction) =>
+            {
+                EnqueueWorldKillXp(connection, transaction, operationId, awards, Array.Empty<int>(), CancellationToken.None);
+                return 0;
+            }, IsolationLevel.ReadCommitted);
+        }
+
         internal static void EnqueueWorldKillXp(IDbConnection connection, IDbTransaction transaction, Guid operationId,
             IReadOnlyList<WorldKillXpAward> awards, IEnumerable<int> questRecipients, CancellationToken cancellationToken)
         {
@@ -38,16 +54,20 @@ namespace AORebirth.Database.Domain.Characters
                     present.Add(characterId);
             }
 
-            var serializer = new DataContractJsonSerializer(typeof(WorldKillXpGrant[]));
+            var grantSerializer = new DataContractJsonSerializer(typeof(WorldKillXpGrant[]));
+            var payloadSerializer = new DataContractJsonSerializer(typeof(WorldKillXpPayload));
             foreach (WorldKillXpAward award in awards)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                ValidateWorldKillXpGrants(award.Grants);
+                ValidateWorldKillXpPayload(award.Grants, award.Progression);
                 // A character deleted since the kill has no entitlement to recover.
                 if (!present.Contains(award.CharacterId))
                     continue;
                 using var stream = new MemoryStream();
-                serializer.WriteObject(stream, award.Grants);
+                if (award.Progression == null)
+                    grantSerializer.WriteObject(stream, award.Grants);
+                else
+                    payloadSerializer.WriteObject(stream, new WorldKillXpPayload(award.Grants, award.Progression));
                 Execute(connection, transaction, "INSERT INTO character_world_kill_xp (OperationId,CharacterId,AwardGrants)"
                     + " VALUES (@Operation,@Character,@Grants)", "@Operation", operationId.ToByteArray(),
                     "@Character", award.CharacterId, "@Grants", Encoding.UTF8.GetString(stream.ToArray()));
@@ -58,14 +78,29 @@ namespace AORebirth.Database.Domain.Characters
         {
             if (characterId <= 0)
                 throw new ArgumentOutOfRangeException(nameof(characterId));
-            var serializer = new DataContractJsonSerializer(typeof(WorldKillXpGrant[]));
+            var grantSerializer = new DataContractJsonSerializer(typeof(WorldKillXpGrant[]));
+            var payloadSerializer = new DataContractJsonSerializer(typeof(WorldKillXpPayload));
             return Query("SELECT QueueId,OperationId,AwardGrants FROM character_world_kill_xp"
                 + " WHERE CharacterId=@Id ORDER BY QueueId LIMIT 64", row =>
                 {
-                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes(row.GetString(2)), writable: false);
-                    var grants = (WorldKillXpGrant[])serializer.ReadObject(stream);
-                    ValidateWorldKillXpGrants(grants);
-                    return new WorldKillXpPending(row.GetInt64(0), new Guid((byte[])row.GetValue(1)), characterId, grants);
+                    string json = row.GetString(2).TrimStart();
+                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json), writable: false);
+                    WorldKillXpGrant[] grants;
+                    WorldKillXpMutation? progression = null;
+                    if (json.StartsWith("{", StringComparison.Ordinal))
+                    {
+                        var payload = (WorldKillXpPayload)payloadSerializer.ReadObject(stream);
+                        grants = payload.Grants;
+                        progression = payload.Progression
+                            ?? throw new InvalidOperationException("Projected kill XP payload has no progression.");
+                    }
+                    else
+                    {
+                        grants = (WorldKillXpGrant[])grantSerializer.ReadObject(stream);
+                    }
+
+                    ValidateWorldKillXpPayload(grants, progression);
+                    return new WorldKillXpPending(row.GetInt64(0), new Guid((byte[])row.GetValue(1)), characterId, grants, progression);
                 }, "@Id", characterId).ToArray();
         }
 
@@ -121,8 +156,8 @@ namespace AORebirth.Database.Domain.Characters
                     writes.SaveTrainedPerks(characterId, mutation.TrainedPerks);
                 WriteQualities(connection, transaction, mutation.Qualities);
 
-                // A committed death cannot enqueue again: its lifecycle CAS replay is read-only.
-                // Removing the pending row here permits immediate receipt cleanup with atomic deduplication.
+                // Lifecycle retries replay read-only. Direct enqueue callers do not retry an unknown commit.
+                // Acknowledging in this transaction permits immediate cleanup without allowing a second delivery.
                 if (Execute(connection, transaction, "DELETE FROM character_world_kill_xp"
                     + " WHERE QueueId=@Queue AND OperationId=@Operation AND CharacterId=@Id", "@Queue", expected.QueueId,
                     "@Operation", expected.OperationId.ToByteArray(), "@Id", characterId) != 1)
@@ -136,12 +171,14 @@ namespace AORebirth.Database.Domain.Characters
             }, IsolationLevel.ReadCommitted);
         }
 
-        private static void ValidateWorldKillXpGrants(WorldKillXpGrant[] grants)
+        private static void ValidateWorldKillXpPayload(WorldKillXpGrant[] grants, WorldKillXpMutation? progression)
         {
-            if (grants == null || grants.Length == 0 || grants.Any(grant => grant == null || grant.Earned < 0
+            if (grants == null || (progression == null && grants.Length == 0) || grants.Any(grant => grant == null || grant.Earned < 0
                 || grant.Amount < 0 || double.IsNaN(grant.CapPercent) || double.IsInfinity(grant.CapPercent) || grant.CapPercent < 0
                 || (!grant.Alien && (grant.CountInvader || grant.Earned <= 0 || grant.Amount < grant.Earned))))
                 throw new InvalidOperationException("Invalid kill XP grant payload.");
+            if (progression != null && (progression.Stats == null || progression.Qualities == null))
+                throw new InvalidOperationException("Invalid projected kill XP payload.");
         }
     }
 }

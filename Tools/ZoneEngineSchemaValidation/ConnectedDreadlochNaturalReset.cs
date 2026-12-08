@@ -3,17 +3,24 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using AORebirth.Core.GameData;
+using AORebirth.Database.Domain.Characters;
+using AORebirth.Database.Domain.Quests;
 using AORebirth.Database.Domain.World;
+using AORebirth.Interfaces.Persistence.Characters;
 using AORebirth.Interfaces.Persistence.World;
 using MySqlConnector;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Quests;
 
 static partial class ConnectedAcceptanceSmoke
 {
     sealed record NaturalDreadlochCycle(DreadlochSite Site, PlayfieldSpawnEntry Placement, string Account, int Owner,
-        long KillAttemptTimestamp, DateTime DueAtUtc, int MeritBoards);
+        long KillAttemptTimestamp, DateTime DueAtUtc, int MeritBoards, int CorpseId, InventoryUpdateMessage Loot);
+
+    sealed record DreadlochIdleCamp(DreadlochSite Site, PlayfieldSpawnEntry Placement, string Key);
 
     public static void ValidateNaturalDreadlochReset(string zoneBinary, string loginBinary, string worldBinary,
         DisposableSchemaDatabase fixture, MySqlConnection connection, bool idleOnly = false)
@@ -23,11 +30,15 @@ static partial class ConnectedAcceptanceSmoke
         string gameData = Path.GetFullPath(configuredGameData!.Trim());
         Require(File.Exists(Path.Combine(gameData, GameDataPaths.ItemsFileName)), "natural-reset-gamedata-items-missing");
         string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
-        string artifactPrefix = idleOnly ? "connected-dreadloch-idle-" : "connected-dreadloch-natural-";
-        string artifacts = Path.Combine(RepositoryRoot(), "build-verify", artifactPrefix + fixture.FixtureId);
-
         PrepareDreadlochFixture(fixture, connection, password, logLocality: true);
         var data = new GameDataStore(new SilentLogger());
+        if (idleOnly)
+        {
+            ValidateRepeatedDreadlochIdle(zoneBinary, loginBinary, worldBinary, fixture, connection, gameData, data, password);
+            return;
+        }
+        string artifacts = Path.Combine(RepositoryRoot(), "build-verify", "connected-dreadloch-natural-" + fixture.FixtureId);
+
         var participants = new[] { (Account, Owner), (ChestPeerAccount, ChestPeerOwner) };
         var camps = DreadlochSites.Select((site, index) => (Site: site, Participant: participants[index],
             Placement: data.GetPlayfieldSpawns(site.Playfield).Spawns.Single(spawn => spawn.HashText == site.TowerHash))).ToArray();
@@ -45,9 +56,6 @@ static partial class ConnectedAcceptanceSmoke
         NaturalDreadlochCycle[] cycles = camps.Select(camp =>
             StartNaturalDreadlochCycle(fixture, password, zone, camp.Site, camp.Placement,
                 camp.Participant.Item1, camp.Participant.Item2)).ToArray();
-        var lifecycle = idleOnly ? new MySqlWorldSpawnLifecycleDao(() => new MySqlConnection(fixture.ConnectionString)) : null;
-        var cooldowns = lifecycle == null ? null : cycles.ToDictionary(cycle => cycle.Site.Playfield, ReadCooldown);
-
         // The ordinary playfield unload requires ten minutes with no entered players.
         WaitForNaturalDreadlochTime(zone, cycles.Max(cycle => cycle.DueAtUtc) - TimeSpan.FromMinutes(111));
         foreach (NaturalDreadlochCycle cycle in cycles)
@@ -55,52 +63,198 @@ static partial class ConnectedAcceptanceSmoke
             string idle = zone.WaitForObservedLine(line => line.Contains(
                 $"Empty playfield unloaded playfield={cycle.Site.Playfield} ", StringComparison.Ordinal),
                 TimeSpan.FromMinutes(6), "dreadloch-full-idle-unload-not-observed-" + cycle.Site.Playfield);
-            if (idleOnly)
-                Require(idle.Contains(" emptyLifetimeSeconds=600", StringComparison.Ordinal)
-                    && Stopwatch.GetElapsedTime(cycle.KillAttemptTimestamp) >= TimeSpan.FromMinutes(10),
-                    "dreadloch-natural-600-second-idle-unload-" + cycle.Site.Playfield);
             Console.WriteLine($"DREADLOCH_IDLE_UNLOAD ZONE_PID={zone.Id} {idle.Trim()}");
         }
 
-        if (!idleOnly)
-            WaitForNaturalDreadlochTime(zone, cycles.Min(cycle => cycle.DueAtUtc) - TimeSpan.FromSeconds(95), reportProgress: true);
+        WaitForNaturalDreadlochTime(zone, cycles.Min(cycle => cycle.DueAtUtc) - TimeSpan.FromSeconds(95), reportProgress: true);
         var reentryGate = new object();
         Task.WhenAll(cycles.Select(cycle => Task.Run(() =>
-            ObserveNaturalDreadlochReset(fixture, password, zone, cycle, reentryGate, idleOnly)))).GetAwaiter().GetResult();
-        if (cooldowns != null)
-        {
-            foreach (NaturalDreadlochCycle cycle in cycles)
-            {
-                WorldSpawnLifecycleState reloaded = ReadCooldown(cycle);
-                Require(!zone.HasExited && DateTime.UtcNow < cycle.DueAtUtc && reloaded == cooldowns[cycle.Site.Playfield],
-                    "dreadloch-idle-reentry-changed-live-cooldown-" + cycle.Site.Playfield);
-                Console.WriteLine($"DREADLOCH_IDLE_COOLDOWN_PRESERVED PLAYFIELD={cycle.Site.Playfield} ZONE_PID={zone.Id} " +
-                    $"CYCLE={reloaded.Cycle} VERSION={reloaded.Version} OPERATION={reloaded.Operation} DUE_UTC={reloaded.DeadlineUtc:O}");
-            }
-        }
+            ObserveNaturalDreadlochReset(fixture, password, zone, cycle, reentryGate, idleOnly: false)))).GetAwaiter().GetResult();
 
         zone.Stop();
         login.Stop();
         world.Stop();
         foreach (NaturalDreadlochCycle cycle in cycles)
             Require(cycle.MeritBoards == 1, "dreadloch-corpse-exact-merit-board-267106-ql1-" + cycle.Site.Playfield);
-        string result = idleOnly ? "CONNECTED_DREADLOCH_IDLE_LIFECYCLE" : "CONNECTED_DREADLOCH_NATURAL_RESET";
-        Console.WriteLine($"{result}=PASS CAMPS={cycles.Length} ZONE_PID={zone.Id} " +
+        Console.WriteLine($"CONNECTED_DREADLOCH_NATURAL_RESET=PASS CAMPS={cycles.Length} ZONE_PID={zone.Id} " +
             "RETAIL_CLIENT=NOT_EXERCISED PRODUCTION_CONTACT=NO");
+    }
 
-        WorldSpawnLifecycleState ReadCooldown(NaturalDreadlochCycle cycle)
+    static void ValidateRepeatedDreadlochIdle(string zoneBinary, string loginBinary, string worldBinary,
+        DisposableSchemaDatabase fixture, MySqlConnection connection, string gameData, GameDataStore data, string password)
+    {
+        const int rounds = 3;
+        const int meritBoard = 267106;
+        const int firstCharacter = 9911;
+        var camps = DreadlochSites.Select(site => new DreadlochIdleCamp(site,
+            data.GetPlayfieldSpawns(site.Playfield).Spawns.Single(spawn => spawn.HashText == site.TowerHash),
+            data.GetPlayfieldNpcs(site.Playfield).DeathSpawns.Single(binding =>
+                binding.SpawnPoint.StartsWith(site.TowerHash + "@", StringComparison.Ordinal)).SpawnPoint)).ToArray();
+        Require(camps.All(camp => camp.Placement.RespawnTime == 7200), "dreadloch-idle-authored-7200-second-reset");
+        // A fresh pair per camp and round keeps the combat and NCU seeds independent of link-dead sessions.
+        var roster = Enumerable.Range(firstCharacter, rounds * camps.Length * 2)
+            .Select(owner => (Owner: owner, Account: "IdleDread" + owner)).ToArray();
+        SeedBackpackPlayers(connection, password, roster);
+        FixtureSql.Execute(connection, $"UPDATE login SET GM=1 WHERE Id IN ({string.Join(",", roster.Select(player => player.Owner))})");
+        SeedDreadlochFighters(connection, roster.Select(player => player.Owner).ToArray());
+        var persistence = new MySqlCharacterPersistenceDao(fixture.Open);
+        var nanos = new MySqlActiveNanoRepository(persistence);
+        var quests = new MySqlCharacterQuestDao(fixture.Open);
+        var lifecycle = new MySqlWorldSpawnLifecycleDao(() => new MySqlConnection(fixture.ConnectionString));
+        string artifacts = Path.Combine(RepositoryRoot(), "build-verify", "connected-dreadloch-idle-" + fixture.FixtureId);
+        using var world = new ConnectedEngineProcess(worldBinary, false, fixture, gameData, world: true, artifactDirectory: artifacts);
+        using var login = new ConnectedEngineProcess(loginBinary, true, fixture, gameData, artifactDirectory: artifacts);
+        using var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, gameData, artifactDirectory: artifacts,
+            retainOutput: line => line.Contains("Empty playfield unloaded playfield=", StringComparison.Ordinal)
+                || camps.Any(camp => line.Contains($"Playfield {camp.Site.Playfield} hash-spawn death hash={camp.Site.TowerHash} ", StringComparison.Ordinal)));
+        var observedUnloads = new HashSet<string>(StringComparer.Ordinal);
+        var reentryGate = new object();
+        var previousCycles = new Dictionary<int, long>();
+        for (int round = 1; round <= rounds; round++)
         {
-            int playfield = cycle.Site.Playfield;
-            var scope = new WorldSpawnScope(playfield, playfield);
-            string key = data.GetPlayfieldNpcs(playfield).DeathSpawns.Single(binding =>
-                binding.SpawnPoint.StartsWith(cycle.Site.TowerHash + "@", StringComparison.Ordinal)).SpawnPoint;
+            var battles = new List<(DreadlochIdleCamp Camp, NaturalDreadlochCycle Cycle, WorldSpawnLifecycleState Cooldown,
+                long DisconnectedAt, int BoardInstance)>();
+            for (int index = 0; index < camps.Length; index++)
+            {
+                DreadlochIdleCamp camp = camps[index];
+                int participantIndex = ((round - 1) * camps.Length + index) * 2;
+                var primary = roster[participantIndex];
+                var companion = roster[participantIndex + 1];
+                (NaturalDreadlochCycle cycle, WorldSpawnLifecycleState cooldown, int board) =
+                    CompleteBattle(camp, primary, companion);
+                Require(cooldown.Cycle == previousCycles.GetValueOrDefault(camp.Site.Playfield) + 1,
+                    "dreadloch-idle-cycle-sequence-" + camp.Site.Playfield);
+                previousCycles[camp.Site.Playfield] = cooldown.Cycle;
+                battles.Add((camp, cycle, cooldown, Stopwatch.GetTimestamp(), board));
+                Evidence(camp, round, "COMBAT_NCU_QUEST_AND_ITEM_COMMITTED",
+                    $"CYCLE={cooldown.Cycle} CORPSE={cycle.CorpseId} BOARD={board} AUTHORED_DUE_UTC={cycle.DueAtUtc:O}");
+            }
+
+            var enteredBeforeExpiry = new Dictionary<int, long>();
+            foreach (var battle in battles)
+            {
+                (DreadlochIdleCamp camp, NaturalDreadlochCycle cycle, WorldSpawnLifecycleState cooldown,
+                    long disconnectedAt, int boardInstance) = battle;
+                WaitForUnload(camp, round, "FIRST_NATURAL_UNLOAD", disconnectedAt);
+                ObserveNaturalDreadlochReset(fixture, password, zone, cycle, reentryGate, idleOnly: true);
+                enteredBeforeExpiry.Add(camp.Site.Playfield, Stopwatch.GetTimestamp());
+                Require(Read(camp) == cooldown && DateTime.UtcNow < cycle.DueAtUtc
+                    && persistence.LoadCarriedItems(cycle.Owner).Count(row => row.InstanceId == boardInstance) == 1
+                    && HasQuestCredit(cycle.Owner, camp.Site.Quest),
+                    "dreadloch-idle-pre-expiration-changed-deadline-or-reward-" + camp.Site.Playfield);
+                Evidence(camp, round, "PRE_EXPIRATION_REENTRY",
+                    $"CYCLE={cooldown.Cycle} VERSION={cooldown.Version} OPERATION={cooldown.Operation} DUE_UTC={cooldown.DeadlineUtc:O} TOWER=0 AGENT=0");
+            }
+
+            foreach (var (camp, cycle, cooldown, _, _) in battles)
+            {
+                WaitForUnload(camp, round, "SECOND_NATURAL_UNLOAD", enteredBeforeExpiry[camp.Site.Playfield]);
+                Require(Read(camp) == cooldown && DateTime.UtcNow < cycle.DueAtUtc,
+                    "dreadloch-idle-cold-deadline-changed-before-fixture-advance-" + camp.Site.Playfield);
+                // Advance only the disposable database, while this playfield is unloaded.
+                AccelerateFixtureCooldown(lifecycle, camp.Site.Playfield);
+                WorldSpawnLifecycleState expired = Read(camp);
+                Require(expired.Phase == WorldSpawnPhase.Cooldown && expired.Cycle == cooldown.Cycle
+                    && expired.Version == cooldown.Version + 1 && expired.DeadlineUtc < DateTime.UtcNow,
+                    "dreadloch-idle-fixture-deadline-advance-" + camp.Site.Playfield);
+                using var client = EnterChest(fixture, password, out _, cycle.Account, cycle.Owner, observeCorpsePrefixes: true);
+                VerifyDreadlochPlayfield(client, camp.Site.Playfield);
+                var tower = FindDreadlochNpc(client, camp.Site.TowerName);
+                VerifyNaturalDreadlochTower(camp.Site, camp.Placement, tower);
+                WaitForDreadlochEntries(client);
+                var nearby = client.Received.OfType<SimpleCharFullUpdateMessage>().ToArray();
+                WorldSpawnLifecycleState ready = Read(camp);
+                Require(nearby.Where(message => message.Name == camp.Site.TowerName)
+                        .Select(message => message.Identity).Distinct().Count() == 1
+                    && !nearby.Any(message => message.Name == camp.Site.AgentName)
+                    && ready.Phase == WorldSpawnPhase.Ready && ready.DeadlineUtc == null
+                    && ready.Version == expired.Version + 1 && ready.Cycle == cooldown.Cycle,
+                    "dreadloch-idle-post-expiration-not-exactly-one-restored-tower-" + camp.Site.Playfield);
+                Evidence(camp, round, "POST_EXPIRATION_REENTRY",
+                    $"CYCLE={ready.Cycle} VERSION={ready.Version} PROJECTED_DUE_UTC={expired.DeadlineUtc:O} TOWER={tower.Identity.Instance} DISTINCT_TOWERS=1 AGENT=0");
+                Evidence(camp, round, "CYCLE_PASS", $"CYCLE={ready.Cycle}");
+            }
+        }
+        zone.Stop();
+        login.Stop();
+        world.Stop();
+        Console.WriteLine($"CONNECTED_DREADLOCH_IDLE_LIFECYCLE=PASS CAMPS={camps.Length} ROUNDS_PER_CAMP={rounds} "
+            + $"ZONE_PID={zone.Id} ZONE_SHA256={zone.BinarySha256} NATURAL_IDLE_SECONDS=600 "
+            + "COOLDOWN_ADVANCED_AFTER_UNCHANGED_READ=YES RETAIL_CLIENT=NOT_EXERCISED PRODUCTION_CONTACT=NO");
+
+        (NaturalDreadlochCycle Cycle, WorldSpawnLifecycleState Cooldown, int Board) CompleteBattle(DreadlochIdleCamp camp,
+            (int Owner, string Account) primary, (int Owner, string Account) companion)
+        {
+            foreach (int character in new[] { primary.Owner, companion.Owner })
+                SeedDreadlochLocation(connection, camp.Site.Playfield, camp.Placement.Position, character);
+            PrepareDreadlochNcuFighters(connection, nanos, primary.Owner, companion.Owner);
+            long now = DateTime.UtcNow.Ticks;
+            quests.SaveCharacterQuest(new CharacterQuestRow
+            {
+                CharacterId = primary.Owner, QuestId = camp.Site.Quest, State = (int)QuestState.Active,
+                RequiredCount = 1, AssignedAtUtcTicks = now, UpdatedAtUtcTicks = now
+            });
+            using var lead = EnterChest(fixture, password, out _, primary.Account, primary.Owner, observeCorpsePrefixes: true);
+            using var peer = EnterChest(fixture, password, out _, companion.Account, companion.Owner, observeCorpsePrefixes: true);
+            VerifyNaturalDreadlochTower(camp.Site, camp.Placement, FindDreadlochNpc(lead, camp.Site.TowerName));
+            VerifyDreadlochNcuHit(camp.Site, lead, peer, primary.Owner, companion.Owner);
+            var agent = FindDreadlochNpc(lead, camp.Site.AgentName);
+            Require(AtDreadlochPoint(agent.Coordinates, camp.Placement.Position[0] + 5, camp.Placement.Position[2], 0.25f),
+                "dreadloch-idle-successor-authored-position-" + camp.Site.Playfield);
+            NaturalDreadlochCycle cycle = FinishNaturalDreadlochCycle(lead, zone, camp.Site, camp.Placement,
+                primary.Account, primary.Owner, agent);
+            WaitForDreadlochEntries(lead);
+            Require(lead.Received.OfType<SimpleCharFullUpdateMessage>().Where(message => message.Name == camp.Site.AgentName)
+                .Select(message => message.Identity).Distinct().Count() == 1,
+                "dreadloch-idle-successor-duplicated-" + camp.Site.Playfield);
+            WorldSpawnLifecycleState cooldown = Read(camp);
+            Require(cooldown.Phase == WorldSpawnPhase.Cooldown && cooldown.DeadlineUtc == cycle.DueAtUtc
+                && cycle.MeritBoards == 1, "dreadloch-idle-agent-death-cooldown-and-loot-" + camp.Site.Playfield);
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var corpse = lifecycle.LoadCorpsesAsync(new(camp.Site.Playfield, camp.Site.Playfield), DateTime.UtcNow,
+                deadline.Token).GetAwaiter().GetResult().Single(row => row.Id == cycle.CorpseId);
+            Require(corpse.Opened && corpse.Appearance.OwnerInstance == agent.Identity.Instance
+                && corpse.Appearance.LootWinner == primary.Owner, "dreadloch-idle-durable-corpse-owner-and-open");
+            PersistedItemData board = corpse.Items.Single(item => item.LowId == meritBoard && item.HighId == meritBoard
+                && item.Quality == 1 && item.StackCount == 1);
+            TakeChestItem(lead, cycle.Loot, board, 80, primary.Owner);
+            Until(() => HasQuestCredit(primary.Owner, camp.Site.Quest), "dreadloch-idle-durable-agent-quest");
+            Require(persistence.LoadCarriedItems(primary.Owner).Count(item => item.InstanceId == board.InstanceId
+                && item.ContainerPlacement == 80) == 1, "dreadloch-idle-durable-merit-board");
+            return (cycle, cooldown, board.InstanceId);
+        }
+
+        bool HasQuestCredit(int character, string quest)
+            => quests.LoadForCharacter(character).Any(row => row.QuestId == quest
+                && row.State == (int)QuestState.Completed && row.Progress == 1);
+
+        WorldSpawnLifecycleState Read(DreadlochIdleCamp camp)
+        {
+            int playfield = camp.Site.Playfield;
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             IReadOnlyDictionary<string, WorldSpawnLifecycleState> states =
-                lifecycle!.LoadAsync(scope, timeout.Token).GetAwaiter().GetResult();
-            Require(states.TryGetValue(key, out WorldSpawnLifecycleState? state)
-                && state.Phase == WorldSpawnPhase.Cooldown && state.DeadlineUtc == cycle.DueAtUtc,
-                "dreadloch-idle-reentry-authored-cooldown-missing-" + playfield);
+                lifecycle.LoadAsync(new(playfield, playfield), timeout.Token).GetAwaiter().GetResult();
+            Require(states.TryGetValue(camp.Key, out WorldSpawnLifecycleState? state),
+                "dreadloch-idle-lifecycle-row-missing-" + playfield);
             return state!;
+        }
+
+        void WaitForUnload(DreadlochIdleCamp camp, int round, string phase, long disconnectedAt)
+        {
+            string marker = $"Empty playfield unloaded playfield={camp.Site.Playfield} emptyLifetimeSeconds=600";
+            string observed = zone.WaitForObservedLine(line => line.Contains(marker, StringComparison.Ordinal)
+                && !observedUnloads.Contains(line), TimeSpan.FromMinutes(15),
+                $"dreadloch-idle-unload-not-observed-{camp.Site.Playfield}-{round}-{phase}");
+            observedUnloads.Add(observed);
+            TimeSpan elapsed = Stopwatch.GetElapsedTime(disconnectedAt);
+            Require(elapsed >= TimeSpan.FromMinutes(10), "dreadloch-idle-unloaded-before-natural-lifetime");
+            Evidence(camp, round, phase, FormattableString.Invariant($"ELAPSED_SECONDS={elapsed.TotalSeconds:F3} LOG={observed.Trim()}"));
+        }
+
+        void Evidence(DreadlochIdleCamp camp, int round, string phase, string details)
+        {
+            Require(!zone.HasExited, $"dreadloch-idle-unexpected-zone-exit-{camp.Site.Playfield}-{round}-{phase}");
+            Console.WriteLine($"DREADLOCH_IDLE_PHASE PLAYFIELD={camp.Site.Playfield} ROUND={round} ZONE_PID={zone.Id} PHASE={phase} {details}");
         }
     }
 
@@ -115,6 +269,12 @@ static partial class ConnectedAcceptanceSmoke
         SimpleCharFullUpdateMessage agent = FindDreadlochNpc(client, site.AgentName);
         Require(agent.Identity != tower.Identity && agent.Level == 300 && agent.MonsterData == site.AgentMonsterData,
             "natural-reset-agent-identity-" + site.Playfield);
+        return FinishNaturalDreadlochCycle(client, zone, site, placement, account, owner, agent);
+    }
+
+    static NaturalDreadlochCycle FinishNaturalDreadlochCycle(ConnectedWireClient client, ConnectedEngineProcess zone,
+        DreadlochSite site, PlayfieldSpawnEntry placement, string account, int owner, SimpleCharFullUpdateMessage agent)
+    {
         MoveDreadlochFighter(client, owner, agent.Coordinates);
         long startTimestamp = Stopwatch.GetTimestamp();
         DateTime attackAtUtc = DateTime.UtcNow;
@@ -145,7 +305,8 @@ static partial class ConnectedAcceptanceSmoke
             "dreadloch-reset-deadline-outside-agent-death-window-" + site.Playfield);
         Console.WriteLine($"DREADLOCH_NATURAL_RESET_STARTED PLAYFIELD={site.Playfield} ZONE_PID={zone.Id} " +
             $"AGENT_ATTACK_UTC={attackAtUtc:O} AGENT_CORPSE_UTC={corpseAtUtc:O} RESET_START_UTC={resetAtUtc:O} DUE_UTC={dueAtUtc:O}");
-        return new NaturalDreadlochCycle(site, placement, account, owner, startTimestamp, dueAtUtc, meritBoards);
+        return new NaturalDreadlochCycle(site, placement, account, owner, startTimestamp, dueAtUtc, meritBoards,
+            corpse.Identity.Instance, loot);
     }
 
     static void ObserveNaturalDreadlochReset(DisposableSchemaDatabase fixture, string password, ConnectedEngineProcess zone,

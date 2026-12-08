@@ -332,15 +332,16 @@ static partial class ConnectedAcceptanceSmoke
         }
     }
 
-    static void FormWorldKillXpTeam(ConnectedWireClient lead, ConnectedWireClient peer)
+    static void FormWorldKillXpTeam(ConnectedWireClient lead, ConnectedWireClient peer,
+        int leadOwner = Owner, int peerOwner = ChestPeerOwner)
     {
-        Identity leader = ChestCharacter(Owner);
-        Identity member = ChestCharacter(ChestPeerOwner);
+        Identity leader = ChestCharacter(leadOwner);
+        Identity member = ChestCharacter(peerOwner);
         lead.Send(new CharacterActionMessage
-        { Identity = leader, Action = CharacterActionType.TeamRequestInvite, Target = member }, Owner);
+        { Identity = leader, Action = CharacterActionType.TeamRequestInvite, Target = member }, leadOwner);
         peer.Wait<CharacterActionMessage>(message => message.Action == CharacterActionType.TeamRequestInvite && message.Target == leader);
         peer.Send(new CharacterActionMessage
-        { Identity = member, Action = CharacterActionType.TeamRequestReply, Target = leader, Parameter2 = 1 }, ChestPeerOwner);
+        { Identity = member, Action = CharacterActionType.TeamRequestReply, Target = leader, Parameter2 = 1 }, peerOwner);
         lead.Wait<TeamMemberMessage>(message => message.Member == member);
         peer.Wait<TeamMemberMessage>(message => message.Member == leader);
     }
