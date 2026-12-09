@@ -2,6 +2,9 @@ namespace ZoneEngine_New.Core.Helpers
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
+
+    using AORebirth.Interfaces.Persistence.World;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
 
@@ -62,6 +65,28 @@ namespace ZoneEngine_New.Core.Helpers
             _firstCreditOrder.Clear();
             _npcDamagers.Clear();
             _nextOrder = 0;
+        }
+
+        internal WorldSpawnDamage[] CaptureSpawnDamage()
+            => _damage.Keys.OrderBy(instance => _firstCreditOrder[instance])
+                .Select(instance => new WorldSpawnDamage((int)_identities[instance].Type,
+                    instance, _damage[instance], IsPlayerDamager(instance))).ToArray();
+
+        internal void RestoreSpawnDamage(WorldSpawnDamage[] damage)
+        {
+            Clear();
+            int retiredNpc = 0;
+            foreach (WorldSpawnDamage entry in damage)
+            {
+                // Runtime NPC handles may be reused after reload. Keep damage from the departed actors
+                // in its original order without assigning it to unrelated, newly created NPCs.
+                var identity = new Identity
+                {
+                    Type = (IdentityType)entry.IdentityType,
+                    Instance = entry.IsPlayer ? entry.Instance : --retiredNpc
+                };
+                Record(identity, entry.Damage, entry.IsPlayer);
+            }
         }
 
         bool IsPlayerDamager(int instance) => !_npcDamagers.Contains(instance);

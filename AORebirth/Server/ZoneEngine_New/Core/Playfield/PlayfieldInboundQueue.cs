@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.Playfield
     using System.Threading.Channels;
 
     using SmokeLounge.AOtomation.Messaging.Messages;
+    using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
     using ZoneEngine_New.Core.Network;
 
@@ -78,14 +79,30 @@ namespace ZoneEngine_New.Core.Playfield
                         break;
 
                     case GameplayInboundItem gameplay:
-                        Metrics.TickStallWatch.Stage(
-                            InboundStageName(gameplay.Body),
-                            gameplay.Session.Player?.Identity.Instance ?? 0);
-                        // Module events this message causes carry its receive time as RequestTimestamp.
-                        using (Modules.ModuleRequest.Begin(gameplay.ReceivedAt))
-                            router.Route(new Message { Body = gameplay.Body }, gameplay.Session);
+                        if (gameplay.Body is not CharDCMoveMessage && gameplay.Session.Player is { } player
+                            && player.SaveState.DeferProgression(() =>
+                            {
+                                if (!ReferenceEquals(gameplay.Session.Player, player))
+                                    return;
+                                if (ReferenceEquals(player.Playfield, owner))
+                                    DispatchGameplay(gameplay);
+                                else
+                                    player.Playfield?.TryEnqueue(gameplay);
+                            }))
+                            break;
+
+                        DispatchGameplay(gameplay);
                         break;
                 }
+            }
+
+            void DispatchGameplay(GameplayInboundItem gameplay)
+            {
+                Metrics.TickStallWatch.Stage(InboundStageName(gameplay.Body),
+                    gameplay.Session.Player?.Identity.Instance ?? 0);
+                // Module events this message causes carry its receive time as RequestTimestamp.
+                using (Modules.ModuleRequest.Begin(gameplay.ReceivedAt))
+                    router.Route(new Message { Body = gameplay.Body }, gameplay.Session);
             }
         }
     }

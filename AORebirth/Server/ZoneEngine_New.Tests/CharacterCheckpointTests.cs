@@ -7,6 +7,8 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 
+using AORebirth.Interfaces.Persistence.Characters;
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -58,6 +60,56 @@ public sealed class CharacterCheckpointTests
         state.MarkCommitted(logout, [], null);
 
         Assert.IsFalse(state.IsNewerThanCommitted(checkpoint));
+    }
+
+    [TestMethod]
+    public void Committed_world_kill_progression_rejects_an_already_queued_checkpoint()
+    {
+        var characters = new RecordingCharacterRepository();
+        using var snapshots = new CharacterSnapshotService(characters, new UnusedStatRepository(), new StubLogger());
+        Player player = HydratedPlayer(506);
+        long due = Environment.TickCount64 + CharacterSnapshotService.CheckpointIntervalMilliseconds;
+        player.Stats.Set(CharacterStat.XP, 1400, StatDetail.Base);
+        var grant = new WorldKillXpPending(1, Guid.NewGuid(), player.Identity.Instance,
+            [new WorldKillXpGrant(false, 145, 145, 10, false)]);
+        var progress = new WorldKillXpMutation
+        {
+            Stats =
+            [
+                new CharacterStatData { StatId = (int)CharacterStat.XP, StatValue = 1545 },
+                new CharacterStatData { StatId = (int)CharacterStat.Level, StatValue = 2 }
+            ]
+        };
+        int commits = 0;
+
+        lock (player.PersistenceGate)
+        {
+            snapshots.CheckpointIfDue(player, due);
+            long beforeCommit = player.SaveState.NextSequence();
+            player.SaveState.BeginProgression(progress.Stats);
+            Assert.IsTrue(snapshots.CommitWorldKillXp(player, grant, progress, Commit));
+            Assert.IsFalse(player.SaveState.IsNewerThanCommitted(beforeCommit));
+
+            player.Stats.Set(CharacterStat.XP, 1545, StatDetail.Base);
+            player.Stats.Set(CharacterStat.Level, 2, StatDetail.Base);
+            player.SaveState.EndProgression(false, action => action());
+        }
+
+        player.Stats.Set(CharacterStat.Strength, 7, StatDetail.Base);
+        snapshots.CheckpointIfDue(player, due + CharacterSnapshotService.CheckpointIntervalMilliseconds);
+        Checkpoint write = characters.WaitForWrite(1);
+        CollectionAssert.AreEqual(new[] { ((int)CharacterStat.Strength, 7) },
+            write.Stats.Select(stat => (stat.StatId, stat.StatValue)).ToArray());
+        Assert.AreEqual(1, commits);
+
+        bool Commit(WorldKillXpPending pending, WorldKillXpMutation mutation, Func<bool> ownsCharacter)
+        {
+            Assert.AreSame(grant, pending);
+            Assert.AreSame(progress, mutation);
+            Assert.IsTrue(ownsCharacter());
+            commits++;
+            return true;
+        }
     }
 
     [TestMethod]
@@ -231,4 +283,5 @@ public sealed class CharacterCheckpointTests
         public IReadOnlyList<StatRecord> GetForCharacter(int characterId) => throw new InvalidOperationException("Unexpected stats read.");
         public void UpsertForCharacter(int characterId, IReadOnlyList<StatRecord> stats) => throw new InvalidOperationException("Checkpoints must be one transaction with location.");
     }
+
 }

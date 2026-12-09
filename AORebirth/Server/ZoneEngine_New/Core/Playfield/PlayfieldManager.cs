@@ -28,6 +28,7 @@ namespace ZoneEngine_New.Core.Playfield
     using ZoneEngine.Core.Missions;
     using AORebirth.Interfaces.Persistence.Missions;
     using AORebirth.Interfaces.Persistence.Shops;
+    using AORebirth.Interfaces.Persistence.World;
 
     public sealed class PlayfieldManager : IDisposable
     {
@@ -101,8 +102,14 @@ namespace ZoneEngine_New.Core.Playfield
             Quests.IGeneratedMissionLifecycleModule? missionLifecycle = null,
             IMissionDungeonPopulationModule? dungeonPopulation = null,
             IMissionDungeonObjectivePlacement? dungeonObjectives = null,
-            IMissionDungeonDoorModule? dungeonDoors = null)
+            IMissionDungeonDoorModule? dungeonDoors = null,
+            IWorldSpawnLifecycleDao? spawnLifecycle = null,
+            InventoryActionService? inventoryActions = null,
+            WorldKillXpDelivery? worldKillXp = null)
         {
+            SpawnLifecycle = spawnLifecycle;
+            InventoryActions = inventoryActions;
+            WorldKillXp = worldKillXp;
             World = world;
             _crossInstance = crossInstance;
             Vicinity = vicinity;
@@ -161,10 +168,37 @@ namespace ZoneEngine_New.Core.Playfield
                     SweepEmptyPlayfields(DateTime.UtcNow);
                     try { Teams.AdvanceTeamLevels(); }
                     catch (Exception exception) { _logger.Error(exception, "Local team coordination sweep failed"); }
+                    SweepExpiredWorldCorpses();
                 },
                 null,
                 TimeSpan.FromSeconds(30),
                 TimeSpan.FromSeconds(30));
+        }
+
+        internal IWorldSpawnLifecycleDao? SpawnLifecycle { get; }
+        internal InventoryActionService? InventoryActions { get; }
+        internal WorldKillXpDelivery? WorldKillXp { get; }
+
+        private int _sweepingWorldCorpses;
+
+        private void SweepExpiredWorldCorpses()
+        {
+            if (SpawnLifecycle is not { } lifecycle || Interlocked.Exchange(ref _sweepingWorldCorpses, 1) != 0)
+                return;
+
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                lifecycle.SweepExpiredCorpsesAsync(DateTime.UtcNow, timeout.Token).GetAwaiter().GetResult();
+            }
+            catch (Exception error)
+            {
+                _logger.Error(error, "Expired world corpse maintenance failed.");
+            }
+            finally
+            {
+                Volatile.Write(ref _sweepingWorldCorpses, 0);
+            }
         }
 
         public TeamService Teams { get; }
@@ -530,7 +564,16 @@ namespace ZoneEngine_New.Core.Playfield
             }
 
             ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("pf.build", playfieldId);
-            created.Build();
+            try
+            {
+                created.GetRequiredService<HashSpawnSystem>().LoadEncounterLifecyclesAsync().GetAwaiter().GetResult();
+                created.Build();
+            }
+            catch
+            {
+                created.Dispose();
+                throw;
+            }
 
             lock (_sync)
             {
@@ -943,14 +986,26 @@ namespace ZoneEngine_New.Core.Playfield
             lock (_sync)
             {
                 playfields = new List<Playfield>(_playfields.Values);
-                _playfields.Clear();
-                _playersByCharacterId.Clear();
             }
 
-            foreach (Playfield playfield in playfields)
-                playfield.Dispose();
+            try
+            {
+                Task.WhenAll(playfields.Select(playfield => playfield.DrainSpawnLifecyclesAsync()))
+                    .WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+            }
+            finally
+            {
+                lock (_sync)
+                {
+                    _playfields.Clear();
+                    _playersByCharacterId.Clear();
+                }
 
-            _metricsRegistry.Clear();
+                foreach (Playfield playfield in playfields)
+                    playfield.Dispose();
+
+                _metricsRegistry.Clear();
+            }
         }
     }
 }

@@ -351,6 +351,42 @@ namespace ZoneEngine_New.Core.Nanos
         }
 
         /// <summary>
+        /// Native RemoveBuff uses a strict NCU ceiling, a school and a maximum count. The original descriptions
+        /// of Minor NCU Crash and NCU Crash establish the ceiling and count. Andrew's Nano Remover uses the
+        /// same opcode for both buffs and debuffs.
+        /// </summary>
+        public static bool TryStripSchool(Character owner, int ncuLimit, int school, int count)
+        {
+            ArgumentNullException.ThrowIfNull(owner);
+            if (ncuLimit <= 0 || school is < 1 or > 5 || count <= 0)
+                return false;
+
+            int matches = 0;
+            foreach (Buff buff in owner.Buffs)
+            {
+                if (!InRange(buff))
+                    continue;
+
+                // The native selection order and the strip eligibility of protected or zero-cost entries
+                // are unknown. Leave this school untouched whenever either could change the result.
+                if (buff.NcuCost == 0 || ((NanoFlags)buff.Flags & (NanoFlags.NotRemovable | NanoFlags.NoRemoveNoNCUFriendly)) != 0
+                    || (!buff.IsHostile && !buff.CanCancel) || ++matches > count)
+                    return false;
+            }
+
+            if (matches == 0)
+                return true;
+
+            List<Buff> removed = owner.RemoveBuffs(InRange);
+            foreach (Buff buff in removed)
+                AnnounceBuffRemoved(owner, buff);
+            return true;
+
+            bool InRange(Buff buff)
+                => buff.NcuCost < ncuLimit && buff.Stats.TryGetValue(CharacterStat.School, out int actual) && actual == school;
+        }
+
+        /// <summary>
         /// ReduceNanoStrainDuration: every NCU entry of <paramref name="strain"/> on <paramref name="owner"/> ends
         /// <paramref name="seconds"/> sooner. One that this runs out leaves NCU as a strip does (its OnTerminate runs);
         /// the rest keep running, and the client is told the time they have left.

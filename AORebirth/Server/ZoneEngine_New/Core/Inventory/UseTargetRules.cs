@@ -35,6 +35,7 @@ namespace ZoneEngine_New.Core.Inventory
             NoHostileTarget,
             NotAttackable,
             NoFriendlyTarget,
+            NoSelectedTarget,
             OutOfRange,
             NoLineOfSight
         }
@@ -63,12 +64,47 @@ namespace ZoneEngine_New.Core.Inventory
         public static bool AppliesToFriendly(CanFlags can) => !IsHostileTargeted(can) && (can & CanFlags.ApplyOnFriendly) != 0;
 
         /// <summary>
+        /// Some inventory uses without Can targeting flags apply an effect to a named NPC family and explicitly
+        /// use OnTarget to read the selected NPC family in another branch. They use the selected character
+        /// even though the template gives neither a friendly nor a hostile action.
+        /// </summary>
+        public static bool UsesNpcFamilySelection(ItemTemplate template, CanFlags can)
+        {
+            if (IsHostileTargeted(can) || AppliesToFriendly(can) || (can & CanFlags.ApplyOnSelf) != 0
+                || !template.SpellList.TryGetValue(EventType.OnUse, out var spells))
+                return false;
+
+            return spells.Exists(spell => spell.Target == (int)ItemTarget.Target
+                    && spell.Requirements.Exists(requirement => IsNpcFamilyCriterion(requirement)
+                        && requirement.Operator == (int)Operator.EqualTo))
+                && spells.Exists(spell => spell.Requirements.Exists(requirement => requirement.Operator == (int)Operator.OnTarget)
+                    && spell.Requirements.Exists(IsNpcFamilyCriterion));
+
+            static bool IsNpcFamilyCriterion(ItemRequirement requirement)
+                => requirement.StatNumber == (int)CharacterStat.NPCFamily && requirement.Value > 0
+                    && requirement.Operator is (int)Operator.EqualTo or (int)Operator.Unequal;
+        }
+
+        /// <summary>
         /// Resolves the target of a character-targeted use. False with <paramref name="failure"/> when there is no valid target.
         /// </summary>
-        public static bool TryResolve(Player user, CanFlags can, out Character target, out Failure failure)
+        public static bool TryResolve(Player user, CanFlags can, out Character target, out Failure failure, bool useNpcFamilySelection = false)
         {
             target = user;
             failure = Failure.None;
+
+            if (useNpcFamilySelection)
+            {
+                if (SelectedCharacter(user) is not Character selected)
+                {
+                    failure = Failure.NoSelectedTarget;
+                    return false;
+                }
+
+                target = selected;
+                failure = Revalidate(user, can, target, useNpcFamilySelection: true) ?? Failure.None;
+                return failure == Failure.None;
+            }
 
             if (AppliesToFriendly(can))
             {
@@ -118,17 +154,18 @@ namespace ZoneEngine_New.Core.Inventory
         /// Rechecks the captured recipient when a delayed use finishes. Friendly recipients must remain present, alive
         /// and connected. Hostile recipients must remain attackable and, when required, still the one being fought.
         /// </summary>
-        public static Failure? Revalidate(Player user, CanFlags can, Character target)
+        public static Failure? Revalidate(Player user, CanFlags can, Character target, bool useNpcFamilySelection = false)
         {
-            if (AppliesToFriendly(can))
+            if (useNpcFamilySelection || AppliesToFriendly(can))
             {
+                Failure unavailable = useNpcFamilySelection ? Failure.NoSelectedTarget : Failure.NoFriendlyTarget;
                 if (target.IsDead || user.Playfield == null || !ReferenceEquals(target.Playfield, user.Playfield)
                     || (target is Player recipient && recipient.Session?.State != SessionState.InPlay))
-                    return Failure.NoFriendlyTarget;
+                    return unavailable;
                 if (!ReferenceEquals(target, user)
                     && (!user.Playfield.GetRequiredService<DynelRegistry>().TryGet(target.Identity, out Dynel? current)
                         || !ReferenceEquals(current, target)))
-                    return Failure.NoFriendlyTarget;
+                    return unavailable;
                 return null;
             }
 
@@ -168,6 +205,9 @@ namespace ZoneEngine_New.Core.Inventory
                     break;
                 case Failure.NoFriendlyTarget:
                     RequirementFeedback.SendText(user, "You need a valid friendly target to use this.");
+                    break;
+                case Failure.NoSelectedTarget:
+                    RequirementFeedback.SendText(user, "Select a valid target to use this item.");
                     break;
                 case Failure.OutOfRange:
                     RequirementFeedback.SendText(user, "Your target is out of range.");

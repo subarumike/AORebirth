@@ -28,13 +28,14 @@ namespace ZoneEngine_New.Core.Inventory
             }
         }
 
-        public static void ApplyItem(Item item, bool includeWield, StatCollection stats, int? overEquipLevel = null)
+        public static void ApplyItem(Item item, bool includeWield, StatCollection stats, int? overEquipLevel = null,
+            bool? playshiftSuppressed = null)
         {
             ArgumentNullException.ThrowIfNull(item);
             ArgumentNullException.ThrowIfNull(stats);
 
             // Worn where its PlayShiftRequirements fail: equipped, but it adds nothing.
-            if (item.PlayshiftSuppressed)
+            if (playshiftSuppressed ?? item.PlayshiftSuppressed)
                 return;
 
             // The client re-applies only an OE armor item's OnWear functions at its over-equipped level (Gamecode.dll

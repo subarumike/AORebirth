@@ -149,6 +149,45 @@ public sealed class ScheolVicinityTrapTests
         Assert.AreEqual(1, field.Simulation.VicinityTriggerCount);
     }
 
+    [TestMethod]
+    public void SpawnItemUsesNativeInventoryAndWorldDestinations()
+    {
+        using var field = new TrapPlayfield(withTrap: false);
+        Player player = field.AddPlayer(1);
+        var template = new ItemTemplate
+        {
+            SpellList = new()
+            {
+                [EventType.OnUse] = [SpawnItem(flags: 1)]
+            }
+        };
+        var repository = field.Playfield.GetRequiredService<IInventoryRepository>();
+        var items = field.Playfield.GetRequiredService<IItemBuilder>();
+
+        Assert.IsTrue(template.ExecuteOnUseSpells(player, repository, items));
+        Item granted = player.Inventory.Inventory.Content.Values.Single();
+        Assert.AreEqual(TrapId, granted.LowId);
+        Assert.AreEqual(1, granted.Quality);
+        Assert.IsFalse(field.Registry.Dynels().OfType<WorldItem>().Any());
+
+        template.SpellList[EventType.OnUse] = [SpawnItem(flags: 0)];
+        DateTime start = DateTime.UtcNow;
+        Assert.IsTrue(template.ExecuteOnUseSpells(player, repository, items));
+        WorldItem placed = field.Registry.Dynels().OfType<WorldItem>().Single();
+        Assert.AreEqual(TrapId, placed.LowId);
+        Assert.AreEqual(1, placed.Quality);
+        Assert.AreEqual(player.Identity, placed.Owner);
+        Assert.AreEqual(player.Position.xf + 2, placed.Position.xf);
+        Assert.AreEqual(player.Position.yf + 3, placed.Position.yf);
+        Assert.AreEqual(player.Position.zf + 4, placed.Position.zf);
+        Assert.IsTrue(placed.ExpiresAtUtc >= start.AddSeconds(30));
+        Assert.IsTrue(placed.ExpiresAtUtc <= DateTime.UtcNow.AddSeconds(30));
+        Assert.AreEqual(1, player.Inventory.Inventory.Content.Count);
+
+        static ItemSpell SpawnItem(int flags) =>
+            Action(FunctionType.SpawnItem, ItemTarget.Target, ["TEST", 1, 0, 30, flags, 2, 3, 4]);
+    }
+
     static int Warns(Player player) => ((RecordingZoneSession)player.Session!).Sent
         .OfType<ChatTextMessage>().Count(message => message.Text == Warning);
 
@@ -206,6 +245,8 @@ public sealed class ScheolVicinityTrapTests
             Directory.CreateDirectory(areaData);
             File.WriteAllText(Path.Combine(_dataRoot, "NpcTemplates.json"),
                 """{"CRTR":{"Templates":[{"Name":"Fixture creature","Level":300,"Stats":{"54":300,"1":100},"Features":["NoCombat"]}]}}""");
+            File.WriteAllText(Path.Combine(_dataRoot, "ItemTemplates.json"),
+                $$$"""{"TEST":{"Templates":[{{{TrapId}}}]}}""");
             if (withTrap)
             {
                 var spawn = new PlayfieldSpawnEntry
@@ -238,6 +279,7 @@ public sealed class ScheolVicinityTrapTests
                 .AddSingleton<IZoneLogger>(logger).AddSingleton<IGameData>(data)
                 .AddSingleton<IItemBuilder>(items).AddSingleton<IItemTemplateCatalog>(catalog)
                 .AddSingleton<IInventoryRepository>(new StubInventoryRepository())
+                .AddSingleton(minter)
                 .AddSingleton(inventoryMoves)
                 .AddSingleton(new WorldSimulationAccess { Instance = Simulation })
                 .AddSingleton(StaticObjectStateMachineCatalog.Empty).AddSingleton<AreaTriggerService>()

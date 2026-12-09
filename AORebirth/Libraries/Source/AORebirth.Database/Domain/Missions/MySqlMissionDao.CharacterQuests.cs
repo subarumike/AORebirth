@@ -1,17 +1,123 @@
 namespace AORebirth.Database.Domain.Missions
 {
     using System;
+    using System.Collections.Generic;
+    using System.Data;
     using System.Globalization;
     using System.Linq;
     using AORebirth.Database.Domain.Quests;
     using AORebirth.Interfaces.Persistence.Missions;
+    using AORebirth.Interfaces.Persistence.World;
     using Dapper;
 
     public sealed partial class MySqlMissionDao
     {
+        // The lifecycle owner commits or rolls back these writes with its successful operation.
+        // A verified retry only reads projections of observations that were already committed.
+        internal static IReadOnlyList<WorldQuestKillProgress> ApplyWorldKillCredits(IDbConnection connection,
+            IDbTransaction transaction, Guid operationId, IReadOnlyList<WorldQuestKillCredit> credits, bool readOnly = false)
+        {
+            if (transaction == null || !ReferenceEquals(transaction.Connection, connection))
+                throw new ArgumentException("Quest kill credit requires the active lifecycle transaction.", nameof(transaction));
+            if (operationId == Guid.Empty)
+                throw new ArgumentException("Quest kill credit requires the exact lifecycle operation.", nameof(operationId));
+
+            var results = new List<WorldQuestKillProgress>();
+            foreach (var owner in credits.Where(credit => credit.Completion).GroupBy(credit => credit.CharacterId)
+                .OrderBy(group => group.Key))
+            {
+                if (!connection.Query<int>("SELECT Id FROM characters WHERE Id=@Id FOR UPDATE",
+                    new { Id = owner.Key }, transaction).Any())
+                    continue;
+
+                var scope = new MySqlMissionDaoTransaction(owner.Key, null, connection, transaction);
+                try
+                {
+                    foreach (var credit in owner.OrderBy(credit => credit.QuestId, StringComparer.Ordinal))
+                    {
+                        var progress = scope.ApplyWorldKill(operationId, credit, readOnly);
+                        if (progress != null)
+                            results.Add(progress);
+                    }
+                    scope.EnsureCanCommit();
+                }
+                finally
+                {
+                    // No DTO mutation versions are owned by this scope.
+                    scope.Complete(false);
+                }
+            }
+            return results;
+        }
+
         private sealed partial class MySqlMissionDaoTransaction : ICharacterQuestCompletionTransaction, ICharacterQuestObjectiveCollectionTransaction
         {
             private const string CharacterQuestRewardType = "CharacterQuestCompletion";
+            private const string WorldKillObjectiveId = "world-kill";
+
+            internal WorldQuestKillProgress ApplyWorldKill(Guid operationId, WorldQuestKillCredit credit, bool readOnly)
+            {
+                if (credit.AssignedAtUtcTicks <= 0 || credit.ObservedAtUtcTicks < credit.AssignedAtUtcTicks
+                    || credit.RequiredCount <= 0 || (credit.ExpiresAtUtcTicks != 0 && credit.ExpiresAtUtcTicks <= credit.ObservedAtUtcTicks))
+                    throw new ArgumentException("Quest kill credit does not match a live assignment at the time of the kill.", nameof(credit));
+
+                var quest = this.ReadCharacterQuest(credit.QuestId);
+                if (quest == null || quest.Source != 0 || quest.CharacterId != credit.CharacterId
+                    || !string.Equals(quest.QuestId, credit.QuestId, StringComparison.Ordinal)
+                    || quest.AssignedAtUtcTicks != credit.AssignedAtUtcTicks || quest.RequiredCount != credit.RequiredCount)
+                    return null;
+
+                var observationKey = credit.AssignedAtUtcTicks.ToString(CultureInfo.InvariantCulture)
+                    + ":" + operationId.ToString("N", CultureInfo.InvariantCulture);
+                if (readOnly)
+                {
+                    var observed = this.connection.Query<int>("SELECT 1 FROM missionobjectiveobservations "
+                        + "WHERE CharacterId=@CharacterId AND QuestId=@QuestId AND ObjectiveId=@ObjectiveId "
+                        + "AND ObservationKey=@ObservationKey",
+                        new { this.CharacterId, quest.QuestId, ObjectiveId = WorldKillObjectiveId, ObservationKey = observationKey },
+                        this.transaction).Any();
+                    return observed && quest.State == 1 && quest.Progress == quest.RequiredCount
+                        ? WorldKillProgress(quest) : null;
+                }
+
+                // The actor may have processed the expiry while the accepted kill was awaiting the DAO.
+                // Only the original assignment can be reopened, and only for an observation preceding expiry.
+                bool expiredAfterKill = quest.State == 4 && credit.ExpiresAtUtcTicks != 0
+                    && quest.UpdatedAtUtcTicks >= credit.ExpiresAtUtcTicks;
+                if (quest.State != 1 && !expiredAfterKill || quest.Progress >= quest.RequiredCount)
+                    return null;
+                if (!this.TryAddObservation(new MissionObjectiveObservationData
+                {
+                    CharacterId = this.CharacterId,
+                    QuestId = quest.QuestId,
+                    ObjectiveId = WorldKillObjectiveId,
+                    ObservationKey = observationKey,
+                    EventType = WorldKillObjectiveId,
+                    ObservedAtUtcTicks = credit.ObservedAtUtcTicks
+                }))
+                    return null;
+
+                if (expiredAfterKill)
+                {
+                    var restored = this.ExecuteWrite("UPDATE characterquests SET State=1 "
+                        + "WHERE CharacterId=@CharacterId AND QuestId=@QuestId AND State=4 AND AssignedAtUtcTicks=@Assigned",
+                        new { this.CharacterId, quest.QuestId, Assigned = quest.AssignedAtUtcTicks }, this.transaction);
+                    this.RequireSingleWrite(restored, "restore quest earned before expiry", quest.QuestId, 0);
+                }
+
+                var result = this.TryEarnCharacterQuest(new CharacterQuestEarnRequest
+                {
+                    QuestId = quest.QuestId,
+                    AssignedAtUtcTicks = quest.AssignedAtUtcTicks,
+                    NowUtcTicks = Math.Max(credit.ObservedAtUtcTicks, quest.UpdatedAtUtcTicks)
+                });
+                if (result.Status != CharacterQuestCompletionStatus.Earned)
+                    throw new InvalidOperationException("A qualified quest kill could not advance its exact assignment.");
+                return WorldKillProgress(result.Quest);
+            }
+
+            private static WorldQuestKillProgress WorldKillProgress(CharacterQuestCompletionSnapshotData quest)
+                => new WorldQuestKillProgress(quest.CharacterId, quest.QuestId, quest.AssignedAtUtcTicks, quest.Progress);
 
             public CharacterQuestCompletionSnapshotData ReadCharacterQuest(string questId)
             {

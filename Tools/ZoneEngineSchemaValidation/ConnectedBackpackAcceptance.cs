@@ -137,9 +137,11 @@ static partial class ConnectedAcceptanceSmoke
         }
     }
 
-    static void SeedBackpackPlayers(MySqlConnection connection, string password)
+    static void SeedBackpackPlayers(MySqlConnection connection, string password, params (int Owner, string Account)[] roster)
     {
-        foreach ((int owner, string account) in new[] { (Owner, Account), (ChestPeerOwner, ChestPeerAccount) })
+        if (roster.Length == 0)
+            roster = [(Owner, Account), (ChestPeerOwner, ChestPeerAccount)];
+        foreach ((int owner, string account) in roster)
         {
             using var login = new MySqlCommand("INSERT INTO login (Id,CreationDate,Email,FirstName,LastName,Username,Password,AllowedCharacters,Flags,AccountFlags,Expansions,GM) VALUES (@owner,'2026-10-24','fixture@invalid','','',@account,@password,6,0,0,2047,0)", connection);
             login.Parameters.AddWithValue("@owner", owner);

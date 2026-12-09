@@ -35,6 +35,8 @@ namespace ZoneEngine_New.Core.Playfield.Locality
         private readonly Dictionary<int, DateTime> _coldSinceUtcByCell = new();
         private readonly Dictionary<int, DateTime> _lastTickUtcByCell = new();
         private readonly Dictionary<int, CellHeat> _heatByCell = new();
+
+        internal bool IsCellAsleep(int cellId) => _heatByCell.GetValueOrDefault(cellId) == CellHeat.Asleep;
         private readonly HashSet<int> _spawnCellIds = new();
 
         /// <summary>Spawn cells with a scripted NPC's point: Cold from load, whether or not the NPC is up.</summary>

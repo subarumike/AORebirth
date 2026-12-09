@@ -2,6 +2,7 @@ namespace AORebirth.Interfaces.Persistence.Characters
 {
     using System;
     using System.Collections.Generic;
+    using System.Runtime.Serialization;
 
     /// <summary>Existing characters-row gameplay projection. Other character columns are never overwritten.</summary>
     public sealed class CharacterStateData
@@ -31,6 +32,95 @@ namespace AORebirth.Interfaces.Persistence.Characters
     {
         public int StatId { get; set; }
         public int StatValue { get; set; }
+    }
+
+    /// <summary>A kill award after modifiers captured at the kill, in the caller's award order.</summary>
+    [DataContract]
+    public sealed class WorldKillXpGrant
+    {
+        public WorldKillXpGrant(bool alien, int earned, int amount, double capPercent, bool countInvader)
+        {
+            Alien = alien;
+            Earned = earned;
+            Amount = amount;
+            CapPercent = capPercent;
+            CountInvader = countInvader;
+        }
+
+        [DataMember(Name = nameof(Alien), IsRequired = true, Order = 0)]
+        public bool Alien { get; private set; }
+
+        [DataMember(Name = nameof(Earned), IsRequired = true, Order = 1)]
+        public int Earned { get; private set; }
+
+        [DataMember(Name = nameof(Amount), IsRequired = true, Order = 2)]
+        public int Amount { get; private set; }
+
+        [DataMember(Name = nameof(CapPercent), IsRequired = true, Order = 3)]
+        public double CapPercent { get; private set; }
+
+        [DataMember(Name = nameof(CountInvader), IsRequired = true, Order = 4)]
+        public bool CountInvader { get; private set; }
+    }
+
+    public sealed class WorldKillXpAward
+    {
+        public WorldKillXpAward(int characterId, WorldKillXpGrant[] grants, WorldKillXpMutation? progression = null)
+        {
+            CharacterId = characterId;
+            Grants = grants;
+            Progression = progression;
+        }
+
+        public int CharacterId { get; }
+        public WorldKillXpGrant[] Grants { get; }
+        public WorldKillXpMutation? Progression { get; }
+    }
+
+    public sealed class WorldKillXpPending
+    {
+        public WorldKillXpPending(long queueId, Guid operationId, int characterId, WorldKillXpGrant[] grants,
+            WorldKillXpMutation? progression = null)
+        {
+            QueueId = queueId;
+            OperationId = operationId;
+            CharacterId = characterId;
+            Grants = grants;
+            Progression = progression;
+        }
+
+        public long QueueId { get; }
+        public Guid OperationId { get; }
+        public int CharacterId { get; }
+        public WorldKillXpGrant[] Grants { get; }
+        public WorldKillXpMutation? Progression { get; }
+    }
+
+    [DataContract]
+    public sealed class WorldKillXpPayload
+    {
+        public WorldKillXpPayload(WorldKillXpGrant[] grants, WorldKillXpMutation progression)
+        {
+            Grants = grants;
+            Progression = progression;
+        }
+
+        [DataMember(IsRequired = true)]
+        public WorldKillXpGrant[] Grants { get; private set; }
+        [DataMember(IsRequired = true)]
+        public WorldKillXpMutation Progression { get; private set; }
+    }
+
+    /// <summary>The existing character owner's progression writes to commit with one pending award.</summary>
+    public sealed class WorldKillXpMutation
+    {
+        public int? LastLevelGain { get; set; }
+        public IList<CharacterStatData> Stats { get; set; } = new List<CharacterStatData>();
+        /// <summary>Null keeps current research. A supplied list replaces the complete stored set.</summary>
+        public IList<PersistedResearchData>? Research { get; set; }
+        /// <summary>Null keeps current trained perks. A supplied list replaces the complete stored set.</summary>
+        public IList<int>? TrainedPerks { get; set; }
+        public IList<ItemQualityData> Qualities { get; set; } = new List<ItemQualityData>();
     }
 
     public sealed class PersistedItemData
@@ -72,6 +162,21 @@ namespace AORebirth.Interfaces.Persistence.Characters
         public int FinalQuality { get; set; }
     }
 
+    public sealed class WorldCorpseOpenClaim
+    {
+        public int Playfield { get; set; }
+        public int Instance { get; set; }
+        public int Id { get; set; }
+        public int Credits { get; set; }
+        public DateTime NowUtc { get; set; }
+    }
+
+    /// <summary>A previous open already committed the cash claim, possibly before an interrupted response.</summary>
+    public sealed class WorldCorpseAlreadyOpenedException : InvalidOperationException
+    {
+        public WorldCorpseAlreadyOpenedException() : base("The durable corpse's cash has already been claimed.") { }
+    }
+
     public sealed class CharacterInventoryMutationData
     {
         public int CharacterId { get; set; }
@@ -83,6 +188,7 @@ namespace AORebirth.Interfaces.Persistence.Characters
         public IList<ItemQualityData> Qualities { get; set; } = new List<ItemQualityData>();
         public IList<int> UploadedNanoIds { get; set; } = new List<int>();
         public IList<CharacterStatData> FinalStats { get; set; } = new List<CharacterStatData>();
+        public WorldCorpseOpenClaim? WorldCorpseOpen { get; set; }
         public IList<int> EmptyContainersBeforeRetire { get; set; } = new List<int>();
     }
 

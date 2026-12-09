@@ -334,9 +334,16 @@ namespace ZoneEngine_New.Core.Inventory
         /// 91 (MeleeAC) and high 0, which a blend turned into an unknown type 22.
         /// </summary>
         private static bool IsIdentifierArgument(ItemSpell spell, int index)
-            => index == 0
+        {
+            // Native Gamecode's RemoveBuff interpolation table (0x100cd8c4) selects only Level.
+            // The NCU ceiling scales; school and count remain the authored values.
+            if (spell.Is(FunctionType.RemoveNanoEffects))
+                return index is 1 or 2;
+
+            return index == 0
                || (index == 3 && (spell.Is(FunctionType.Hit) || spell.Is(FunctionType.SpecialHit)
                    || spell.Is(FunctionType.AreaHit) || spell.Is(FunctionType.DrainHit)));
+        }
 
         private static List<ItemAction> LerpActions(List<ItemAction> low, List<ItemAction> high, float factor)
         {

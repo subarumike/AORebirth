@@ -37,6 +37,7 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -78,6 +79,7 @@
     <Compile Include="Persistence\Missions\IMissionInventoryMutationTransaction.cs" />
     <Compile Include="Persistence\Missions\IMissionChestPopulationTransaction.cs" />
     <Compile Include="Persistence\Missions\ICharacterQuestCompletionTransaction.cs" />
+    <Compile Include="Persistence\World\WorldQuestKillCredit.cs" />
     <Compile Include="Persistence\Shops\IShopDao.cs" />
     <Compile Include="Persistence\Shops\ShopStockData.cs" />
     <Compile Include="Persistence\Shops\ShopVendorData.cs" />

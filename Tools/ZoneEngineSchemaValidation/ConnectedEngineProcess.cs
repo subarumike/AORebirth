@@ -14,6 +14,8 @@ sealed class ConnectedEngineProcess : IDisposable
     readonly DisposableSchemaDatabase fixture;
     readonly string role;
     readonly string? artifactDirectory;
+    readonly Func<string, bool>? retainOutput;
+    readonly Queue<string> retainedEvidence = new();
     const int TeamInitialLogCharacters = 1_500_000;
     const int TeamRecentLogCharacters = 500_000;
     const string QuestDungeonRelease = "Quest dungeon released playfield=";
@@ -22,12 +24,30 @@ sealed class ConnectedEngineProcess : IDisposable
     int recentOutputCharacters;
     bool outputLimitReached;
     bool disposed;
+    bool exitReported;
     public int Id { get; }
     public int Port { get; }
     public string Name { get; }
     public string BinarySha256 { get; }
     public bool UsedProvenShutdownBaseline { get; private set; }
+    public bool HasExited => process.HasExited;
     public int OutputMark { get { lock (output) return output.Length; } }
+
+    public string WaitForObservedLine(Func<string, bool> matches, TimeSpan timeout, string failure)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (elapsed.Elapsed < timeout && !HasExited)
+        {
+            using var captured = new StringReader(CapturedOutput());
+            while (captured.ReadLine() is { } line)
+            {
+                if (matches(line))
+                    return line;
+            }
+            Thread.Sleep(1000);
+        }
+        throw new FixtureFailure(failure);
+    }
 
     public bool HasPlayfieldAssignment(int playfield)
     {
@@ -131,9 +151,11 @@ sealed class ConnectedEngineProcess : IDisposable
     }
     public ConnectedEngineProcess(string assembly, bool login, DisposableSchemaDatabase fixture, string? gameDataRoot = null,
         bool world = false, bool chat = false, int? zonePort = null, string? instanceName = null, string? artifactDirectory = null,
-        int? worldHandoffSeconds = null)
+        int? worldHandoffSeconds = null, Func<string, bool>? retainOutput = null,
+        WorldKillXpSqlFence? worldKillXpFence = null)
     {
         this.fixture = fixture;
+        this.retainOutput = retainOutput;
         this.artifactDirectory = artifactDirectory;
         role = world ? "world" : login ? "login" : chat ? "chat" : "zone";
         Name = instanceName ?? role;
@@ -163,7 +185,9 @@ sealed class ConnectedEngineProcess : IDisposable
         start.ArgumentList.Add(login ? "/headless" : "--headless");
         start.ArgumentList.Add(login ? "/shutdown-file" : "--shutdown-file");
         start.ArgumentList.Add(shutdown);
-        start.Environment["AO_REBIRTH_MYSQL_CONNECTION"] = fixture.ConnectionString;
+        if (worldKillXpFence != null && role != "zone")
+            throw new FixtureFailure("world-kill-xp-fence-requires-disposable-zone");
+        start.Environment["AO_REBIRTH_MYSQL_CONNECTION"] = worldKillXpFence?.ConnectionFor(fixture) ?? fixture.ConnectionString;
         start.Environment["AO_REBIRTH_CONFIG_PATH"] = fixture.ConfigPath;
         start.Environment["AO_REBIRTH_BIND_MODE"] = "Loopback";
         start.Environment["AO_REBIRTH_EXPECTED_DATABASE"] = DisposableSchemaDatabase.DatabaseName;
@@ -224,6 +248,12 @@ sealed class ConnectedEngineProcess : IDisposable
             return;
         lock (output)
         {
+            if (retainOutput?.Invoke(line) == true)
+            {
+                retainedEvidence.Enqueue(line.Length <= 1024 ? line : line[..1024]);
+                if (retainedEvidence.Count > 64)
+                    retainedEvidence.Dequeue();
+            }
             int releaseMarker = artifactDirectory != null ? line.IndexOf(QuestDungeonRelease, StringComparison.Ordinal) : -1;
             if (releaseMarker >= 0)
             {
@@ -254,6 +284,8 @@ sealed class ConnectedEngineProcess : IDisposable
             return outputLimitReached
                 ? output.ToString() + "CONNECTED_ENGINE_LOG_LIMIT_REACHED: only the most recent lines follow"
                     + Environment.NewLine + string.Join(Environment.NewLine, recentOutput) + Environment.NewLine
+                    + (retainedEvidence.Count == 0 ? "" : "CONNECTED_ENGINE_SELECTED_EVIDENCE" + Environment.NewLine
+                        + string.Join(Environment.NewLine, retainedEvidence) + Environment.NewLine)
                 : output.ToString();
         }
     }
@@ -282,20 +314,39 @@ sealed class ConnectedEngineProcess : IDisposable
     }
 
     public void Stop(bool allowProvenChestShutdownBaseline = false)
+        => Stop(allowProvenChestShutdownBaseline, expectRejectedEncounter: false);
+
+    public void StopAfterRejectedEncounter()
+        => Stop(allowProvenChestShutdownBaseline: false, expectRejectedEncounter: true);
+
+    void Stop(bool allowProvenChestShutdownBaseline, bool expectRejectedEncounter)
     {
         if (disposed)
             return;
-        if (!process.HasExited)
+        bool shutdownRequested = !process.HasExited;
+        if (shutdownRequested)
             File.WriteAllText(shutdown, "stop");
         if (!process.WaitForExit(30000)) throw new FixtureFailure("connected-clean-shutdown-timeout-" + Name);
         process.WaitForExit();
+        if (!shutdownRequested && !exitReported)
+            ReportUnexpectedExit();
         string text = CapturedOutput();
         string[] failures = System.Text.RegularExpressions.Regex.Matches(text,
                 @"(?m)^ZONEENGINE_NEW_SHUTDOWN_FAILED type=([^\r\n]*)\r?$")
             .Select(match => match.Groups[1].Value).ToArray();
         Console.WriteLine("CONNECTED_ENGINE_STOP ROLE=" + role + " NAME=" + Name + " PID=" + process.Id
             + " BINARY_SHA256=" + BinarySha256 + " EXIT_CODE=" + process.ExitCode
-            + " SHUTDOWN_FAILURE_TYPES=" + (failures.Length == 0 ? "NONE" : string.Join(",", failures)));
+            + " SHUTDOWN_FAILURE_TYPES=" + (failures.Length == 0 ? "NONE" : string.Join(",", failures))
+            + " SHUTDOWN_REQUESTED=" + (shutdownRequested ? "YES" : "NO"));
+        exitReported = true;
+        if (expectRejectedEncounter)
+        {
+            if (!shutdownRequested || role != "zone" || process.ExitCode != 3
+                || !failures.SequenceEqual(new[] { "EncounterLifecycleDrainException" }))
+                throw new FixtureFailure("connected-rejected-encounter-shutdown-mismatch");
+            Console.WriteLine("CONNECTED_REJECTED_ENCOUNTER_SHUTDOWN=PASS PID=" + Id);
+            return;
+        }
         if (process.ExitCode == 0)
             return;
         if (allowProvenChestShutdownBaseline && role == "zone" && process.ExitCode == 3
@@ -309,20 +360,41 @@ sealed class ConnectedEngineProcess : IDisposable
         }
         throw new FixtureFailure("connected-clean-shutdown-exit-" + process.ExitCode);
     }
+
+    public bool ReportedWorldCorpsePublication(int durableId)
+        => CapturedOutput().Contains(FormattableString.Invariant($" durable={durableId} actor="), StringComparison.Ordinal);
+
+    public void Abort()
+    {
+        if (disposed || process.HasExited)
+            throw new FixtureFailure("connected-abrupt-stop-requires-running-owned-process-" + Name);
+
+        process.Kill(entireProcessTree: true);
+        if (!process.WaitForExit(10000))
+            throw new FixtureFailure("connected-abrupt-stop-timeout-" + Name);
+        process.WaitForExit();
+        Console.WriteLine($"CONNECTED_ENGINE_ABORT NAME={Name} PID={Id} EXIT_CODE={process.ExitCode}");
+        exitReported = true;
+    }
+
     public void Dispose()
     {
         if (disposed)
             return;
         disposed = true;
-        if (!process.HasExited)
+        bool forcedCleanup = !process.HasExited;
+        if (forcedCleanup)
         {
             process.Kill(entireProcessTree: true);
             if (!process.WaitForExit(5000))
                 throw new FixtureFailure("connected-engine-tree-cleanup-timeout-" + Name);
-            if (artifactDirectory != null)
-                Console.WriteLine($"CONNECTED_TEAM_FORCE_CLEANUP NAME={Name} PID={Id}");
         }
         process.WaitForExit();
+        if (forcedCleanup && artifactDirectory != null)
+            Console.WriteLine(FormattableString.Invariant(
+                $"CONNECTED_TEAM_FORCE_CLEANUP NAME={Name} PID={Id} EXIT_CODE={process.ExitCode} EXIT_CODE_HEX=0x{process.ExitCode:X8}"));
+        if (!forcedCleanup && !exitReported)
+            ReportUnexpectedExit();
         string text = CapturedOutput();
         // Persist local diagnostics without ephemeral credentials.
         string secret = new MySqlConnector.MySqlConnectionStringBuilder(fixture.ConnectionString).Password;
@@ -337,5 +409,15 @@ sealed class ConnectedEngineProcess : IDisposable
         File.WriteAllText(Path.Combine(logDirectory, logName + process.Id + ".log"), text);
         process.Dispose();
         if (File.Exists(shutdown)) File.Delete(shutdown);
+    }
+
+    private void ReportUnexpectedExit()
+    {
+        int exitCode = process.ExitCode;
+        string evidence = FormattableString.Invariant(
+            $"CONNECTED_ENGINE_UNEXPECTED_EXIT ROLE={role} NAME={Name} PID={Id} BINARY_SHA256={BinarySha256} EXIT_CODE={exitCode} EXIT_CODE_HEX=0x{exitCode:X8}");
+        Console.WriteLine(evidence);
+        AppendOutput(evidence);
+        exitReported = true;
     }
 }

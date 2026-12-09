@@ -197,9 +197,9 @@
     <Compile Include="TeamVitalSynchronizationTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(LostEdenRepairsFocusedTests)' == 'true'">
-    <Compile Include="BossSpawnHealthTests*.cs;CampRefusalTests*.cs;EngineerPetGuardTests*.cs;ObserverMaxHealthPublicationTests*.cs;ScheolVicinityTrapTests*.cs" />
+    <Compile Include="BossSpawnHealthTests*.cs;CampRefusalTests*.cs;EngineerPetGuardTests*.cs;ObserverMaxHealthPublicationTests*.cs;ScheolVicinityTrapTests*.cs;HashSpawnDeathSpawnTests.cs" />
     <Compile Include="AreaTriggerTests.cs;AreaTriggerSchedulerTests.cs;DoorStateTests.cs;PetPlacementTests.cs;NpcPetSummonsTests.cs" />
-    <Compile Include="InventoryActionTests.cs;TradePersistenceTests.cs;CharacterPersistenceOwnershipTests.cs" />
+    <Compile Include="InventoryActionTests.cs;TradePersistenceTests.cs;CharacterPersistenceOwnershipTests.cs;CharacterCheckpointTests.cs;WorldKillXpPlanTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(HalloweenActivationFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />

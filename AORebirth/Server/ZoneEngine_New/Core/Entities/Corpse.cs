@@ -21,7 +21,7 @@ namespace ZoneEngine_New.Core.Entities
     /// <summary>
     /// Corpse dynel left when a character dies. Holds rolled loot in <see cref="LootableDynel.Loot"/>.
     /// </summary>
-    public class Corpse : LootableDynel
+    public partial class Corpse : LootableDynel
     {
         public const int LootCapacity = 20;
 
@@ -52,6 +52,11 @@ namespace ZoneEngine_New.Core.Entities
         private bool _cashClaimed;
 
         public Corpse(Identity identity, Character dead, IGameData gameData)
+            : this(identity, dead, gameData, durable: false)
+        {
+        }
+
+        internal Corpse(Identity identity, Character dead, IGameData gameData, bool durable)
             : base(identity, IdentityType.Corpse, LootCapacity)
         {
             ArgumentNullException.ThrowIfNull(dead);
@@ -72,7 +77,7 @@ namespace ZoneEngine_New.Core.Entities
             if (dead is NpcCharacter npc)
             {
                 ItemTable = npc.MobTemplate?.ItemTable;
-                CarriedItems = npc.TakeCarriedLoot();
+                CarriedItems = durable ? npc.CarriedLoot : npc.TakeCarriedLoot();
                 LootEquipment = new List<Inventory.Item>(npc.Equipment.Content.Values);
                 ShareScalingEquipmentQuality = npc.SharesEquipmentLootQuality;
                 CorpseFullUpdateTemplate = CopyCorpseFullUpdateTemplate(npc.MobTemplate?.CorpseFullUpdateTemplate);
@@ -144,6 +149,11 @@ namespace ZoneEngine_New.Core.Entities
             SourceStats[CharacterStat.Cash] = 0;
 
             int current = Math.Max(0, player.Stats.GetOrZero(CharacterStat.Cash, StatDetail.Base));
+            PublishCorpseCash(player, cash, current);
+        }
+
+        static void PublishCorpseCash(Player player, int cash, int current)
+        {
             int taken = Math.Min(cash, Characters.CashLimit.Room(current));
             if (taken < cash)
             {
