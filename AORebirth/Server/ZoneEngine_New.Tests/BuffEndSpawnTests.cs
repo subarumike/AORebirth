@@ -248,7 +248,7 @@ namespace ZoneEngine_New.Tests
                     {
                         Hash = KhalHash,
                         Name = "Khal",
-                        Attackable = false,
+                        Features = [NpcFeature.NoCombat],
                         Stats = new Dictionary<int, int> { [(int)CharacterStat.Level] = KhalLevel }
                     }
                 };

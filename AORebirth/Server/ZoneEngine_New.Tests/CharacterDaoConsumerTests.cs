@@ -1,13 +1,32 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using AORebirth.Database.Dao;
 using AORebirth.Interfaces.Persistence.Characters;
+using AORebirth.World.Contracts;
+using AORebirth.World.Contracts.V1;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.Messages.SystemMessages;
+using Utility.Config;
+using WorldEngine;
+using WorldEngine.Services;
+using WorldEngine.State;
+using WorldEngine.Teams;
+using ZoneEngine_New.Core.Accounts;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Logging;
 using ZoneEngine_New.Core.Network;
+using ZoneEngine_New.Core.World;
+using Directory = System.IO.Directory;
 
 namespace ZoneEngine_New.Tests;
 
@@ -16,40 +35,38 @@ namespace ZoneEngine_New.Tests;
 public sealed class CharacterDaoConsumerTests
 {
     [TestMethod]
-    public void AdmissionUsesCurrentDirectoryOwnerAndRetainsReplayProtection()
+    public Task AdmissionUsesCurrentDirectoryOwnerAndRetainsReplayProtection()
     {
-        WithIsolatedConfiguration(() =>
+        return WithIsolatedWorld(async (world, link, gate, directory) =>
         {
-            var directory = new DirectoryFake();
-            var gate = new ZoneAdmissionGate(directory);
-            var store = ZoneHandoffStore.Configured();
-            var ticket = store.Issue("accountA", store.BeginLogin("accountA"), 101);
-            var message = new ZoneLoginMessage { CharacterId = 101, Cookie1 = ticket.Cookie1, Cookie2 = ticket.Cookie2 };
+            var message = Issue(world);
             directory.Owner = "accountB";
-            Assert.IsFalse(gate.Claim(message).Accepted);
+            Assert.AreEqual("account_mismatch", (await gate.ClaimAsync(message)).Reason);
+            Assert.IsFalse(link.OwnsLease(101));
             directory.Missing = true;
-            Assert.IsFalse(gate.Claim(message).Accepted);
+            Assert.AreEqual("account_mismatch", (await gate.ClaimAsync(Issue(world))).Reason);
+            Assert.IsFalse(link.OwnsLease(101));
             directory.Missing = false;
             directory.Owner = "accountA";
-            Assert.IsTrue(gate.Claim(message).Accepted);
-            Assert.AreEqual("already_claimed", gate.Claim(message).Reason);
+            message = Issue(world);
+            Assert.IsTrue((await gate.ClaimAsync(message)).Accepted);
+            Assert.AreEqual("unknown_handoff", (await gate.ClaimAsync(message)).Reason);
             Assert.AreEqual(101, directory.LastLookup);
         });
     }
 
     [TestMethod]
-    public void DirectoryFailureCannotAdmitOrConsumeValidHandoff()
+    public Task DirectoryFailureCannotAdmitAndFreshHandoffRemainsPossible()
     {
-        WithIsolatedConfiguration(() =>
+        return WithIsolatedWorld(async (world, _, gate, directory) =>
         {
-            var directory = new DirectoryFake { FailLookup = true };
-            var gate = new ZoneAdmissionGate(directory);
-            var store = ZoneHandoffStore.Configured();
-            var ticket = store.Issue("accountA", store.BeginLogin("accountA"), 101);
-            var message = new ZoneLoginMessage { CharacterId = 101, Cookie1 = ticket.Cookie1, Cookie2 = ticket.Cookie2 };
-            Assert.ThrowsExactly<IOException>(() => gate.Claim(message));
+            var message = Issue(world);
+            directory.FailLookup = true;
+            await Assert.ThrowsExactlyAsync<IOException>(async () => { await gate.ClaimAsync(message); });
             directory.FailLookup = false;
-            Assert.IsTrue(gate.Claim(message).Accepted);
+            // World consumes a ticket before the zone performs its DAO lookup.
+            Assert.AreEqual("unknown_handoff", (await gate.ClaimAsync(message)).Reason);
+            Assert.IsTrue((await gate.ClaimAsync(Issue(world))).Accepted);
         });
     }
 
@@ -78,6 +95,70 @@ public sealed class CharacterDaoConsumerTests
         });
     }
 
+    private static ZoneLoginMessage Issue(WorldState world)
+    {
+        var ticket = world.SelectCharacter(new SelectCharacterRequest
+        {
+            Account = "accountA", Generation = world.BeginLogin("accountA"), CharacterId = 101, StoredPlayfield = 6553
+        });
+        Assert.IsTrue(ticket.Accepted, ticket.Reason);
+        return new ZoneLoginMessage { CharacterId = 101, Cookie1 = ticket.Cookie1, Cookie2 = ticket.Cookie2 };
+    }
+
+    private static async Task WithIsolatedWorld(Func<WorldState, WorldLink, ZoneAdmissionGate, DirectoryFake, Task> action)
+    {
+        var options = new WorldOptions
+        {
+            LeaseTtl = TimeSpan.FromMinutes(2), LeaseGrace = TimeSpan.FromSeconds(5),
+            HandoffLifetime = TimeSpan.FromSeconds(30), Heartbeat = TimeSpan.FromSeconds(1),
+            ListenAddress = IPAddress.Loopback, Port = 1, StatusPort = 0, Token = string.Empty
+        };
+        long now = 0;
+        var world = new WorldState(options, NullLogger<WorldState>.Instance, () => now);
+        now = (long)options.RecoveryWindow.TotalMilliseconds + 1;
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.ConfigureKestrel(server =>
+            server.Listen(IPAddress.Loopback, 0, listener => listener.Protocols = HttpProtocols.Http2));
+        builder.Services.AddSingleton(world);
+        builder.Services.AddSingleton(new TeamRegistry(world, NullLogger<TeamRegistry>.Instance, () => now));
+        builder.Services.AddGrpc();
+        await using var app = builder.Build();
+        app.MapGrpcService<RegistryService>();
+        app.MapGrpcService<LeasesService>();
+        using var startup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await app.StartAsync(startup.Token);
+
+        var config = ConfigReadWrite.Instance.CurrentConfig;
+        var previousWorld = config.World;
+        var previousIp = config.ZoneIP;
+        var instanceField = typeof(ZoneInstanceOptions).GetField("_current", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var previousInstance = instanceField.GetValue(null);
+        var previousToken = Environment.GetEnvironmentVariable(WorldChannel.TokenVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(WorldChannel.TokenVariable, "test-loopback");
+            config.World = new WorldSettings { Url = System.Linq.Enumerable.Single(app.Urls) };
+            config.ZoneIP = IPAddress.Loopback.ToString();
+            ZoneInstanceOptions.Configure(["--instance", "dao-consumer-fixture", "--zone-port", "7501"]);
+            var directory = new DirectoryFake();
+            var logger = new QuietLogger();
+            using var link = new WorldLink(logger);
+            using var sanctions = new AccountSanctionService(new NoSanctions(), new(() => throw new NotSupportedException()), logger);
+            link.Start();
+            Assert.IsTrue(link.WaitUntilRegistered(TimeSpan.FromSeconds(8)), link.FatalRegistrationError);
+            await action(world, link, new ZoneAdmissionGate(directory, link, new ZoneRedirects(), sanctions), directory);
+        }
+        finally
+        {
+            config.World = previousWorld;
+            config.ZoneIP = previousIp;
+            instanceField.SetValue(null, previousInstance);
+            Environment.SetEnvironmentVariable(WorldChannel.TokenVariable, previousToken);
+            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await app.StopAsync(stop.Token);
+        }
+    }
+
     private static void WithIsolatedConfiguration(Action action)
     {
         string root = Path.Combine(Path.GetTempPath(), "aorebirth-dao-consumer-" + Guid.NewGuid().ToString("N"));
@@ -97,6 +178,17 @@ public sealed class CharacterDaoConsumerTests
             Environment.SetEnvironmentVariable("AO_REBIRTH_MYSQL_CONNECTION", priorConnection);
             Directory.Delete(root, true);
         }
+    }
+
+    private sealed class NoSanctions : IAccountSanctionRepository
+    {
+        public IReadOnlyList<AccountBlock> Blocked(IReadOnlyCollection<string> accounts) => [];
+        public AccountDetails? Details(string account) => throw new NotSupportedException();
+        public AccountSanction? Issue(string account, long? seconds, string issuedBy, string reason) => throw new NotSupportedException();
+        public SanctionLift Lift(string account, string liftedBy, string reason) => throw new NotSupportedException();
+        public IReadOnlyList<AccountSanction> History(string account, int limit) => throw new NotSupportedException();
+        public string? FindAccount(string account) => throw new NotSupportedException();
+        public string? FindAccountOfCharacter(string characterName) => throw new NotSupportedException();
     }
 
     private sealed class DirectoryFake : ICharacterDao

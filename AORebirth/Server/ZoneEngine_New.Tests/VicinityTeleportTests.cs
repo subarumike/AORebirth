@@ -638,14 +638,15 @@ namespace ZoneEngine_New.Tests
 
             public void UnbindPlayer() => Player = null;
 
-            public void TransferToPlayfield(Playfield destination, Vector3 landing)
+            public bool TransferToPlayfield(Playfield destination, Vector3 landing)
             {
                 Transfers++;
                 Destination = destination;
                 Landing = landing;
+                return true;
             }
 
-            public void TransferToPlayfield(Playfield destination, Vector3 landing, Quaternion heading)
+            public bool TransferToPlayfield(Playfield destination, Vector3 landing, Quaternion heading)
                 => TransferToPlayfield(destination, landing);
 
             public void SendSamePlayfieldRespawnTeleport(Vector3 landing) => SamePlayfield = true;

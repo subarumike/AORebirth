@@ -99,8 +99,7 @@ public sealed class AuthoredQuestTests
             Assert.AreSame(item, w.Player.Inventory.Inventory.Content[64]);
             Assert.AreEqual(0, w.Session.Messages.Count);
         };
-        var handler = new GenericCmdMessageHandler(new StubInventoryRepository(), new StubItemBuilder(),
-            (GeneratedMissionAcgService)RuntimeHelpers.GetUninitializedObject(typeof(GeneratedMissionAcgService)), w.Service);
+        var handler = new GenericCmdMessageHandler(new StubInventoryRepository(), new StubItemBuilder(), w.Service);
         handler.Handle(new GenericCmdMessage
         {
             Identity = w.Player.Identity, Action = GenericCmdAction.Use, User = w.Player.Identity, Target = [Slot]
@@ -454,7 +453,7 @@ public sealed class AuthoredQuestTests
             { Playfield = Player.Playfield, Position = Player.Position, Name = "Fixture accepted actor" };
             Registry.Register(npc);
             if (accepted) Npcs.Bind(npc, new("fixture:" + instance, "accepted-test-contract", contentIdentity,
-                Player.Playfield!.Identity.Instance, true, vendor));
+                Player.Playfield!.Identity.Instance, vendor));
             return npc;
         }
         public void Dispose() { _flush.Dispose(); _services.Dispose(); }
@@ -484,7 +483,7 @@ public sealed class AuthoredQuestTests
         public Player? Player { get; private set; }
         public void BindPlayer(Player player) => Player = player;
         public void UnbindPlayer() => Player = null;
-        public void TransferToPlayfield(Playfield destination, AORebirth.Core.Vector.Vector3 landing) => throw new NotSupportedException();
+        public bool TransferToPlayfield(Playfield destination, AORebirth.Core.Vector.Vector3 landing) => throw new NotSupportedException();
         public void Send(byte[] packet) => Messages.Add(packet);
         public void Send(Message message) => Messages.Add(message.Body);
         public void Send(MessageBody body) => Messages.Add(body);

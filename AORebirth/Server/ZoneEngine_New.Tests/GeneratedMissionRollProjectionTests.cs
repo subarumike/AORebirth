@@ -1,12 +1,15 @@
 namespace ZoneEngine_New.Tests
 {
     using System;
+    using System.IO;
     using System.Linq;
     using System.Security.Cryptography;
+    using System.Text.Json;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
     using ZoneEngine.Core.Missions;
+    using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Missions;
     using AORebirth.Core.GameData;
     using Utility.GameData.Missions;
@@ -17,12 +20,17 @@ namespace ZoneEngine_New.Tests
         [TestMethod]
         public void CapturedBundleHashesUseDaoCanonicalHexWithoutChangingDigest()
         {
-            foreach (var bundle in MissionAcgCapturedLayoutCatalog.CreateBundles())
+            using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "CapturedMissionLayouts.json"));
+            using JsonDocument layouts = JsonDocument.Parse(source);
+            Assert.AreEqual(5, layouts.RootElement.GetArrayLength());
+            foreach (JsonElement bundle in layouts.RootElement.EnumerateArray())
             {
-                string hash = GeneratedMissionAcgService.CanonicalBundleHash(bundle);
+                byte[] payload = bundle.GetProperty("generatorPayload").EnumerateArray().Select(value => value.GetByte()).ToArray();
+                string hash = RetainedDungeonContent.Hash(payload);
                 Assert.AreEqual(64, hash.Length);
                 Assert.IsTrue(hash.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f'));
-                CollectionAssert.AreEqual(Convert.FromHexString(bundle.GeneratorPayloadSha256), Convert.FromHexString(hash));
+                CollectionAssert.AreEqual(Convert.FromHexString(bundle.GetProperty("ExpectedGeneratorPayloadSha256").GetString()!),
+                    Convert.FromHexString(hash));
             }
         }
         private static readonly Identity Owner = new() { Type = IdentityType.CanbeAffected, Instance = 990101 };

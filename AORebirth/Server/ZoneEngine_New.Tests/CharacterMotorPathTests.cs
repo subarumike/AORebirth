@@ -91,7 +91,6 @@ namespace ZoneEngine_New.Tests
         [TestMethod]
         public void Tick_NewPath_StartsAtFullSpeedWithoutNpcAcceleration()
         {
-            Assert.IsFalse(MovementConfig.NpcAccelerationEnabled);
             NpcCharacter npc = new(
                 new Identity { Type = IdentityType.CanbeAffected, Instance = 2105 },
                 new StubItemBuilder());

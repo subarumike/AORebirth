@@ -212,7 +212,7 @@ namespace ZoneEngine_New.Tests
             public void BindPlayer(Player player) => Player = player;
             public void UnbindPlayer() => Player = null;
             public void Close() => State = SessionState.Closed;
-            public void TransferToPlayfield(Playfield destination, Vector3 landing) => throw new NotSupportedException();
+            public bool TransferToPlayfield(Playfield destination, Vector3 landing) => throw new NotSupportedException();
             public void Send(byte[] packet) { }
             public void Send(Message message) { }
             public void Send(MessageBody body) { }

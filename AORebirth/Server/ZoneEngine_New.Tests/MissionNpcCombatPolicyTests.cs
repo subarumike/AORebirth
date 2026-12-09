@@ -1,33 +1,58 @@
 namespace ZoneEngine_New.Tests;
 
 using System.Linq;
+using System.Reflection;
 using AORebirth.Enums;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Mobs;
+using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
 
 [TestClass]
 public sealed class MissionNpcCombatPolicyTests
 {
-    [TestMethod]
-    public void MissionActorCombatCapabilityUsesItsNativeEnabledState()
+    static AcceptedSubwayShopRuntimeTests.World CreateCombatWorld()
     {
-        var actor = new GeneratedMissionNpcCharacter(new() { Type = IdentityType.CanbeAffected, Instance = 1_000_001 },
-            new StubItemBuilder(), null!);
-        var target = new Identity { Type = IdentityType.CanbeAffected, Instance = 42 };
+        var world = new AcceptedSubwayShopRuntimeTests.World();
+        typeof(Playfield).GetField("<FightModes>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(world.Player.Playfield, DistrictFightModes.None);
+        return world;
+    }
+
+    [TestMethod]
+    public void MissionActorCombatCapabilityUsesNativeAttackability()
+    {
+        using var world = CreateCombatWorld();
+        var items = new StubItemBuilder();
+        var actor = new NpcCharacter(new() { Type = IdentityType.CanbeAffected, Instance = 1_000_001 }, items)
+        {
+            Attackable = false,
+            Playfield = world.Player.Playfield,
+            Position = world.Player.Position,
+            SpawnSource = SpawnSource.HashSpawn,
+        };
+        var target = new NpcCharacter(new() { Type = IdentityType.CanbeAffected, Instance = 1_000_002 }, items)
+        {
+            Playfield = actor.Playfield,
+            Position = actor.Position,
+        };
+        world.Registry.Register(actor);
+        world.Registry.Register(target);
         Assert.IsFalse(actor.AcceptsPlayerCombatNanos);
-        actor.StartFighting(target, 0);
+        Assert.IsFalse(CombatRules.CanAttack(target, actor));
+        actor.StartFighting(target.Identity, 0);
         Assert.AreEqual(Identity.None, actor.FightingTarget);
-        actor.CombatEnabled = true;
-        actor.Stats.Set(CharacterStat.Health, 100);
-        actor.StartFighting(target, 0);
-        Assert.IsTrue(actor.AcceptsPlayerCombatNanos);
-        Assert.AreEqual(target, actor.FightingTarget);
-        actor.CombatEnabled = false;
+        actor.Attackable = true;
+        Assert.IsTrue(CombatRules.CanAttack(target, actor));
+        actor.StartFighting(target.Identity, 0);
+        Assert.AreEqual(target.Identity, actor.FightingTarget);
+        actor.Attackable = false;
+        Assert.IsFalse(CombatRules.CanAttack(actor, target));
         Assert.IsFalse(actor.AcceptsPlayerCombatNanos);
     }
 
@@ -36,7 +61,7 @@ public sealed class MissionNpcCombatPolicyTests
     [DataRow(true)]
     public void PlayerAndMissionNpcUseNativeTemplateWeaponSwings(bool npcAttacks)
     {
-        using var world = new AcceptedSubwayShopRuntimeTests.World();
+        using var world = CreateCombatWorld();
         var catalog = new StubCatalog().AddWeapon(9001, 1);
         var template = catalog.Require(9001);
         template.Stats[CharacterStat.MinDamage] = 7;
@@ -47,9 +72,10 @@ public sealed class MissionNpcCombatPolicyTests
         template.Stats[CharacterStat.AttackRange] = 8;
         var items = new ItemBuilder(catalog, new StubLogger());
         var item = items.Create(9001, 9001, 1, ItemSource.Other);
-        NpcCharacter npc = npcAttacks
-            ? new GeneratedMissionNpcCharacter(new() { Type = IdentityType.CanbeAffected, Instance = 1_000_001 }, items, null!) { CombatEnabled = true }
-            : new NpcCharacter(new() { Type = IdentityType.CanbeAffected, Instance = 1_000_001 }, items);
+        var npc = new NpcCharacter(new() { Type = IdentityType.CanbeAffected, Instance = 1_000_001 }, items)
+        {
+            SpawnSource = SpawnSource.HashSpawn,
+        };
         npc.Name = "Native combat fixture";
         npc.Playfield = world.Player.Playfield;
         npc.Position = world.Player.Position;

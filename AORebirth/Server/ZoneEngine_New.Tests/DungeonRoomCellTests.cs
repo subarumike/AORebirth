@@ -20,12 +20,12 @@ namespace ZoneEngine_New.Tests
         public void ApplyDungeonRooms_PlacesDynelInInnermostRoom()
         {
             var locality = new PlayfieldLocality(127, metaData: null);
-            locality.ApplyDungeonRooms(
+            locality.ApplyDungeonRooms(new DungeonWorldLayout(new PlayfieldCollisionSet(127, [], null),
                 new[]
                 {
                     new DungeonRoomBounds(0, new System.Numerics.Vector3(0f, 0f, 0f), new System.Numerics.Vector3(40f, 16f, 40f)),
                     new DungeonRoomBounds(1, new System.Numerics.Vector3(10f, 0f, 10f), new System.Numerics.Vector3(20f, 16f, 20f))
-                });
+                }));
 
             var inner = new Dynel(new Identity { Type = IdentityType.CanbeAffected, Instance = 1 })
             {
@@ -47,12 +47,12 @@ namespace ZoneEngine_New.Tests
         public void IndoorAnnounce_ReachesOccupantsInOtherRooms()
         {
             var locality = new PlayfieldLocality(127, metaData: null);
-            locality.ApplyDungeonRooms(
+            locality.ApplyDungeonRooms(new DungeonWorldLayout(new PlayfieldCollisionSet(127, [], null),
                 new[]
                 {
                     new DungeonRoomBounds(0, new System.Numerics.Vector3(0f, 0f, 0f), new System.Numerics.Vector3(10f, 16f, 10f)),
                     new DungeonRoomBounds(1, new System.Numerics.Vector3(50f, 0f, 50f), new System.Numerics.Vector3(60f, 16f, 60f))
-                });
+                }));
 
             var a = new Dynel(new Identity { Type = IdentityType.CanbeAffected, Instance = 1 })
             {

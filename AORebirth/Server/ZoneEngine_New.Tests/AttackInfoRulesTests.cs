@@ -97,7 +97,7 @@ namespace ZoneEngine_New.Tests
             var armed = new CharacterWeapon
             {
                 Item = claw,
-                DamageOverride = pistol,
+                VisualHand = pistol,
                 WireSlot = 0,
                 SawTag = 0x53495731,
                 SawTagName = "SIW1"

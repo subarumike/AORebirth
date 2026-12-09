@@ -41,7 +41,7 @@ namespace ZoneEngine_New.Tests
             Assert.AreEqual((CharacterFlags)(int)CharacterStat.Unset, scfu.CharacterFlags);
             Assert.AreEqual(-981, scfu.HealthDamage);
             Assert.ThrowsException<InvalidOperationException>(() =>
-                PlayerSpawnPayloadValidator.RequireValidMessages(scfu, malformed.BuildFullCharacterMessage()));
+                PlayerSpawnPayloadValidator.RequireValidMessages(scfu, malformed.BuildFullCharacterMessage(), isGm: false));
         }
 
         [TestMethod]
@@ -53,7 +53,7 @@ namespace ZoneEngine_New.Tests
             PlayerSpawnPayloadValidator.RequireValid(player);
             SimpleCharFullUpdateMessage scfu = player.BuildSpawnMessage();
             FullCharacterMessage full = player.BuildFullCharacterMessage();
-            PlayerSpawnPayloadValidator.RequireValidMessages(scfu, full);
+            PlayerSpawnPayloadValidator.RequireValidMessages(scfu, full, isGm: false);
 
             Assert.AreEqual(0, (int)scfu.CharacterFlags & (int)CharacterFlags.Tower);
             Assert.AreNotEqual((int)CharacterStat.Unset, (int)scfu.CharacterFlags);
@@ -174,12 +174,12 @@ namespace ZoneEngine_New.Tests
             full.Stats1 = full.Stats1.Concat(new[] { new GameTuple<int, uint>
                 { Value1 = 10001, Value2 = (uint)(int)CharacterStat.Unset } }).ToArray();
             Assert.ThrowsException<InvalidOperationException>(() =>
-                PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), full));
+                PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), full, isGm: false));
             full = player.BuildFullCharacterMessage();
             full.Stats2 = full.Stats2.Concat(new[] { new GameTuple<int, uint>
                 { Value1 = (int)CharacterStat.Health, Value2 = 999 } }).ToArray();
             Assert.ThrowsException<InvalidOperationException>(() =>
-                PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), full));
+                PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), full, isGm: false));
         }
 
         [TestMethod]
@@ -189,11 +189,11 @@ namespace ZoneEngine_New.Tests
             var spawn = player.BuildSpawnMessage();
             spawn.Meshes[0].Id = (uint)(int)CharacterStat.Unset;
             Assert.ThrowsException<InvalidOperationException>(() =>
-                PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage()));
+                PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage(), isGm: false));
             spawn = player.BuildSpawnMessage();
             spawn.CharacterFlags |= CharacterFlags.Tower;
             Assert.ThrowsException<InvalidOperationException>(() =>
-                PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage()));
+                PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage(), isGm: false));
         }
 
         [TestMethod]
@@ -207,7 +207,7 @@ namespace ZoneEngine_New.Tests
             var pc = (SimplePcInfo)spawn.CharacterInfo;
             Assert.AreEqual("PersistedFirst", pc.FirstName);
             Assert.AreEqual("PersistedLast", pc.LastName);
-            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage());
+            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage(), isGm: false);
         }
 
         [TestMethod]
@@ -217,7 +217,7 @@ namespace ZoneEngine_New.Tests
             var spawn = player.BuildSpawnMessage();
             Assert.AreEqual(65535, spawn.Health);
             Assert.AreEqual(32768, spawn.HealthDamage);
-            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage());
+            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage(), isGm: false);
         }
 
         [TestMethod]
@@ -249,7 +249,7 @@ namespace ZoneEngine_New.Tests
             var spawn = RoundTrip(player.BuildSpawnMessage());
             var full = RoundTrip(player.BuildFullCharacterMessage());
             Assert.IsTrue(spawn.TailFullyDecoded);
-            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, full);
+            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, full, isGm: false);
         }
 
         private sealed class RejectingSession : IZoneSession
@@ -258,7 +258,7 @@ namespace ZoneEngine_New.Tests
             public Player? Player => null;
             public void BindPlayer(Player player) => throw new AssertFailedException("Player published before validation");
             public void UnbindPlayer() => throw new AssertFailedException("Unexpected session mutation");
-            public void TransferToPlayfield(Playfield destination, Vector3 landing) => throw new AssertFailedException();
+            public bool TransferToPlayfield(Playfield destination, Vector3 landing) => throw new AssertFailedException();
             public void Send(byte[] packet) => throw new AssertFailedException("Wire before validation");
             public void Send(Message message) => throw new AssertFailedException("Wire before validation");
             public void Send(MessageBody body) => throw new AssertFailedException("Wire before validation");
@@ -310,7 +310,7 @@ namespace ZoneEngine_New.Tests
             Assert.AreEqual(maxHealth * healthPercent / 100, player.Stats.GetOrZero(CharacterStat.Health));
             Assert.AreEqual(maxNano * nanoPercent / 100, player.Stats.GetOrZero(CharacterStat.CurrentNano));
             PlayerSpawnPayloadValidator.RequireValid(player);
-            PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), player.BuildFullCharacterMessage());
+            PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), player.BuildFullCharacterMessage(), isGm: false);
             player.Rebase();
             Assert.AreEqual(maxHealth, player.Stats.GetOrZero(CharacterStat.MaxHealth));
             Assert.AreEqual(maxNano, player.Stats.GetOrZero(CharacterStat.MaxNanoEnergy));
@@ -351,7 +351,7 @@ namespace ZoneEngine_New.Tests
             Assert.AreEqual(maxHealth * 48 / 100, player.Stats.GetOrZero(CharacterStat.Health));
             Assert.AreEqual(maxNano * 68 / 100, player.Stats.GetOrZero(CharacterStat.CurrentNano));
             PlayerSpawnPayloadValidator.RequireValid(player);
-            PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), player.BuildFullCharacterMessage());
+            PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), player.BuildFullCharacterMessage(), isGm: false);
         }
 
         private static CharacterHydrationResult ValidHydration()

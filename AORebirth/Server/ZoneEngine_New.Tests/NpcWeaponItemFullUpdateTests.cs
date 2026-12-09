@@ -63,7 +63,7 @@ namespace ZoneEngine_New.Tests
                 0,
                 AttackInfoRules.ResolveWeaponSlot(armed, WeaponSlot.Npc5, armed.Item, attackerIsPlayer: false));
 
-            armed.DamageOverride = MeleeWeapon(78);
+            armed.VisualHand = MeleeWeapon(78);
             Assert.AreEqual(
                 (int)WeaponSlots.Righthand,
                 AttackInfoRules.ResolveWeaponSlot(armed, WeaponSlot.Npc5, armed.Item, attackerIsPlayer: false));

@@ -119,8 +119,8 @@ namespace ZoneEngine_New.Tests
             CharacterWeapon second = npc.Weapons[WeaponSlot.Npc1];
             Assert.AreEqual(11, first.Item!.LowId);
             Assert.AreEqual(12, second.Item!.LowId);
-            Assert.AreSame(npc.VisualRightHand, first.DamageOverride);
-            Assert.AreSame(npc.VisualRightHand, second.DamageOverride);
+            Assert.AreSame(npc.VisualRightHand, first.VisualHand);
+            Assert.AreSame(npc.VisualRightHand, second.VisualHand);
             Assert.AreEqual(25.0, first.GetAttackRange());
             Assert.AreEqual(0, first.WireSlot);
             Assert.AreEqual(1, second.WireSlot);
@@ -161,7 +161,7 @@ namespace ZoneEngine_New.Tests
             npc.Rebase();
             Assert.IsNull(npc.VisualRightHand);
             Assert.AreEqual(0, HandMesh(npc, 1));
-            Assert.IsNull(npc.Weapons[WeaponSlot.Npc0].DamageOverride);
+            Assert.IsNull(npc.Weapons[WeaponSlot.Npc0].VisualHand);
         }
 
         [TestMethod]

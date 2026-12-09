@@ -151,7 +151,8 @@ public sealed class GameDataReloadTests
             "{ \"NEWI\": { \"Templates\": [ 246817 ] } }");
         int knubotReloads = 0;
         knubot.Reloaded += _ => knubotReloads++;
-        GameDataReloadResult result = WithoutKnubotOverride(() => new ItemTemplatesReload(data, knubot).Reload());
+        var minter = new ZoneEngine_New.Core.Inventory.HashItemMinter(data, new StubCatalog(), new StubItemBuilder());
+        GameDataReloadResult result = WithoutKnubotOverride(() => new ItemTemplatesReload(data, knubot, minter).Reload());
 
         Assert.IsTrue(result.Ok, string.Join("; ", result.Problems));
         Assert.AreEqual(1, result.Entries);
