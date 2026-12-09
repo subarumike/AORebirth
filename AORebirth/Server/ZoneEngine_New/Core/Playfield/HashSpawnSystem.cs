@@ -168,6 +168,8 @@ namespace ZoneEngine_New.Core.Playfield
 
         /// <summary>Hash resolved to an item template, not an NPC template; spawns a static dynel.</summary>
         internal bool IsStatic { get; }
+        /// <summary>An established identity kept in the placement inventory until a spawn profile is authored.</summary>
+        internal NpcIdentity? PendingIdentity { get; init; }
 
         internal HashSpawnState State { get; set; }
 
@@ -379,12 +381,15 @@ namespace ZoneEngine_New.Core.Playfield
                 }
 
                 string? npcBinding = entry.NpcTemplateHash;
-                bool isStatic = entry.StaticTemplateId.HasValue || entry.StandaloneShopKey != null
-                    || (npcBinding == null && _gameData.IsStaticSpawnHash(spawnHash));
-                bool isMob = !isStatic && (npcBinding == null
+                bool staticBinding = entry.StaticTemplateId.HasValue || entry.StandaloneShopKey != null;
+                var pendingIdentity = !staticBinding && _gameData.TryGetIdentityOnlyNpc(npcBinding ?? spawnHash, out var identity)
+                    ? identity : null;
+                bool isStatic = staticBinding
+                    || (npcBinding == null && pendingIdentity == null && _gameData.IsStaticSpawnHash(spawnHash));
+                bool isMob = !isStatic && pendingIdentity == null && (npcBinding == null
                     ? HasSpawnableMob(spawnHash, entry.MinLevel)
                     : _gameData.CanBindNpcSpawn(npcBinding));
-                if (!isMob && !isStatic)
+                if (!isMob && !isStatic && pendingIdentity == null)
                 {
                     _logger.Warn(
                         string.Format(
@@ -434,7 +439,14 @@ namespace ZoneEngine_New.Core.Playfield
                     entry.MaxLevel,
                     cell.Id,
                     entry,
-                    isStatic);
+                    isStatic) { PendingIdentity = pendingIdentity };
+
+                // Keep the placement key for evidence review while excluding it from actor scheduling and lookup.
+                if (pendingIdentity != null)
+                {
+                    _allPoints.Add(point);
+                    continue;
+                }
 
                 if (!_pointsByCell.TryGetValue(cell.Id, out List<HashSpawnPoint>? list))
                 {
@@ -514,7 +526,8 @@ namespace ZoneEngine_New.Core.Playfield
                 string baseKey = NpcScripts.SpawnPointKey.Build(point.HashText, centre.xf, centre.yf, centre.zf, 1);
                 ordinals[baseKey] = ordinals.TryGetValue(baseKey, out int seen) ? seen + 1 : 1;
                 point.Key = NpcScripts.SpawnPointKey.Build(point.HashText, centre.xf, centre.yf, centre.zf, ordinals[baseKey]);
-                keys.Add(point.Key);
+                if (point.PendingIdentity == null)
+                    keys.Add(point.Key);
             }
 
             _playfield.GetService<NpcScripts.NpcScriptCatalog>()?.ReportUnmatchedSpawnPoints(_playfield.ResourceId, keys);

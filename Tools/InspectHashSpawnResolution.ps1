@@ -8,6 +8,7 @@ HashSpawnSystem initializer, and writes a JSON report. It does not tick or start
 playfield, spawn actors, connect to the game database, or contact any live service.
 Point detail is included for explicitly requested playfields.
 Static points delegated to a standalone shop report the existing owner and its authored identity.
+Identity-only points report confirmed identity and independent evidence coverage without a spawn profile.
 Set AO_REBIRTH_PWSH_EXE when the CMD wrapper needs a specific PowerShell host.
 .EXAMPLE
 Tools\InspectHashSpawnResolution.cmd -EngineDll AORebirth\Built\Debug\ZoneEngine_New\ZoneEngine_New.dll -GameData GameData -Playfield 6553,655 -Output .local\spawn-scan.json
@@ -183,6 +184,7 @@ try {
     $serviceField = $playfieldType.GetField('_serviceProvider', $private)
     $systemType = [ZoneEngine_New.Core.Playfield.HashSpawnSystem]
     $pointsField = $systemType.GetField('_allPoints', $private)
+    $pendingProperty = $pointsField.FieldType.GenericTypeArguments[0].GetProperty('PendingIdentity', $private)
     $spawnConstructor = [ZoneEngine_New.Core.Playfield.SpawnService].GetConstructors()[0]
     $parameters = $spawnConstructor.GetParameters()
     # Only the spawn service's read-only static-template lookup is used during registration.
@@ -239,11 +241,16 @@ try {
             foreach ($point in $points) {
                 $key = Get-InternalProperty $point 'HashText'
                 $source = Get-InternalProperty $point 'Source'
-                $effective = $key
+                $isStatic = Get-InternalProperty $point 'IsStatic'
+                $binding = $source.PSObject.Properties['NpcTemplateHash']
+                $effective = if (-not $isStatic -and $binding -and $binding.Value) { $binding.Value } else { $key }
+                $pendingIdentity = if ($pendingProperty) { $pendingProperty.GetValue($point) }
                 $observedBranches = @()
                 $shopOwner = $null
                 $chance = Get-InternalProperty $point 'RespawnChance'
-                if (Get-InternalProperty $point 'IsStatic') {
+                if ($pendingIdentity) {
+                    $classification = 'identity_only'
+                } elseif ($isStatic) {
                     $classification = 'static'
                     $shopBinding = $source.PSObject.Properties['StandaloneShopKey']
                     if ($shopBinding -and $shopBinding.Value) {
@@ -263,8 +270,6 @@ try {
                         $standaloneShopCount++
                     }
                 } else {
-                    $binding = $source.PSObject.Properties['NpcTemplateHash']
-                    if ($binding -and $binding.Value) { $effective = $binding.Value }
                     $level = [Math]::Max(1, $source.MinLevel)
                     $cacheKey = "$effective/$level"
                     if (-not $resolved.ContainsKey($cacheKey)) {
@@ -299,6 +304,7 @@ try {
                         }
                     }
                 }
+                if (-not $counts.Contains($classification)) { $counts[$classification] = 0 }
                 $counts[$classification]++
                 if ($Playfield) {
                     $detail = [ordered]@{
@@ -321,6 +327,19 @@ try {
                         observed_resolver_branches_at_min_level = $observedBranches
                     }
                     if ($shopOwner) { $detail.standalone_shop_owner = $shopOwner }
+                    if ($pendingIdentity) {
+                        $catMesh = 0
+                        $detail.identity = [ordered]@{
+                            name = $pendingIdentity.Name
+                            monster_data = $pendingIdentity.MonsterData
+                            inherited_cat_mesh = if ($data.TryGetCatMesh($pendingIdentity.MonsterData, [ref]$catMesh)) { $catMesh }
+                            appearance = $pendingIdentity.Appearance.ToString().ToLowerInvariant()
+                            stats = $pendingIdentity.Stats.ToString().ToLowerInvariant()
+                            behavior = $pendingIdentity.Behavior.ToString().ToLowerInvariant()
+                            loot = $pendingIdentity.Loot.ToString().ToLowerInvariant()
+                            provenance = $pendingIdentity.Provenance
+                        }
+                    }
                     $details.Add($detail)
                 }
             }
@@ -333,6 +352,7 @@ try {
                     [ordered]@{ hash = $_.Key; placements = $_.Value }
                 })
             }
+            if ($counts.Contains('identity_only')) { $row.spawn_enabled_points = $points.Count - $counts.identity_only }
             if ($Playfield) { $row.placements = $details }
             $playfields.Add($row)
         } catch {

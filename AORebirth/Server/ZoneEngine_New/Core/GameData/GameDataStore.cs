@@ -165,6 +165,9 @@ namespace ZoneEngine_New.Core.GameData
         public bool HasMobTemplate(string hash)
             => _npcTemplates.HasTemplate(hash);
 
+        public bool TryGetIdentityOnlyNpc(string hash, out NpcIdentity identity)
+            => _npcTemplates.TryGetIdentityOnlyNpc(hash, out identity);
+
         public bool CanBindNpcSpawn(string hash)
             => _npcTemplates.CanBindSpawn(hash);
 
