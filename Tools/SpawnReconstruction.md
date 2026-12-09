@@ -89,9 +89,11 @@ retain their own provenance. The collector attaches AOSharp max and current
 health reads to the same client snapshot and keeps those readings separate
 from transmitted health. In a fully scoped single-playfield session,
 matching item stat projections also produce static candidates linked to their
-packet sequence. A visibility loss alone cannot establish death or
-destruction. A unique raw-verified candidate still needs corroboration before
-it enters staging.
+packet sequence. When a placement lacks a unique native anchor, observations
+near its measured runtime coordinates are grouped as provisional area evidence
+and excluded from exact identity candidates. A visibility loss alone cannot
+establish death or destruction. A unique raw-verified candidate still needs
+corroboration before it enters staging.
 
 In `NpcTemplates.json`, a reviewed `IdentityOnly` entry represents a known
 placement identity whose active actor profile is pending. It records identity,

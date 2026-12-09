@@ -26,6 +26,7 @@ LIFECYCLE = {
     "DESPAWN_PACKET": "server_removal_projection",
 }
 UNSET_STAT = 1234567890
+RUNTIME_AREA_PREFIX = "runtime-area:"
 APPEARANCE_FIELDS = (
     "AppearanceValue", "Side", "Fatness", "Breed", "Gender", "Race", "HeadMesh",
     "MonsterScale", "VisualFlags", "Meshes", "Textures", "TextureOverrides",
@@ -132,6 +133,7 @@ def load_anchors(plan, game_data, overlay):
     for row in plan["targets"]:
         targets[row["playfield"]].append(row)
     result = {}
+    runtime_areas = {}
     for pf, rows in targets.items():
         relative = Path("Playfields") / str(pf) / "Spawns.json"
         path = overlay / relative if overlay and (overlay / relative).is_file() else game_data / relative
@@ -145,14 +147,30 @@ def load_anchors(plan, game_data, overlay):
             if registered.get("playfieldId") not in (0, None, pf):
                 raise ValueError(f"Wrong playfield in {path}")
             raw_rows = registered.get("spawns") or []
+        native_count = len(raw_rows)
         ordinals = {}
+        areas_by_geometry = {}
         for row in rows:
             anchor = row["native_anchor"]
-            if not anchor:
-                continue
             point = row["point"]
+            if not anchor:
+                geometry = (point["spawn_hash"], point["district"], tuple(point["position"]),
+                            point["radius"], point["min_level"], point["max_level"])
+                area = areas_by_geometry.get(geometry)
+                if area is None:
+                    area = (pf, RUNTIME_AREA_PREFIX + point["key"])
+                    areas_by_geometry[geometry] = area
+                    radius, minimum, maximum = geometry[-3:]
+                    ordinals[len(raw_rows)] = area
+                    raw_rows.append({
+                        "hashText": point["spawn_hash"], "districtIndex": point["district"],
+                        "position": point["position"], "radius": radius,
+                        "minLevel": minimum, "maxLevel": maximum,
+                    })
+                runtime_areas[pf, point["key"]] = area
+                continue
             ordinal = anchor["native_ordinal"]
-            if not 0 <= ordinal < len(raw_rows):
+            if not 0 <= ordinal < native_count:
                 raise ValueError(f"Missing native ordinal for {point['key']}")
             native = raw_rows[ordinal]
             if (ordinal in ordinals or native["hashText"] != point["spawn_hash"]
@@ -163,7 +181,12 @@ def load_anchors(plan, game_data, overlay):
                 raise ValueError(f"Native anchor does not match the plan: {point['key']}")
             ordinals[ordinal] = (pf, point["key"])
         result[pf] = bindings.PlacementIndex(raw_rows, 8), ordinals
-    return result
+    return result, runtime_areas
+
+
+def district_basis(key):
+    return ("runtime_placement_district" if key[1].startswith(RUNTIME_AREA_PREFIX)
+            else "matched_placement_district")
 
 
 def recorded_packet_hashes(folder, wanted):
@@ -233,17 +256,21 @@ def scan_session(folder, info, anchors, known_realms, registered, observations):
                 if not key:
                     continue
                 seq = observation["sequence"]
+                basis = district_basis(key)
+                match = "unique_compatible_anchor" if exact == [hit] else "nearby_or_ambiguous_anchor"
+                if basis == "runtime_placement_district":
+                    match = "runtime_area_candidate"
                 record = {
                     "source": str(folder), "wire_realm": realm, "actor_instance": actor,
                     "name": observation["identity"][0], "monster_data": observation["identity"][1],
                     "family": observation["identity"][2], "level": observation["level"],
                     "position": observation["position"], "district": hit["district"],
-                    "district_basis": "matched_placement_district", "observed_utc": observation["observed_utc"],
+                    "district_basis": basis, "observed_utc": observation["observed_utc"],
                     "sequence": seq, "packet_sha256": observation["packet_sha256"],
                     "packet_hash_scope": observation["packet_hash_scope"],
                     "appearance": {name: row[name] for name in APPEARANCE_FIELDS if row.get(name) not in ("", None)},
                     "health": health_fields(row),
-                    "match": "unique_compatible_anchor" if exact == [hit] else "nearby_or_ambiguous_anchor",
+                    "match": match,
                     "horizontal_meters": hit["horizontal"], "vertical_meters": hit["vertical"],
                     "competing_native_ordinals": [x["ordinal"] for x in exact if x != hit],
                     "lifecycle": [],
@@ -283,7 +310,7 @@ def scan_session(folder, info, anchors, known_realms, registered, observations):
         observations[key].append({
             "source": str(folder), "kind": "static_item_projection", "actor_identity": item["actor"],
             "item_template": item["identity"][0], "position": item["position"], "level": item["level"],
-            "district": hit["district"], "district_basis": "matched_placement_district",
+            "district": hit["district"], "district_basis": district_basis(key),
             "observed_utc": item["observed_utc"], "sequence": item["sequence"],
             "raw_sink_packet_sha256": next(iter(hashes)) if len(hashes) == 1 else None,
             "projected_stats": item["fields"]["Stats"], "match": "static_projection_candidate",
@@ -345,7 +372,7 @@ def scan_client_snapshots(source, pf, anchors, observations):
                     record = {
                         "source": source["path"], "actor_instance": actor, "name": row["Name"],
                         "monster_data": md, "level": level, "position": at, "district": hit["district"],
-                        "district_basis": "matched_placement_district", "observed_utc": row.get("EvidenceUtc"),
+                        "district_basis": district_basis(key), "observed_utc": row.get("EvidenceUtc"),
                         "match": "client_snapshot_candidate", "verified_against_raw_sink": False,
                         "appearance": {}, "lifecycle": [],
                         "health": {"runtime_health_query": health if health is not None and 0 <= health < UNSET_STAT
@@ -383,11 +410,12 @@ def add_viewport_health(source, candidates):
                 })
 
 
-def summarize(plan, reports, observations):
+def summarize(plan, reports, observations, runtime_areas):
     targets = []
     for row in plan["targets"]:
         pf, point = row["playfield"], row["point"]
         samples = observations[pf, point["key"]]
+        area = runtime_areas.get((pf, point["key"]))
         verified = [x for x in samples if x["verified_against_raw_sink"] and x["match"] == "unique_compatible_anchor"]
         candidate_ids = sorted({(x["name"], x["monster_data"]) for x in verified})
         known = row["established_identity"]
@@ -400,6 +428,7 @@ def summarize(plan, reports, observations):
         targets.append({
             **row, "candidate_identities": candidate_ids,
             "anchor_status": "native_anchor_linked" if row["native_anchor"] else "native_anchor_unverified",
+            "runtime_area": area[1] if area else None,
             "static_template_candidates": sorted({x["item_template"] for x in samples if "item_template" in x}),
             "identity_status": "established" if known else "candidate_present" if candidate_ids else "unresolved",
             "conflicts_with_established_identity": bool(known and any(
@@ -421,6 +450,9 @@ def summarize(plan, reports, observations):
         "state": state,
         "session_reports": reports,
         "targets_with_raw_verified_anchor_observations": sum(bool(row["candidate_identities"]) for row in targets),
+        "runtime_area_observations": [{
+            "playfield": pf, "area": area, "observations": observations[pf, area],
+        } for pf, area in sorted(set(runtime_areas.values()))],
         "targets": targets,
     }
 
@@ -471,11 +503,11 @@ def main(argv=None):
                       if path.is_dir() and scope.positive_id(path.name)}
         known = {int(k): v for k, v in bindings.read_json(args.realm_corpus)["capturedRealmToRuntimeResource"].items()
                  if v in registered} if args.realm_corpus else {}
-        anchors = load_anchors(work, args.game_data, args.overlay)
+        anchors, runtime_areas = load_anchors(work, args.game_data, args.overlay)
         samples = collections.defaultdict(list)
         sessions = await_sessions(args.capture_root, [x.resolve() for x in args.session], after, args.wait_seconds)
         reports = [scan_session(folder, info, anchors, known, registered, samples) for folder, info in sessions]
-        value = summarize(work, reports, samples)
+        value = summarize(work, reports, samples, runtime_areas)
     bindings.output_json(args.output, value)
     print(f"{args.operation.upper()}_TARGETS={len(value['targets'])} STATE={value.get('state', 'planned')}", flush=True)
 

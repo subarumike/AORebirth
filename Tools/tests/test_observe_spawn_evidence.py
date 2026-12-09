@@ -162,6 +162,31 @@ class ObserveSpawnEvidenceTests(unittest.TestCase):
         self.assertEqual((key, "stat_evidence", [10]), (target["point"]["key"], target["priority"], target["health_levels"]))
         self.assertEqual(0, target["native_anchor"]["native_ordinal"])
 
+    def test_runtime_only_placements_collect_one_area_without_identity_promotion(self):
+        point = {
+            "key": "ABCD@10,20,30", "spawn_hash": "ABCD", "district": 2, "position": [10, 20, 30],
+            "radius": 1, "min_level": 10, "max_level": 13, "classification": "fallback",
+        }
+        plan = observer.build_plan({"placements": [
+            {"playfield": 6553, "point": point, "native_anchor": None},
+            {"playfield": 6553, "point": point | {"key": point["key"] + "#2"}, "native_anchor": None},
+        ]}, {6553}, {})
+        anchors, runtime_areas = observer.load_anchors(plan, self.folder, None)
+        project_csv(self.folder / "scfu-appearance.csv", [self.scfu])
+        project_csv(self.folder / "raw-packets.csv", [
+            {"Sequence": 1, "Direction": "IN", "PacketLength": 2, "RawHex": "abcd"},
+        ])
+        observations = collections.defaultdict(list)
+        session = observer.scan_session(self.folder, self.info, anchors, {}, {6553}, observations)
+        report = observer.summarize(plan, [session], observations, runtime_areas)
+        self.assertEqual(0, report["targets_with_raw_verified_anchor_observations"])
+        self.assertEqual(["unresolved", "unresolved"], [target["identity_status"] for target in report["targets"]])
+        area, = report["runtime_area_observations"]
+        self.assertTrue(all(target["runtime_area"] == area["area"] for target in report["targets"]))
+        observation, = area["observations"]
+        self.assertEqual("runtime_area_candidate", observation["match"])
+        self.assertTrue(observation["verified_against_raw_sink"])
+
 
 if __name__ == "__main__":
     unittest.main()
