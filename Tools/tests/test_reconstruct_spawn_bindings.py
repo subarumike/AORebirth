@@ -3,8 +3,10 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import zipfile
 
 from Tools import reconstruct_spawn_bindings as reconstruction
+from Tools import index_spawn_candidates as global_index
 
 
 def placement(hash_text, x, *, radius=1):
@@ -108,6 +110,77 @@ class SpawnReconstructionTests(unittest.TestCase):
         self.assertEqual({}, output["catalog_additions"]["ItemTemplates.json"])
         with self.assertRaisesRegex(ValueError, "one exact existing owner"):
             self.stage([one])
+
+
+class GlobalCandidateIndexTests(unittest.TestCase):
+    def test_typed_wire_resource_pair_is_valid_in_a_mixed_capture(self):
+        rows = [{"Direction": "IN", "PlayfieldId": realm} for realm in ("1001", "456")]
+        _, contexts, conflicts = global_index.capture_contexts(
+            rows, {"resourcePlayfieldId": "123", "playfieldId": "(Playfield2:3E9)"}, {}, {}, {123, 456},
+        )
+        self.assertEqual({
+            1001: {"capture_info_resource_and_runtime_pair": 123},
+            456: {"direct_wire_resource": 456},
+        }, contexts)
+        self.assertEqual([], conflicts)
+
+    def test_realm_corroboration_requires_the_same_explicit_session_resource(self):
+        known = {
+            "session_resource": 123, "context_basis": {1001: {"direct": 123}},
+            "resource_to_realms": {123: [1001]}, "unscoped_wire_realms": [], "context_conflicts": [],
+        }
+        matched = {
+            "session_resource": 123, "context_basis": {}, "resource_to_realms": {},
+            "unscoped_wire_realms": [1001, 1002], "context_conflicts": [],
+        }
+        other = {
+            "session_resource": 456, "context_basis": {}, "resource_to_realms": {},
+            "unscoped_wire_realms": [1001], "context_conflicts": [],
+        }
+        global_index.corroborate_session_contexts([known, matched, other])
+        self.assertEqual({123: [1001]}, matched["resource_to_realms"])
+        self.assertEqual([1002], matched["unscoped_wire_realms"])
+        self.assertEqual({}, other["resource_to_realms"])
+
+    def test_mixed_capture_keeps_only_scope_bearing_packets(self):
+        rows = [{"Direction": "IN", "PlayfieldId": realm} for realm in ("20001", "20002")]
+        realms, contexts, conflicts = global_index.capture_contexts(
+            rows, {"sessionPlayfieldId": 123}, {}, {20001: 123}, {123, 456},
+        )
+        self.assertEqual({20001: 1, 20002: 1}, realms)
+        self.assertEqual({20001: {"retained_realm_map": 123}}, contexts)
+        self.assertEqual([], conflicts)
+        discovery = {"projections": [{
+            "id": "fixture", "path": "fixture.zip", "member_root": "",
+            "available_files": list(reconstruction.CAPTURE_FILES), "resource_to_realms": {123: [20001]},
+            "unscoped_wire_realms": [20002],
+        }]}
+        source, = global_index.matcher_sources(discovery, 123)
+        self.assertEqual(["scfu-appearance.csv"], source["allowed_projections"])
+        with reconstruction.projection(source, "enemy-respawns.csv") as rows:
+            self.assertIsNone(rows)
+
+    def test_root_level_archive_projection_and_metadata_conflict(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with zipfile.ZipFile(root / "fixture.zip", "w") as archive:
+                archive.writestr("scfu-appearance.csv", "Direction,PlayfieldId\nIN,123\n")
+                archive.writestr("capture_info.json", '{"sessionPlayfieldId":456}')
+                archive.writestr("unprojected/packets.hex.log", "retained")
+            inventory = global_index.source_index([root], {}, {123, 456})
+            row, = inventory["projections"]
+            self.assertEqual({}, row["resource_to_realms"])
+            self.assertEqual([123], row["unscoped_wire_realms"])
+            self.assertEqual("unprojected", inventory["raw_without_appearance_projection"][0]["member_root"])
+            with reconstruction.projection(row, "scfu-appearance.csv") as rows:
+                self.assertEqual("123", next(rows)["PlayfieldId"])
+
+    def test_conflicting_local_observations_rank_above_cross_playfield_candidates(self):
+        a = {"identity": ["Actor one", 1, 1], "grades": {"unique_in_radius": 2}}
+        b = {"identity": ["Actor two", 2, 1], "grades": {"unique_in_radius": 1}}
+        self.assertEqual("conflicting_anchor_candidates", global_index.classify([a, b], ["resolver match"]))
+        self.assertEqual("unique_anchor_candidate", global_index.classify([a], ["resolver match"]))
+        self.assertEqual("cross_playfield_authored_candidate", global_index.classify([], ["resolver match"]))
 
 
 if __name__ == "__main__":

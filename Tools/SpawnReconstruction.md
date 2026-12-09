@@ -35,3 +35,23 @@ frequency alone does not establish an original branch weight.
 Keep capture manifests, observations and reviewed private catalog values in the
 owning ignored workspace. Stage the resulting edits through the existing
 GameData reconciliation and validation workflow.
+
+To inventory unresolved points across playfields, pass all playfields with
+fallbacks to the production inspector with `-Playfield`. Then run the global
+candidate index against the resulting detailed JSON.
+
+```cmd
+Tools\index_spawn_candidates.cmd --resolver <detailed-inspection> --game-data <root> --overlay <optional-overlay> --realm-corpus <capture-realm-corpus> --capture-root <retained-root> --official-population <optional-RDB-population> --presentation-registry <optional-registry> --output <ignored-report>
+```
+
+Omit optional inputs when unavailable. Repeat `--capture-root` to include
+additional directories. The index records original anchor provenance,
+cross-playfield uses, candidate observations and confidence for every fallback.
+The index joins SCFU packet realms to capture metadata with matching resource
+and wire IDs. Multiple or unresolved realms restrict matching to packets with
+their own scoped context. Raw captures without appearance projections are
+inventoried for offline decoding. Derived projections can record original
+packet and decoder provenance in their capture metadata.
+
+Review the resulting candidates before passing supported bindings to the
+`stage` command.

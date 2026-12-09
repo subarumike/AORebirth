@@ -60,6 +60,9 @@ def position(row, prefix="Position"):
 
 @contextlib.contextmanager
 def projection(source: dict, filename: str):
+    if "allowed_projections" in source and filename not in source["allowed_projections"]:
+        yield None
+        return
     path = Path(source["path"])
     if path.is_dir():
         member = path / filename
@@ -71,7 +74,8 @@ def projection(source: dict, filename: str):
         return
     if not path.is_file():
         raise FileNotFoundError(path)
-    member = source["member_root"].strip("/") + "/" + filename
+    root = source["member_root"].strip("/")
+    member = f"{root}/{filename}" if root else filename
     with zipfile.ZipFile(path) as archive:
         if member not in archive.namelist():
             yield None
