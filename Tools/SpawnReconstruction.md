@@ -101,3 +101,8 @@ appearance, stats, behavior and loot evidence separately. The production
 inspector reports the retained placement and its identity. The global index
 keeps these placements available for stat and appearance collection. Use
 active `Templates` only after validating the actor profile.
+
+When one established actor name has several observed MonsterData variants at
+the same spawn group, use `ObservedMonsterData` in the pending record in place
+of the single `MonsterData` field. These IDs record observations. The record
+stays dormant while the variant pool, eligibility and weights are investigated.

@@ -82,7 +82,8 @@ def build_plan(inventory, playfields, health_levels):
             raise ValueError(f"Duplicate target: {key}")
         seen.add(key)
         identity = review.get("established_identity") or point.get("identity") or point.get("known_identity")
-        levels = health_levels.get(identity.get("monster_data")) if identity else None
+        known_ids = (identity.get("observed_monster_data") or [identity.get("monster_data")]) if identity else []
+        levels = {level for monster_data in known_ids for level in health_levels.get(monster_data, ())}
         targets.append({
             "playfield": pf, "point": point, "native_anchor": row.get("native_anchor"),
             "established_identity": identity,
@@ -419,8 +420,11 @@ def summarize(plan, reports, observations, runtime_areas):
         verified = [x for x in samples if x["verified_against_raw_sink"] and x["match"] == "unique_compatible_anchor"]
         candidate_ids = sorted({(x["name"], x["monster_data"]) for x in verified})
         known = row["established_identity"]
-        compatible = [x for x in verified if not known
-                      or (x["name"], x["monster_data"]) == (known["name"], known["monster_data"])]
+        def matches_identity(name, monster_data):
+            return not known or (name == known["name"] and
+                                 (bool(known.get("observed_monster_data")) or monster_data == known["monster_data"]))
+
+        compatible = [x for x in verified if matches_identity(x["name"], x["monster_data"])]
         values = collections.defaultdict(set)
         for sample in compatible:
             if sample["health"]["max_health"] is not None:
@@ -431,9 +435,7 @@ def summarize(plan, reports, observations, runtime_areas):
             "runtime_area": area[1] if area else None,
             "static_template_candidates": sorted({x["item_template"] for x in samples if "item_template" in x}),
             "identity_status": "established" if known else "candidate_present" if candidate_ids else "unresolved",
-            "conflicts_with_established_identity": bool(known and any(
-                pair != (known["name"], known["monster_data"]) for pair in candidate_ids
-            )),
+            "conflicts_with_established_identity": any(not matches_identity(*pair) for pair in candidate_ids),
             "appearance_status": "appearance_fields_observed" if any(x["appearance"] for x in compatible) else "unverified",
             "max_health_observations_by_level": {level: sorted(pool) for level, pool in sorted(values.items())},
             "requested_health_levels_unverified": sorted(set(row["health_levels"]) - {

@@ -365,6 +365,10 @@ def index_playfield_uses(playfields_root, hashes):
     return {key: sorted(fields) for key, fields in uses.items()}
 
 
+def valid_monster_data(value):
+    return type(value) is int and 0 < value <= 2147483647 and value != 1234567890
+
+
 def stage_bindings(audit, decisions, uses, npc, items, spawns, standalone_shops=None):
     ordinals = {point["key"]: ordinal for ordinal, point in placement_ordinals(audit, spawns).items()}
     points = collections.defaultdict(set)
@@ -400,10 +404,18 @@ def stage_bindings(audit, decisions, uses, npc, items, spawns, standalone_shops=
             dimensions = ("Appearance", "Stats", "Behavior", "Loot")
             if (route != "NpcTemplates.json" or set(entry) != {"IdentityOnly"} or not isinstance(identity, dict)
                 or not isinstance(identity.get("Name"), str) or not identity["Name"].strip()
-                or type(identity.get("MonsterData")) is not int or identity["MonsterData"] <= 0
                 or not isinstance(identity.get("Provenance"), str) or not identity["Provenance"].strip()
                 or any(identity.get(dimension) not in ("Unknown", "Partial", "Complete") for dimension in dimensions)):
                 raise ValueError(f"Invalid identity-only NPC definition for {key}")
+            single = identity.get("MonsterData")
+            variants = identity.get("ObservedMonsterData")
+            has_valid_single = "ObservedMonsterData" not in identity and valid_monster_data(single)
+            has_valid_variants = (
+                single is None and isinstance(variants, list) and len(variants) >= 2
+                and all(map(valid_monster_data, variants)) and len(set(variants)) == len(variants)
+            )
+            if not (has_valid_single or has_valid_variants):
+                raise ValueError(f"Invalid MonsterData evidence for {key}")
         elif not entry.get("Templates") and not entry.get("Children"):
             raise ValueError(f"Missing catalog leaf or family for {key}")
         if not binding.get("placement_specific", False):

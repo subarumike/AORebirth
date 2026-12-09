@@ -187,6 +187,26 @@ class ObserveSpawnEvidenceTests(unittest.TestCase):
         self.assertEqual("runtime_area_candidate", observation["match"])
         self.assertTrue(observation["verified_against_raw_sink"])
 
+    def test_pending_group_retains_new_variant_witness_without_conflicting_with_its_name(self):
+        site = "ABCD@10,20,30"
+        group = {"name": "Observed NPC", "monster_data": None, "observed_monster_data": [234, 345]}
+        point = {"key": site, "classification": "identity_only", "district": 2, "identity": group}
+        plan = observer.build_plan({"placements": [
+            {"playfield": 6553, "point": point, "native_anchor": {}},
+        ]}, {6553}, {234: {10}, 345: {12}})
+        project_csv(self.folder / "scfu-appearance.csv", [self.scfu])
+        project_csv(self.folder / "raw-packets.csv", [
+            {"Sequence": 1, "Direction": "IN", "PacketLength": 2, "RawHex": "abcd"},
+        ])
+        observations = collections.defaultdict(list)
+        session = observer.scan_session(self.folder, self.info, self.anchor, {}, {6553}, observations)
+        report = observer.summarize(plan, [session], observations, {})
+        target, = report["targets"]
+        self.assertEqual([10, 12], target["health_levels"])
+        self.assertEqual([("Observed NPC", 1234)], target["candidate_identities"])
+        self.assertFalse(target["conflicts_with_established_identity"])
+        self.assertEqual({10: [96]}, target["max_health_observations_by_level"])
+
 
 if __name__ == "__main__":
     unittest.main()

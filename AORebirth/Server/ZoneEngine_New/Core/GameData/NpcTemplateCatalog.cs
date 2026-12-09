@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Core.GameData
 {
     using System;
     using System.Collections.Generic;
+    using System.Collections.Immutable;
     using System.Linq;
     using System.Text.Json;
     using System.Text.Json.Serialization;
@@ -107,8 +108,8 @@ namespace ZoneEngine_New.Core.GameData
                     if (string.IsNullOrWhiteSpace(hash) || hash == MobTemplate.FallbackHash
                         || children != null || bands != null || pair.Value.SpawnAll)
                         throw new JsonException("Identity-only NPC requires a non-fallback hash and cannot define templates or children: " + hash);
-                    if (string.IsNullOrWhiteSpace(identity.Name) || identity.MonsterData <= 0
-                        || Entities.StatCollection.IsUnset(identity.MonsterData) || string.IsNullOrWhiteSpace(identity.Provenance)
+                    if (string.IsNullOrWhiteSpace(identity.Name) || !identity.HasValidMonsterData()
+                        || string.IsNullOrWhiteSpace(identity.Provenance)
                         || !Enum.IsDefined(identity.Appearance) || !Enum.IsDefined(identity.Stats)
                         || !Enum.IsDefined(identity.Behavior) || !Enum.IsDefined(identity.Loot))
                         throw new JsonException("Invalid identity-only NPC: " + hash);
@@ -688,12 +689,25 @@ namespace ZoneEngine_New.Core.GameData
     /// <summary>Independent coverage for an established NPC identity awaiting a spawn profile.</summary>
     public sealed record NpcIdentity(
         string Name,
-        int MonsterData,
+        int? MonsterData,
         string Provenance,
         NpcEvidenceCompleteness Appearance = NpcEvidenceCompleteness.Unknown,
         NpcEvidenceCompleteness Stats = NpcEvidenceCompleteness.Unknown,
         NpcEvidenceCompleteness Behavior = NpcEvidenceCompleteness.Unknown,
-        NpcEvidenceCompleteness Loot = NpcEvidenceCompleteness.Unknown);
+        NpcEvidenceCompleteness Loot = NpcEvidenceCompleteness.Unknown,
+        ImmutableArray<int> ObservedMonsterData = default)
+    {
+        internal bool HasValidMonsterData()
+        {
+            if (ObservedMonsterData.IsDefault)
+                return MonsterData is int id && IsValidId(id);
+
+            return MonsterData == null && ObservedMonsterData.Length >= 2
+                && ObservedMonsterData.All(IsValidId) && ObservedMonsterData.Distinct().Count() == ObservedMonsterData.Length;
+        }
+
+        static bool IsValidId(int id) => id > 0 && !Entities.StatCollection.IsUnset(id);
+    }
 
     public sealed class NpcLevelBand
     {

@@ -332,12 +332,16 @@ try {
                         $detail.identity = [ordered]@{
                             name = $pendingIdentity.Name
                             monster_data = $pendingIdentity.MonsterData
-                            inherited_cat_mesh = if ($data.TryGetCatMesh($pendingIdentity.MonsterData, [ref]$catMesh)) { $catMesh }
+                            inherited_cat_mesh = if ($null -ne $pendingIdentity.MonsterData -and $data.TryGetCatMesh($pendingIdentity.MonsterData, [ref]$catMesh)) { $catMesh }
                             appearance = $pendingIdentity.Appearance.ToString().ToLowerInvariant()
                             stats = $pendingIdentity.Stats.ToString().ToLowerInvariant()
                             behavior = $pendingIdentity.Behavior.ToString().ToLowerInvariant()
                             loot = $pendingIdentity.Loot.ToString().ToLowerInvariant()
                             provenance = $pendingIdentity.Provenance
+                        }
+                        $variants = $pendingIdentity.PSObject.Properties['ObservedMonsterData']
+                        if ($variants -and -not $variants.Value.IsDefault) {
+                            $detail.identity.observed_monster_data = @($variants.Value)
                         }
                     }
                     $details.Add($detail)

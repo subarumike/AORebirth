@@ -178,6 +178,10 @@ public sealed class EditableNpcContentTests
               "PENDING": {
                 "IdentityOnly": { "Name": "Observed actor", "MonsterData": 42, "Provenance": "Capture fixture",
                   "Appearance": "Partial", "Stats": "Partial", "Behavior": "Unknown", "Loot": "Unknown" }
+              },
+              "VARIANTS": {
+                "IdentityOnly": { "Name": "Observed family", "ObservedMonsterData": [42, 43],
+                  "Provenance": "Capture fixture", "Appearance": "Partial" }
               }
             }
             """);
@@ -187,7 +191,7 @@ public sealed class EditableNpcContentTests
         File.WriteAllText(Path.Combine(path, "Spawns.json"), JsonSerializer.Serialize(new PlayfieldSpawnsData
         {
             SchemaVersion = 1, PlayfieldId = id,
-            Spawns = [Point("ACTIVE"), Point("PENDING"), Point("ALIAS", "PENDING"), Point("UNKNOWN")]
+            Spawns = [Point("ACTIVE"), Point("PENDING"), Point("ALIAS", "PENDING"), Point("VARIANTS"), Point("UNKNOWN")]
         }));
 
         IGameData data = new GameDataStore(new StubLogger(), null, fixture.Root);
@@ -203,15 +207,20 @@ public sealed class EditableNpcContentTests
         Assert.IsFalse(data.TryResolveMobTemplate("PENDING", 10, out _));
         Assert.IsTrue(data.CanResolveItemHash("PENDING"));
         Assert.IsFalse(data.IsStaticSpawnHash("PENDING"));
+        Assert.IsTrue(data.TryGetIdentityOnlyNpc("VARIANTS", out NpcIdentity variants));
+        Assert.IsNull(variants.MonsterData);
+        CollectionAssert.AreEqual(new[] { 42, 43 }, variants.ObservedMonsterData.ToArray());
+        Assert.IsFalse(data.TryResolveMobTemplate("VARIANTS", 10, out _));
 
         var templates = new List<MobTemplate>();
         data.CollectMobSpawns("PENDING", 10, templates);
+        data.CollectMobSpawns("VARIANTS", 10, templates);
         Assert.AreEqual(0, templates.Count);
         data.CollectMobSpawns("UNKNOWN", 10, templates);
         Assert.AreEqual(MobTemplate.FallbackHash, templates.Single().Hash);
 
         var system = InitializeSpawns(id, data);
-        Assert.AreEqual(4, system.PointCount);
+        Assert.AreEqual(5, system.PointCount);
         var cells = (Dictionary<int, List<HashSpawnPoint>>)typeof(HashSpawnSystem)
             .GetField("_pointsByCell", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(system)!;
         CollectionAssert.AreEquivalent(new[] { "ACTIVE", "UNKNOWN" },
@@ -237,6 +246,10 @@ public sealed class EditableNpcContentTests
     [DataRow("""{"AAAA":{"IdentityOnly":{"Name":"Actor","MonsterData":42,"Provenance":"Fixture"}}}""")]
     [DataRow("""{"NPC":{"IdentityOnly":{"Name":"Actor","MonsterData":42,"Provenance":"Fixture"},"Templates":[{"Name":"Actor","Level":1}]}}""")]
     [DataRow("""{"NPC":{"IdentityOnly":{"Name":"Actor","MonsterData":42,"Provenance":"Fixture"},"Children":["OTHER"]}}""")]
+    [DataRow("""{"NPC":{"IdentityOnly":{"Name":"Actor","MonsterData":42,"ObservedMonsterData":[42,43],"Provenance":"Fixture"}}}""")]
+    [DataRow("""{"NPC":{"IdentityOnly":{"Name":"Actor","ObservedMonsterData":[42,42],"Provenance":"Fixture"}}}""")]
+    [DataRow("""{"NPC":{"IdentityOnly":{"Name":"Actor","ObservedMonsterData":[42,1234567890],"Provenance":"Fixture"}}}""")]
+    [DataRow("""{"NPC":{"IdentityOnly":{"Name":"Actor","ObservedMonsterData":[42],"Provenance":"Fixture"}}}""")]
     [DataRow("""{"PENDING":{"IdentityOnly":{"Name":"Actor","MonsterData":42,"Provenance":"Fixture"}},"NEST":{"Children":["PENDING"]},"MIXED":{"Children":["NEST","AAAA"]}}""")]
     public void IdentityOnlyCatalogRejectsInvalidOrConflictingEvidence(string json)
     {
