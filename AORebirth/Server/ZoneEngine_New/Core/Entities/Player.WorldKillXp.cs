@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using AORebirth.Enums;
 using AORebirth.Interfaces.Persistence.Characters;
 
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -49,36 +50,110 @@ internal readonly record struct WorldKillXpFeedback(int SideBonus, int Recouped,
 
 internal readonly record struct WorldKillResearchUpdate(int ResearchId, int Applied, int NextGoal, int Remaining);
 
+internal readonly record struct ProgressionEquipment(IdentityType Page, int Slot, Item Item, bool Locked, bool Suppressed);
+
+internal sealed record WorldKillXpInputs(
+    StatCollection Stats,
+    KeyValuePair<int, int>[] Research,
+    int[] TrainedPerks,
+    ItemTemplate[] PerkTemplates,
+    ProgressionEquipment[] Equipment,
+    Action<StatCollection> ApplyBonuses,
+    Func<ItemRequirement, bool?> ResolveRequirement,
+    bool SuppressXp);
+
 public partial class Player
 {
+    internal WorldKillXpInputs CaptureWorldKillXpInputs()
+    {
+        var stats = new StatCollection();
+        foreach (var entry in Stats.GetEntries())
+        {
+            stats.Set(entry.Stat, entry.Base);
+            stats.AddBonus(entry.Stat, entry.Bonus);
+        }
+        ProgressionEquipment[] equipment = EnumerateProgressionEquipment().ToArray();
+        int[] trained = TrainedPerks.Snapshot();
+        var locked = PerkLocks.ActiveUntil(DateTime.UtcNow).Select(entry => entry.Id).ToHashSet();
+        var nanoIds = Buffs.Select(buff => buff.Id).ToHashSet();
+        var nanoLines = Buffs.Select(buff => buff.NanoStrain).ToHashSet();
+        var uploaded = UploadedNanoIds.ToHashSet();
+        bool petOverEquipped = OwnedPets.All.Any(pet => pet.Pet?.IsOverEquipped == true);
+        bool alliedCombat = IsAlliedInCombat();
+        bool flyingAllowed = PlayfieldEntryFlags.IsFlyingAllowed(Playfield?.MetaData);
+        bool canTeleport = !IsDead && Playfield != null;
+        int attackRating = DamageCalculator.ResolveAttackRating(this);
+
+        return new WorldKillXpInputs(stats, Research.Snapshot(), trained, _perkTemplates, equipment,
+            CaptureProgressionBonuses(), Resolve, IsNormalXpSuppressed);
+
+        bool? Resolve(ItemRequirement requirement)
+        {
+            int id = requirement.Value;
+            Operator op = (Operator)requirement.Operator;
+            return op switch
+            {
+                Operator.HasPerk or Operator.HasNotPerk => trained.Contains(id) == (op == Operator.HasPerk),
+                Operator.IsPerkLocked or Operator.IsPerkUnlocked => locked.Contains(id) == (op == Operator.IsPerkLocked),
+                Operator.IsPetOverEquipped => petOverEquipped,
+                Operator.HasWornItem or Operator.HasNotWornItem => Wears(id, wieldedOnly: false) == (op == Operator.HasWornItem),
+                Operator.HasWieldedItem or Operator.HasNotWieldedItem => Wears(id, wieldedOnly: true) == (op == Operator.HasWieldedItem),
+                Operator.MustNotAlliedCombat or Operator.MustAlliedCombat => alliedCombat == (op == Operator.MustAlliedCombat),
+                Operator.ObtainedItem => true,
+                _ when (CharacterStat)requirement.StatNumber == CharacterStat.AMS => ItemTemplate.EvaluateRequirement(attackRating, requirement),
+                Operator.HasRunningNano or Operator.HasNotRunningNano => nanoIds.Contains(id) == (op == Operator.HasRunningNano),
+                Operator.HasRunningNanoLine or Operator.HasNotRunningNanoLine => nanoLines.Contains(id) == (op == Operator.HasRunningNanoLine),
+                Operator.HasFormula or Operator.HasNotFormula => uploaded.Contains(id) == (op == Operator.HasFormula),
+                Operator.FlyingAllowed => flyingAllowed,
+                Operator.MustBeAbleToTeleport => canTeleport,
+                _ => null
+            };
+        }
+
+        bool Wears(int id, bool wieldedOnly) => equipment.Any(slot => (!wieldedOnly || slot.Page == IdentityType.WeaponPage)
+            && (slot.Item.LowId == id || slot.Item.HighId == id));
+    }
+
+    private IEnumerable<ProgressionEquipment> EnumerateProgressionEquipment()
+    {
+        if (!Inventory.IsHydrated)
+            yield break;
+
+        foreach (Container page in new[] { Inventory.Equipment, Inventory.Armor, Inventory.Implant })
+            foreach (var slot in page.EnumerateSlots())
+                yield return new ProgressionEquipment(page.Identity.Type, slot.Key, slot.Value,
+                    slot.Value.Locked, slot.Value.PlayshiftSuppressed);
+    }
+
     internal WorldKillXpPlan PlanWorldKillXp(
         IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay = null,
-        WorldKillXpPlan? previous = null)
-        => PlanWorldKillXp(grants, gameData, gameplay, previous, preview: false);
+        WorldKillXpPlan? previous = null, WorldKillXpInputs? inputs = null)
+        => PlanWorldKillXp(grants, gameData, gameplay, previous, inputs, preview: false);
 
     private WorldKillXpPlan PlanWorldKillXp(
         IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay,
-        WorldKillXpPlan? previous, bool preview)
+        WorldKillXpPlan? previous, WorldKillXpInputs? inputs, bool preview)
     {
         ArgumentNullException.ThrowIfNull(grants);
         ArgumentNullException.ThrowIfNull(gameData);
         if (previous != null && previous.Owner != Identity)
             throw new InvalidOperationException("A kill XP projection belongs to another character.");
 
-        gameplay ??= Playfield?.GetService<GameplaySettings>();
+        if (inputs == null)
+            gameplay ??= Playfield?.GetService<GameplaySettings>();
         GameplayXp xpRules = gameplay?.Xp ?? new GameplayXp();
         var values = new Dictionary<CharacterStat, int>();
         var projectedValues = previous == null ? new Dictionary<CharacterStat, int>() : new(previous.Projection.Stats);
         var messages = new List<NewLevelMessage>();
         var feedback = new List<WorldKillXpFeedback>();
         var researchUpdates = new List<WorldKillResearchUpdate>();
-        var initialArmor = ProjectedArmorOnCurrentEquipment(previous);
+        var initialArmor = ProjectedArmorOnEquipment(previous, inputs?.Equipment);
         var projectedArmor = initialArmor.Values.ToArray();
         Dictionary<int, int>? remainingResearch = previous?.Projection.Research?
             .ToDictionary(row => row.ResearchId, row => row.RemainingXp);
         HashSet<int>? trainedPerks = previous?.Projection.TrainedPerks?.ToHashSet();
         bool trainedChanged = false;
-        StatCollection projected = Stats;
+        StatCollection projected = inputs?.Stats ?? Stats;
         if (previous != null)
             Reproject();
 
@@ -114,7 +189,7 @@ public partial class Player
 
             int amountCapped = CapXpGrant(afterResearch, grant.CapPercent, entry.NextLevelXp);
             int pool = Read(CharacterStat.DeathXpPool, StatDetail.Base);
-            if (IsNormalXpSuppressed)
+            if (inputs?.SuppressXp ?? IsNormalXpSuppressed)
             {
                 if (amountCapped > 0)
                 {
@@ -210,12 +285,15 @@ public partial class Player
         {
             CopyProjectedValues();
             var projectedPerks = trainedChanged || previous?.Projection.TrainedPerks != null ? trainedPerks : null;
-            projected = ProjectProgressionStats(projectedValues, projectedArmor, projectedPerks, settleOverEquip: true);
+            projected = ProjectProgressionStats(projectedValues, projectedArmor, projectedPerks, settleOverEquip: true, inputs);
         }
 
         InventoryMoveService.LevelingArmorChange[] ProjectLevelingArmor(int level)
         {
-            var changes = InventoryMoveService.PlanLevelingArmor(this, level, _items);
+            var changes = inputs == null
+                ? InventoryMoveService.PlanLevelingArmor(this, level, _items)
+                : InventoryMoveService.PlanLevelingArmor(inputs.Equipment.Where(slot => slot.Page == IdentityType.ArmorPage && !slot.Locked)
+                    .Select(slot => KeyValuePair.Create(slot.Slot, slot.Item)), level, _items);
             for (int index = 0; index < changes.Length; index++)
             {
                 var change = changes[index];
@@ -256,7 +334,7 @@ public partial class Player
             if (goal <= 0 || percent <= 0)
                 return 0;
 
-            trainedPerks ??= TrainedPerks.Snapshot().ToHashSet();
+            trainedPerks ??= (inputs?.TrainedPerks ?? TrainedPerks.Snapshot()).ToHashSet();
             int profession = Read(CharacterStat.Profession);
             if (!TryGetTrainableResearch(goal, level, profession, trainedPerks.Contains, out ResearchTier tier))
                 return 0;
@@ -265,7 +343,7 @@ public partial class Player
             if (share <= 0)
                 return 0;
 
-            remainingResearch ??= Research.Snapshot().ToDictionary(pair => pair.Key, pair => pair.Value);
+            remainingResearch ??= (inputs?.Research ?? Research.Snapshot()).ToDictionary(pair => pair.Key, pair => pair.Value);
             int remaining = remainingResearch.GetValueOrDefault(goal, tier.Xp);
             int applied = (int)Math.Min(share, remaining);
             remaining -= applied;
@@ -298,15 +376,18 @@ public partial class Player
     }
 
     // A prefix may have published since the prior plan. Match its projected items against the current actor's slots.
-    private Dictionary<int, InventoryMoveService.LevelingArmorChange> ProjectedArmorOnCurrentEquipment(WorldKillXpPlan? previous)
+    private Dictionary<int, InventoryMoveService.LevelingArmorChange> ProjectedArmorOnEquipment(
+        WorldKillXpPlan? previous, ProgressionEquipment[]? captured)
     {
         var result = new Dictionary<int, InventoryMoveService.LevelingArmorChange>();
-        if (previous?.Projection.Armor is not { Count: > 0 } previousArmor || !Inventory.IsHydrated)
+        if (previous?.Projection.Armor is not { Count: > 0 } previousArmor)
             return result;
 
+        var armor = captured == null ? EnumerateProgressionEquipment() : captured;
+        var slots = armor.Where(slot => slot.Page == IdentityType.ArmorPage).ToDictionary(slot => slot.Slot, slot => slot.Item);
         foreach (var change in previousArmor)
         {
-            if (Inventory.Armor.Content.TryGetValue(change.Slot, out var item)
+            if (slots.TryGetValue(change.Slot, out var item)
                 && item.InstanceId == change.Rescaled.InstanceId && item.Quality != change.Rescaled.Quality)
                 result.Add(change.Slot, new(change.Slot, item, change.Rescaled));
         }
@@ -342,9 +423,9 @@ public partial class Player
     // A regular grant can cross a level threshold before the same kill's alien eligibility is calculated.
     internal (int Level, int XpModifier) PreviewWorldKillProgression(
         IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay,
-        WorldKillXpPlan? previous = null)
+        WorldKillXpPlan? previous = null, WorldKillXpInputs? inputs = null)
     {
-        WorldKillXpPlan plan = PlanWorldKillXp(grants, gameData, gameplay, previous, preview: true);
+        WorldKillXpPlan plan = PlanWorldKillXp(grants, gameData, gameplay, previous, inputs, preview: true);
         return (plan.LevelAfter, plan.XpModifierAfter);
     }
 

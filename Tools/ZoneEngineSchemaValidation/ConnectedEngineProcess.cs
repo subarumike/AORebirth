@@ -314,6 +314,12 @@ sealed class ConnectedEngineProcess : IDisposable
     }
 
     public void Stop(bool allowProvenChestShutdownBaseline = false)
+        => Stop(allowProvenChestShutdownBaseline, expectRejectedEncounter: false);
+
+    public void StopAfterRejectedEncounter()
+        => Stop(allowProvenChestShutdownBaseline: false, expectRejectedEncounter: true);
+
+    void Stop(bool allowProvenChestShutdownBaseline, bool expectRejectedEncounter)
     {
         if (disposed)
             return;
@@ -333,6 +339,14 @@ sealed class ConnectedEngineProcess : IDisposable
             + " SHUTDOWN_FAILURE_TYPES=" + (failures.Length == 0 ? "NONE" : string.Join(",", failures))
             + " SHUTDOWN_REQUESTED=" + (shutdownRequested ? "YES" : "NO"));
         exitReported = true;
+        if (expectRejectedEncounter)
+        {
+            if (!shutdownRequested || role != "zone" || process.ExitCode != 3
+                || !failures.SequenceEqual(new[] { "EncounterLifecycleDrainException" }))
+                throw new FixtureFailure("connected-rejected-encounter-shutdown-mismatch");
+            Console.WriteLine("CONNECTED_REJECTED_ENCOUNTER_SHUTDOWN=PASS PID=" + Id);
+            return;
+        }
         if (process.ExitCode == 0)
             return;
         if (allowProvenChestShutdownBaseline && role == "zone" && process.ExitCode == 3

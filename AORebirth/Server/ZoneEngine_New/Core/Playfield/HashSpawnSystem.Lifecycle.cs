@@ -183,7 +183,7 @@ public sealed partial class HashSpawnSystem
             if (!proceed)
             {
                 if (experience != null)
-                    delivery!.Complete(_playfield, experience, committed: false);
+                    delivery!.Complete(_playfield, experience, KillXpAcceptance.Rejected);
                 return;
             }
             // Roll the remains once and persist them with the phase before publishing any death effects.
@@ -240,8 +240,11 @@ public sealed partial class HashSpawnSystem
         IReadOnlyList<WorldQuestKillProgress> questProgress = [];
         WorldQuestKillCredit[] questCredits = corpseOwner?.FrozenWorldKillCredits?
             .Where(credit => credit.Completion).ToArray() ?? [];
-        bool precedingAccepted = experience == null || await experience.WaitForPredecessors().ConfigureAwait(false);
-        for (int attempt = 0; precedingAccepted && attempt < 2; attempt++)
+        WorldKillXpDelivery? delivery = _playfield.GetService<PlayfieldManager>()?.WorldKillXp;
+        KillXpAcceptance prepared = experience == null ? KillXpAcceptance.Prepared
+            : await delivery!.PrepareAsync(_playfield, experience).ConfigureAwait(false);
+        bool unknown = prepared == KillXpAcceptance.Unknown;
+        for (int attempt = 0; prepared == KillXpAcceptance.Prepared && attempt < 2; attempt++)
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
             try
@@ -266,6 +269,7 @@ public sealed partial class HashSpawnSystem
             catch (Exception error)
             {
                 failure = error;
+                unknown |= error is WorldSpawnCommitOutcomeUnknownException;
             }
         }
 
@@ -274,7 +278,11 @@ public sealed partial class HashSpawnSystem
             _encounterWrites--;
             point.LifecycleWritePending = false;
             if (experience != null)
-                _playfield.GetRequiredService<PlayfieldManager>().WorldKillXp!.Complete(_playfield, experience, committed);
+            {
+                KillXpAcceptance outcome = committed ? KillXpAcceptance.Committed
+                    : unknown ? KillXpAcceptance.Unknown : KillXpAcceptance.Rejected;
+                delivery!.Complete(_playfield, experience, outcome);
+            }
             if (!committed)
             {
                 point.LifecycleFaulted = true;

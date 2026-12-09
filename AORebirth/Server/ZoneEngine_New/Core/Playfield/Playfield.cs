@@ -486,6 +486,9 @@ namespace ZoneEngine_New.Core.Playfield
 
         internal Task IdleRetirementCompleted => _idleRetirementCompleted.Task;
 
+        private sealed class EncounterLifecycleDrainException()
+            : InvalidOperationException("An encounter lifecycle write failed during Zone ownership.");
+
         internal Task DrainSpawnLifecyclesAsync()
         {
             if (IsDisposed || !GetRequiredService<HashSpawnSystem>().HasEncounterLifecycles
@@ -833,7 +836,7 @@ namespace ZoneEngine_New.Core.Playfield
                         && !_dynelRegistry.PlayerEntities().Any(player => player.SaveState.ProgressionPending))
                     {
                         if (lifecycles.HasFaultedLifecycle)
-                            drain.TrySetException(new InvalidOperationException("An encounter lifecycle write failed during Zone ownership."));
+                            drain.TrySetException(new EncounterLifecycleDrainException());
                         else
                             drain.TrySetResult();
                     }

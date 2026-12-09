@@ -1,10 +1,12 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 
 using AORebirth.Core.GameData;
 using AORebirth.Interfaces.Persistence.Characters;
@@ -155,6 +157,56 @@ public sealed class WorldKillXpPlanTests
         Assert.AreEqual(1850, second.Mutation.Research!.Single().RemainingXp);
     }
 
+    [TestMethod]
+    public void RejectedPredecessorReplaysTheKillWithItsCapturedXpState()
+    {
+        using var world = new XpWorld();
+        Player player = world.CreatePlayer(1);
+        player.Stats.Set(CharacterStat.XP, 950);
+        player.AddTimedEffect(1, CharacterStat.XPModifier, 20, DateTime.UtcNow.AddMinutes(1));
+        player.Rebase();
+        WorldKillXpPlan predecessor = player.PlanWorldKillXp(
+            [new(false, Earned, WithSideBonus, 10, false)], world.Data, world.Gameplay);
+        var captured = new Character.KillXpAttribution(1, [new(40, [player])], [], world.Data, world.Gameplay,
+            world.Gameplay.Xp, shadowlands: false, freezeProgression: true);
+
+        player.Stats.Set(CharacterStat.XP, 0);
+        player.AddTimedEffect(1, CharacterStat.XPModifier, -100, DateTime.UtcNow.AddMinutes(1));
+        player.SetXpGainOptions(0x10);
+        player.Rebase();
+        var accepted = captured.Plan(_ => predecessor).Awards.Single();
+        var rejected = captured.Plan(_ => null).Awards.Single();
+
+        Assert.AreEqual(70, accepted.Grants.Single().Earned);
+        Assert.AreEqual(84, accepted.Grants.Single().Amount);
+        Assert.AreEqual(1134, accepted.Plan.Stats[CharacterStat.XP]);
+        Assert.AreEqual(73, rejected.Grants.Single().Earned);
+        Assert.AreEqual(87, rejected.Grants.Single().Amount);
+        Assert.AreEqual(1037, rejected.Plan.Stats[CharacterStat.XP]);
+        Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.XP));
+    }
+
+    [TestMethod]
+    public void RejectedLevelUpCanRestoreAnAlienAwardForAGreyCandidate()
+    {
+        using var world = new XpWorld();
+        Player player = world.CreatePlayer(1);
+        player.Stats.Set(CharacterStat.Level, 2);
+        player.Stats.Set(CharacterStat.XP, 2950);
+        WorldKillXpPlan predecessor = player.PlanWorldKillXp(
+            [new(false, Earned, WithSideBonus, 10, false)], world.Data, world.Gameplay);
+        var captured = new Character.KillXpAttribution(1, [], [new(10000, [player])], world.Data, world.Gameplay,
+            world.Gameplay.Xp, shadowlands: false, freezeProgression: true);
+
+        Assert.AreEqual(3, predecessor.LevelAfter);
+        CollectionAssert.AreEqual(new[] { player }, captured.Players);
+        Assert.AreEqual(0, captured.Plan(_ => predecessor).Awards.Length);
+        var restored = captured.Plan(_ => null).Awards.Single();
+        Assert.AreSame(player, restored.Player);
+        Assert.IsTrue(restored.Grants.Single().Alien);
+        Assert.AreEqual(5, restored.Plan.Stats[CharacterStat.AlienXP]);
+    }
+
     static WorldKillXpPlan CompareWithOrdinaryAward(XpWorld world, Player ordinary, Player durable)
     {
         var before = durable.Stats.GetEntries().ToArray();
@@ -189,7 +241,7 @@ public sealed class WorldKillXpPlanTests
         internal XpWorld()
         {
             File.WriteAllText(FilePath(GameDataPaths.XpFileName),
-                """{"1":{"NextLevelXp":1000},"2":{"NextLevelXp":2000}}""");
+                """{"1":{"NextLevelXp":1000},"2":{"NextLevelXp":2000,"XPKillRange":1},"3":{"NextLevelXp":3000,"XPKillRange":1}}""");
             File.WriteAllText(FilePath(GameDataPaths.AlienXpFileName),
                 """{"1":{"NextLevelXp":50,"MinLevel":2},"2":{"NextLevelXp":200,"MinLevel":10}}""");
             File.WriteAllText(FilePath(GameDataPaths.ResearchFileName), """
@@ -204,6 +256,10 @@ public sealed class WorldKillXpPlanTests
                 .AddSingleton(new PlayfieldLocality(1, null)).BuildServiceProvider();
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(_playfield, _services);
+            typeof(Playfield).GetField("_lifecycleSync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(_playfield, new Lock());
+            typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(_playfield, new ConcurrentDictionary<Character, byte>());
         }
 
         internal Player CreatePlayer(int instance, bool withResearch = false)

@@ -2776,18 +2776,18 @@ namespace ZoneEngine_New.Core.Entities
             => ProjectProgressionStats(values, [], null, settleOverEquip: false);
 
         StatCollection ProjectProgressionStats(IReadOnlyDictionary<CharacterStat, int> values,
-            IReadOnlyList<InventoryMoveService.LevelingArmorChange> armor, HashSet<int>? trained, bool settleOverEquip)
+            IReadOnlyList<InventoryMoveService.LevelingArmorChange> armor, HashSet<int>? trained, bool settleOverEquip,
+            WorldKillXpInputs? inputs = null)
         {
             var projected = new StatCollection();
-            foreach (var entry in Stats.GetEntries())
+            foreach (var entry in (inputs?.Stats ?? Stats).GetEntries())
                 projected.Set(entry.Stat, entry.Base);
             foreach (var pair in values)
                 projected.Set(pair.Key, pair.Value);
 
-            Container[] pages = Inventory.IsHydrated
-                ? [Inventory.Equipment, Inventory.Armor, Inventory.Implant] : [];
+            ProgressionEquipment[] equipment = inputs?.Equipment ?? EnumerateProgressionEquipment().ToArray();
             Dictionary<Item, Item> replacements = armor.ToDictionary(change => change.Current, change => change.Rescaled);
-            ItemTemplate[] templates = trained == null ? _perkTemplates
+            ItemTemplate[] templates = trained == null ? inputs?.PerkTemplates ?? _perkTemplates
                 : ResolvePerkTemplates(trained.Order().ToArray(), projected.GetOrZero(CharacterStat.ShadowBreedTemplate, StatDetail.Base));
             var overEquip = new Dictionary<Item, int>();
             ApplyLayers();
@@ -2804,14 +2804,13 @@ namespace ZoneEngine_New.Core.Entities
             bool UpdateOverEquip()
             {
                 bool changed = false;
-                foreach (Container page in pages)
-                    foreach (var slot in page.EnumerateSlots())
-                    {
-                        Item item = replacements.GetValueOrDefault(slot.Value, slot.Value);
-                        int level = OverEquip.ComputeLevel(item, page.Identity.Type, slot.Key, projected);
-                        changed |= level != overEquip.GetValueOrDefault(item);
-                        overEquip[item] = level;
-                    }
+                foreach (var slot in equipment)
+                {
+                    Item item = replacements.GetValueOrDefault(slot.Item, slot.Item);
+                    int level = OverEquip.ComputeLevel(item, slot.Page, slot.Slot, projected);
+                    changed |= level != overEquip.GetValueOrDefault(item);
+                    overEquip[item] = level;
+                }
                 return changed;
             }
 
@@ -2819,22 +2818,29 @@ namespace ZoneEngine_New.Core.Entities
             {
                 if (trained != null && (Operator)requirement.Operator is Operator.HasPerk or Operator.HasNotPerk)
                     return trained.Contains(requirement.Value) == ((Operator)requirement.Operator == Operator.HasPerk);
-                return ResolvePerkRequirement(requirement);
+                return inputs == null ? ResolvePerkRequirement(requirement) : inputs.ResolveRequirement(requirement);
             }
 
             void ApplyLayers()
             {
                 projected.ClearBonuses();
-                foreach (Container page in pages)
-                    foreach (var slot in page.EnumerateSlots())
-                    {
-                        Item item = replacements.GetValueOrDefault(slot.Value, slot.Value);
-                        if (item.Definition != null)
-                            WearBonusApplier.ApplyItem(item, page == Inventory.Equipment, projected, overEquip.GetValueOrDefault(item));
-                    }
+                foreach (var slot in equipment)
+                {
+                    Item item = replacements.GetValueOrDefault(slot.Item, slot.Item);
+                    if (item.Definition != null)
+                        WearBonusApplier.ApplyItem(item, slot.Page == IdentityType.WeaponPage, projected,
+                            overEquip.GetValueOrDefault(item), slot.Suppressed);
+                }
                 RebasePerks(projected, templates, ResolveProjectedPerk);
-                ApplyBuffStatBonuses(projected);
-                ApplyTimedEffectBonuses(projected);
+                if (inputs == null)
+                {
+                    ApplyBuffStatBonuses(projected);
+                    ApplyTimedEffectBonuses(projected);
+                }
+                else
+                {
+                    inputs.ApplyBonuses(projected);
+                }
                 projected.AddBonus(CharacterStat.IP, TotalIpEarnedAtLevel(projected.GetOrOne(CharacterStat.Level)));
                 SkillCatalog.ApplyTrickle(projected);
             }

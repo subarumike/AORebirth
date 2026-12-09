@@ -8,8 +8,6 @@ using System.Threading.Tasks;
 
 using AORebirth.Interfaces.Persistence.Characters;
 
-using SmokeLounge.AOtomation.Messaging.GameData;
-
 using ZoneEngine_New.Core.Configuration;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
@@ -30,39 +28,26 @@ public sealed class WorldKillXpDelivery(ICharacterPersistenceDao dao, CharacterS
 
     internal WorldKillXpBatch Capture(Character victim, Playfield playfield)
     {
-        var dependencies = new HashSet<Task<bool>>();
-        var registry = playfield.GetRequiredService<DynelRegistry>();
-        IGameData gameData = playfield.GetRequiredService<IGameData>();
-        GameplaySettings? gameplay = playfield.GetService<GameplaySettings>();
-        var grants = victim.CaptureWorldKillXp(playfield, Prior);
-        var entries = new List<WorldKillXpBatch.Entry>();
-        foreach (WorldKillXpAward grant in grants)
-        {
-            var identity = new Identity { Type = IdentityType.CanbeAffected, Instance = grant.CharacterId };
-            if (!registry.TryGet(identity, out Dynel? dynel) || dynel is not Player player)
-                continue;
-            WorldKillXpPlan plan = player.PlanWorldKillXp(grant.Grants, gameData, gameplay, Prior(player));
-            entries.Add(new WorldKillXpBatch.Entry(player, plan,
-                new WorldKillXpAward(grant.CharacterId, grant.Grants, plan.Mutation)));
-        }
-        var batch = new WorldKillXpBatch(entries, dependencies);
-        foreach (WorldKillXpBatch.Entry entry in entries)
-        {
-            _owners.GetValue(entry.Player, static _ => new Drain()).Reserved.Add((batch, entry.Plan));
-            entry.Player.SaveState.WorldKillXpDraining = true;
-        }
-        return batch;
-
-        WorldKillXpPlan? Prior(Player player)
+        Character.KillXpAttribution attribution = victim.CaptureKillXpAttribution(playfield);
+        var previous = new Dictionary<Player, WorldKillXpBatch>();
+        var inFlight = new Dictionary<Player, WorldKillXpPlan>();
+        foreach (Player player in attribution.Players)
         {
             if (!_owners.TryGetValue(player, out Drain? drain))
-                return null;
-            if (drain.Reserved.Count == 0)
-                return drain.InFlight;
-            var previous = drain.Reserved[^1];
-            dependencies.Add(previous.Batch.Accepted.Task);
-            return previous.Plan;
+                continue;
+            if (drain.Reserved.Count != 0)
+                previous.Add(player, drain.Reserved[^1]);
+            else if (drain.InFlight is { } active)
+                inFlight.Add(player, active);
         }
+        var batch = new WorldKillXpBatch(attribution, previous, inFlight);
+        batch.Refresh();
+        foreach (Player player in batch.Players)
+        {
+            _owners.GetValue(player, static _ => new Drain()).Reserved.Add(batch);
+            player.SaveState.WorldKillXpDraining = true;
+        }
+        return batch;
     }
 
     internal bool TryCaptureOverlappingKill(Character victim, Playfield playfield)
@@ -72,50 +57,82 @@ public sealed class WorldKillXpDelivery(ICharacterPersistenceDao dao, CharacterS
                 && (drain.Reserved.Count != 0 || drain.InFlight != null || drain.PublishedInDrain)))
             return false;
         WorldKillXpBatch batch = Capture(victim, playfield);
-        if (batch.Awards.Length != 0)
-            _ = AcceptOrdinaryAsync(batch, playfield);
+        _ = AcceptOrdinaryAsync(batch, playfield);
         return true;
     }
 
     private async Task AcceptOrdinaryAsync(WorldKillXpBatch batch, Playfield owner)
     {
-        bool committed = await batch.WaitForPredecessors().ConfigureAwait(false);
-        if (committed)
+        KillXpAcceptance outcome = await PrepareAsync(owner, batch).ConfigureAwait(false);
+        if (outcome == KillXpAcceptance.Prepared)
         {
             // An uncertain commit can recover through the queue. Never reinsert this
             // ordinary event once it could have been consumed.
-            committed = false;
+            outcome = KillXpAcceptance.Rejected;
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 try
                 {
                     await Task.Run(() => dao.EnqueueWorldKillXp(batch.Operation, batch.Awards)).ConfigureAwait(false);
-                    committed = true;
+                    outcome = KillXpAcceptance.Committed;
                     break;
                 }
                 catch (Exception error)
                 {
                     logger.Error(error, $"Could not enqueue overlapping kill XP operation {batch.Operation}.");
-                    if (error is DatabaseCommitOutcomeUnknownException)
+                    if (error is CharacterPersistenceCommitOutcomeUnknownException)
+                    {
+                        outcome = KillXpAcceptance.Unknown;
                         break;
+                    }
                 }
             }
         }
-        owner.Dispatch(() => Complete(owner, batch, committed));
+        owner.Dispatch(() => Complete(owner, batch, outcome));
     }
 
-    internal void Complete(Playfield owner, WorldKillXpBatch batch, bool committed)
+    internal async Task<KillXpAcceptance> PrepareAsync(Playfield owner, WorldKillXpBatch batch)
     {
-        batch.Accepted.TrySetResult(committed);
-        var manager = owner.GetRequiredService<PlayfieldManager>();
-        foreach (WorldKillXpBatch.Entry entry in batch.Entries)
+        if (!batch.HasPredecessors)
+            return KillXpAcceptance.Prepared;
+        if (!await batch.PredecessorsResolvedAsync().ConfigureAwait(false))
+            return KillXpAcceptance.Unknown;
+
+        // Plans read player-owned state. Resolve the frozen kill inputs on the owning tick, after
+        // all preceding operations have either committed their final plan or definitively failed.
+        var prepared = new TaskCompletionSource<KillXpAcceptance>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!owner.Dispatch(() =>
         {
-            if (!committed && _owners.TryGetValue(entry.Player, out Drain? drain))
-                drain.Reserved.RemoveAll(item => ReferenceEquals(item.Batch, batch));
-            if (manager.FindPlayer(entry.Player.Identity.Instance, out Player current)
+            try
+            {
+                batch.Refresh();
+                prepared.SetResult(KillXpAcceptance.Prepared);
+            }
+            catch (Exception error)
+            {
+                logger.Error(error, $"Could not resolve dependent kill XP operation {batch.Operation}.");
+                prepared.SetResult(KillXpAcceptance.Rejected);
+            }
+        }))
+            return KillXpAcceptance.Rejected;
+        return await prepared.Task.ConfigureAwait(false);
+    }
+
+    internal void Complete(Playfield owner, WorldKillXpBatch batch, KillXpAcceptance outcome)
+    {
+        batch.Complete(outcome);
+        var manager = owner.GetRequiredService<PlayfieldManager>();
+        foreach (Player player in batch.Players)
+        {
+            if ((outcome != KillXpAcceptance.Committed || batch.AwardPlan(player) == null)
+                && _owners.TryGetValue(player, out Drain? drain))
+                drain.Reserved.Remove(batch);
+            if (manager.FindPlayer(player.Identity.Instance, out Player current)
                 && current.Playfield is { } currentOwner)
                 currentOwner.DispatchPlayerProjection(current, () => Request(current));
         }
+        if (outcome == KillXpAcceptance.Committed)
+            batch.PublishFeedback();
     }
 
     internal void Request(Player player, bool reconnect = false)
@@ -186,8 +203,8 @@ public sealed class WorldKillXpDelivery(ICharacterPersistenceDao dao, CharacterS
         try
         {
             IGameData gameData = playfield.GetRequiredService<IGameData>();
-            var remembered = drain.Reserved.FirstOrDefault(item => item.Batch.Operation == grant.OperationId);
-            WorldKillXpPlan plan = remembered.Plan ?? (grant.Progression is { } progression
+            var remembered = drain.Reserved.FirstOrDefault(item => item.Operation == grant.OperationId);
+            WorldKillXpPlan plan = remembered?.AwardPlan(player) ?? (grant.Progression is { } progression
                 ? player.RestoreWorldKillXpPlan(progression, gameData)
                 : player.PlanWorldKillXp(grant.Grants, gameData, playfield.GetService<GameplaySettings>()));
             player.SaveState.BeginProgression(plan.Mutation.Stats);
@@ -240,7 +257,7 @@ public sealed class WorldKillXpDelivery(ICharacterPersistenceDao dao, CharacterS
                 else if (committed)
                 {
                     player.PublishWorldKillXp(plan);
-                    drain.Reserved.RemoveAll(item => item.Batch.Operation == grant.OperationId);
+                    drain.Reserved.RemoveAll(item => item.Operation == grant.OperationId);
                     drain.PublishedInDrain = true;
                     logger.Info($"World kill XP published for character {grant.CharacterId} operation {grant.OperationId}.");
                 }
@@ -302,27 +319,81 @@ public sealed class WorldKillXpDelivery(ICharacterPersistenceDao dao, CharacterS
         public int Generation;
         public WorldKillXpPlan? InFlight;
         public bool PublishedInDrain;
-        public List<(WorldKillXpBatch Batch, WorldKillXpPlan Plan)> Reserved { get; } = new();
+        public List<WorldKillXpBatch> Reserved { get; } = new();
     }
 }
 
+internal enum KillXpAcceptance { Prepared, Committed, Rejected, Unknown }
+
 internal sealed class WorldKillXpBatch(
-    IReadOnlyList<WorldKillXpBatch.Entry> entries, IReadOnlyCollection<Task<bool>> predecessors)
+    Character.KillXpAttribution attribution,
+    IReadOnlyDictionary<Player, WorldKillXpBatch> predecessors,
+    IReadOnlyDictionary<Player, WorldKillXpPlan> inFlight)
 {
-    internal readonly record struct Entry(Player Player, WorldKillXpPlan Plan, WorldKillXpAward Award);
+    private readonly TaskCompletionSource<KillXpAcceptance> _completed =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Dictionary<Player, WorldKillXpPlan?>? _inputs;
+    private Dictionary<Player, WorldKillXpPlan> _plans = new();
+    private Action? _publishFeedback;
+    private KillXpAcceptance _outcome = KillXpAcceptance.Prepared;
 
     internal Guid Operation { get; } = Guid.NewGuid();
-    internal IReadOnlyList<Entry> Entries { get; } = entries;
-    internal WorldKillXpAward[] Awards { get; } = entries.Select(entry => entry.Award).ToArray();
-    internal TaskCompletionSource<bool> Accepted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal IReadOnlyList<Player> Players => attribution.Players;
+    internal bool HasPredecessors => predecessors.Count != 0;
+    internal WorldKillXpAward[] Awards { get; private set; } = [];
 
-    internal async Task<bool> WaitForPredecessors()
+    internal WorldKillXpPlan? AwardPlan(Player player) => _plans.GetValueOrDefault(player);
+
+    internal void Refresh()
     {
-        foreach (Task<bool> predecessor in predecessors)
+        var inputs = Players.ToDictionary(player => player, SurvivingPlan);
+        if (_inputs != null && inputs.All(input => ReferenceEquals(input.Value, _inputs[input.Key])))
+            return;
+
+        var result = attribution.Plan(player => inputs[player]);
+        _inputs = inputs;
+        _plans = result.Awards.ToDictionary(entry => entry.Player, entry => entry.Plan);
+        Awards = result.Awards.Select(entry =>
+            new WorldKillXpAward(entry.Player.Identity.Instance, entry.Grants, entry.Plan.Mutation)).ToArray();
+        _publishFeedback = result.PublishFeedback;
+
+        WorldKillXpPlan? SurvivingPlan(Player player)
+            => predecessors.TryGetValue(player, out WorldKillXpBatch? previous)
+                ? previous.LastPlan(player) : inFlight.GetValueOrDefault(player);
+    }
+
+    private WorldKillXpPlan? LastPlan(Player player)
+    {
+        WorldKillXpBatch cursor = this;
+        while (true)
         {
-            if (!await predecessor.ConfigureAwait(false))
-                return false;
+            if (cursor._outcome is KillXpAcceptance.Prepared or KillXpAcceptance.Committed
+                && cursor.AwardPlan(player) is { } plan)
+                return plan;
+            if (!cursor.PredecessorFor(player, out WorldKillXpBatch? previous))
+                return cursor.FixedPredecessorFor(player);
+            cursor = previous!;
         }
+    }
+
+    private bool PredecessorFor(Player player, out WorldKillXpBatch? previous)
+        => predecessors.TryGetValue(player, out previous);
+
+    private WorldKillXpPlan? FixedPredecessorFor(Player player) => inFlight.GetValueOrDefault(player);
+
+    internal async Task<bool> PredecessorsResolvedAsync()
+    {
+        foreach (WorldKillXpBatch predecessor in predecessors.Values.Distinct())
+            if (await predecessor._completed.Task.ConfigureAwait(false) == KillXpAcceptance.Unknown)
+                return false;
         return true;
     }
+
+    internal void Complete(KillXpAcceptance outcome)
+    {
+        _outcome = outcome;
+        _completed.TrySetResult(outcome);
+    }
+
+    internal void PublishFeedback() => _publishFeedback?.Invoke();
 }

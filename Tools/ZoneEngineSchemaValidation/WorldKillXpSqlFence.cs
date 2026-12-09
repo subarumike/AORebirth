@@ -9,7 +9,8 @@ enum WorldKillXpBoundary
     PendingRead,
     ProgressionConsume,
     ProgressionCommitReply,
-    CheckpointAfterProgression
+    CheckpointAfterProgression,
+    RejectedPredecessor
 }
 
 /// <summary>Pauses one exact operation on the owned disposable database's plaintext loopback transport.</summary>
@@ -23,11 +24,17 @@ sealed class WorldKillXpSqlFence : IDisposable
     readonly CancellationTokenSource shutdown = new();
     readonly TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly TaskCompletionSource pendingReadReleased = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    readonly TaskCompletionSource predecessorReleased = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    readonly TaskCompletionSource successorCommitted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    readonly TaskCompletionSource disconnectSuccessor = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly List<Task> connections = [];
     readonly Task accept;
     int armed;
     int deathCommitted;
     int progressionCommitted;
+    int predecessorHeld;
+    int predecessorRejections;
+    int ordinaryAwardInserts;
     bool disposed;
 
     public WorldKillXpSqlFence(DisposableSchemaDatabase fixture, WorldKillXpBoundary boundary,
@@ -47,7 +54,10 @@ sealed class WorldKillXpSqlFence : IDisposable
         accept = AcceptAsync();
     }
 
+    public const string PredecessorConstraint = "fixture_reject_one_tower_corpse";
     public bool ProgressionCommitted => Volatile.Read(ref progressionCommitted) != 0;
+    public int PredecessorRejections => Volatile.Read(ref predecessorRejections);
+    public int OrdinaryAwardInserts => Volatile.Read(ref ordinaryAwardInserts);
 
     public string ConnectionFor(DisposableSchemaDatabase owner)
     {
@@ -73,6 +83,29 @@ sealed class WorldKillXpSqlFence : IDisposable
             throw new FixtureFailure("world-kill-xp-pending-read-boundary-not-held");
         Volatile.Write(ref armed, 0);
         pendingReadReleased.TrySetResult();
+    }
+
+    public void ReleaseRejectedPredecessor()
+    {
+        if (boundary != WorldKillXpBoundary.RejectedPredecessor || !reached.Task.IsCompletedSuccessfully)
+            throw new FixtureFailure("world-kill-xp-rejected-predecessor-boundary-not-held");
+        predecessorReleased.TrySetResult();
+    }
+
+    public void WaitForOrdinaryEnqueueCommit()
+    {
+        try { successorCommitted.Task.WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(); }
+        catch (TimeoutException)
+        {
+            throw new FixtureFailure("world-kill-xp-ordinary-enqueue-commit-missing-rejections-" + PredecessorRejections);
+        }
+    }
+
+    public void DisconnectAfterOrdinaryEnqueueCommit()
+    {
+        if (boundary != WorldKillXpBoundary.RejectedPredecessor || !successorCommitted.Task.IsCompletedSuccessfully)
+            throw new FixtureFailure("world-kill-xp-ordinary-enqueue-commit-boundary-not-held");
+        disconnectSuccessor.TrySetResult();
     }
 
     async Task AcceptAsync()
@@ -138,11 +171,24 @@ sealed class WorldKillXpSqlFence : IDisposable
                 }
                 else if (!toDatabase && header[3] == 1)
                 {
+                    if (boundary == WorldKillXpBoundary.RejectedPredecessor && payload.Length >= 9
+                        && payload[0] == 0xff && (payload[1] | (payload[2] << 8)) == 3819
+                        && Encoding.UTF8.GetString(payload, 9, payload.Length - 9).Contains(PredecessorConstraint,
+                            StringComparison.Ordinal))
+                        Interlocked.Increment(ref predecessorRejections);
                     int commit = Interlocked.Exchange(ref transaction.AwaitingCommitReply, 0);
                     if (commit != 0 && payload[0] == 0x00) // MySQL accepted COMMIT.
                     {
+                        if (commit == Transaction.Ordinary)
+                        {
+                            successorCommitted.TrySetResult();
+                            await disconnectSuccessor.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+                            return;
+                        }
                         if (commit == Transaction.Encounter)
+                        {
                             Volatile.Write(ref deathCommitted, 1);
+                        }
                         else
                         {
                             Volatile.Write(ref progressionCommitted, 1);
@@ -158,10 +204,27 @@ sealed class WorldKillXpSqlFence : IDisposable
 
     async Task InspectCommandAsync(string sql, Transaction transaction, CancellationToken cancellationToken)
     {
-        if (sql.StartsWith("INSERT INTO character_world_kill_xp ", StringComparison.OrdinalIgnoreCase))
+        if (boundary == WorldKillXpBoundary.RejectedPredecessor
+            && (sql.StartsWith("INSERT INTO world_spawn_lifecycle ", StringComparison.OrdinalIgnoreCase)
+                || sql.StartsWith("UPDATE world_spawn_lifecycle SET ", StringComparison.OrdinalIgnoreCase)))
         {
-            transaction.Kind = Transaction.Encounter;
-            await PauseAsync(WorldKillXpBoundary.EncounterEnqueue, cancellationToken).ConfigureAwait(false);
+            transaction.HasLifecycleWrite = true;
+        }
+        else if (boundary == WorldKillXpBoundary.RejectedPredecessor && Volatile.Read(ref armed) != 0
+            && sql.StartsWith("INSERT INTO world_spawn_corpses ", StringComparison.OrdinalIgnoreCase)
+            && Interlocked.CompareExchange(ref predecessorHeld, 1, 0) == 0)
+        {
+            reached.TrySetResult();
+            await predecessorReleased.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else if (sql.StartsWith("INSERT INTO character_world_kill_xp ", StringComparison.OrdinalIgnoreCase))
+        {
+            bool ordinary = boundary == WorldKillXpBoundary.RejectedPredecessor && !transaction.HasLifecycleWrite;
+            transaction.Kind = ordinary ? Transaction.Ordinary : Transaction.Encounter;
+            if (ordinary)
+                Interlocked.Increment(ref ordinaryAwardInserts);
+            else
+                await PauseAsync(WorldKillXpBoundary.EncounterEnqueue, cancellationToken).ConfigureAwait(false);
         }
         else if (Volatile.Read(ref deathCommitted) != 0
             && sql.StartsWith("SELECT QueueId,OperationId,AwardGrants FROM character_world_kill_xp", StringComparison.OrdinalIgnoreCase))
@@ -177,10 +240,12 @@ sealed class WorldKillXpSqlFence : IDisposable
         {
             Interlocked.Exchange(ref transaction.AwaitingCommitReply, transaction.Kind);
             transaction.Kind = 0;
+            transaction.HasLifecycleWrite = false;
         }
         else if (sql.Trim().TrimEnd(';').Equals("ROLLBACK", StringComparison.OrdinalIgnoreCase))
         {
             transaction.Kind = 0;
+            transaction.HasLifecycleWrite = false;
         }
         else if (ProgressionCommitted && checkpointCommand != null
             && sql.TrimEnd(';').Equals(checkpointCommand, StringComparison.OrdinalIgnoreCase))
@@ -217,7 +282,9 @@ sealed class WorldKillXpSqlFence : IDisposable
     {
         public const int Encounter = 1;
         public const int Progression = 2;
+        public const int Ordinary = 3;
         public int Kind;
         public int AwaitingCommitReply;
+        public bool HasLifecycleWrite;
     }
 }

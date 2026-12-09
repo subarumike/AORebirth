@@ -104,22 +104,8 @@ static partial class ConnectedAcceptanceSmoke
                 FormWorldKillXpTeam(leadWire, peerWire, lead.Owner, peer.Owner);
                 SimpleCharFullUpdateMessage tower = FindDreadlochNpc(leadWire, site.TowerName);
                 VerifyNaturalDreadlochTower(site, placement, tower);
-                leadWire.Send(new TextMessage
-                {
-                    Message = new ChatMessage
-                    {
-                        Text = FormattableString.Invariant($".spawn {alienHash} {scenario.VictimLevel}")
-                    }
-                }, lead.Owner);
-                string confirmation = leadWire.Wait<ChatTextMessage>(message =>
-                    message.Text.StartsWith("Spawned " + alienName + " id=", StringComparison.Ordinal)).Text;
-                const string identityMarker = " id=";
-                int identityStart = confirmation.IndexOf(identityMarker, StringComparison.Ordinal) + identityMarker.Length;
-                int identityEnd = confirmation.IndexOf(' ', identityStart);
-                int alienId = int.Parse(confirmation.AsSpan(identityStart, identityEnd - identityStart), CultureInfo.InvariantCulture);
-                SimpleCharFullUpdateMessage victim = ReadMessage(leadWire, (SimpleCharFullUpdateMessage message) =>
-                    message.Identity.Instance == alienId && message.Name == alienName);
-                Require(victim.Level == scenario.VictimLevel, "world-kill-xp-ordering-actual-ordinary-alien-level");
+                SimpleCharFullUpdateMessage victim = SpawnWorldKillXpComparisonAlien(
+                    leadWire, lead.Owner, alienHash, alienName, scenario.VictimLevel);
 
                 fence?.Arm();
                 Kill(tower);
@@ -161,19 +147,19 @@ static partial class ConnectedAcceptanceSmoke
                 // Complete the actual tower cycle so the cold backend can advance the next trial's cooldown.
                 SimpleCharFullUpdateMessage agent = FindDreadlochNpc(leadWire, site.AgentName);
                 Kill(agent);
-                ReadMessage(leadWire, (ConnectedCorpseObservation corpse) => corpse.DeadNpc == agent.Identity);
+                ReadWorldKillXpMessage(leadWire, (ConnectedCorpseObservation corpse) => corpse.DeadNpc == agent.Identity);
 
                 void Kill(SimpleCharFullUpdateMessage npc)
                 {
                     MoveDreadlochFighter(leadWire, lead.Owner, npc.Coordinates);
                     AttackDreadlochNpc(leadWire, lead.Owner, npc.Identity);
-                    ReadMessage(leadWire, (CharacterActionMessage message) =>
+                    ReadWorldKillXpMessage(leadWire, (CharacterActionMessage message) =>
                         message.Identity == npc.Identity && message.Action == CharacterActionType.Death);
                 }
 
                 void ReadFirstAward()
                 {
-                    var advanced = ReadMessage(leadWire, (NewLevelMessage message) =>
+                    var advanced = ReadWorldKillXpMessage(leadWire, (NewLevelMessage message) =>
                         message.Identity == ChestCharacter(lead.Owner) && message.Level == scenario.LeadLevel + 1);
                     Require(advanced.Xp == scenario.LeadAfterTower,
                         "world-kill-xp-ordering-first-kill-level-message");
@@ -242,7 +228,7 @@ static partial class ConnectedAcceptanceSmoke
             Identity identity = ChestCharacter(owner);
             try
             {
-                ReadMessage(client, (StatMessage message) => message.Identity == identity
+                ReadWorldKillXpMessage(client, (StatMessage message) => message.Identity == identity
                     && message.Stats.Any(entry => entry.Value1 == stat && entry.Value2 == value));
             }
             catch (FixtureFailure error)
@@ -254,8 +240,28 @@ static partial class ConnectedAcceptanceSmoke
             }
         }
 
-        static T ReadMessage<T>(ConnectedWireClient client, Func<T, bool> match) where T : MessageBody
-            => client.Received.OfType<T>().FirstOrDefault(match) ?? client.Wait(match, TimeSpan.FromSeconds(30), trace: false);
     }
+
+    static SimpleCharFullUpdateMessage SpawnWorldKillXpComparisonAlien(ConnectedWireClient client, int owner,
+        string hash, string name, int level)
+    {
+        client.Send(new TextMessage
+        {
+            Message = new ChatMessage { Text = FormattableString.Invariant($".spawn {hash} {level}") }
+        }, owner);
+        string confirmation = client.Wait<ChatTextMessage>(message =>
+            message.Text.StartsWith("Spawned " + name + " id=", StringComparison.Ordinal)).Text;
+        const string identityMarker = " id=";
+        int identityStart = confirmation.IndexOf(identityMarker, StringComparison.Ordinal) + identityMarker.Length;
+        int identityEnd = confirmation.IndexOf(' ', identityStart);
+        int alienId = int.Parse(confirmation.AsSpan(identityStart, identityEnd - identityStart), CultureInfo.InvariantCulture);
+        SimpleCharFullUpdateMessage victim = ReadWorldKillXpMessage(client, (SimpleCharFullUpdateMessage message) =>
+            message.Identity.Instance == alienId && message.Name == name);
+        Require(victim.Level == level, "world-kill-xp-ordering-actual-ordinary-alien-level");
+        return victim;
+    }
+
+    static T ReadWorldKillXpMessage<T>(ConnectedWireClient client, Func<T, bool> match) where T : MessageBody
+        => client.Received.OfType<T>().FirstOrDefault(match) ?? client.Wait(match, TimeSpan.FromSeconds(30), trace: false);
 }
 #endif

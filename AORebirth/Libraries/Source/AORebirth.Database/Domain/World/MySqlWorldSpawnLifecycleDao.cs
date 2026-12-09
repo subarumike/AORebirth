@@ -137,7 +137,17 @@ public sealed partial class MySqlWorldSpawnLifecycleDao(Func<MySqlConnection> cr
             cancellationToken.ThrowIfCancellationRequested();
             IReadOnlyList<WorldQuestKillProgress> progress =
                 MySqlMissionDao.ApplyWorldKillCredits(connection, transaction!, next.Operation, questCredits, readOnly);
-            await transaction!.CommitAsync(cancellationToken).ConfigureAwait(false);
+            if (readOnly)
+                return new WorldSpawnCommitResult(true, progress);
+
+            try
+            {
+                await transaction!.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                throw new WorldSpawnCommitOutcomeUnknownException(error);
+            }
             return new WorldSpawnCommitResult(true, progress);
         }
     }

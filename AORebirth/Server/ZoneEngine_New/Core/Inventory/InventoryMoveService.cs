@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.Inventory
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
 
     using AORebirth.Enums;
 
@@ -946,10 +947,16 @@ namespace ZoneEngine_New.Core.Inventory
             if (items == null || !player.Inventory.IsHydrated)
                 return [];
 
+            return PlanLevelingArmor(player.Inventory.Armor.Content.Where(slot => !slot.Value.Locked), level, items);
+        }
+
+        internal static LevelingArmorChange[] PlanLevelingArmor(IEnumerable<KeyValuePair<int, Item>> slots, int level,
+            IItemBuilder items)
+        {
             var changes = new List<LevelingArmorChange>();
-            foreach ((int slot, Item current) in player.Inventory.Armor.Content)
+            foreach ((int slot, Item current) in slots)
             {
-                if (!IsLevelingItem(current) || current.Locked || current.InstanceId <= 0 || current.Quality == level)
+                if (!IsLevelingItem(current) || current.InstanceId <= 0 || current.Quality == level)
                     continue;
 
                 Item rescaled = items.Create(current.LowId, current.HighId, level, current.Source, current.StackCount,

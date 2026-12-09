@@ -46,6 +46,10 @@ public sealed record WorldSpawnCorpse(
 
 public sealed record WorldSpawnCommitResult(bool Committed, IReadOnlyList<WorldQuestKillProgress> QuestProgress);
 
+/// <summary>The death transaction began committing, but the store could not acknowledge its outcome.</summary>
+public sealed class WorldSpawnCommitOutcomeUnknownException(Exception inner)
+    : Exception("The world spawn death commit outcome is unknown.", inner);
+
 /// <summary>Durable progress of authored world spawns, scoped to their resource and instance.</summary>
 public interface IWorldSpawnLifecycleDao
 {
