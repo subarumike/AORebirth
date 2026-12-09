@@ -106,3 +106,35 @@ When one established actor name has several observed MonsterData variants at
 the same spawn group, use `ObservedMonsterData` in the pending record in place
 of the single `MonsterData` field. These IDs record observations. The record
 stays dormant while the variant pool, eligibility and weights are investigated.
+
+## Completing identified profiles from existing donors
+
+Use the canonical NPC catalog to inventory exact MonsterData and family
+matches. Review combat archetype, level bands, and native weapon equipment
+before selecting a donor that matches the receiver's role.
+
+```cmd
+Tools\complete_npc_profiles.cmd find --npc <NpcTemplates.json> --name "<actor name>" --monster-data <id> --family <id> --level <level> --output <ignored-donor-inventory>
+Tools\complete_npc_profiles.cmd complete --npc <NpcTemplates.json> --rules <MonsterCombatRules.json> --requests <reviewed-donors> --output <ignored-profile-plan>
+```
+
+Each reviewed request names the pending `target`, `archetype`, `levels`
+(inclusive bounds), `donor`, and `donor_reason`. Supply `observed_bands`
+using the NPC template's presentation and stat fields, and include only
+reviewed native weapon items in `approved_equipment`. A different weapon
+donor requires `equipment_donor` and `equipment_reason`. Use `stat_donors`
+to select a different approved donor for a named stat and `combat_rules`
+for reviewed ordinary features or faction hostility. `extrapolate_levels`
+explicitly bounds any linear donor extrapolation outside measured bands.
+Use `noncombat_reason` with empty equipment for an established blue-name
+actor. A directly corroborated ordinary weapon may use `receiver_weapon`
+with its canonical weapon hash, `--weapon-catalog` and a reviewed
+`--item-audit` of the equipper and its weapon endpoints.
+
+The tool emits proposed catalog entries and per-level provenance without
+changing GameData. Receiver observations take priority. The tool inherits
+only ordinary combat fields, and donor quests, loot, special nanos and pet
+commands are excluded. A pending group requires a profile for each observed
+variant. Each completed child appears once in the existing resolver's family
+list when retail weights are unknown. Review the plan and validate the
+isolated production resolver, combat and lifecycle before applying it.
