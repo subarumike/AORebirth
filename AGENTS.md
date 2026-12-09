@@ -513,6 +513,23 @@ authored binding as capture-backed. Keep private capture material and
 protected GameData in their approved private locations. Existing release
 and client acceptance requirements apply.
 
+### Donor stats for reconstructed NPCs
+
+Complete retail NPC stat profiles are unavailable. Once an NPC's identity is
+established, fill missing stats from the closest complete canonical GameData
+profile that matches the enemy type, MonsterData, family, and combat archetype.
+Prefer a donor at the same level. For other levels, apply existing scaling or
+document the adjustment derived from matching profiles. Preserve the target
+NPC's established identity, appearance, placement, and measured properties.
+Record the donor, inherited fields, and level adjustments. Require independent
+support for NPC-specific loot, unique abilities, and quest interactions.
+
+Treat documented donor stats as complete once the resulting actor passes the
+required runtime checks. Keep retail-versus-donor sourcing in provenance.
+Use open work items for unresolved identities, missing gameplay content, or
+failed validation. A missing retail measurement for a validated donor stat
+does not require another capture or count as unfinished work.
+
 ## DAO and gameplay module boundaries
 
 The existing DAO contracts and implementations own persistence. Extend the
