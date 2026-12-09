@@ -38,7 +38,7 @@ static partial class ConnectedAcceptanceSmoke
 
     public static void VerifyTeamEnginePaths(string zone, string login, string world, string chat)
     {
-        VerifyBackpackEnginePaths(zone, login, world);
+        VerifyOwnedEnginePaths(zone, login, world);
         string build = Path.Combine(RepositoryRoot(), "AORebirth", "Built", "Debug");
         string actual = Path.GetFullPath(chat);
         Require(Path.IsPathFullyQualified(chat) && new FileInfo(actual).LinkTarget == null

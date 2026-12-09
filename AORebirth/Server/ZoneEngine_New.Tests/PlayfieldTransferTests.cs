@@ -31,6 +31,7 @@ using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
 using ZoneEngine_New.Core.Teams;
 using ZoneEngine_New.Core.Trade;
+using ZoneEngine_New.Core.World;
 using ZoneEngine_New.Core.WorldSimulation;
 using Vector3 = AORebirth.Core.Vector.Vector3;
 using Quaternion = AORebirth.Core.Vector.Quaternion;
@@ -164,8 +165,8 @@ public sealed class PlayfieldTransferTests
         Assert.AreEqual(501, teleport.Header.Sender); Assert.AreEqual(1, teleport.Header.Receiver);
         Assert.IsInstanceOfType<ZoneRedirectionMessage>(codec.Deserialize(packets[1])!.Body);
         var redirect = (ZoneRedirectionMessage)codec.Deserialize(packets[1])!.Body;
-        Assert.IsTrue(f.ClaimRedirect(1, redirect).Accepted);
-        Assert.IsFalse(f.ClaimRedirect(1, redirect).Accepted);
+        Assert.IsTrue(f.ClaimRedirect(1, redirect));
+        Assert.IsFalse(f.ClaimRedirect(1, redirect));
         Assert.AreEqual(0x61, ((N3TeleportMessage)teleport.Body).Unknown1);
         f.Drain(a); f.Drain(b);
         Assert.AreEqual(0, f.Packets(s).Length); Assert.AreEqual(1, f.Persist.Count);
@@ -450,12 +451,9 @@ public sealed class PlayfieldTransferTests
         readonly TradeService _trades = Blank<TradeService>();
         readonly List<Playfield> _worlds = [];
         readonly List<ZoneSession> _sessions = [];
-        readonly string _handoffDirectory = Path.Combine(Path.GetTempPath(), "aorebirth-transfer-handoff-" + Guid.NewGuid().ToString("N"));
-        readonly Dictionary<int, ZoneHandoffTicket> _tickets = [];
-        readonly ZoneHandoffStore _handoffs;
+        readonly ZoneRedirects _redirects = new();
         internal Fixture()
         {
-            _handoffs = new ZoneHandoffStore(_handoffDirectory);
             Set(Manager, "_sync", new Lock()); Set(Manager, "_playersByCharacterId", new Dictionary<int, Player>());
             Set(Manager, "<Teams>k__BackingField", new TeamService(dispatchOnOwner: (player, action) =>
                 player.Playfield?.DispatchPlayerProjection(player, action)));
@@ -495,11 +493,7 @@ public sealed class PlayfieldTransferTests
             var player = TestWorld.CreatePlayer(id); player.Position = new Vector3(id, 0, 0); player.Playfield = world;
             player.Stats.Set(CharacterStat.Health, 100); player.Stats.Set(CharacterStat.MaxHealth, 100);
             ZoneSession session = Session();
-            string account = "fixture-" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            ZoneHandoffTicket ticket = _handoffs.Issue(account, _handoffs.BeginLogin(account), id);
-            Assert.IsTrue(_handoffs.Claim(id, ticket.Cookie1, ticket.Cookie2, _ => account).Accepted);
-            session.BindZoneHandoff(id, ticket.Cookie1, ticket.Cookie2, _handoffs);
-            _tickets[id] = ticket;
+            BindHandoff(session, id);
             player.EnterOnline(session); Manager.RegisterPlayer(player);
             world.GetRequiredService<DynelRegistry>().Register(player); world.GetRequiredService<PlayfieldLocality>().RegisterDynel(player);
             return player;
@@ -514,10 +508,7 @@ public sealed class PlayfieldTransferTests
         {
             ZoneSession session = Session();
             int characterId = player.Identity.Instance;
-            string account = "fixture-" + characterId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            ZoneHandoffTicket ticket = _handoffs.Issue(account, _handoffs.BeginLogin(account), characterId);
-            Assert.IsTrue(_handoffs.Claim(characterId, ticket.Cookie1, ticket.Cookie2, _ => account).Accepted);
-            session.BindZoneHandoff(characterId, ticket.Cookie1, ticket.Cookie2, _handoffs);
+            BindHandoff(session, characterId);
             Owner(world, () =>
             {
                 player.EnterOnline(session);
@@ -540,19 +531,27 @@ public sealed class PlayfieldTransferTests
             while (queue.Reader.TryRead(out var packet)) result.Add(packet);
             return result.ToArray();
         }
-        internal ZoneHandoffClaim ClaimRedirect(int character, ZoneRedirectionMessage redirect)
+        void BindHandoff(ZoneSession session, int character)
         {
-            ZoneHandoffTicket ticket = _tickets[character];
-            string account = "fixture-" + character.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return _handoffs.Claim(character, ticket.Cookie1, ticket.Cookie2, _ => account,
-                redirect.ServerIpAddress.ToString(), redirect.ServerPort);
+            session.BindZoneHandoff(character, (uint)character, 4321, _redirects, Account(character));
+        }
+        static string Account(int character)
+            => "fixture-" + character.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        internal bool ClaimRedirect(int character, ZoneRedirectionMessage redirect)
+        {
+            ZoneRedirectEndpoint expected = ZoneRedirectEndpoint.Configured();
+            Assert.AreEqual(expected.Address, redirect.ServerIpAddress);
+            Assert.AreEqual(expected.Port, redirect.ServerPort);
+            bool consumed = _redirects.TryConsume(character, (uint)character, 4321, out string account);
+            if (consumed)
+                Assert.AreEqual(Account(character), account);
+            return consumed;
         }
         public void Dispose()
         {
             foreach (var world in _worlds) world.Dispose();
             foreach (var session in _sessions) session.Close();
             _flush.Dispose();
-            if (Directory.Exists(_handoffDirectory)) Directory.Delete(_handoffDirectory, true);
         }
         static T Blank<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
         static object Get(object target, string name) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target)!;

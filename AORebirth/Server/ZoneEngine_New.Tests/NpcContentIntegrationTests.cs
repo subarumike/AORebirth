@@ -16,10 +16,10 @@ public sealed class NpcContentIntegrationTests
         var npc = new MobTemplate { Hash = "TEST", Name = "Fixture", UnresolvedPlaceholder = true };
         Assert.IsFalse(NpcTemplateValidation.CanSpawn(npc));
         Assert.ThrowsExactly<InvalidOperationException>(() => NpcTemplateValidation.RequireSpawnable(npc));
-        npc.Attackable = false;
+        npc.Features.Add(NpcFeature.NoCombat);
         Assert.IsTrue(NpcTemplateValidation.CanSpawn(npc));
         npc.UnresolvedPlaceholder = false;
-        npc.Attackable = true;
+        npc.Features.Remove(NpcFeature.NoCombat);
         Assert.IsTrue(NpcTemplateValidation.CanSpawn(npc));
     }
 

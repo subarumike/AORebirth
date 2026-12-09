@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Core.GameData
 {
     using System;
     using System.Collections.Generic;
+    using System.Collections.Immutable;
     using System.Linq;
     using System.Text.Json;
     using System.Text.Json.Serialization;
@@ -11,8 +12,7 @@ namespace ZoneEngine_New.Core.GameData
     using ZoneEngine_New.Core.Mobs;
 
     /// <summary>
-    /// NpcTemplates.json: a hash with Templates is a leaf NPC; a hash with Children is a family.
-    /// Parents never have stats. Leaves never have children.
+    /// NpcTemplates.json can define a spawnable NPC, a family, or an established identity awaiting a spawn profile.
     /// Optional <c>SpawnAll</c> on a parent spawns every child branch instead of one random child.
     /// </summary>
     public sealed class NpcTemplateCatalog
@@ -25,6 +25,7 @@ namespace ZoneEngine_New.Core.GameData
 
         readonly Dictionary<string, string[]> _families;
         readonly Dictionary<string, NpcLeaf> _leaves;
+        readonly Dictionary<string, NpcIdentity> _identityOnly;
         readonly HashSet<string> _spawnAll;
         readonly Random _random;
 
@@ -33,11 +34,18 @@ namespace ZoneEngine_New.Core.GameData
             Dictionary<string, NpcLeaf> leaves,
             Random? random = null,
             HashSet<string>? spawnAll = null)
+            : this(families, leaves, new Dictionary<string, NpcIdentity>(StringComparer.Ordinal), random, spawnAll)
+        {
+        }
+
+        NpcTemplateCatalog(Dictionary<string, string[]> families, Dictionary<string, NpcLeaf> leaves,
+            Dictionary<string, NpcIdentity> identityOnly, Random? random, HashSet<string>? spawnAll)
         {
             ArgumentNullException.ThrowIfNull(families);
             ArgumentNullException.ThrowIfNull(leaves);
             _families = families;
             _leaves = leaves;
+            _identityOnly = identityOnly;
             _spawnAll = spawnAll ?? new HashSet<string>(StringComparer.Ordinal);
             _random = random ?? Random.Shared;
         }
@@ -82,6 +90,7 @@ namespace ZoneEngine_New.Core.GameData
         {
             var families = new Dictionary<string, string[]>(StringComparer.Ordinal);
             var leaves = new Dictionary<string, NpcLeaf>(StringComparer.Ordinal);
+            var identityOnly = new Dictionary<string, NpcIdentity>(StringComparer.Ordinal);
             var spawnAll = new HashSet<string>(StringComparer.Ordinal);
             if (records == null)
                 return new NpcTemplateCatalog(families, leaves, random, spawnAll);
@@ -89,10 +98,28 @@ namespace ZoneEngine_New.Core.GameData
             foreach (KeyValuePair<string, NpcHashDto> pair in records)
             {
                 string hash = pair.Key;
-                if (string.IsNullOrEmpty(hash) || pair.Value == null)
+                if (pair.Value == null)
                     continue;
 
                 string[]? children = pair.Value.Children;
+                NpcLevelBand[]? bands = pair.Value.Templates;
+                if (pair.Value.IdentityOnly is { } identity)
+                {
+                    if (string.IsNullOrWhiteSpace(hash) || hash == MobTemplate.FallbackHash
+                        || children != null || bands != null || pair.Value.SpawnAll)
+                        throw new JsonException("Identity-only NPC requires a non-fallback hash and cannot define templates or children: " + hash);
+                    if (string.IsNullOrWhiteSpace(identity.Name) || !identity.HasValidMonsterData()
+                        || string.IsNullOrWhiteSpace(identity.Provenance)
+                        || !Enum.IsDefined(identity.Appearance) || !Enum.IsDefined(identity.Stats)
+                        || !Enum.IsDefined(identity.Behavior) || !Enum.IsDefined(identity.Loot))
+                        throw new JsonException("Invalid identity-only NPC: " + hash);
+                    identityOnly.Add(hash, identity);
+                    continue;
+                }
+
+                if (string.IsNullOrEmpty(hash))
+                    continue;
+
                 if (children != null && children.Length > 0)
                 {
                     families[hash] = children;
@@ -101,15 +128,29 @@ namespace ZoneEngine_New.Core.GameData
                     continue;
                 }
 
-                NpcLevelBand[]? bands = pair.Value.Templates;
                 if (bands == null || bands.Length == 0)
                     continue;
 
+                if (bands.Any(band => band == null || band.Meshes?.Any(mesh => mesh == null) == true))
+                    throw new JsonException("Invalid level band or mesh in NPC template " + hash);
                 Array.Sort(bands, static (left, right) => left.Level.CompareTo(right.Level));
                 leaves[hash] = new NpcLeaf(hash, bands);
             }
 
-            return new NpcTemplateCatalog(families, leaves, random, spawnAll);
+            if (identityOnly.Count > 0)
+            {
+                foreach (string family in families.Keys)
+                    if (HasBranch(family, identityOnly.ContainsKey, new HashSet<string>(StringComparer.Ordinal))
+                        && HasBranch(family, static hash => hash == MobTemplate.FallbackHash, new HashSet<string>(StringComparer.Ordinal)))
+                        throw new JsonException("NPC family cannot combine identity-only entries and the unresolved fallback: " + family);
+            }
+
+            return new NpcTemplateCatalog(families, leaves, identityOnly, random, spawnAll);
+
+            bool HasBranch(string hash, Predicate<string> matches, HashSet<string> seen)
+                => !string.IsNullOrEmpty(hash) && seen.Add(hash)
+                    && (matches(hash) || (families.TryGetValue(hash, out string[]? children)
+                        && children.Any(child => HasBranch(child, matches, seen))));
         }
 
         public bool CanResolve(string hash)
@@ -125,6 +166,32 @@ namespace ZoneEngine_New.Core.GameData
         /// <summary>True when <paramref name="hash"/> resolves to an authored template, ignoring the placeholder fallback.</summary>
         public bool HasTemplate(string hash)
             => !string.IsNullOrEmpty(hash) && CanResolveCore(hash, new HashSet<string>(StringComparer.Ordinal));
+
+        public bool TryGetIdentityOnlyNpc(string hash, out NpcIdentity identity)
+        {
+            identity = null!;
+            return !string.IsNullOrEmpty(hash) && _identityOnly.TryGetValue(hash, out identity!);
+        }
+
+        internal bool CanBindSpawn(string hash)
+            => CanBindSpawn(hash, new HashSet<string>(StringComparer.Ordinal));
+
+        bool CanBindSpawn(string hash, HashSet<string> trail)
+        {
+            if (string.IsNullOrWhiteSpace(hash) || hash == MobTemplate.FallbackHash || !trail.Add(hash))
+                return false;
+            try
+            {
+                if (_leaves.TryGetValue(hash, out NpcLeaf? leaf))
+                    return leaf.Bands.All(band => !string.IsNullOrWhiteSpace(band.Name));
+                return _families.TryGetValue(hash, out string[]? children)
+                    && children.All(child => CanBindSpawn(child, trail));
+            }
+            finally
+            {
+                trail.Remove(hash);
+            }
+        }
 
         public bool TryGetLeaf(string hash, out NpcLeaf leaf)
         {
@@ -160,7 +227,7 @@ namespace ZoneEngine_New.Core.GameData
         {
             if (string.Equals(hash, MobTemplate.FallbackHash, StringComparison.Ordinal))
                 return false;
-            if (_leaves.ContainsKey(hash) || _families.ContainsKey(hash))
+            if (_leaves.ContainsKey(hash) || _families.ContainsKey(hash) || _identityOnly.ContainsKey(hash))
                 return false;
 
             return _leaves.ContainsKey(MobTemplate.FallbackHash);
@@ -385,6 +452,11 @@ namespace ZoneEngine_New.Core.GameData
             SelectBands(bands, level, out NpcLevelBand low, out NpcLevelBand high, out double t);
             NpcLevelBand nearest = t <= 0.5 ? low : high;
             Dictionary<int, int> stats = InterpolateStats(low, high, t);
+            // A movement mode is a posture choice, so an in-between level must not synthesize a different mode.
+            if (nearest.Stats?.TryGetValue((int)CharacterStat.CurrentMovementMode, out int movementMode) == true)
+                stats[(int)CharacterStat.CurrentMovementMode] = movementMode;
+            else
+                stats.Remove((int)CharacterStat.CurrentMovementMode);
             if (nearest.CharacterFlags.HasValue)
                 stats[(int)CharacterStat.Flags] = nearest.CharacterFlags.Value;
 
@@ -403,6 +475,14 @@ namespace ZoneEngine_New.Core.GameData
                 MaxLevel = max,
                 UnresolvedPlaceholder = isFallback,
                 Equipment = CopyPairs(nearest.Equipment),
+                Textures = CopyStats(nearest.Textures),
+                Meshes = (nearest.Meshes ?? []).Select(mesh => new Mesh
+                {
+                    Position = mesh.Position,
+                    Id = mesh.Id,
+                    OverrideTextureId = mesh.OverrideTextureId,
+                    Layer = mesh.Layer
+                }).ToList(),
                 TextureOverrides = new List<TextureOverride>(nearest.TextureOverrides),
                 CorpseFullUpdateTemplate = CopyCorpseFullUpdateTemplate(nearest.CorpseFullUpdateTemplate),
                 KnuBotId = nearest.KnuBotId,
@@ -598,8 +678,35 @@ namespace ZoneEngine_New.Core.GameData
 
             public NpcLevelBand[]? Templates { get; set; }
 
+            public NpcIdentity? IdentityOnly { get; set; }
+
             public bool SpawnAll { get; set; }
         }
+    }
+
+    public enum NpcEvidenceCompleteness { Unknown, Partial, Complete }
+
+    /// <summary>Independent coverage for an established NPC identity awaiting a spawn profile.</summary>
+    public sealed record NpcIdentity(
+        string Name,
+        int? MonsterData,
+        string Provenance,
+        NpcEvidenceCompleteness Appearance = NpcEvidenceCompleteness.Unknown,
+        NpcEvidenceCompleteness Stats = NpcEvidenceCompleteness.Unknown,
+        NpcEvidenceCompleteness Behavior = NpcEvidenceCompleteness.Unknown,
+        NpcEvidenceCompleteness Loot = NpcEvidenceCompleteness.Unknown,
+        ImmutableArray<int> ObservedMonsterData = default)
+    {
+        internal bool HasValidMonsterData()
+        {
+            if (ObservedMonsterData.IsDefault)
+                return MonsterData is int id && IsValidId(id);
+
+            return MonsterData == null && ObservedMonsterData.Length >= 2
+                && ObservedMonsterData.All(IsValidId) && ObservedMonsterData.Distinct().Count() == ObservedMonsterData.Length;
+        }
+
+        static bool IsValidId(int id) => id > 0 && !Entities.StatCollection.IsUnset(id);
     }
 
     public sealed class NpcLevelBand
@@ -620,6 +727,10 @@ namespace ZoneEngine_New.Core.GameData
         public int KnuBotId { get; set; }
 
         public List<List<int>> Equipment { get; set; } = new();
+
+        public Dictionary<int, int>? Textures { get; set; }
+
+        public List<Mesh>? Meshes { get; set; }
 
         /// <summary>Material texture overrides sent on the spawn packet (SCFU extended textures).</summary>
         public List<TextureOverride> TextureOverrides { get; set; } = new();

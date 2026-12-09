@@ -67,6 +67,14 @@ namespace AORebirth.Core.GameData
 
         /// <summary>Optional item template binding for this placement only; absent uses the hash catalog.</summary>
         public int? StaticTemplateId { get; set; }
+
+        /// <summary>Optional authored NPC catalog binding that preserves this placement's original hash.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string NpcTemplateHash { get; set; }
+
+        /// <summary>Adopts an existing standalone shop at this anchor without spawning a duplicate.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string StandaloneShopKey { get; set; }
     }
 
     public sealed class PlayfieldRotationSpawnPoint

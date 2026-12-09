@@ -66,12 +66,24 @@ namespace ZoneEngine_New.Core.GameData
         /// <summary>Like <see cref="CanResolveMobHash"/> but false when only the placeholder fallback would match.</summary>
         bool HasMobTemplate(string hash) => CanResolveMobHash(hash);
 
+        /// <summary>Authoritative NPC identity for a hash still awaiting a spawnable profile.</summary>
+        bool TryGetIdentityOnlyNpc(string hash, out NpcIdentity identity)
+        {
+            identity = null!;
+            return false;
+        }
+
+        /// <summary>True when every branch of an explicit placement binding is an authored, non-placeholder NPC.</summary>
+        bool CanBindNpcSpawn(string hash)
+            => TryGetMobTemplate(hash, out MobTemplate template) && NpcTemplateValidation.CanSpawn(template)
+                && !template.UnresolvedPlaceholder;
+
         /// <summary>
-        /// True when <paramref name="hash"/> has no authored NPC template but is in ItemTemplates.json, so it
-        /// spawns as a static dynel instead of the placeholder NPC.
+        /// True when <paramref name="hash"/> is an item and has no authored NPC template or pending identity.
         /// </summary>
         bool IsStaticSpawnHash(string hash)
-            => !string.IsNullOrEmpty(hash) && !HasMobTemplate(hash) && CanResolveItemHash(hash);
+            => !string.IsNullOrEmpty(hash) && !HasMobTemplate(hash) && !TryGetIdentityOnlyNpc(hash, out _)
+                && CanResolveItemHash(hash);
 
         bool TryGetMobTemplate(string hash, out MobTemplate template);
 

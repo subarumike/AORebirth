@@ -1179,6 +1179,9 @@ are identical IEEE-754 float32 values. A unique record exposes its four-characte
 `CanonicalAcgHashText` and exact official record provenance. Duplicate records may
 expose only a common hash; different-hash collisions and non-exact coordinates
 remain unresolved. Names, `MonsterData`, and proximity are never used as the join.
+These statuses describe the analyzer's exact-coordinate join. For authoring a
+spawn binding, follow the [capture-backed NPC spawn workflow](../../AGENTS.md#capture-backed-npc-spawn-authoring)
+and evaluate position and time alongside corroborating NPC and lifecycle evidence.
 
 For mission-terminal and mission-lifecycle **analyze and implement**, **ALWAYS**
 use the dedicated x86 mission analyzer:
@@ -1238,15 +1241,25 @@ For AORebirth bugs involving current AO client behavior, packet flow, UI actions
 
 These rules apply to NPC, mob, statel, static dynel, vendor, quest, item, and playfield reconstruction.
 
+For official NPC placement hashes, the [capture-backed spawn authoring workflow](../../AGENTS.md#capture-backed-npc-spawn-authoring)
+governs the placement-to-template assignment. The captured identity remains
+the key for evidence about the observed NPC. Record a supported assignment in
+canonical GameData even when the retail mapping is unavailable.
+
 - Identity first. The captured AO identity is the primary key.
 - Do not choose or replace an object based only on display name, item name, screenshot appearance, nearby objects, spatial proximity, visual similarity, assumed mesh, or guessed relationship.
 - Search the complete relevant capture set for the exact identity before declaring evidence missing. Include `events.log`, `packets.hex.log`, `system-messages.log`, `npc-interactions.log`, `inventory-updates.csv`, `enemy-state.csv`, `enemy-state.json`, `vendor-full-updates.csv`, `shop-updates.csv`, and decoded full-update outputs.
 - Separate interaction evidence from definition evidence. `GenericCmd Action=Use -> Terminal:56D9B4AF` proves only that the identity was used; template, mesh, name, position, rotation, stat blob, and event configuration require a full-update packet or another source tied to the same identity.
 - Use the evidence hierarchy from `docs/project/KNOWN_DECISIONS.md`: exact identity-linked full-update, exact identity-linked stat/update, exact identity-linked interaction, decoded logs, extracted analysis, screenshots, then names/proximity/nearby objects.
-- Do not copy template, mesh, stat blob, position, rotation, or events from a nearby identity unless the capture explicitly proves the relationship.
+- For an individual captured object, require explicit capture evidence before
+  copying template, mesh, stat blob, position, rotation, or events from a nearby
+  identity.
 - Do not test alternate templates or mesh overrides because the current object looks wrong. Stop, search all captures for the exact identity, locate full-update/stat evidence, and rebuild from that evidence.
 - Keep evidence extraction, data creation, visual smoke, use/interact routing, objective progression, mission completion, and rewards as separate tasks.
-- Fail closed when exact identity evidence or required full-update fields are missing, conflicting, unknown, or only supported by name/appearance.
+- For reconstruction of an individual captured object, fail closed when exact
+  identity evidence or required full-update fields are missing, conflicting,
+  unknown, or only supported by name or appearance. For a spawn placement
+  assignment, apply the evidence standard in the spawn authoring workflow above.
 
 Before editing SQL or runtime data, state:
 

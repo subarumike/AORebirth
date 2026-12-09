@@ -165,6 +165,12 @@ namespace ZoneEngine_New.Core.GameData
         public bool HasMobTemplate(string hash)
             => _npcTemplates.HasTemplate(hash);
 
+        public bool TryGetIdentityOnlyNpc(string hash, out NpcIdentity identity)
+            => _npcTemplates.TryGetIdentityOnlyNpc(hash, out identity);
+
+        public bool CanBindNpcSpawn(string hash)
+            => _npcTemplates.CanBindSpawn(hash);
+
         internal IEnumerable<int> NpcEquipmentTemplateIds(string? hash = null)
             => _npcTemplates.EquipmentTemplateIds(hash);
 
@@ -1057,26 +1063,23 @@ namespace ZoneEngine_New.Core.GameData
 
         private PlayfieldSpawnsData ReadPlayfieldSpawns(int playfieldId)
         {
-            string spawnsPath = Path.Combine(
-                RootPath,
-                GameDataPaths.PlayfieldSpawnsRelativePath(playfieldId));
-
-            if (!File.Exists(spawnsPath))
-            {
-                return new PlayfieldSpawnsData
-                {
-                    SchemaVersion = PlayfieldSpawnsData.SupportedSchemaVersion,
-                    PlayfieldId = playfieldId,
-                    Spawns = []
-                };
-            }
-
+            string spawnsPath = GameDataPaths.PlayfieldSpawnsRelativePath(playfieldId);
             PlayfieldSpawnsData? data;
             try
             {
-                data = JsonSerializer.Deserialize<PlayfieldSpawnsData>(
-                    File.ReadAllText(spawnsPath),
-                    SpawnsJsonOptions);
+                var provider = GameDataContentProvider.ForBaseRoot(RootPath);
+                byte[]? bytes = provider.ReadPlayfieldSpawns(playfieldId);
+                if (bytes == null)
+                    return new PlayfieldSpawnsData
+                    {
+                        SchemaVersion = PlayfieldSpawnsData.SupportedSchemaVersion,
+                        PlayfieldId = playfieldId,
+                        Spawns = []
+                    };
+
+                using var content = new MemoryStream(bytes, writable: false);
+                using var reader = new StreamReader(content);
+                data = JsonSerializer.Deserialize<PlayfieldSpawnsData>(reader.ReadToEnd(), SpawnsJsonOptions);
             }
             catch (Exception exception)
             {

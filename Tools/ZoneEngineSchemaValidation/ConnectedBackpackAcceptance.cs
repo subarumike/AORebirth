@@ -16,10 +16,12 @@ static partial class ConnectedAcceptanceSmoke
     const int BackpackContentSlot = 3;
     const int BackpackInstanceFlag = 0x0002;
 
-    public static void VerifyBackpackEnginePaths(string zone, string login, string world)
+    public static void VerifyOwnedEnginePaths(string zone, string login, string world, bool useValidationZone = false)
     {
         string build = Path.Combine(RepositoryRoot(), "AORebirth", "Built", "Debug");
-        Verify(zone, Path.Combine(build, "ZoneEngine_New", "ZoneEngine_New.dll"));
+        string zonePath = useValidationZone ? typeof(GameDataStore).Assembly.Location
+            : Path.Combine(build, "ZoneEngine_New", "ZoneEngine_New.dll");
+        Verify(zone, zonePath);
         Verify(login, Path.Combine(build, "LoginEngine.exe"), Path.Combine(build, "LoginEngine.dll"));
         Verify(world, Path.Combine(build, "WorldEngine", "WorldEngine.dll"));
 
@@ -27,7 +29,7 @@ static partial class ConnectedAcceptanceSmoke
         {
             string fullPath = Path.GetFullPath(actual);
             Require(Path.IsPathFullyQualified(actual) && expected.Contains(fullPath, StringComparer.OrdinalIgnoreCase)
-                && new FileInfo(fullPath).LinkTarget == null, "backpack-binary-must-belong-to-owning-checkout");
+                && new FileInfo(fullPath).LinkTarget == null, "connected-binary-must-belong-to-owning-checkout");
         }
     }
 

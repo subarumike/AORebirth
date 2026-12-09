@@ -483,7 +483,7 @@ public sealed class HalloweenDecorationTests
         public Player? Player { get; private set; }
         public void BindPlayer(Player player) => Player = player;
         public void UnbindPlayer() => Player = null;
-        public void TransferToPlayfield(Playfield destination, Vector3 landing) => throw new NotSupportedException();
+        public bool TransferToPlayfield(Playfield destination, Vector3 landing) => throw new NotSupportedException();
         public void Send(byte[] packet) => throw new AssertFailedException("This path should use the actual typed SimpleItemFullUpdate codec.");
         public void Send(Message message) => Send(message.Body);
         public void Send(MessageBody body)

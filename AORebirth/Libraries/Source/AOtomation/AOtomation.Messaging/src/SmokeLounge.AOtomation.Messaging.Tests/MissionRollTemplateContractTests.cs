@@ -19,6 +19,7 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
 
     using ZoneEngine.Core.Missions;
     using ZoneEngine_New.Core.Missions;
+    using ZoneEngine_New.Core.Network;
     using AORebirth.Core.GameData;
     using Utility.GameData.Missions;
 
@@ -280,29 +281,43 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
         public void MissionRollDeadlineUsesThePrivateServerGameTimeAnchor()
         {
             var synced = new DateTime(2026, 7, 29, 4, 33, 16, DateTimeKind.Utc);
+            var clock = new ObservedGameTimeSession();
+            clock.RecordGameTimeSynchronization(synced, serverSeconds: 1201445827);
 
             Assert.AreEqual(
                 1201445832,
                 GeneratedMissionWire.ClientClock(
-                    synced,
+                    clock,
                     synced.AddSeconds(5)));
             Assert.AreEqual(
                 1201445827,
                 GeneratedMissionWire.ClientClock(
-                    synced,
+                    clock,
                     synced.AddSeconds(-5)));
             Assert.AreEqual(
                 1201618632,
                 GeneratedMissionWire.ClientExpiry(
-                    synced,
+                    clock,
                     synced.AddSeconds(5),
                     synced.AddSeconds(172805)));
             Assert.AreEqual(
                 0,
                 GeneratedMissionWire.ClientExpiry(
-                    synced,
+                    clock,
                     synced.AddSeconds(5),
                     synced.AddSeconds(4)));
+        }
+
+        private sealed class ObservedGameTimeSession : IGameTimeSession
+        {
+            public DateTime? GameTimeSynchronizedAtUtc { get; private set; }
+            public int GameTimeServerSeconds { get; private set; }
+
+            public void RecordGameTimeSynchronization(DateTime utcNow, int serverSeconds)
+            {
+                GameTimeSynchronizedAtUtc = utcNow;
+                GameTimeServerSeconds = serverSeconds;
+            }
         }
 
         [TestMethod]
