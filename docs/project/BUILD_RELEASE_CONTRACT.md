@@ -83,6 +83,26 @@ bounded retention. Keep disaster-recovery backup creation and retention
 independent of routine deployment rollback. Ordinary incremental patches must
 never create a full rollback archive or recompress unchanged GameData.
 
+Before compiling or packaging an authorized live release, run the canonical
+private deployment preflight against the exact accepted Windows inputs and the
+actual installed production baseline. It checks source, GameData, binary reuse,
+the local Linux environment, connectivity, effective configuration, required
+restarts, migration privileges and recovery, disk space, lock availability
+and existing authorization. Reuse verified evidence, resolve routine prerequisites
+through the existing authorized mechanisms, and report all independently checkable
+blockers together. Repeat live invariants under the existing activation lock.
+Explicit deployment authorization for the exact Windows-accepted release covers
+these prerequisites and the resulting bound package within that scope.
+
+Ordinary code, configuration and GameData patches use verified incremental
+application rollback. Schema-changing releases also require an independent
+verified application recovery archive and a backup of the actual database
+proven by isolated restoration before live migrations. Retire the schema
+archive requirement only after a recovery rehearsal demonstrates equivalent
+recovery of the exact prior application and immutable GameData from independent
+storage. Verify previous-runtime schema compatibility and use the governed
+database recovery procedure after traffic resumes.
+
 Treat each engine's effective production configuration and service environment
 as protected deployment inputs. Keep packaged defaults separate and preserve
 the existing settings, secrets and database connections automatically. Reject
