@@ -20,8 +20,8 @@ Expected startup context/read order:
 
 Before any product build or release, also read the permanent
 [build/release contract](docs/project/BUILD_RELEASE_CONTRACT.md). It requires
-fresh source/content intake, Mike's explicit Windows acceptance, frozen release
-inputs, the governed local production Linux builder and identical GameData manifests.
+fresh source/content intake, validated and owner-authorized release inputs, the
+governed local production Linux builder and identical GameData manifests.
 
 Before editing source code, project files, or build/deployment implementation,
 also read [docs/ai/CODE_STANDARDS.md](docs/ai/CODE_STANDARDS.md).

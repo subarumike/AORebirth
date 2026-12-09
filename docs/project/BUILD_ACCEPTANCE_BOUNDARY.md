@@ -1,19 +1,21 @@
 # Build and acceptance boundary
 
-Windows development and testing remain authoritative. Shared gameplay source,
-Linux portability, build projects and reusable deployment implementation are
-maintained here. Both platforms consume one exact Windows-accepted public-master
-commit. Linux-private master mirrors that SHA without additional commits.
+Public master owns the shared gameplay source. Windows remains the development
+platform and the private Linux repository owns the derived Linux build and
+deployment tooling. Record the selected public revision, derived source,
+operations tooling and package revisions separately.
 
-SharedBuild contains only Windows-required compatibility adapters, source
-inventories and test fixtures. Windows acceptance validates compiled metadata,
-runtime source completeness, mandatory tests and durable-state behavior.
+SharedBuild contains Windows-required compatibility adapters, source inventories
+and test fixtures. Windows validation can establish compiled metadata, source
+completeness and durable-state behavior. Preserve the input identities and
+measured results so equivalent releases can reuse valid evidence.
 
-The Linux build independently verifies target-platform compilation, runtime
-tests, package identity and deployment readiness. Windows acceptance alone does
-not authorize a production release. Both application and release-tooling identities
-must be the same accepted public-master SHA. Running services are not modified
-by repository maintenance.
+Release acceptance can use manual in-game validation or successful automated
+validation with explicit owner authorization. The Linux build independently
+verifies target-platform compatibility, package integrity, canonical content
+and readiness. Production activation requires authority for the selected
+release and uses the existing verification and rollback safeguards. Running
+services are unchanged by repository maintenance.
 
 Operational records, secrets and server-specific configuration remain external.
 Historical source identities and prior releases are preserved for rollback.

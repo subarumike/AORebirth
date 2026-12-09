@@ -23,10 +23,10 @@ production promotion. It complements the system description in
 `docs/ai/WORKFLOW.md`.
 
 The permanent [build/release contract](BUILD_RELEASE_CONTRACT.md) defines the
-mandatory source/content checks, Mike's explicit Windows acceptance, frozen
-release inputs, local production Linux builder and identical Windows/Linux/live
-GameData manifest chain. Apply it before any build or release; older descriptions
-must not bypass its acceptance stop or replace accepted inputs with moving tips.
+mandatory source/content checks, manual or automated acceptance, explicit owner
+release authorization, frozen inputs, a local production Linux builder and an
+identical canonical/Linux/live GameData manifest. Verify selected inputs under
+the contract before each release and record moving upstream tips separately.
 Exact private content/repository/tooling bindings remain in private governance.
 
 PATCH MODE is the default under that contract. Scope compilation, publication,
@@ -37,8 +37,8 @@ contract's explicit conditions, not a routine response to a small patch or an
 unrelated inherited failure. The complete GameData manifest is a logical result
 of the verified checkpoint and accepted delta, including removals; completeness
 does not require copying or transferring the whole tree again. These scope and
-reuse rules preserve fresh source/content intake, explicit Windows acceptance,
-frozen inputs, local Linux publication and separate deployment authority.
+reuse rules preserve fresh source/content intake, verified acceptance, frozen
+inputs, local Linux publication and explicit deployment authority.
 
 ## Checkout ownership and deployment-tooling access
 
@@ -164,28 +164,27 @@ separate audited policy explicitly changes them.
 ```text
 Fetch public master and private content upstream
         |
-Synchronize Windows and reconcile all approved content changes
+Verify selected public source and reconcile all approved content changes
         |
-Impacted Windows build/startup readiness and complete logical GameData manifest
+Validate affected inputs or verify reusable evidence and the complete GameData manifest
         |
-STOP for Mike's testing and explicit Windows acceptance
+Bind manual or automated validation and explicit owner authorization
         |
-Freeze accepted public SHA, dump SHA and Windows GameData manifest
+Freeze selected public SHA, dump SHA and canonical GameData manifest
         |
 Private local Linux build when required and delta package with verified reuse
         |
-Linux/package validation and identical Windows/Linux GameData manifests
+Linux/package validation and equality with the canonical manifest
         |
-Separately authorized normal deployment of the complete accepted result
+Scope-verified authorized deployment of the complete accepted result
         |
-Verify logical live manifest and require Windows == Linux == live
+Verify live GameData against the accepted canonical manifest
 ```
 
-Every production deployment must originate from Mike's explicitly accepted
-Windows source and canonical GameData. Test suites run only when separately
-authorized under `AGENTS.md`.
-Linux deployment verification may block promotion, but it does not supersede
-the Windows acceptance result.
+Every production deployment requires validated authoritative source, the
+complete canonical GameData and explicit owner authorization. Run test suites
+within the scope authorized under `AGENTS.md`. Treat Linux deployment
+verification as an independent requirement.
 
 ## High-concurrency source synchronization
 
@@ -209,7 +208,7 @@ master integration commit
 exact source SHA
         |
         v
-Mike's explicit acceptance of source, content and Windows build
+Manual or automated validation and owner release authorization
         |
         v
 frozen source/dump/GameData manifest tuple
@@ -228,8 +227,8 @@ The invariant for the public product source recorded by a cross-platform
 acceptance event is:
 
 ```text
-WINDOWS_ACCEPTED_PUBLIC_SHA == LINUX_PUBLIC_SOURCE_SHA == PACKAGE_PUBLIC_SOURCE_SHA
-WINDOWS_ACCEPTED_GAMEDATA_MANIFEST == LINUX_GAMEDATA_MANIFEST == LIVE_GAMEDATA_MANIFEST
+ACCEPTED_PUBLIC_MASTER_SHA == LINUX_PUBLIC_SOURCE_SHA == PACKAGE_PUBLIC_SOURCE_SHA
+accepted canonical GameData manifest == LINUX_GAMEDATA_MANIFEST == LIVE_GAMEDATA_MANIFEST
 ```
 
 For a release, record the authoritative public source SHA separately from the
@@ -297,12 +296,12 @@ synchronization model.
     and other operating-system boundaries.
 11. The production Linux server must never diverge into an independent
     implementation.
-12. Every production deployment must originate from Mike's explicitly accepted
-    Windows source and canonical GameData.
-13. Windows build/startup readiness stops for Mike's explicit acceptance;
-    automated checks or deployment approval cannot manufacture that acceptance.
-14. Linux verification is an additional gate, not a replacement for Windows
-    validation.
+12. Every production deployment requires validated authoritative source and
+    canonical GameData, plus explicit owner authorization.
+13. Use manual in-game acceptance or successful automated validation with
+    explicit owner release authorization. Preserve the validation method and
+    actual manual-test status.
+14. Require Linux compatibility and readiness verification for either method.
 15. Product/runtime source fixes required by a Linux deployment must originate
     in the authoritative Windows source tree. Private Linux build, packaging and
     infrastructure-only corrections stay in their owning private checkout.
@@ -317,14 +316,14 @@ synchronization model.
 20. Fetch/check private content upstream on every build/release attempt; reconcile
     every approved addition, modification and removal before Windows build while
     preserving legitimate private/generated content and canonical repairs.
-21. Freeze accepted source/dump/manifest inputs. Newer tips belong to the next
-    release unless Mike requests re-reconciliation and accepts the new build.
+21. Freeze authorized source/dump/manifest inputs and record newer tips as
+    provenance. Reuse valid evidence only for verified equivalent inputs.
 22. Build production binaries and packages through the configured private local
     Linux workflow. Use the production Linux architecture and runtime. Keep
     Linux and Windows output/cache roots separate. Production never compiles
     its binaries. Run the applicable local validation gates before merging.
-23. Supply Linux with the exact Windows-accepted canonical data and require the
-    same complete deterministic manifest through Windows, Linux and live.
+23. Supply Linux with the validated canonical data and require the same
+    complete deterministic manifest through canonical, Linux and live trees.
 24. Deploy the complete accepted content delta, including removals; fail closed
     on missing authority, access, acceptance, provenance, content or manifest
     equality.
@@ -354,9 +353,9 @@ tree and pass the normal gates before it becomes the maintained solution.
 All AI assistants working on AORebirth must follow this policy. They must:
 
 - implement product/runtime changes in the authoritative Windows source tree;
-- validate on Windows using repository-approved workflows;
-- stop for Mike's explicit Windows acceptance before Linux release work;
-- promote only the frozen Windows-accepted source and canonical GameData;
+- validate the affected inputs through approved workflows;
+- verify the manual or automated acceptance method and owner release authority;
+- promote only the authorized frozen source and canonical GameData;
 - treat Linux checks as deployment and compatibility verification;
 - keep platform-specific code narrow and contract-compatible;
 - return product/runtime fixes to the Windows source tree first; keep permitted
@@ -367,7 +366,7 @@ AI assistants must not:
 - create Linux-only implementations of core systems;
 - treat Linux as the authoritative environment;
 - introduce separate Windows and Linux behavior;
-- replace or bypass the Windows development and acceptance workflow;
+- bypass required validation or treat automated results as manual client tests;
 - maintain production-only source edits outside the authoritative repository.
 
 ## Change control
