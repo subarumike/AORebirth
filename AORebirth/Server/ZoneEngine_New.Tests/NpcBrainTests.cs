@@ -317,6 +317,46 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void FirstPlayerMissStartsCombatWithoutDamageOrStackingThreat()
+        {
+            using ServiceProvider services = CombatServices();
+            Playfield playfield = Playfield(services);
+            NpcCharacter npc = CreateNpc();
+            npc.Position = new Vector3(0, 0, 0);
+            npc.Stats.Set(CharacterStat.BreedHostility, 0);
+            npc.Stats.Set(CharacterStat.MaxHealth, 100);
+            npc.Stats.Set(CharacterStat.Health, 100);
+            npc.SetWeapon(WeaponSlot.MainHand, new CharacterWeapon());
+            Player player = TestWorld.CreatePlayer(41);
+            player.Position = new Vector3(15, 0, 0);
+            Place(playfield, services, npc, player);
+            NpcBrain brain = NpcBrain.Create(npc, npc.Position);
+
+            player.ProvokeMobOnMiss(npc);
+            Assert.AreEqual(NpcAiRules.ProximityHate, brain.Hate.ThreatOf(player.Identity));
+            player.ProvokeMobOnMiss(npc);
+            Assert.AreEqual(NpcAiRules.ProximityHate, brain.Hate.ThreatOf(player.Identity));
+            Assert.AreEqual(100, npc.Stats.GetOrZero(CharacterStat.Health));
+
+            npc.Tick(1.1);
+            Assert.AreEqual(player.Identity, npc.FightingTarget);
+        }
+
+        [TestMethod]
+        public void MissDoesNotProvokeAnotherPlayersPet()
+        {
+            Player owner = TestWorld.CreatePlayer(41);
+            NpcCharacter pet = CreateNpc();
+            var controller = new PetController(owner, PetTypes.Attack, "TEST", 1, null);
+            pet.BindPet(controller);
+            NpcBrain brain = NpcBrain.CreatePet(pet, controller);
+
+            TestWorld.CreatePlayer(42).ProvokeMobOnMiss(pet);
+
+            Assert.IsTrue(brain.Hate.IsEmpty);
+        }
+
+        [TestMethod]
         public void AggroStartsCombatBeforeTheNpcIsInAttackRange()
         {
             using ServiceProvider services = CombatServices();
