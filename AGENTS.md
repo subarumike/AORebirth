@@ -29,7 +29,7 @@ the single startup index.
 PATCH MODE is the default for routine AORebirth patches. This policy governs
 release scope and supersedes older unconditional full-build, full-copy, broad-test
 and repeated-baseline-review instructions. It does not change product authority,
-input identity, Windows acceptance, privacy or deployment authorization.
+input identity, release acceptance, privacy or deployment authorization.
 
 FULL RELEASE MODE is permitted only when Mike explicitly requests it or a
 material architecture, schema, build-system, engine-topology or other release-wide
@@ -40,20 +40,22 @@ never silently escalates PATCH MODE.
 
 PATCH MODE follows this sequence:
 
-1. Fetch current public master and record its tip. Normally synchronize
-   Windows to that tip. An explicitly approved ZoneEngine-only runtime patch
-   may use the exact selected ancestor after replaying the existing private
-   patch plan from the installed baseline and verifying its dependency closure
-   and unchanged GameData and schema. Require LOCAL_WINDOWS_SOURCE_SHA ==
-   PUBLIC_MASTER_SHA, where the latter is the selected source for that patch.
+1. Fetch current public master and record its tip. Record the exact authorized
+   public source and verify that it belongs to master history. A governed
+   Windows build uses that exact source through its supported selection path.
+   Replay the scoped private patch plan from the installed baseline when
+   selecting a ZoneEngine-only runtime patch.
 2. Check the configured PRIVATE_CONTENT_UPSTREAM on every build. Reconcile only
    actual approved GameData additions, modifications and removals; preserve
    legitimate private runtime repairs and generated runtime content.
-3. Build/test Windows first within the changed dependency/subsystem scope.
-   Existing explicit authorization requirements for automated suites and client
-   control still apply. Stop for Mike's exact-input Windows acceptance.
-4. Freeze the accepted source SHA, content-dump SHA, GameData manifest and
-   build/startup receipt. Never reuse acceptance for a changed tuple.
+3. Validate the affected build and content inputs. Accept either manual in-game
+   validation or successful automated validation with explicit project-owner
+   release authorization. Existing explicit authorization requirements for
+   automated suites and client control still apply.
+4. Freeze the selected source SHA, content-dump SHA, GameData manifest and
+   hash-bound validation evidence. Reuse evidence only for verified equivalent
+   inputs. Keep original validation provenance and bind deployment authority
+   to the selected release.
 5. Use dependency analysis and incremental detection in the private local Linux
    builder. Build only impacted Linux engines/projects and transitive
    dependencies. Reuse verified unchanged engine outputs. Skip Linux compilation
@@ -75,14 +77,13 @@ PATCH MODE follows this sequence:
    on activation or verification failure. Follow the governed migration recovery
    procedure when a schema change is involved.
 
-For a GameData-only release, reuse Windows binaries only through the governed
-data-only receipt. Verify the prior accepted build and startup, unchanged engine
-source and dependency inputs, current runtime requirements, and each retained
-binary hash. Reconcile the complete canonical GameData, start those binaries
-against that tree, validate the changed content, and obtain Mike's explicit
-acceptance of the new manifest and startup receipt. Reuse the verified Linux
-engines when the plan proves unchanged build inputs. A content-only release
-with verified reusable Windows and Linux binaries requires no compilation.
+For a GameData-only release, verify unchanged engine source and dependency
+inputs, current runtime requirements, and each retained binary hash. The
+manual Windows path uses the governed data-only receipt. Validate changed data
+against the reconciled canonical GameData and bind the result to the complete
+manifest. Reuse the verified Linux engines when the plan proves unchanged
+build inputs. A content-only release with verified reusable Windows and Linux
+binaries requires no compilation.
 
 Prepare routine rollback from the verified installed baseline. Retain the
 exact previous releases, including modified and deleted files, and reuse
@@ -93,14 +94,14 @@ independent of routine deployment rollback. Ordinary incremental patches must
 never create a full rollback archive or recompress unchanged GameData.
 
 Before compiling or packaging an authorized live release, run the canonical
-private deployment preflight against the exact accepted Windows inputs and the
+private deployment preflight against the exact authorized release inputs and the
 actual installed production baseline. It checks source, GameData, binary reuse,
 the local Linux environment, connectivity, effective configuration, required
 restarts, migration privileges and recovery, disk space, lock availability
 and existing authorization. Reuse verified evidence, resolve routine prerequisites
 through the existing authorized mechanisms, and report all independently checkable
 blockers together. Repeat live invariants under the existing activation lock.
-Explicit deployment authorization for the exact Windows-accepted release covers
+Explicit deployment authorization for the exact validated release covers
 these prerequisites and the resulting bound package within that scope.
 
 Ordinary code, configuration and GameData patches use verified incremental
@@ -173,7 +174,7 @@ outside the governed pipeline or fabricate approvals, hashes, measurements or
 acceptance. Fresh upstream checks, source parity and trust-boundary validation
 remain mandatory even on a cache hit.
 
-Optimize the shortest safe path: Windows acceptance -> local incremental Linux
+Optimize the shortest safe path: validated release -> local incremental Linux
 build when required -> delta package -> deployment. Record phase timings and
 cache decisions automatically and bound retries to the affected operation.
 Reuse unchanged verified evidence. Broader FULL RELEASE work must remain tied
@@ -259,27 +260,25 @@ This operation requires an isolated `codex/` branch, pins its HEAD plus tracked
 and untracked source changes and the selected complete GameData manifest, and
 issues its own live process-bound development capability. It records command,
 compiler observations, outputs and outcome under the existing ignored state
-root. Source/content changes invalidate that validation. Its receipt is marked
-`FEATURE_VALIDATION`, `DEPLOYABLE=NO` and `WINDOWS_USER_ACCEPTED=NO`; it cannot
-authorize product publishing, release startup, acceptance or Linux release work.
-Normal production builds still use the existing approved build wrapper and
-require freshly fetched public-master source and reconciled private content.
-The explicitly selected runtime patch path uses the same release contract
-and the verified scoped compilation it authorizes.
-Feature validation never replaces the Windows acceptance and release sequence.
+root. A source or content change invalidates the receipt for any affected input.
+The receipt is marked `FEATURE_VALIDATION`, `DEPLOYABLE=NO` and
+`WINDOWS_USER_ACCEPTED=NO`. The release pipeline may use measured results as
+automated evidence after verifying their scope and input identities. The feature
+receipt itself grants no publishing, acceptance or deployment authority.
+Governed Windows builds retain the existing approved build and scoped patch
+wrappers, fresh public source intake and reconciled private content.
 
 The [build/release contract](docs/project/BUILD_RELEASE_CONTRACT.md) governs
 every build and release. Its mandatory sequence is:
 
-`fetch public master and private content -> synchronize Windows -> reconcile all approved content changes -> Windows build/startup -> STOP for Mike -> explicit Windows acceptance -> freeze inputs -> local Linux build/package -> authorized deployment -> verify live manifest`
+`fetch authoritative source and content -> reconcile canonical GameData -> validate changed inputs or verify reusable evidence -> bind owner authorization and freeze release inputs -> local Linux build/package -> authorized deployment -> verify live manifest`
 
 Public GitHub `subarumike/AORebirth` branch `master` is the only product/runtime
 source authority. The local Windows checkout is an integration/build environment,
 not an independent authority. Governed Windows builds require
-`LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA`. Full and ordinary releases
-use the freshly fetched master tip. The explicit scoped runtime patch path
-records that tip separately as authority and freezes the verified selected
-ancestor as `PUBLIC_MASTER_SHA`.
+`LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA`. Record the freshly fetched
+master tip separately from the exact authoritative revision selected for the
+release. Use a supported governed source selection for any Windows release build.
 
 Check the configured private content upstream on every build/release attempt;
 unknown or inaccessible upstream content fails closed. Reconcile every approved
@@ -287,25 +286,28 @@ addition, modification and removal into the canonical Windows GameData while
 preserving legitimate private/generated content and canonical repairs. A cached
 tree or older package cannot substitute for this check or redefine authority.
 
-After Windows build/startup readiness, stop for Mike's testing. Automated
-validation and deployment authorization do not imply `WINDOWS_USER_ACCEPTED=YES`.
-Linux release work must not begin until Mike explicitly accepts the exact
-Windows source, content-dump SHA, GameData manifest and build/startup receipt.
-Freeze `PUBLIC_MASTER_SHA`, `CONTENT_DUMP_SHA` and `WINDOWS_GAMEDATA_MANIFEST`
-for that accepted release. Newer master or content tips belong to the next
-release unless Mike explicitly requests re-reconciliation and accepts it again.
+For manual in-game acceptance, stop after Windows readiness for Mike's test
+and record `WINDOWS_USER_ACCEPTED=YES` only from his explicit acceptance of the
+tested build. For automated acceptance, bind successful validation and explicit
+owner release authorization to the selected inputs and keep the actual Windows
+test status. Freeze `PUBLIC_MASTER_SHA`, `CONTENT_DUMP_SHA` and the canonical
+GameData manifest. Record observed upstream tips separately. A new commit with
+identical relevant inputs may reuse validation with its original provenance.
+Source, content or artifact changes require verification of the affected inputs.
 
 Linux consumes that accepted source with `PUBLIC_RUNTIME_DIFFS=0`, apart from
 explicitly allowlisted Linux build/packaging/service adaptations, and the exact
-Windows-accepted canonical GameData. Do not construct a separate Linux data set.
+validated canonical GameData. Use one canonical dataset across platforms.
 Build production binaries in the configured private local Linux environment with
 the production SDK, runtime identifier and native dependencies. The build and
 deployment entrypoint must work independently of GitHub Actions and reject
 Windows artifacts. Keep Windows development and testing on their own outputs.
 
-Deployment requires separate explicit authorization and installs the complete
-accepted content delta, including removals. Require the deterministic manifest
-chain `WINDOWS_ACCEPTED_GAMEDATA_MANIFEST == LINUX_GAMEDATA_MANIFEST == LIVE_GAMEDATA_MANIFEST`.
+Deployment requires explicit authorization and installs the complete accepted
+content delta, including removals. An owner instruction that already binds
+validation and deployment authority to the intended release fulfills both
+requirements. Require equality of the complete canonical, Linux and live
+GameData manifests.
 Any missing acceptance, unknown identity, source/content mismatch, omitted
 content operation or builder bypass fails closed. Private role bindings,
 content, credentials, tooling and release evidence remain private.
@@ -379,8 +381,9 @@ Those private instructions bind `PRIVATE_LINUX_CHECKOUT`,
 `APPROVED_DEPLOYMENT_TOOLING_ROOT`, the saved connection and current launchers.
 Keep their exact locations and connection details out of public commits.
 
-After Mike's exact-input Windows acceptance, use the local Linux builder and
-canonical deployment entrypoint documented in private operations. Preserve private
+After verifying the release evidence and applicable owner authorization, use
+the local Linux builder and canonical deployment entrypoint in private
+operations. Preserve private
 GameData and settings, take the required actual-database backup, apply only
 required approved migrations, and retain the established rollback material.
 Verify required engine health, World registration, source provenance and the
@@ -560,8 +563,8 @@ alongside the guard output. See the
 ## Development authority
 
 - Public GitHub `master` is the authoritative source.
-- Windows/public master is developed and accepted first.
-- Linux is a derived build of the same accepted source.
+- Windows/public master owns product development and source validation.
+- Linux is a derived build of the authorized integrated source.
 - Linux-specific changes are limited to actual Linux operating-system, build,
   and deployment requirements.
 - Do not make Linux-only gameplay/runtime changes or introduce gameplay/runtime
@@ -597,10 +600,10 @@ They are NOT current workflow authority.
 
 ## CURRENT LINUX WORKFLOW
 
-The normal Linux workflow, after Mike explicitly accepts and freezes the
-Windows release inputs, is:
+The normal Linux workflow uses frozen release inputs with verified manual or
+automated acceptance:
 
-`accepted public-master SHA + accepted canonical Windows GameData -> port/reconcile to Linux -> local Linux build when required -> validate -> package -> push source changes to private Linux Git`
+`authorized public-master SHA + validated canonical GameData -> port/reconcile to Linux -> local Linux build when required -> validate -> package -> push source changes to private Linux Git`
 
 That is the Linux engineering workflow.
 
@@ -620,7 +623,7 @@ Normal deployment means:
    and removal, retaining the files and state required for rollback;
 6. reload supported catalogs and start or restart only the services required by the delta;
 7. verify startup, logs, listeners, provenance and equality of live, Linux and
-   accepted Windows GameData manifests;
+   the accepted canonical GameData manifest;
 8. Mike performs live AO client acceptance.
 
 Do NOT automatically introduce:
@@ -670,9 +673,10 @@ They matter only for:
 
 They do NOT define what Linux should become.
 
-Linux must consume the exact public-master SHA explicitly accepted by Mike for
-the release, plus only required allowlisted Linux adaptations. A newer master
-tip does not silently replace frozen accepted inputs.
+Linux must consume the authorized public-master SHA plus only required
+allowlisted Linux adaptations. A newer master tip does not silently replace a
+frozen release. Prove relevant input equivalence before reusing earlier
+validation for the authorized SHA.
 
 ## NO WORKFLOW ARCHAEOLOGY
 
@@ -729,7 +733,7 @@ Windows developers:
 
 Linux workstream:
 
-* ports the Windows-accepted public-master release faithfully;
+* ports the authorized public-master release faithfully;
 * fixes Linux-specific build/package/deployment problems;
 * deploys the resulting Linux package when authorized.
 
@@ -899,14 +903,11 @@ Default action:
 
 Public master may continue moving while Linux is being ported.
 
-After Mike accepts Windows, retain the exact accepted product/content/manifest
-tuple for the release. New public-master or private-content tips belong to the
-next release. Record newly observed tips without changing accepted inputs.
-
-Only Mike's explicit re-reconciliation request starts a new Windows
-synchronization, full approved content reconciliation, build/startup and user
-acceptance cycle. Do not silently advance Linux or reuse the old acceptance
-for changed inputs. Freezing release inputs does not freeze Windows development.
+Retain the selected product/content commits and canonical manifest for each
+authorized release. Record newly observed tips without changing the selection.
+Validation can be reused when the relevant build inputs and deployable content
+are verified identical. Changing deployable inputs requires affected validation
+and authority covering the resulting release.
 
 ## LINUX PORT AUTHORITY
 
@@ -952,10 +953,10 @@ If Linux behavior would differ from public master, stop and classify the issue.
 
 Required workflow:
 
-freshly synchronized public Windows/master and canonical private content
-→ Windows build/startup readiness
-→ Mike explicitly accepts the exact inputs
-→ freeze source SHA, dump SHA and Windows GameData manifest
+verified public-master revision and canonical private content
+→ verify affected inputs and reusable validation
+→ bind the validation method and owner authorization
+→ freeze source SHA, dump SHA and canonical GameData manifest
 → port/reconcile to Linux
 → build affected Linux projects locally when required
 → validate Linux
@@ -1055,11 +1056,11 @@ product fixes.
 
 Before every Linux build:
 
-1. Validate Mike's explicit Windows acceptance and the immutable release inputs.
+1. Verify the release authorization, validation method and immutable inputs.
 2. Check the private content upstream and record the observed tip without
-   replacing the frozen accepted dump SHA or canonical data.
-3. Record the accepted authoritative public SHA and compare the Linux source/tree
-   against it; require the accepted Windows GameData manifest unchanged.
+   replacing the selected dump SHA or canonical data.
+3. Record the authoritative public SHA and compare the Linux source/tree
+   against it. Require the accepted canonical GameData manifest unchanged.
 4. Automatically derive the complete difference inventory. Reuse verified
    unchanged adaptation classifications; manually review changed or unexplained
    differences rather than repeating the whole release investigation.
@@ -1081,18 +1082,16 @@ Never assume an existing Linux-private change is legitimate merely because it al
 ## WINDOWS TO LINUX PIPELINE
 
 Public Windows/master remains the only authoritative product/runtime source.
-Every Linux port starts from the exact public-master SHA explicitly accepted
-by Mike together with the canonical Windows GameData.
+Every Linux port starts from a selected authoritative public SHA and the
+validated canonical GameData.
 
 Required sequence:
 
 fetch public master and private content upstream
-→ synchronize the Windows checkout to the exact current public-master SHA
-→ reconcile all approved content additions/modifications/removals
-→ deterministic Windows GameData manifest
-→ Windows build/startup readiness
-→ stop for Mike's explicit Windows acceptance
-→ freeze the accepted source SHA, dump SHA and GameData manifest
+→ verify selected source and reconcile approved content additions/modifications/removals
+→ measure the complete canonical GameData manifest
+→ manual in-game or automated validation of the relevant inputs
+→ verify applicable owner authorization and freeze the release inputs
 → reconcile/port that source to Linux
 → supply the same accepted canonical GameData
 → local Linux build when required and target-platform validation
@@ -1102,8 +1101,8 @@ fetch public master and private content upstream
 Never reverse this sequence. Stop here unless Mike explicitly authorizes normal deployment under NORMAL LIVE DEPLOYMENT.
 
 The Linux private repository must preserve traceability to the exact public-master SHA it was derived from.
-Linux/package and authorized live deployment must preserve the accepted Windows
-GameData manifest exactly; an accepted content removal is part of the release.
+The Linux package and live deployment must match the accepted canonical
+GameData manifest, including every accepted content removal.
 
 ## EXACT-SHA REQUIREMENT
 
@@ -1176,7 +1175,7 @@ Public GitHub `master` is authoritative for AORebirth product/runtime behavior, 
 
 The required relationship is:
 
-`fetch public master/private content -> synchronize/reconcile Windows -> Windows build/startup -> Mike explicitly accepts -> freeze exact inputs -> port/reconcile to Linux -> local Linux build when required -> validate -> package/validate -> push source changes to PRIVATE Linux Git`
+`fetch public master/private content -> reconcile canonical data -> validate affected inputs and verify reusable evidence -> bind owner authorization and freeze inputs -> port/reconcile to Linux -> local Linux build when required -> validate -> package/validate -> push source changes to PRIVATE Linux Git`
 
 Production deployment is separate and requires Mike's explicit authorization.
 
@@ -1231,14 +1230,15 @@ possible.
 
 Only a proven ABSOLUTE BLOCKER permits the Linux workstream to make the smallest
 platform-neutral public fix, following WHEN LINUX MAY TOUCH PUBLIC WINDOWS CODE.
-Any product fix must still be accepted on public Windows/master first.
+Any product fix must first be integrated into authoritative public master and
+validated under the release contract.
 
 After the Windows developers or the authorized absolute-blocker work complete it:
 
 public master fix/validation/push
-→ fetch/synchronize the new exact public-master SHA and reconcile private content
-→ Windows build/startup and Mike's explicit acceptance of the new inputs
-→ freeze the accepted source/dump/manifest tuple
+→ fetch the authorized public-master SHA and reconcile private content
+→ validate affected inputs and verify the applicable release authorization
+→ freeze the selected source/dump/manifest tuple
 → reconcile/port that accepted SHA and canonical data to Linux
 → local Linux build when required
 → validate
@@ -1323,9 +1323,9 @@ Do not work around these conditions silently.
   against its recorded canonical basis and reconcile all approved additions,
   modifications and removals. Preserve required canonical repairs and generated
   content; fail closed on unexplained conflicts or unreconciled changes.
-- After Mike accepts Windows, freeze the exact source/dump/manifest tuple.
-  New upstream tips are next-release inputs unless Mike explicitly requests
-  re-reconciliation and accepts the new Windows build.
+- Freeze the authorized source/dump/manifest tuple. Record newly fetched tips
+  separately. Reuse earlier evidence for an authorized selection only after
+  proving equivalent deployable content and relevant build inputs.
 - `AORebirth\GameData` is the public GitHub distributable/placeholder dataset.
 - Differences between private and public catalogs are intentional and are not
   automatically drift.
@@ -1334,9 +1334,8 @@ Do not work around these conditions silently.
 - Do not redesign GameData staging or selection when that existing mechanism
   satisfies the requirement.
 - Never commit private GameData to public GitHub.
-- Supply Linux with the exact Windows-accepted canonical dataset. No separate
-  Linux reconstruction, stale replacement or partial accepted content delta is
-  permitted; Windows/Linux/live manifests must match.
+- Supply Linux with the validated canonical dataset. Require the complete
+  canonical, Linux and live manifests to match, including all accepted removals.
 - An upstream checkout is input to reconciliation, not the selected runtime
   GameData root.
 

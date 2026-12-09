@@ -16,23 +16,26 @@ FAILURE_POLICY = {
 }
 REQUIREMENTS = (
     "PATCH MODE is the default for routine AORebirth patches.",
-    "It does not change product authority, input identity, Windows acceptance, privacy or deployment authorization.",
+    "It does not change product authority, input identity, release acceptance, privacy or deployment authorization.",
     "FULL RELEASE MODE is permitted only when Mike explicitly requests it or a material architecture, schema, "
     "build-system, engine-topology or other release-wide compatibility change actually requires it.",
     "Record the changed paths, material effect and necessary broader work before escalation.",
     "Unrelated inherited failures, a new source SHA, a receipt-format issue or a missing incremental-tooling feature "
     "never silently escalates PATCH MODE.",
-    "Fetch current public master and record its tip. Normally synchronize Windows to that tip.",
-    "patch plan from the installed baseline and verifying its dependency closure and unchanged GameData and schema.",
-    "Require LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA, where the latter is the selected source for that patch.",
+    "Fetch current public master and record its tip. Record the exact authorized public source "
+    "and verify that it belongs to master history.",
+    "A governed Windows build uses that exact source through its supported selection path.",
+    "Replay the scoped private patch plan from the installed baseline when selecting a ZoneEngine-only runtime patch.",
     "Check the configured PRIVATE_CONTENT_UPSTREAM on every build.",
     "Reconcile only actual approved GameData additions, modifications and removals; preserve legitimate private "
     "runtime repairs and generated runtime content.",
-    "Build/test Windows first within the changed dependency/subsystem scope.",
+    "Validate the affected build and content inputs.",
+    "Accept either manual in-game validation or successful automated validation with explicit project-owner "
+    "release authorization.",
     "Existing explicit authorization requirements for automated suites and client control still apply.",
-    "Stop for Mike's exact-input Windows acceptance.",
-    "Freeze the accepted source SHA, content-dump SHA, GameData manifest and build/startup receipt. "
-    "Never reuse acceptance for a changed tuple.",
+    "Freeze the selected source SHA, content-dump SHA, GameData manifest and hash-bound validation evidence.",
+    "Reuse evidence only for verified equivalent inputs.",
+    "Keep original validation provenance and bind deployment authority to the selected release.",
     "Use dependency analysis and incremental detection in the private local Linux builder.",
     "Build only impacted Linux engines/projects and transitive dependencies. Reuse verified unchanged engine outputs.",
     "Skip Linux compilation when the deployment changes only configuration or data.",

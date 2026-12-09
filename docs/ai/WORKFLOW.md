@@ -32,7 +32,7 @@ control.
 
 ## First Checks
 
-### Windows GameData-only acceptance
+### Manual Windows GameData-only acceptance
 
 After governed reconciliation, prepare a reuse attempt against a prior
 exact accepted Windows bundle. Use the actual acceptance receipt path and
@@ -272,13 +272,12 @@ closed without their required private configuration. The helper's
 it rejects release arguments/active capabilities and creates no release state.
 
 Follow [BUILD_RELEASE_CONTRACT.md](../project/BUILD_RELEASE_CONTRACT.md) before
-every governed release build/release attempt. Full and ordinary releases
-require the current public-master tip. Explicit ZoneEngine-only runtime patches
-may use an exact master ancestor through the approved private patch selection.
-Check the configured private content
-upstream every attempt, reconcile every approved addition/modification/removal,
-and preserve legitimate canonical repairs and private/generated content before
-the Windows build.
+every governed release attempt. Fetch and record the public-master tip and
+verify the exact authorized revision. The governed Windows path uses the
+selected source and its supported patch selection for scoped builds. Check the
+configured private content upstream every attempt. Reconcile approved additions,
+modifications and removals and preserve legitimate canonical repairs and
+private/generated content.
 
 PATCH MODE is the default; FULL RELEASE MODE is permitted only under the
 conditions in the build/release contract. Record the code/content impact and
@@ -302,13 +301,13 @@ decisions. The normal product build wrapper enforces the same pre-build intake;
 direct product builds must not bypass it. Private role bindings and canonical
 data remain in the configured private intake settings.
 
-For a selected ZoneEngine-only runtime patch, pass the existing planner JSON
-through `--patch-selection` and its approved digest through
+For a governed Windows build of a selected ZoneEngine-only runtime patch, pass
+the existing planner JSON through `--patch-selection` and its approved digest through
 `--approved-patch-selection-sha256`. Use the owning private profile and
 provide the hash-bound prior Windows acceptance bundle for unchanged engine
 artifacts. The release wrapper records the freshly fetched authority tip
-separately from the selected checkout source. The measured startup and Mike's
-exact-input acceptance still gate the private Linux build.
+separately from the selected checkout source. Use the measured startup and
+Mike's explicit in-game acceptance when choosing the manual release path.
 
 When changed inputs or an explicit fresh-data instruction require renewed item data, build the current
 Tools/RDBDataExtractor/RDBDataExtractor.csproj from that exact public SHA and
@@ -360,8 +359,8 @@ by its fresh startup log, including decoded and distinct template counts and
 the exact canonical items.dat path. It is not a prerequisite for adopting the
 new file before compilation.
 
-For release startup, pass the completed build-attempt receipt to the existing
-CMD launcher:
+For manual Windows release startup, pass the completed build-attempt receipt
+to the existing CMD launcher:
 
 ```cmd
 cmd /d /c start-engines.cmd -ReleaseBuildAttempt "<build-attempt-receipt-path>"
@@ -378,19 +377,24 @@ dump SHA, canonical manifest and Windows receipt hash. Command-specific required
 arguments are described by the entrypoint help; do not manufacture acceptance
 evidence or treat a successful build as Mike's approval.
 
-Freeze the accepted tuple for Linux and any separately authorized deployment.
-New upstream tips are next-release inputs, not automatic replacements or reasons
-to invalidate accepted inputs. Use the canonical entrypoint in private Linux
-operations to prepare the local incremental Linux build or reuse verified outputs
-for data-only and configuration-only changes. Keep Linux outputs and intermediates
-separate from Windows. Deploy the staged delta only with explicit authorization.
-Supply the exact Windows-accepted canonical dataset and require identical complete
-logical Windows, Linux and live GameData manifests. Use the verified checkpoint plus
-every accepted addition/modification/removal to prove the result; a full logical
-manifest does not mandate whole-tree copying, hashing, transfer or republishing
-unchanged engine payloads. Preserve the contract's integrity/cache requirements
-and exclude research, raw evidence, caches and temporary build material from
-runtime payloads. Only required runtime content belongs in the accepted result.
+For automated release acceptance, use the canonical private release entrypoint
+with the owner instruction and the passing, hash-bound validation evidence.
+Verify evidence coverage for the affected source and content. Preserve measured
+Windows results as evidence when applicable and retain the original commit and
+artifact identities. Existing results can be reused when the relevant build
+inputs and canonical data are verified identical. Documentation and capture-only
+changes do not trigger a rebuild or fresh gameplay acceptance. A feature
+validation or local-startup receipt alone grants no release authority.
+
+Freeze the authorized selection for Linux. Record new upstream tips separately.
+Use the canonical entrypoint in private Linux operations to prepare the local
+incremental build or reuse verified outputs. Keep Linux outputs and
+intermediates separate from Windows. Use the same release authorization for the
+build, verification and deployment when it includes all three operations.
+Require identical complete canonical, Linux and live GameData manifests.
+Derive the result from the verified checkpoint plus every accepted addition,
+modification and removal. Exclude research, raw evidence, caches and temporary
+build material from runtime payloads.
 
 ### Editable NewEngine content
 
@@ -1352,10 +1356,9 @@ Required workflow for every server repair or gameplay/runtime source change:
    evidence or project-state documentation.
 4. Before using live Linux behavior as evidence for a repair, compare the exact
    Windows source under investigation with the active Linux release source SHA.
-5. Do not claim live acceptance for code absent from the live release. A new
-   release still requires fresh Windows intake, Mike's explicit acceptance and
-   frozen inputs before Linux work, plus separate deployment authorization.
-   Pending changes do not silently advance an already accepted candidate.
+5. Claim live acceptance only for the installed release. Each new release
+   requires fresh intake, applicable validated evidence and owner authorization.
+   Preserve the authorized selection when upstream changes are pending.
 
 Client-patch-only and docs-only commits after a deployed server SHA do not
 require a Linux server redeploy, but they must be explicitly identified as
@@ -1364,8 +1367,8 @@ non-server changes before declaring Windows/Linux server parity.
 ## SHA-gated Windows/Linux synchronization
 
 AORebirth has one authoritative source history. Windows remains the development
-and acceptance platform; `master` is the integrated source authority; Linux
-consumes exact accepted SHAs from controlled build workspaces.
+platform. Public `master` is the integrated source authority. Linux consumes
+selected authoritative revisions from controlled build workspaces.
 
 For Windows integration evidence after a commit is on the intended integration
 line, run:
@@ -1382,8 +1385,8 @@ The wrapper also validates raw-independent accepted generated-combat integrity
 with `--check`; it must not call the strict historical `--validate-current` gate.
 
 Production build, packaging, target-platform acceptance and deployment commands
-are maintained in the owning private Linux repository. They consume the exact
-Mike-accepted public-master SHA and canonical Windows GameData. The private
+are maintained in the owning private Linux repository. They consume the selected
+owner-authorized public-master SHA and validated canonical GameData. The private
 derived commit may include explicit Linux build/packaging/service adaptations;
 it is recorded separately from the public base SHA and must retain
 `PUBLIC_RUNTIME_DIFFS=0`. Do not merge private Linux history or infrastructure
@@ -1391,7 +1394,7 @@ into public Git. Server-specific configuration remains private and external.
 NewEngine content architecture validation replaces the historical official
 placement allowlist; Legacy/offline evidence validation remains separate.
 Public Windows validation verifies applicable Windows metadata and build/startup
-contracts; suites run only when separately authorized. Automated validation does
-not imply Mike's user acceptance and does not claim Linux production-platform
-acceptance. See
+contracts. Run suites within the authorized scope. The automated acceptance
+route requires a separate record of owner authority and still verifies Linux
+production compatibility before deployment. See
 `docs/project/BUILD_ACCEPTANCE_BOUNDARY.md`.

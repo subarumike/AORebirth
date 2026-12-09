@@ -20,7 +20,7 @@ environment. Keep Windows development/test outputs separate.
 PATCH MODE is the default for routine AORebirth patches. This policy governs
 release scope and supersedes older unconditional full-build, full-copy, broad-test
 and repeated-baseline-review instructions. It does not change product authority,
-input identity, Windows acceptance, privacy or deployment authorization.
+input identity, release acceptance, privacy or deployment authorization.
 
 FULL RELEASE MODE is permitted only when Mike explicitly requests it or a
 material architecture, schema, build-system, engine-topology or other release-wide
@@ -31,20 +31,22 @@ never silently escalates PATCH MODE.
 
 PATCH MODE follows this sequence:
 
-1. Fetch current public master and record its tip. Normally synchronize
-   Windows to that tip. An explicitly approved ZoneEngine-only runtime patch
-   may use the exact selected ancestor after replaying the existing private
-   patch plan from the installed baseline and verifying its dependency closure
-   and unchanged GameData and schema. Require LOCAL_WINDOWS_SOURCE_SHA ==
-   PUBLIC_MASTER_SHA, where the latter is the selected source for that patch.
+1. Fetch current public master and record its tip. Record the exact authorized
+   public source and verify that it belongs to master history. A governed
+   Windows build uses that exact source through its supported selection path.
+   Replay the scoped private patch plan from the installed baseline when
+   selecting a ZoneEngine-only runtime patch.
 2. Check the configured PRIVATE_CONTENT_UPSTREAM on every build. Reconcile only
    actual approved GameData additions, modifications and removals; preserve
    legitimate private runtime repairs and generated runtime content.
-3. Build/test Windows first within the changed dependency/subsystem scope.
-   Existing explicit authorization requirements for automated suites and client
-   control still apply. Stop for Mike's exact-input Windows acceptance.
-4. Freeze the accepted source SHA, content-dump SHA, GameData manifest and
-   build/startup receipt. Never reuse acceptance for a changed tuple.
+3. Validate the affected build and content inputs. Accept either manual in-game
+   validation or successful automated validation with explicit project-owner
+   release authorization. Existing explicit authorization requirements for
+   automated suites and client control still apply.
+4. Freeze the selected source SHA, content-dump SHA, GameData manifest and
+   hash-bound validation evidence. Reuse evidence only for verified equivalent
+   inputs. Keep original validation provenance and bind deployment authority
+   to the selected release.
 5. Use dependency analysis and incremental detection in the private local Linux
    builder. Build only impacted Linux engines/projects and transitive
    dependencies. Reuse verified unchanged engine outputs. Skip Linux compilation
@@ -66,14 +68,13 @@ PATCH MODE follows this sequence:
    on activation or verification failure. Follow the governed migration recovery
    procedure when a schema change is involved.
 
-For a GameData-only release, reuse Windows binaries only through the governed
-data-only receipt. Verify the prior accepted build and startup, unchanged engine
-source and dependency inputs, current runtime requirements, and each retained
-binary hash. Reconcile the complete canonical GameData, start those binaries
-against that tree, validate the changed content, and obtain Mike's explicit
-acceptance of the new manifest and startup receipt. Reuse the verified Linux
-engines when the plan proves unchanged build inputs. A content-only release
-with verified reusable Windows and Linux binaries requires no compilation.
+For a GameData-only release, verify unchanged engine source and dependency
+inputs, current runtime requirements, and each retained binary hash. The
+manual Windows path uses the governed data-only receipt. Validate changed data
+against the reconciled canonical GameData and bind the result to the complete
+manifest. Reuse the verified Linux engines when the plan proves unchanged
+build inputs. A content-only release with verified reusable Windows and Linux
+binaries requires no compilation.
 
 Prepare routine rollback from the verified installed baseline. Retain the
 exact previous releases, including modified and deleted files, and reuse
@@ -84,14 +85,14 @@ independent of routine deployment rollback. Ordinary incremental patches must
 never create a full rollback archive or recompress unchanged GameData.
 
 Before compiling or packaging an authorized live release, run the canonical
-private deployment preflight against the exact accepted Windows inputs and the
+private deployment preflight against the exact authorized release inputs and the
 actual installed production baseline. It checks source, GameData, binary reuse,
 the local Linux environment, connectivity, effective configuration, required
 restarts, migration privileges and recovery, disk space, lock availability
 and existing authorization. Reuse verified evidence, resolve routine prerequisites
 through the existing authorized mechanisms, and report all independently checkable
 blockers together. Repeat live invariants under the existing activation lock.
-Explicit deployment authorization for the exact Windows-accepted release covers
+Explicit deployment authorization for the exact validated release covers
 these prerequisites and the resulting bound package within that scope.
 
 Ordinary code, configuration and GameData patches use verified incremental
@@ -164,7 +165,7 @@ outside the governed pipeline or fabricate approvals, hashes, measurements or
 acceptance. Fresh upstream checks, source parity and trust-boundary validation
 remain mandatory even on a cache hit.
 
-Optimize the shortest safe path: Windows acceptance -> local incremental Linux
+Optimize the shortest safe path: validated release -> local incremental Linux
 build when required -> delta package -> deployment. Record phase timings and
 cache decisions automatically and bound retries to the affected operation.
 Reuse unchanged verified evidence. Broader FULL RELEASE work must remain tied
@@ -235,7 +236,7 @@ Land the production reader, its content validation and schema, and the exact
 path in the release contract's runtime admission table through source review.
 Check that the reader owns the path and rejects invalid content. Test the
 complete Windows manifest and its portable reconciliation summary. The Linux
-package verifier uses the release contract from the Windows-accepted source.
+package verifier uses the runtime admission contract for the selected source.
 Keep unclassified paths denied.
 
 Review protected content in the configured private upstream. Publish approved
@@ -250,10 +251,12 @@ For NPC pet summons, the exact path is `NpcPetSummons.json`. ZoneEngine's
 that uses this optional catalog for an encounter must require and validate it
 before enabling the authored policy.
 
-## Windows preparation and acceptance
+## Source and canonical content preparation
 
-1. Fetch public master and record its exact tip. Use that tip as
-   `PUBLIC_MASTER_SHA` for full and ordinary releases.
+1. Fetch public master and record its exact tip. Record the authoritative
+   public-master revision selected for the release as `PUBLIC_MASTER_SHA`.
+   Verify the selected revision in the fetched history. Keep the observed tip
+   and selected revision distinct in provenance.
 2. For an explicitly selected ZoneEngine-only runtime patch, require the
    approved SHA-256 of the existing private planner JSON. Recompute the plan
    from the installed baseline, verify the selected source is an ancestor of
@@ -297,7 +300,7 @@ unexplained private changes and empty replacement catalogs. Local replay
 retains exact instruction/before/after payloads; portable evidence carries bounded
 identities only. Never reset canonical state or copy policies directly into the
 selected data tree to bypass reconciliation. Generated-items, source verification
-and exact-input Windows acceptance requirements remain unchanged.
+and the release validation requirements below still apply.
 An already-present owner-approved modification can be recognized through
 `--already-present-content` on `prepare-build` and `reconcile-content`.
 Use an ignored JSON request with `FORMAT_VERSION=1`, `FILES` rows containing
@@ -320,44 +323,63 @@ common directory and match freshly fetched public master. This option is
 limited to content operations. Build and release acceptance still require
 their existing source, content and startup evidence.
 
-6. Build Windows locally from the exact public source and refreshed canonical
-   GameData. Use the established build and startup/readiness workflows.
-7. Stop after Windows build/startup readiness and hand the build to Mike for
-   testing. Do not begin Linux release work or silently accept the build.
-8. Record `WINDOWS_USER_ACCEPTED=YES` only after Mike explicitly accepts that
-   exact Windows build. The acceptance receipt must bind `PUBLIC_MASTER_SHA`,
-   `CONTENT_DUMP_SHA`, `WINDOWS_GAMEDATA_MANIFEST` and the exact Windows
-   build/startup receipt hash. Preserve the explicit user-acceptance evidence.
+## Release validation and owner authorization
 
-Successful automated checks, an agent-authored acceptance flag, historical
-approval and deployment authorization are not substitutes for Mike's explicit
-Windows acceptance. Mike operates the AO client; build tooling does not launch
-or control it without a separate explicit request.
+Choose one of two validation methods for the release.
+
+- **Manual in-game acceptance.** Prepare the applicable Windows build and
+  startup from the selected source and complete canonical GameData. Record
+  `WINDOWS_USER_ACCEPTED=YES` after Mike explicitly accepts that tested build.
+  Preserve the measured build/startup receipt, its original source and content
+  provenance, and the user evidence. Mike operates the AO client unless the
+  current task explicitly authorizes client control.
+- **Automated acceptance.** Verify passing automated evidence for the affected
+  source, runtime and content inputs. Bind that evidence to explicit project-owner
+  authorization for the intended release and record the actual validation method.
+  Preserve measured check results, input identities and artifact hashes. Preserve
+  the actual manual-test status in any Windows evidence.
+
+For both methods, validate affected dependencies when source or build inputs
+change. Validate the affected content when deployable GameData changes. Determine
+equivalence from verified build-input fingerprints, canonical manifests and
+artifact hashes. Documentation, capture evidence and other files outside those
+inputs do not invalidate matching validation. Matching verified GameData
+`Output/` trees prove upstream content equivalence. The complete canonical
+manifest additionally proves the selected runtime data, including coexisting
+private repairs and generated files. Attach a derived evidence record when
+reusing validation under a different commit and retain the original revisions.
+
+Use the canonical private release authorization record for both methods. Bind
+the attributable original owner instruction and the verified validation evidence
+to the selected release and its deployment scope. The builder, verifier and
+installer must use the same authorized decision and reject stale, missing or
+mismatched evidence. An instruction that explicitly authorizes the intended
+deployment covers building, packaging, and activation within its recorded scope.
+Request a new authorization only when authority is missing for the selected release.
 
 ## Freeze the accepted release
 
-After acceptance, freeze the exact source/dump/manifest tuple and its hash-bound
-acceptance receipt. Record `ACCEPTED_PUBLIC_MASTER_SHA` as the accepted public
-source identity and preserve the distinct derived Linux/package source SHAs.
+Freeze the selected source/dump/manifest tuple and its hash-bound evidence and
+authorization. Record `ACCEPTED_PUBLIC_MASTER_SHA` as the selected public source
+identity, and preserve the distinct derived Linux/package source SHAs and the
+original revisions of any reused evidence.
 
-Public master and private content development may continue. Mandatory fresh
-upstream checks record newly observed tips, but newer source or content belongs
-to the next release. Do not silently move the accepted tuple or rebuild its
-canonical data from a newer tip. Only Mike's explicit re-reconciliation request
-starts a new Windows synchronization, content reconciliation, build/readiness and
-user-acceptance cycle. Changed inputs invalidate the prior acceptance.
+Fetch and record newer tips without changing the frozen release. An authorized
+provenance-only change may reuse validation after proving input equivalence.
+Refresh the affected validation and obtain authorization for any selected
+deployable change outside the recorded scope.
 
 ## Linux and live-server package
 
-1. Validate the explicit Windows acceptance and frozen inputs before Linux
-   release work. Reconcile Linux product source to the exact accepted public
-   SHA. Inventory all differences and allow only explicit Linux
+1. Verify release validation, owner authorization and the frozen inputs before
+   Linux release work. Reconcile Linux product source to the exact selected
+   public SHA. Inventory all differences and allow only explicit Linux
    build/packaging/service adaptations that preserve public product semantics.
 2. Require `LINUX_PUBLIC_BASE_SHA == ACCEPTED_PUBLIC_MASTER_SHA` and
    `PUBLIC_RUNTIME_DIFFS=0`. Private derived commits do not make Linux an
    independent product authority; runtime equality is not waived by tooling or
    content allowances.
-3. Supply the exact Windows-accepted logical GameData result through only its
+3. Supply the accepted canonical GameData result through only its
    actual delta and explicit removal list. Reuse verified unchanged content;
    do not recopy/reconstruct the entire tree or create a separate Linux dataset.
 4. Use the configured private local Linux builder with the SDK, runtime
@@ -368,7 +390,7 @@ user-acceptance cycle. Changed inputs invalidate the prior acceptance.
    validated artifacts and never compiles them. GitHub remains source control.
    Use the local validation gate in the workflow instructions for applicable changes.
 5. Produce `LINUX_GAMEDATA_MANIFEST` with the same complete deterministic
-   algorithm and require equality with `WINDOWS_GAMEDATA_MANIFEST`.
+   algorithm and require equality with the accepted canonical manifest.
 6. Build/publish only the impacted engine/project dependency closure. Reuse
    verified unchanged engine outputs and evidence. Skip compilation for data-only
    and configuration-only releases. Validate complete target inventory, package
@@ -381,9 +403,9 @@ user-acceptance cycle. Changed inputs invalidate the prior acceptance.
 
 ## Authorized deployment and live verification
 
-Explicit Windows acceptance and build/package approval do not authorize a
-deployment. When Mike separately authorizes deployment, use the canonical
-entrypoint and approved tooling-access exception documented in private operations.
+Verify that the release authorization includes deployment before activation.
+Use the canonical entrypoint and approved tooling-access rules documented in
+private operations.
 Stage and validate the incremental release before taking live activation steps.
 The installed result must match the complete accepted inputs, including the
 exact approved Linux binaries, configuration, required migrations and all
@@ -395,11 +417,9 @@ After deployment, compute `LIVE_GAMEDATA_MANIFEST` from the complete actual
 selected live dataset using the same deterministic algorithm. Require:
 
 ```text
-LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA
 LINUX_PUBLIC_BASE_SHA == ACCEPTED_PUBLIC_MASTER_SHA
 PUBLIC_RUNTIME_DIFFS=0
-WINDOWS_ACCEPTED_GAMEDATA_MANIFEST == WINDOWS_GAMEDATA_MANIFEST
-WINDOWS_ACCEPTED_GAMEDATA_MANIFEST == LINUX_GAMEDATA_MANIFEST == LIVE_GAMEDATA_MANIFEST
+accepted canonical GameData manifest == LINUX_GAMEDATA_MANIFEST == LIVE_GAMEDATA_MANIFEST
 ```
 
 Keep the accepted inputs and resulting source/content manifests in private
@@ -410,14 +430,14 @@ redefine product/content authority. Mike performs final live client acceptance.
 
 Refuse the affected build, Linux release or deployment when:
 
-- public master cannot be fetched or Windows source does not match the current
-  public-master SHA before its build;
+- public master cannot be fetched, the selected commit cannot be verified, or
+  a new governed Windows build does not use its selected source;
 - private content upstream is inaccessible, its current SHA is unknown, or its
   approved changes have not been reconciled before Windows build;
 - required canonical private/generated content or a repair would be silently
   lost, or a content conflict/removal has no approved ownership decision;
-- Mike has not explicitly accepted the exact Windows build, or acceptance
-  evidence does not match the frozen source/dump/manifest/receipt hashes;
+- release validation or owner authorization is missing, corrupted, stale or
+  fails to cover the selected source, deployable content or intended operation;
 - Linux product source differs from the accepted public master or has an
   unexplained/unallowlisted adaptation;
 - Linux consumes a different GameData manifest or an independently reconstructed
@@ -426,7 +446,7 @@ Refuse the affected build, Linux release or deployment when:
   the artifacts do not match the production Linux architecture and runtime;
 - a deployment lacks explicit authorization or would omit an accepted content
   addition, modification or removal;
-- the computed live manifest differs from the accepted Windows/Linux manifest.
+- the computed live manifest differs from the accepted canonical/Linux manifest.
 
 Use the existing repository-owned gates and their regression checks. Never
 manufacture a receipt, relabel historical evidence, suppress an unknown mismatch
