@@ -102,7 +102,7 @@ static partial class ConnectedAcceptanceSmoke
     }
 
     static int VerifyDreadlochNcuHit(DreadlochSite site, ConnectedWireClient primary, ConnectedWireClient companion,
-        int primaryOwner = Owner, int companionOwner = ChestPeerOwner)
+        int primaryOwner = Owner, int companionOwner = ChestPeerOwner, SimpleCharFullUpdateMessage? verifiedTower = null)
     {
         const string failure = "dreadloch-ncu-";
         VerifyDreadlochPlayfield(primary, site.Playfield);
@@ -117,7 +117,14 @@ static partial class ConnectedAcceptanceSmoke
                 failure + "fixture-nanos-not-in-initial-full-update");
         }
 
-        SimpleCharFullUpdateMessage tower = FindDreadlochNpc(primary, site.TowerName);
+        SimpleCharFullUpdateMessage tower = verifiedTower ?? FindDreadlochNpc(primary, site.TowerName);
+        if (verifiedTower != null)
+        {
+            SimpleCharFullUpdateMessage seenByPeer = FindRestoredTower(companion, site, verifiedTower);
+            Require(seenByPeer.Name == tower.Name && seenByPeer.Level == tower.Level
+                && seenByPeer.MonsterData == tower.MonsterData,
+                failure + "companion-tower-identity-disagrees-" + DescribeDreadlochTower(seenByPeer));
+        }
         MoveDreadlochFighter(primary, primaryOwner, tower.Coordinates);
         AttackDreadlochNpc(primary, primaryOwner, tower.Identity);
         Read(primary, (CharacterActionMessage message) => message.Identity == tower.Identity
