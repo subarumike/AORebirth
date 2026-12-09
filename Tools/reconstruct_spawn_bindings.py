@@ -395,6 +395,15 @@ def stage_bindings(audit, decisions, uses, npc, items, spawns, standalone_shops=
                 or shop_keys.get(shop) != entry["TemplateId"]):
                 raise ValueError(f"Standalone shop adoption requires one exact existing owner: {key}")
             adopted_shops.add(shop)
+        elif "IdentityOnly" in entry:
+            identity = entry["IdentityOnly"]
+            dimensions = ("Appearance", "Stats", "Behavior", "Loot")
+            if (route != "NpcTemplates.json" or set(entry) != {"IdentityOnly"} or not isinstance(identity, dict)
+                or not isinstance(identity.get("Name"), str) or not identity["Name"].strip()
+                or type(identity.get("MonsterData")) is not int or identity["MonsterData"] <= 0
+                or not isinstance(identity.get("Provenance"), str) or not identity["Provenance"].strip()
+                or any(identity.get(dimension) not in ("Unknown", "Partial", "Complete") for dimension in dimensions)):
+                raise ValueError(f"Invalid identity-only NPC definition for {key}")
         elif not entry.get("Templates") and not entry.get("Children"):
             raise ValueError(f"Missing catalog leaf or family for {key}")
         if not binding.get("placement_specific", False):

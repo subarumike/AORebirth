@@ -206,7 +206,7 @@ def placement_inventory(runtime, roots, known_realms, source_discovery, official
     inspected = runtime["playfields"]
     if runtime["failures"] or any(len(f.get("placements", [])) != f["registered_points"] for f in inspected):
         raise ValueError("Supply a complete detailed resolver inventory for every selected playfield")
-    eligible = {"fallback", "fallback_disabled", "possible_family_fallback"}
+    eligible = {"fallback", "fallback_disabled", "possible_family_fallback", "identity_only"}
     keyset = {p["spawn_hash"] for field in inspected for p in field["placements"] if p["classification"] in eligible}
     files_by_playfield = {}
     occurrences = collections.defaultdict(list)
@@ -291,19 +291,24 @@ def placement_inventory(runtime, roots, known_realms, source_discovery, official
                 "no_identity_at_eligible_anchor_in_correlated_projections" if not captures else
                 "capture_candidates_require_evidence_review"
             )
+            identity_only = row["classification"] == "identity_only"
             result.append({
                 "playfield": playfield, "point": row, "native_anchor": anchored.get(site),
                 "official_anchor_records": same_anchor_original,
-                "confidence": classify(captures, same_hash_authored or other_resolved_hashes),
-                "coverage_status": fallback_reason, "captures": captures,
+                "confidence": ("established_identity" if identity_only
+                               else classify(captures, same_hash_authored or other_resolved_hashes)),
+                "coverage_status": "identity_established_profile_pending" if identity_only else fallback_reason,
+                "captures": captures,
             })
-    expected = sum(sum(field["counts"][kind] for kind in eligible) for field in inspected)
+    expected = sum(sum(field["counts"].get(kind, 0) for kind in eligible) for field in inspected)
     if len(result) != expected:
         raise ValueError(f"Inventory lost eligible points: expected {expected}, found {len(result)}")
+    identity_only_count = sum(field["counts"].get("identity_only", 0) for field in inspected)
     return {
         "source_identity": {field: runtime[field] for field in ("engine_sha256", "npc_catalog_sha256", "item_catalog_sha256")},
         "registered_playfields_scanned": len(inspected),
-        "prior_fallback_count": len(result),
+        "prior_fallback_count": len(result) - identity_only_count,
+        "identity_only_count": identity_only_count,
         "confidence_counts": dict(collections.Counter(entry["confidence"] for entry in result)),
         "native_sources": native_sources, "playfield_capture_coverage": coverage,
         "source_inventory": source_discovery, "known_realm_bindings": known_realms,

@@ -55,3 +55,47 @@ packet and decoder provenance in their capture metadata.
 
 Review the resulting candidates before passing supported bindings to the
 `stage` command.
+
+## Passive original-client collection
+
+Prepare a plan from a reviewed inventory. Repeat `--playfield` to select
+several resources. An omitted playfield filter includes every pending
+eligible placement. Provide `--health-level MONSTERDATA=LEVEL` to prioritize
+an exact missing health sample for an established identity.
+
+```cmd
+Tools\observe_spawn_evidence.cmd plan --inventory <reviewed-inventory> --playfield <resource> --health-level <identity=level> --output <ignored-plan>
+Tools\observe_spawn_evidence.cmd collect --plan <ignored-plan> --game-data <root> --overlay <optional-overlay> --capture-root <authorized-capture-root> --after <UTC-with-offset> --wait-seconds 120 --output <ignored-report>
+```
+
+Use the existing [authorized capture startup](../docs/ai/WORKFLOW.md#aosharp-live-capture-startup)
+with an authenticated original AO client in the approved test environment.
+Capture must cover the target vicinity so the host client can observe that
+population. The collection command reads the capture outputs in a separate
+process. No NPC targeting or interaction is required. When a session ends
+or rotates, the collector reads its finalized SCFU, raw packet sink, current
+viewport snapshot and visibility projections. Set `--session <folder>` to
+audit an explicit finalized session or add `--realm-corpus <capture-realm-corpus>`
+for verified historical wire-realm associations.
+
+The capture wait has a caller-supplied timeout. The collection process also
+enforces a watchdog covering the wait and file processing. Increase
+`--processing-timeout-seconds` for larger retained capture batches. The report
+records a missing session, missing projection or unresolved playfield context
+when applicable. Raw-verified inbound SCFU provides the name, MonsterData,
+level, position and available appearance and health. The matched native
+anchor provides the district. Viewport samples and client visibility changes
+retain their own provenance. The collector attaches AOSharp max and current
+health reads to the same client snapshot and keeps those readings separate
+from transmitted health. In a fully scoped single-playfield session,
+matching item stat projections also produce static candidates linked to their
+packet sequence. A visibility loss alone cannot establish death or
+destruction. A unique raw-verified candidate still needs corroboration before
+it enters staging.
+
+In `NpcTemplates.json`, a reviewed `IdentityOnly` entry represents a known
+placement identity whose active actor profile is pending. It records identity,
+appearance, stats, behavior and loot evidence separately. The production
+inspector reports the retained placement and its identity. The global index
+keeps these placements available for stat and appearance collection. Use
+active `Templates` only after validating the actor profile.
