@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
@@ -197,6 +198,101 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-0
 
 
 class ReleaseContractTests(unittest.TestCase):
+    def test_verified_merge_reuse_rechecks_changed_payloads_and_approvals(self):
+        gate._verified_merge_proofs.clear()
+        inputs = (b'{"public":1,"private":1}', b'{"public":2,"private":1}', b'{"public":1,"private":2}')
+        result = gate.merge_bytes(*inputs, {})
+        with mock.patch.object(gate, "merge_bytes", wraps=gate.merge_bytes) as replay:
+            gate.verify_merge_bytes(*inputs, {}, result)
+            gate.verify_merge_bytes(*inputs, {}, result)
+            self.assertEqual(replay.call_count, 1)
+            for position in range(3):
+                changed = list(inputs)
+                changed[position] = b'{"tampered":9}'
+                with self.assertRaises((gate.ContentConflict, ValueError)):
+                    gate.verify_merge_bytes(*changed, {}, result)
+            with self.assertRaisesRegex(ValueError, "guarded three-way"):
+                gate.verify_merge_bytes(*inputs, {}, b'{"tampered":9}')
+            count = replay.call_count
+            gate.verify_merge_bytes(*inputs, {"unused": {"APPROVAL": "different instruction"}}, result)
+            self.assertEqual(replay.call_count, count + 1)
+
+    def test_historical_merge_proof_cannot_authorize_current_key_order(self):
+        gate._verified_merge_proofs.clear()
+        inputs = (b'{"x":1}', b'{"x":2}', b'{"x":3}')
+        hashes = {key: gate.value_hash(value) for key, value in (("BASE", 1), ("UPSTREAM", 2), ("PRIVATE", 3))}
+        resolution = {"/x": {"INPUT_HASHES": hashes, "APPROVAL": "fixture owner", "ACTION": "RESOLVED_VALUE",
+                              "VALUE": {"A": 1, "Z": 2}}}
+        historical = b'{\n  "x": {\n    "Z": 2,\n    "A": 1\n  }\n}\n'
+        gate.verify_merge_bytes(*inputs, resolution, historical, historical_checkpoint=True)
+        with self.assertRaisesRegex(ValueError, "guarded three-way"):
+            gate.verify_merge_bytes(*inputs, resolution, historical)
+
+    def test_merge_decodes_each_input_once_and_preserves_both_owners(self):
+        with mock.patch.object(gate.json, "loads", wraps=gate.json.loads) as decode:
+            result = gate.merge_bytes(b'{"public":1,"private":1}', b'{"public":2,"private":1}',
+                                      b'{"public":1,"private":2}', {})
+        self.assertEqual(decode.call_count, 3)
+        self.assertEqual(json.loads(result), {"public": 2, "private": 2})
+        for index in range(3):
+            inputs = [b'{"key":1}', b'{"key":2}', b'{"private":3}']
+            inputs[index] = b'{"key":1,"key":2}'
+            with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+                gate.merge_bytes(*inputs, {})
+
+    def test_conflict_fingerprints_are_computed_once_without_changing_approval(self):
+        hashes = {"BASE": gate.value_hash(1), "UPSTREAM": gate.value_hash(2), "PRIVATE": gate.value_hash(3)}
+        resolution = {"": {"INPUT_HASHES": hashes, "APPROVAL": "fixture owner",
+                           "ACTION": "PRESERVE_PRIVATE"}}
+        with mock.patch.object(gate, "value_hash", wraps=gate.value_hash) as fingerprint:
+            self.assertEqual(gate.merge_value(1, 2, 3, resolution), 3)
+        self.assertEqual(fingerprint.call_count, 3)
+        resolution[""]["INPUT_HASHES"]["PRIVATE"] = "0" * 64
+        with self.assertRaises(gate.ContentConflict):
+            gate.merge_value(1, 2, 3, resolution)
+
+    def test_long_history_replays_every_checkpoint_and_rejects_ancestor_tampering(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary)
+            rows = [gate.content_identity(b'{}', "Xp.json")]
+            manifest = gate.validate_manifest(rows)
+            prior = None
+            depth = sys.getrecursionlimit() + 10
+            for index in range(depth):
+                bundle = state / str(index)
+                gate.write_json(bundle / "before.json", rows)
+                gate.write_json(bundle / "after.json", rows)
+                plan = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP,
+                    "CANONICAL_BEFORE_MANIFEST": manifest, "WINDOWS_GAMEDATA_MANIFEST": manifest,
+                    "BEFORE_MANIFEST": gate.descriptor(bundle, bundle / "before.json"),
+                    "CANONICAL_MANIFEST": gate.descriptor(bundle, bundle / "after.json"),
+                    "SOURCE_SNAPSHOTS": {authority: {"BASE_SHA": sha, "CURRENT_SHA": sha, "BEFORE": {}, "AFTER": {}}
+                        for authority, sha in (("PRIVATE_CONTENT_UPSTREAM", DUMP), ("PUBLIC_PRODUCT_DATA", PUBLIC))},
+                    "CHANGES": [], "PROTECTED_GENERATED_FILES": [], "RUNTIME_EXCLUSIONS": []}
+                if prior is not None:
+                    plan["PRIOR_LOCAL_RECONCILIATION"] = {"STATE_ROOT": str(state),
+                        "RECONCILIATION": gate.descriptor(state, prior)}
+                prior = bundle / "reconciliation.json"
+                gate.write_json(prior, plan)
+            with mock.patch.object(gate, "validate_reconciliation_checkpoint",
+                                   wraps=gate.validate_reconciliation_checkpoint) as replay:
+                self.assertEqual(gate.validate_reconciliation(bundle, plan), rows)
+            self.assertEqual(replay.call_count, depth)
+            (state / "0" / "after.json").write_bytes(b'[]')
+            with self.assertRaisesRegex(ValueError, "Evidence digest mismatch"):
+                gate.validate_reconciliation(bundle, plan)
+
+    def test_repeated_history_bundle_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bundle = root / "bundle"
+            bundle.mkdir()
+            gate.write_json(bundle / "reconciliation.json", {})
+            plan = {"PRIOR_LOCAL_RECONCILIATION": {"STATE_ROOT": str(root),
+                    "RECONCILIATION": gate.descriptor(root, bundle / "reconciliation.json")}}
+            with self.assertRaisesRegex(ValueError, "history repeats"):
+                gate.validate_reconciliation(bundle, plan)
+
     def test_pet_catalog_admission_is_exact_and_requires_a_source_snapshot_for_restoration(self):
         path = "NpcPetSummons.json"
         self.assertTrue(gate.runtime_content_path(path))
@@ -300,7 +396,15 @@ class ReleaseContractTests(unittest.TestCase):
         original = checkpoint.read_bytes()
         self.assertEqual(gate.digest(original), state["APPLIED_RECONCILIATION_SHA256"])
         plan = gate.read_json(checkpoint)
+        gate._verified_merge_proofs.clear()
+        started = time.perf_counter()
         manifest = gate.validate_reconciliation(bundle, plan, historical_checkpoint=True)
+        cold = time.perf_counter() - started
+        with mock.patch.object(gate, "merge_bytes", wraps=gate.merge_bytes) as replay:
+            started = time.perf_counter()
+            self.assertEqual(gate.validate_reconciliation(bundle, plan, historical_checkpoint=True), manifest)
+            warm = time.perf_counter() - started
+        print(f"APPLIED_CONTENT_REPLAY_COLD_SECONDS={cold:.3f} WARM_SECONDS={warm:.3f} WARM_MERGES={replay.call_count}")
         self.assertEqual(gate.validate_manifest(manifest), state["WINDOWS_GAMEDATA_MANIFEST"])
         self.assertEqual(checkpoint.read_bytes(), original)
         self.assertEqual(state_path.read_bytes(), original_state)
