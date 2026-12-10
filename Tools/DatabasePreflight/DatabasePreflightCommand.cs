@@ -370,7 +370,8 @@ namespace AORebirth.Tools.DatabasePreflight
                     throw new DatabasePreflightFailureException(DatabasePreflightExitCode.InternalFailure);
                 }
 
-                this.connection = Connector.GetConnection();
+                this.connection = new MySQLConnector(this.validatedConnectionString).GetConnection();
+                this.connection.Open();
             }
             catch (DatabasePreflightFailureException)
             {

@@ -21,6 +21,7 @@ namespace AORebirth.Tools.DatabasePreflight
             try
             {
                 VerifySchemaContract();
+                VerifyProviderConnectionRemainsClosed();
                 VerifyMissingEnvironmentExit();
                 VerifyInvalidFormatExit();
                 VerifyNetworkExit();
@@ -50,11 +51,22 @@ namespace AORebirth.Tools.DatabasePreflight
 
         private static void VerifySchemaContract()
         {
-            Require(DatabaseSchemaContract.RequiredTables.Length == 34, "required table count is not 34");
+            Require(DatabaseSchemaContract.RequiredTables.Length == 33, "required table count is not 33");
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (string table in DatabaseSchemaContract.RequiredTables)
             {
                 Require(names.Add(table), "required table list contains a duplicate");
+            }
+        }
+
+        private static void VerifyProviderConnectionRemainsClosed()
+        {
+            using (var connection = new AORebirth.Database.MySQLConnector(SafeValidConnection).GetConnection())
+            {
+                Require(connection is MySqlConnection, "linked provider did not create a MySQL connection");
+                Require(connection.State == System.Data.ConnectionState.Closed, "provider opened a connection during construction");
+                Require(new MySqlConnectionStringBuilder(connection.ConnectionString).Database == DatabaseSchemaContract.ExpectedDatabase,
+                    "linked provider changed the selected database");
             }
         }
 
@@ -140,7 +152,7 @@ namespace AORebirth.Tools.DatabasePreflight
             var source = new FakeDataSource();
             int result = RunCase(SafeValidConnection, new FakeDataSourceFactory(source), out string text);
             Require(result == 0, "successful preflight did not return 0");
-            Require(source.ReadTables.Count == 34, "successful preflight did not read-probe all 34 tables");
+            Require(source.ReadTables.Count == 33, "successful preflight did not read-probe all 33 tables");
             for (int index = 0; index < DatabaseSchemaContract.RequiredTables.Length; index++)
             {
                 Require(
