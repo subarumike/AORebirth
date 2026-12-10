@@ -332,8 +332,14 @@ def inventory(root):
             raise ValueError("Canonical GameData changed during measurement")
         rows.append({"path": rel, "size": before[2], "sha256": sha.hexdigest(), "blob": git_blob.hexdigest()})
         states[rel] = before
-    if content_states(root) != (before_files, before_dirs):
-        raise ValueError("Canonical path set/directory state changed during measurement")
+    after_files, after_dirs = content_states(root)
+    if (after_files, after_dirs) != (before_files, before_dirs):
+        files = sorted(path for path in before_files.keys() | after_files.keys()
+                       if before_files.get(path) != after_files.get(path))
+        directories = sorted(path for path in before_dirs.keys() | after_dirs.keys()
+                             if before_dirs.get(path) != after_dirs.get(path))
+        raise ValueError("Canonical path set/directory state changed during measurement at " + str(root)
+                         + "; files=" + repr(files[:8]) + "; directories=" + repr(directories[:8]))
     return sorted(rows, key=lambda row: row["path"]), states
 
 
@@ -663,6 +669,16 @@ def value_hash(value):
 def merge_value(base, incoming, private, resolutions, pointer="", *, recorded=MISSING):
     """Three-way merge; independently owned keys survive and conflicts fail closed."""
     private_hash, base_hash = value_hash(private), value_hash(base)
+    resolution = resolutions.get(pointer)
+    if isinstance(resolution, dict) and "RETAIN_UNCHANGED" in resolution:
+        expected = {"BASE": base_hash, "UPSTREAM": value_hash(incoming), "PRIVATE": private_hash}
+        # An opt-in whole-file retention is separate from historical conflict
+        # resolutions, whose uncontested behavior must replay unchanged.
+        if (pointer or private is MISSING or resolution["RETAIN_UNCHANGED"] is not True
+                or resolution.get("ACTION") != "PRESERVE_PRIVATE" or not resolution.get("APPROVAL")
+                or resolution.get("INPUT_HASHES") != expected):
+            raise ContentConflict(pointer, expected)
+        return private
     if private_hash == base_hash:
         return incoming
     incoming_hash = value_hash(incoming)
@@ -699,10 +715,13 @@ def merge_value(base, incoming, private, resolutions, pointer="", *, recorded=MI
 
 
 def merge_bytes(base, incoming, private, resolutions, *, recorded_resolution_order=None):
-    if private == base:
-        return incoming
-    if incoming == base or incoming == private:
-        return private
+    root_resolution = resolutions.get("")
+    retention = isinstance(root_resolution, dict) and "RETAIN_UNCHANGED" in root_resolution
+    if not retention:
+        if private == base:
+            return incoming
+        if incoming == base or incoming == private:
+            return private
     def parse(value):
         return MISSING if value is None else json.loads(value.decode("utf-8-sig"), object_pairs_hook=pairs)
     base_value, incoming_value, private_value = parse(base), parse(incoming), parse(private)
@@ -723,7 +742,9 @@ def verify_merge_bytes(base, incoming, private, resolutions, result, *, historic
     # Strong identities include every input, approval, result and replay mode;
     # no catalog bytes, decoded objects or persisted trust decisions are cached.
     key = None
-    if private != base and incoming != base and incoming != private:
+    root_resolution = resolutions.get("")
+    retention = isinstance(root_resolution, dict) and "RETAIN_UNCHANGED" in root_resolution
+    if retention or (private != base and incoming != base and incoming != private):
         key = (*[None if data is None else digest(data) for data in (base, incoming, private, result)],
                digest(encoded(resolutions)), historical_checkpoint)
         if key in _verified_merge_proofs:
@@ -2235,7 +2256,10 @@ def apply_content(root, profile, approved_plan_sha256, resolutions=None, generat
             if path in adopted:
                 continue
             target = checked(canonical, path, exists=False)
-            old[path] = ("RUNTIME_EXCLUSION", excluded[path]) if path in excluded else target.read_bytes() if target.is_file() else None
+            previous = target.read_bytes() if target.is_file() else None
+            if data == previous:
+                continue
+            old[path] = ("RUNTIME_EXCLUSION", excluded[path]) if path in excluded else previous
             if data is None:
                 target.unlink(missing_ok=True)
             else:
