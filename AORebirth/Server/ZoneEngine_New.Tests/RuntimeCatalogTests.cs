@@ -17,6 +17,23 @@ using ZoneEngine_New.Core.Mobs;
 public sealed class RuntimeCatalogTests
 {
     [TestMethod]
+    public void StagedProgressionCatalogLoadsNativeSkPolicyAndExistingThresholds()
+    {
+        string root = StagedRoot();
+        var data = new GameDataStore(new StubLogger(), teleportDestinations: null, gameDataRoot: root);
+        var policy = data.Progression.ShadowKnowledge;
+        Assert.IsNotNull(policy);
+        Assert.AreEqual(1000, policy.XpPerSk);
+        Assert.AreEqual(50000, policy.MaximumFaction);
+        Assert.AreEqual(100, policy.ConvertXp(100000, 50000));
+        for (int level = 200; level <= 220; level++)
+            Assert.IsTrue(data.TryGetXpLevel(level, out _), "Missing shadowlevel " + level);
+        Assert.AreEqual(80000, data.Progression.Levels[200].NextLevelXp);
+        Assert.AreEqual(2555840, data.Progression.Levels[219].NextLevelXp);
+        Assert.AreEqual(14935041, data.Progression.ShadowFloor(220));
+    }
+
+    [TestMethod]
     public void LegacyPvpTitlesResolveTheirTextCategoryAndAuthoredFallback()
     {
         DirectoryInfo root = Directory.CreateTempSubdirectory("pvp-catalog-");

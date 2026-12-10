@@ -293,4 +293,10 @@
     <Compile Include="MissionChestLootTests.cs" />
     <Compile Include="RkDynaPrivateLootIntegrationTests.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(ProgressionFocusedTests)' == 'true'">
+    <ProjectReference Remove="@(ProjectReference)" />
+    <ProjectReference Include="..\ZoneEngine_New\ZoneEngine_New.csproj" />
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs;WorldKillXpPlanTests.cs;ShadowKnowledgeProgressionTests.cs;DirectXpRewardPlanTests.cs;CharacterCheckpointTests.cs" />
+  </ItemGroup>
 </Project>

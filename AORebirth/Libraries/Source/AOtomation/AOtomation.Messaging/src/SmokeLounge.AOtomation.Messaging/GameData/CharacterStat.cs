@@ -14,6 +14,16 @@
 
 namespace SmokeLounge.AOtomation.Messaging.GameData
 {
+    /// <summary>Verified bits of native stat 576. Preserve unmodeled bits.</summary>
+    [System.Flags]
+    public enum PlayerOptionsFlags
+    {
+        None = 0,
+
+        /// <summary>GUI.dll 0x1007fe72: subtract LastXP from cumulative SK and NextXP for the level bar.</summary>
+        CumulativeShadowKnowledge = 1
+    }
+
     public enum CharacterStat : int
     {
         Flags = 0x00000000, 
@@ -1394,6 +1404,12 @@ namespace SmokeLounge.AOtomation.Messaging.GameData
         /// 5% of what is left. Never sent to the client.
         /// </summary>
         DeathXpPool = 0x00002714,
+
+        /// <summary>AORebirth server-only: pooled shadowknowledge, in SK units. Never sent as a native stat.</summary>
+        DeathSkPool = 0x00002715,
+
+        /// <summary>AORebirth server-only: insured SK progress within the current shadowlevel. Never sent as a native stat.</summary>
+        SavedSk = 0x00002716,
 
         /// <summary>Sentinel for missing / unset stat and item attribute values.</summary>
         Unset = 1234567890,

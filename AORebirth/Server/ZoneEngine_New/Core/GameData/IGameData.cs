@@ -51,6 +51,8 @@ namespace ZoneEngine_New.Core.GameData
 
         int XpLevelCount { get; }
 
+        ProgressionCatalog Progression => ProgressionCatalog.Empty;
+
         bool TryGetXpLevel(int level, out XpLevelEntry entry);
 
         int AlienXpLevelCount => 0;

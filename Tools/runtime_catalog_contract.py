@@ -33,6 +33,7 @@ PORK_NAME_SECTIONS = {
 }
 PORK_SCHEMAS = {*PORK_NAME_SECTIONS, PVP_TITLES, ROOT_TEXT}
 ZONE_CATALOG_TESTS = {
+    "Progression.json": "StagedProgressionCatalogLoadsNativeSkPolicyAndExistingThresholds",
     PVP_TITLES: "StagedLegacyPvpCatalogLoadsEveryAuthoredBand",
     ROOT_TEXT: "StagedLegacyPvpCatalogLoadsEveryAuthoredBand",
     "MonsterCombatRules.json": "StagedEncounterCatalogsLoadAndResolveReferences",
@@ -57,6 +58,7 @@ VALIDATION_FILES = {
 CS_SOURCE_TOKENS = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*[\s\S]*?\*/')
 CS_FILE_CONSTANT = re.compile(r'\bconst\s+string\s+(\w+)\s*=\s*("[^"\r\n]+"|GameDataPaths\.\w+)\s*;')
 CS_RESOLVE_FILE = re.compile(r'\bGameDataPaths\.ResolveFile\s*\(\s*[^,;]+?,\s*([^;)]+)\s*\)')
+CS_CONTENT_FILE = re.compile(r'\bnew\s*\(\s*([^,\r\n]+),\s*Required:\s*(?:true|false),\s*AllowOverride:\s*(?:true|false)\s*\)')
 PHP_REQUIRED = re.compile(r'\bpublic\s+const\s+REQUIRED\s*=\s*\[([^\]]*)\]\s*;')
 PHP_FILE = re.compile(r"'([0-9A-Za-z_-]+\.json)'")
 PHP_LOAD = re.compile(r"\$this->(?:load|name)\(\s*'([0-9A-Za-z_-]+\.json)'")
@@ -89,6 +91,15 @@ def csharp_catalog_reads(path, source, shared):
         if not re.fullmatch(r'"[A-Za-z0-9_.-]+\.(?:json|dat)"', selector):
             fail(f"Declare a fixed GameData reader path for {path}")
         yield selector[1:-1]
+    # Registered immutable providers declare their files instead of resolving paths themselves.
+    # Include the fixed root catalogs covered by this contract's production reader fixtures.
+    if "ContentModule<" in source:
+        for expression in CS_CONTENT_FILE.findall(source):
+            selector = local.get(expression.strip(), expression.strip())
+            if selector.startswith("GameDataPaths."):
+                selector = shared.get(selector.removeprefix("GameDataPaths."), selector)
+            if re.fullmatch(r'"[A-Za-z0-9_.-]+\.json"', selector) and selector[1:-1] in ZONE_CATALOG_TESTS:
+                yield selector[1:-1]
 
 
 def csharp_catalog_paths(root):
@@ -101,7 +112,7 @@ def csharp_catalog_paths(root):
                     continue
                 path = Path(directory) / name
                 raw = path.read_bytes()
-                if b"GameDataPaths.ResolveFile" not in raw:
+                if b"GameDataPaths.ResolveFile" not in raw and b"ContentModule<" not in raw:
                     continue
                 for name in csharp_catalog_reads(path.relative_to(root).as_posix(), raw.decode("utf-8-sig"), shared):
                     yield path, name

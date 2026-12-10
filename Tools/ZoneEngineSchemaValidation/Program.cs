@@ -13,6 +13,11 @@ using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Logging;
 #endif
 
+#if !LOGIN_CHARACTER_CREATION_TESTS
+if (args.SequenceEqual(new[] { "--audit-local-progression" }))
+    return ProgressionCharacterAudit.Run();
+#endif
+
 #if LOGIN_CHARACTER_CREATION_TESTS
 bool connected = false;
 if (args.Length != 1 || args[0] != "--run-character-creation")
@@ -39,7 +44,7 @@ bool connectedEncounters = args.Length == 7 && (args[0] is "--run-connected-enco
     or "--run-connected-encounters-ncu" or "--run-connected-encounters-idle"
     or "--run-connected-encounters-corpse" or "--run-connected-world-kill-xp"
     or "--run-connected-world-kill-xp-ordering"
-    or "--run-connected-world-kill-xp-rejected-predecessor") && args[3] == "--login-engine"
+    or "--run-connected-world-kill-xp-rejected-predecessor" or "--run-connected-progression") && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connected = connectedChests || connectedLifecycle || connectedArete || connectedBackpack || connectedTeamMissions || connectedEncounters
     || args.Length == 5 && args[0] == "--run-connected" && args[3] == "--login-engine" && File.Exists(args[4]);
@@ -162,6 +167,8 @@ try
                 ConnectedAcceptanceSmoke.ValidateWorldKillXpOrdering(args[2], args[4], args[6], fixture, connection);
             else if (args[0] == "--run-connected-world-kill-xp-rejected-predecessor")
                 ConnectedAcceptanceSmoke.ValidateWorldKillXpRejectedPredecessor(args[2], args[4], args[6], fixture, connection);
+            else if (args[0] == "--run-connected-progression")
+                ConnectedAcceptanceSmoke.ValidateShadowKnowledge(args[2], args[4], args[6], fixture, connection);
             else
                 ConnectedAcceptanceSmoke.ValidateDreadlochEncounters(args[2], args[4], args[6], fixture, connection);
             return 0;

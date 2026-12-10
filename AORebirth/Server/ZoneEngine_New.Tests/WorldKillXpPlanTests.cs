@@ -69,7 +69,7 @@ public sealed class WorldKillXpPlanTests
             Assert.AreEqual(0, durable.Stats.GetOrZero(CharacterStat.AlienXP));
             Assert.AreEqual(200, durable.Stats.GetOrZero(CharacterStat.AlienNextXP));
             Assert.AreEqual(ordinary.AvailableIp, durable.AvailableIp);
-            Assert.AreEqual(durable.AvailableIp, plan.Levels.Single().Ip);
+            Assert.AreEqual(durable.AvailableIp, ((SmokeLounge.AOtomation.Messaging.Messages.N3Messages.NewLevelMessage)plan.Levels.Single()).Ip);
         }
     }
 

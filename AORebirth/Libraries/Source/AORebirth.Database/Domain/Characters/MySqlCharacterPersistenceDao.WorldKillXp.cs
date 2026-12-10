@@ -139,22 +139,8 @@ namespace AORebirth.Database.Domain.Characters
                         return false;
                 }
 
-                foreach (ItemQualityData quality in mutation.Qualities.OrderBy(item => item.InstanceId))
-                {
-                    using var armor = Command(connection, transaction, "SELECT InstanceId FROM item_instances"
-                        + " WHERE InstanceId=@Item AND ContainerInstance=@Owner AND ContainerType=@Armor FOR UPDATE",
-                        "@Item", quality.InstanceId, "@Owner", characterId, "@Armor", (int)IdentityType.ArmorPage);
-                    if (armor.ExecuteScalar() == null)
-                        throw new InvalidOperationException("Leveling armor changed owners or equipment pages before kill XP delivery.");
-                }
-
                 var writes = new MySqlCharacterPersistenceDao(connection, transaction);
-                writes.SaveStats(characterId, mutation.Stats);
-                if (mutation.Research != null)
-                    writes.SaveResearch(characterId, mutation.Research);
-                if (mutation.TrainedPerks != null)
-                    writes.SaveTrainedPerks(characterId, mutation.TrainedPerks);
-                WriteQualities(connection, transaction, mutation.Qualities);
+                writes.SaveProgression(characterId, mutation);
 
                 // Lifecycle retries replay read-only. Direct enqueue callers do not retry an unknown commit.
                 // Acknowledging in this transaction permits immediate cleanup without allowing a second delivery.
@@ -169,6 +155,31 @@ namespace AORebirth.Database.Domain.Characters
 
                 return true;
             }, IsolationLevel.ReadCommitted);
+        }
+
+        public void SaveProgression(int characterId, WorldKillXpMutation mutation)
+        {
+            if (mutation == null) throw new ArgumentNullException(nameof(mutation));
+            Transaction((connection, transaction) =>
+            {
+                foreach (ItemQualityData quality in mutation.Qualities.OrderBy(item => item.InstanceId))
+                {
+                    using var armor = Command(connection, transaction, "SELECT InstanceId FROM item_instances"
+                        + " WHERE InstanceId=@Item AND ContainerInstance=@Owner AND ContainerType=@Armor FOR UPDATE",
+                        "@Item", quality.InstanceId, "@Owner", characterId, "@Armor", (int)IdentityType.ArmorPage);
+                    if (armor.ExecuteScalar() == null)
+                        throw new InvalidOperationException("Leveling armor changed owners or equipment pages before progression delivery.");
+                }
+                var writes = new MySqlCharacterPersistenceDao(connection, transaction);
+                if (mutation.Stats.Count > 0)
+                    writes.SaveStats(characterId, mutation.Stats);
+                if (mutation.Research != null)
+                    writes.SaveResearch(characterId, mutation.Research);
+                if (mutation.TrainedPerks != null)
+                    writes.SaveTrainedPerks(characterId, mutation.TrainedPerks);
+                WriteQualities(connection, transaction, mutation.Qualities);
+                return 0;
+            });
         }
 
         private static void ValidateWorldKillXpPayload(WorldKillXpGrant[] grants, WorldKillXpMutation? progression)

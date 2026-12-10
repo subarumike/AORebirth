@@ -5,7 +5,6 @@ namespace ZoneEngine_New.Core.Missions
     using System;
     using System.Globalization;
 
-    using AORebirth.Stats.SpecialStats;
 
     #endregion
 
@@ -23,16 +22,6 @@ namespace ZoneEngine_New.Core.Missions
         internal const int NoSideTokenStatId = -1;
         internal const int OmniSideTokenStatId = 75;
         internal const int SideTokensPerTier = 2;
-
-        internal static int GetFullRubikaLevelXpReward(int level)
-        {
-            if (level < 1 || level >= 200)
-            {
-                return 0;
-            }
-
-            return Convert.ToInt32(XPTable.TableRKXP[level - 1, 2]);
-        }
 
         internal static int GetMissionTokenTierCount(int level)
         {
@@ -108,11 +97,12 @@ namespace ZoneEngine_New.Core.Missions
         internal static bool TryCreateCompletionSnapshot(
             int level,
             int side,
+            int fullLevelRequirement,
             out ProgressionRewardSnapshot snapshot)
         {
             snapshot = null;
-            int xpReward = GetFullRubikaLevelXpReward(level);
-            if (xpReward <= 0)
+            int xpReward = fullLevelRequirement;
+            if (level < 1 || level > 220 || xpReward <= 0)
             {
                 return false;
             }

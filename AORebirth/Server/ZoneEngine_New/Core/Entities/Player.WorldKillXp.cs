@@ -8,6 +8,7 @@ using AORebirth.Enums;
 using AORebirth.Interfaces.Persistence.Characters;
 
 using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
 using ZoneEngine_New.Core.Configuration;
@@ -20,7 +21,7 @@ internal sealed class WorldKillXpPlan(
     Identity owner,
     IReadOnlyDictionary<CharacterStat, int> stats,
     WorldKillXpMutation mutation,
-    IReadOnlyList<NewLevelMessage> levels,
+    IReadOnlyList<N3Message> levels,
     IReadOnlyList<WorldKillXpFeedback> feedback,
     IReadOnlyList<WorldKillResearchUpdate> researchUpdates,
     IReadOnlyList<InventoryMoveService.LevelingArmorChange> armor,
@@ -31,7 +32,7 @@ internal sealed class WorldKillXpPlan(
     internal Identity Owner { get; } = owner;
     internal IReadOnlyDictionary<CharacterStat, int> Stats { get; } = stats;
     internal WorldKillXpMutation Mutation { get; } = mutation;
-    internal IReadOnlyList<NewLevelMessage> Levels { get; } = levels;
+    internal IReadOnlyList<N3Message> Levels { get; } = levels;
     internal IReadOnlyList<WorldKillXpFeedback> Feedback { get; } = feedback;
     internal IReadOnlyList<WorldKillResearchUpdate> ResearchUpdates { get; } = researchUpdates;
     internal IReadOnlyList<InventoryMoveService.LevelingArmorChange> Armor { get; } = armor;
@@ -46,7 +47,7 @@ internal sealed record WorldKillXpProjection(
     int[]? TrainedPerks,
     IReadOnlyList<InventoryMoveService.LevelingArmorChange> Armor);
 
-internal readonly record struct WorldKillXpFeedback(int SideBonus, int Recouped, int Pool, bool Pooled);
+internal readonly record struct WorldKillXpFeedback(int SideBonus, int Recouped, int Pool, bool Pooled, bool Shadow = false);
 
 internal readonly record struct WorldKillResearchUpdate(int ResearchId, int Applied, int NextGoal, int Remaining);
 
@@ -130,9 +131,16 @@ public partial class Player
         WorldKillXpPlan? previous = null, WorldKillXpInputs? inputs = null)
         => PlanWorldKillXp(grants, gameData, gameplay, previous, inputs, preview: false);
 
+    internal WorldKillXpPlan PlanProgressionReward(ProgressionReward reward, IGameData data, GameplaySettings? settings)
+        => PlanProgressionRewards([reward], data, settings);
+
+    internal WorldKillXpPlan PlanProgressionRewards(IReadOnlyList<ProgressionReward> rewards, IGameData data, GameplaySettings? settings)
+        => PlanWorldKillXp(rewards.Select(_ => new WorldKillXpGrant(false, 0, 0, 0, false)).ToArray(), data, settings, null, null,
+            preview: false, rewardsOverride: rewards);
+
     private WorldKillXpPlan PlanWorldKillXp(
         IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay,
-        WorldKillXpPlan? previous, WorldKillXpInputs? inputs, bool preview)
+        WorldKillXpPlan? previous, WorldKillXpInputs? inputs, bool preview, IReadOnlyList<ProgressionReward>? rewardsOverride = null)
     {
         ArgumentNullException.ThrowIfNull(grants);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -144,7 +152,7 @@ public partial class Player
         GameplayXp xpRules = gameplay?.Xp ?? new GameplayXp();
         var values = new Dictionary<CharacterStat, int>();
         var projectedValues = previous == null ? new Dictionary<CharacterStat, int>() : new(previous.Projection.Stats);
-        var messages = new List<NewLevelMessage>();
+        var messages = new List<N3Message>();
         var feedback = new List<WorldKillXpFeedback>();
         var researchUpdates = new List<WorldKillResearchUpdate>();
         var initialArmor = ProjectedArmorOnEquipment(previous, inputs?.Equipment);
@@ -157,8 +165,9 @@ public partial class Player
         if (previous != null)
             Reproject();
 
-        foreach (WorldKillXpGrant grant in grants)
+        for (int grantIndex = 0; grantIndex < grants.Count; grantIndex++)
         {
+            WorldKillXpGrant grant = grants[grantIndex];
             if (grant.Alien)
             {
                 int amount = grant.Amount;
@@ -179,50 +188,23 @@ public partial class Player
             }
 
             int levelBefore = Math.Max(1, Read(CharacterStat.Level));
-            if (grant.Amount <= 0 || !gameData.TryGetXpLevel(levelBefore, out XpLevelEntry entry))
-                continue;
-
-            int allocatedResearch = AllocateResearch(grant.Amount, levelBefore);
-            int afterResearch = grant.Amount - allocatedResearch;
-            if (afterResearch <= 0)
-                continue;
-
-            int amountCapped = CapXpGrant(afterResearch, grant.CapPercent, entry.NextLevelXp);
-            int pool = Read(CharacterStat.DeathXpPool, StatDetail.Base);
-            if (inputs?.SuppressXp ?? IsNormalXpSuppressed)
-            {
-                if (amountCapped > 0)
-                {
-                    int grown = GrowDeathXpPool(pool, amountCapped);
-                    SetPool(grown);
-                    feedback.Add(new WorldKillXpFeedback(0, 0, grown, Pooled: true));
-                }
-                continue;
-            }
-
-            int recouped = CalculateDeathPoolRecovery(pool, grant.Earned, xpRules.DefaultXpPoolRecoveryPercent,
-                Read(CharacterStat.RegainXPPercentage));
-            if (recouped > 0)
-            {
-                pool -= recouped;
-                SetPool(pool);
-            }
-
-            int gained = amountCapped + recouped;
-            (int xp, int level, int lastXp, int nextXp) =
-                ResolveRegularXpAward(gameData, levelBefore, Read(CharacterStat.XP), gained, entry);
-            values[CharacterStat.XP] = xp;
-            values[CharacterStat.Level] = level;
-            values[CharacterStat.LastXP] = lastXp;
-            values[CharacterStat.NextXP] = nextXp;
-
+            if (rewardsOverride == null && levelBefore >= 200 && grant.Shadowlands == null)
+                throw new InvalidOperationException("A legacy pending shadowlevel award has no recorded kill source; reconciliation is required.");
+            ProgressionReward reward = rewardsOverride?[grantIndex] ?? new ProgressionReward(grant.Amount, XpSource.Kill,
+                Shadowlands: grant.Shadowlands == true, Grey: grant.Grey, Modified: true,
+                Earned: grant.Earned, CapPercent: grant.CapPercent);
+            ProgressionAward award = ProgressionAwardCalculator.Calculate(gameData, xpRules,
+                stat => Read(stat, stat == CharacterStat.XPModifier ? StatDetail.Full : StatDetail.Base),
+                amount => AllocateResearch(amount, levelBefore), inputs?.SuppressXp ?? IsNormalXpSuppressed, reward);
+            foreach (var pair in award.Stats)
+                values[pair.Key] = pair.Value;
+            int level = award.LevelAfter;
             if (level > levelBefore)
             {
                 int title = TitleLevelFor(level);
                 values[CharacterStat.TitleLevel] = title;
                 AddResetPoints(TitleLevelFor(levelBefore), title, alien: false);
                 projectedArmor = ProjectLevelingArmor(level);
-
                 Reproject();
                 ProjectRefill(CharacterStat.Health, CharacterStat.MaxHealth, CharacterStat.PercentRemainingHealth);
                 ProjectRefill(CharacterStat.CurrentNano, CharacterStat.MaxNanoEnergy, CharacterStat.PercentRemainingNano);
@@ -230,15 +212,13 @@ public partial class Player
                 {
                     int availableIp = Read(CharacterStat.IP) - Read(CharacterStat.UsedIP);
                     for (int gainedLevel = levelBefore + 1; gainedLevel <= level; gainedLevel++)
-                        messages.Add(BuildNewLevelMessage(gameData, gainedLevel, gained, Read(CharacterStat.XP), availableIp));
+                        messages.Add(BuildProgressionLevelMessage(gameData, gainedLevel, award.Gained,
+                            Read(gainedLevel > 200 ? CharacterStat.SK : CharacterStat.XP), availableIp));
                 }
-
                 SettleAlien(Read(CharacterStat.AlienXP));
             }
-
-            int sideBonus = grant.Amount - grant.Earned;
-            if (sideBonus > 0 || recouped > 0)
-                feedback.Add(new WorldKillXpFeedback(sideBonus, recouped, pool, Pooled: false));
+            if (award.SideBonus > 0 || award.Recouped > 0 || award.Pooled)
+                feedback.Add(new WorldKillXpFeedback(award.SideBonus, award.Recouped, award.Pool, award.Pooled, award.Shadow));
         }
 
         CopyProjectedValues();
@@ -251,10 +231,11 @@ public partial class Player
         int[]? perks = trainedChanged ? trainedPerks!.Order().ToArray() : null;
         var mutation = preview ? new WorldKillXpMutation() : new WorldKillXpMutation
         {
-            Stats = values.Select(pair => new CharacterStatData { StatId = (int)pair.Key, StatValue = pair.Value }).ToArray(),
+            Stats = values.Where(pair => !StatCollection.IsRuntimeOnly(pair.Key))
+                .Select(pair => new CharacterStatData { StatId = (int)pair.Key, StatValue = pair.Value }).ToArray(),
             Research = research,
             TrainedPerks = perks,
-            LastLevelGain = messages.Count == 0 ? null : messages[^1].LastXp,
+            LastLevelGain = messages.Count == 0 ? null : ProgressionLevelGain(messages[^1]),
             Qualities = armor.Select(change => new ItemQualityData
             {
                 InstanceId = change.Current.InstanceId,
@@ -303,12 +284,6 @@ public partial class Player
             return changes;
         }
 
-        void SetPool(int pool)
-        {
-            values[CharacterStat.DeathXpPool] = pool;
-            values[CharacterStat.UnsavedXP] = pool;
-        }
-
         void AddResetPoints(int before, int after, bool alien)
         {
             int points = ResetPointsBetween(gameplay?.IpResetPoints, before, after, alien);
@@ -327,7 +302,7 @@ public partial class Player
             AddResetPoints(before, level, alien: true);
         }
 
-        int AllocateResearch(int amount, int level)
+        int AllocateResearch(long amount, int level)
         {
             int goal = Read(CharacterStat.PersonalResearchGoal);
             int percent = Read(CharacterStat.PersonalResearchLevel);
@@ -437,6 +412,9 @@ public partial class Player
         var values = mutation.Stats.ToDictionary(stat => (CharacterStat)stat.StatId, stat => stat.StatValue);
         int levelBefore = Stats.GetOrOne(CharacterStat.Level);
         int levelAfter = values.GetValueOrDefault(CharacterStat.Level, levelBefore);
+        if (levelBefore >= 200 && !values.ContainsKey(CharacterStat.SK)
+            && values.ContainsKey(CharacterStat.XP))
+            throw new InvalidOperationException("Legacy shadowlevel XP mutation requires explicit historical reconciliation.");
         if (levelAfter < levelBefore || levelAfter > MaxXpLevel || (levelAfter > levelBefore) != mutation.LastLevelGain.HasValue)
             throw new InvalidOperationException("Stored kill XP level changes do not match the hydrated character.");
 
@@ -445,10 +423,13 @@ public partial class Player
         var perks = mutation.TrainedPerks?.ToArray();
         var projection = new WorldKillXpProjection(values, research, perks, armor);
         StatCollection projected = ProjectProgressionStats(values, armor, perks?.ToHashSet(), settleOverEquip: true);
-        var levels = new List<NewLevelMessage>();
+        var levels = new List<N3Message>();
         if (mutation.LastLevelGain is int gain)
         {
-            if (!values.TryGetValue(CharacterStat.XP, out int experience))
+            if (levelBefore >= 200 && !values.ContainsKey(CharacterStat.SK))
+                throw new InvalidOperationException("Legacy shadowlevel XP mutation requires explicit historical reconciliation.");
+            CharacterStat currency = levelAfter > 200 ? CharacterStat.SK : CharacterStat.XP;
+            if (!values.TryGetValue(currency, out int experience) && currency == CharacterStat.XP)
                 throw new InvalidOperationException("Stored kill XP level changes require a final XP value.");
 
             int availableIp = projected.GetOrZero(CharacterStat.IP) - projected.GetOrZero(CharacterStat.UsedIP);
@@ -457,11 +438,19 @@ public partial class Player
                 if (!gameData.TryGetXpLevel(level, out _))
                     throw new InvalidOperationException($"Stored kill XP level {level} is missing from GameData.");
 
-                NewLevelMessage message = BuildNewLevelMessage(gameData, level, gain, experience, availableIp);
+                N3Message message = BuildProgressionLevelMessage(gameData, level, gain, experience, availableIp);
                 if (level == levelAfter)
                 {
-                    message.LastSaveXp = values.GetValueOrDefault(CharacterStat.LastXP, message.LastSaveXp);
-                    message.NextLevelXp = values.GetValueOrDefault(CharacterStat.NextXP, message.NextLevelXp);
+                    if (message is NewLevelMessage ordinary)
+                    {
+                        ordinary.LastSaveXp = values.GetValueOrDefault(CharacterStat.LastXP, ordinary.LastSaveXp);
+                        ordinary.NextLevelXp = values.GetValueOrDefault(CharacterStat.NextXP, ordinary.NextLevelXp);
+                    }
+                    else if (message is ShadowLevelMessage shadow)
+                    {
+                        shadow.LastLevelSk = values.GetValueOrDefault(CharacterStat.LastXP, shadow.LastLevelSk);
+                        shadow.NextLevelSk = values.GetValueOrDefault(CharacterStat.NextXP, shadow.NextLevelSk);
+                    }
                 }
                 levels.Add(message);
             }
@@ -531,13 +520,20 @@ public partial class Player
             Stats.MarkDirty(CharacterStat.IP);
             if (!IsDead)
                 ApplyLevelVitals();
-            foreach (NewLevelMessage level in plan.Levels)
+            foreach (N3Message level in plan.Levels)
                 Session?.Send(level);
         }
         FlushDirtyStats();
         foreach (WorldKillXpFeedback result in plan.Feedback)
         {
-            if (result.Pooled)
+            if (result.Shadow)
+            {
+                if (result.Pooled)
+                    ClientFeedback.SendFormatted(this, ClientFeedback.PlainText, $"Your shadowknowledge pool is now {result.Pool} SK.");
+                else if (result.Recouped > 0)
+                    ClientFeedback.SendFormatted(this, ClientFeedback.PlainText, $"You recouped {result.Recouped} SK. Your shadowknowledge pool is now {result.Pool} SK.");
+            }
+            else if (result.Pooled)
                 ClientFeedback.SendFormatted(this, ClientFeedback.DeathXpAddedToPool, result.Pool);
             else
                 SendRegularXpFeedback(result.SideBonus, result.Recouped, result.Pool);

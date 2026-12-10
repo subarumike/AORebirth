@@ -4,6 +4,7 @@ namespace ZoneEngine_New.Core.Quests
     using System.Collections.Generic;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using ZoneEngine_New.Core.GameData;
 
     /// <summary>
     /// One quest in GameData/Quests.json format. Template quests come from that file; generated quests
@@ -197,6 +198,15 @@ namespace ZoneEngine_New.Core.Quests
         public int Credits { get; set; }
 
         public int Xp { get; set; }
+
+        /// <summary>The authored denomination; SK rewards are never divided by the XP/SK ratio again.</summary>
+        public ProgressionRewardUnit ProgressionUnit { get; set; } = ProgressionRewardUnit.Experience;
+
+        /// <summary>Explicit source eligibility, including eligible rewards originating on Rubi-Ka.</summary>
+        public bool? ShadowKnowledgeEligible { get; set; }
+
+        /// <summary>Whether this amount still needs faction scaling. Already-final SK defaults to false.</summary>
+        public bool? FactionScaling { get; set; }
 
         /// <summary>Alternative item sets; one record is given, all its items together.</summary>
         public List<List<QuestRewardItem>>? Records { get; set; }

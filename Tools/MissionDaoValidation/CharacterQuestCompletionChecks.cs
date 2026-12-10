@@ -7,6 +7,8 @@ namespace AORebirth.Tools.MissionDaoValidation
     using AORebirth.Database.Domain.Quests;
     using AORebirth.Interfaces.Persistence.Missions;
     using AORebirth.Interfaces.Persistence.World;
+    using AORebirth.Interfaces.Persistence.Characters;
+    using AORebirth.Database.Domain.Characters;
     using MySqlConnector;
     using SmokeLounge.AOtomation.Messaging.GameData;
 
@@ -77,6 +79,7 @@ namespace AORebirth.Tools.MissionDaoValidation
             ValidateRepeatableQuestRewards(dao, quests, connectionString);
             ValidateQuestCompletionStatBits(dao, quests, connectionString);
             ValidateWorldKillCredit(quests, connectionString);
+            ValidateCompositeProgression(dao, quests, connectionString);
             Require(Scalar(connectionString, "SELECT COUNT(*) FROM missionstates WHERE QuestId LIKE 'completion.%'") == 0,
                 "quest-completion-does-not-mirror-authored-missionstate");
         }

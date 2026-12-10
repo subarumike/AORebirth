@@ -412,6 +412,9 @@ namespace AORebirth.Tools.MissionDaoValidation
                      {
                          "characters.sql",
                          "stats.sql",
+                         "character_bio_meta.sql",
+                         "characterresearch.sql",
+                         "charactersperks.sql",
                          "missionstates.sql",
                          "missionobjectiveprogress.sql",
                          "missionobjectiveobservations.sql",

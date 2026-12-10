@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Character progression policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["Version", "FirstLevel", "MaximumLevel", "XpPerSk", "MaximumFaction", "PoolAtMaximumLevel", "RubikaKillResearch", "QuestShadowKnowledge", "DailyShadowKnowledge", "QuestFactionScaling", "DailyFactionScaling", "FactionStats"],
+  "properties": {
+    "Version": { "const": 1 },
+    "FirstLevel": { "const": 200 },
+    "MaximumLevel": { "const": 220 },
+    "XpPerSk": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "MaximumFaction": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "PoolAtMaximumLevel": { "type": "boolean" },
+    "RubikaKillResearch": { "type": "boolean" },
+    "QuestShadowKnowledge": { "type": "boolean" },
+    "DailyShadowKnowledge": { "type": "boolean" },
+    "QuestFactionScaling": { "type": "boolean" },
+    "DailyFactionScaling": { "type": "boolean" },
+    "FactionStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["0", "1", "2"],
+      "properties": {
+        "0": { "const": "GOS" },
+        "1": { "const": "ClanRedeemed" },
+        "2": { "const": "OTUnredeemed" }
+      }
+    }
+  }
+}

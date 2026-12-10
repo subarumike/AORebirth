@@ -107,6 +107,8 @@ namespace ZoneEngine_New.Core.GameData
 
         public string RootPath { get; }
 
+        public ProgressionCatalog Progression { get; private set; } = ProgressionCatalog.Empty;
+
         public RespawnContentCatalog RespawnContent { get; }
 
         public ComboNameCatalog ComboNames { get; }
@@ -858,110 +860,11 @@ namespace ZoneEngine_New.Core.GameData
 
         private void LoadXpLevels()
         {
-            string path = Path.Combine(RootPath, GameDataPaths.XpFileName);
-            if (!File.Exists(path))
-            {
-                _logger.Warn(
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Xp.json not found at {0}; catalog empty",
-                        path));
-                return;
-            }
-
-            try
-            {
-                // Level rows are keyed by level; other keys (NoKillXpFamilies) belong to other readers.
-                Dictionary<string, JsonElement>? file =
-                    JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-                        File.ReadAllText(path),
-                        CatalogJsonOptions);
-                Dictionary<string, XpLevelRow?>? loaded = null;
-                if (file != null)
-                {
-                    loaded = new Dictionary<string, XpLevelRow?>(file.Count);
-                    foreach (KeyValuePair<string, JsonElement> pair in file)
-                    {
-                        if (string.Equals(pair.Key, NoKillXpFamilyCatalog.PropertyName, StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        loaded[pair.Key] = pair.Value.ValueKind == JsonValueKind.Object
-                            ? pair.Value.Deserialize<XpLevelRow>(CatalogJsonOptions)
-                            : null;
-                    }
-                }
-                if (loaded == null)
-                {
-                    _logger.Warn(
-                        string.Format(
-                            CultureInfo.InvariantCulture,
-                            "Xp.json was empty: {0}",
-                            path));
-                    return;
-                }
-
-                var parsed = new List<(int Level, XpLevelRow Row)>();
-                int skipped = 0;
-                foreach (KeyValuePair<string, XpLevelRow?> pair in loaded)
-                {
-                    if (!int.TryParse(pair.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, out int level)
-                        || level <= 0
-                        || pair.Value is not XpLevelRow row)
-                    {
-                        skipped++;
-                        continue;
-                    }
-
-                    parsed.Add((level, row));
-                }
-
-                parsed.Sort((left, right) => left.Level.CompareTo(right.Level));
-                int floorXp = 0;
-                foreach ((int level, XpLevelRow row) in parsed)
-                {
-                    if (!_xpLevels.TryAdd(
-                            level,
-                            new XpLevelEntry
-                            {
-                                Level = level,
-                                KillAward = row.KillAward,
-                                NextLevelXp = row.NextLevelXp,
-                                XpKillRange = row.XPKillRange,
-                                FloorXp = floorXp
-                            }))
-                    {
-                        skipped++;
-                        continue;
-                    }
-
-                    if (row.NextLevelXp > 0)
-                        floorXp += row.NextLevelXp;
-                }
-
-                _logger.Info(
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "GameData xp levels={0} from {1}",
-                        _xpLevels.Count,
-                        path));
-
-                if (skipped > 0)
-                {
-                    _logger.Warn(
-                        string.Format(
-                            CultureInfo.InvariantCulture,
-                            "GameData skipped {0} xp level rows (invalid or duplicate)",
-                            skipped));
-                }
-            }
-            catch (Exception exception)
-            {
-                _logger.Error(
-                    exception,
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Failed to load Xp.json from {0}; catalog empty",
-                        path));
-            }
+            var slot = ProgressionCatalog.Register(GameDataContentProvider.ForBaseRoot(RootPath));
+            Progression = slot.Current.Value;
+            foreach (var row in Progression.Levels)
+                _xpLevels.Add(row.Key, row.Value);
+            _logger.Info("GameData xp levels=" + _xpLevels.Count + " from the validated progression snapshot");
         }
 
         private void LoadAlienXpLevels()

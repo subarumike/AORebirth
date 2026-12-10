@@ -227,7 +227,10 @@ public sealed partial class QuestService
                     NotifyPending(player, quest);
                     return;
                 }
-                var xp = DirectXpRewardPlan.CreateQuestReward(player, Math.Max(0, reward?.Xp ?? 0));
+                var xp = DirectXpRewardPlan.CreateQuestRewardWithVirtualItems(player, Math.Max(0, reward?.Xp ?? 0),
+                    reward?.ProgressionUnit ?? GameData.ProgressionRewardUnit.Experience,
+                    reward?.ShadowKnowledgeEligible ?? (quest.Source == QuestSource.Generated ? false : null),
+                    reward?.FactionScaling, used, out var committedProgression);
                 // Runtime vitals are published by the full XP plan; only durable stats belong in the reward transaction.
                 var values = xp.Stats.Where(pair => !StatCollection.IsRuntimeOnly(pair.Key))
                     .ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -244,7 +247,9 @@ public sealed partial class QuestService
                     StatIdentityType = (int)player.Identity.Type, StatId = (int)stat,
                     Value = player.Stats.GetOrZero(stat, StatDetail.Base)
                 }).ToArray();
-                var result = _completionDao.Execute(player.Identity.Instance, null!, tx => RequireCompletion(tx).TryCompleteCharacterQuest(new()
+                var result = _completionDao.Execute(player.Identity.Instance, null!, tx =>
+                {
+                    var completion = RequireCompletion(tx).TryCompleteCharacterQuest(new()
                 {
                     QuestId = quest.QuestId, AssignedAtUtcTicks = earned.Quest.AssignedAtUtcTicks,
                     ExpectedDefinitionJson = earned.Quest.DefinitionJson,
@@ -256,7 +261,11 @@ public sealed partial class QuestService
                         Kind = MissionStatMutationKind.Set, Value = pair.Value,
                         MinimumValue = int.MinValue, MaximumValue = int.MaxValue
                     }).ToArray()
-                }));
+                    });
+                    if (completion.Status == CharacterQuestCompletionStatus.Applied)
+                        xp.SaveComposite(tx);
+                    return completion;
+                });
                 if (result.Status != CharacterQuestCompletionStatus.Applied)
                 {
                     _logger.Warn("Quest reward delivery not applied char=" + player.Identity.Instance
@@ -297,7 +306,8 @@ public sealed partial class QuestService
                 player.FlushDirtyStats();
                 if (used.Count > 0 && player.Playfield?.GetService<IInventoryRepository>() is IInventoryRepository inventory)
                     foreach (Item item in used)
-                        item.Definition.ExecuteOnUseSpells(player, inventory, _items, source: player);
+                        item.Definition.ExecuteOnUseSpells(player, inventory, _items, source: player,
+                            committedProgression: committedProgression);
                 if (quest.AcceptedTeam == null)
                 {
                     QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);

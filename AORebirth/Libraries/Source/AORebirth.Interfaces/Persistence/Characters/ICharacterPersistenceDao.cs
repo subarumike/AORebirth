@@ -3,6 +3,12 @@ namespace AORebirth.Interfaces.Persistence.Characters
     using System;
     using System.Collections.Generic;
 
+    /// <summary>Composite progression effects within an existing mission transaction's stat-ledger boundary.</summary>
+    public interface ICharacterProgressionTransaction
+    {
+        void SaveCharacterProgression(WorldKillXpMutation progression);
+    }
+
     /// <summary>
     /// Authoritative storage operations used by full gameplay hydration and character/item saves.
     /// Directory/admission ownership remains ICharacterDao. Callers serialize current-session
@@ -122,6 +128,10 @@ namespace AORebirth.Interfaces.Persistence.Characters
         IList<PersistedResearchData> LoadResearch(int characterId);
         /// <summary>Replaces the character's research progress in one transaction.</summary>
         void SaveResearch(int characterId, IList<PersistedResearchData> research);
+
+        /// <summary>Compose progression writes using this DAO's existing transaction, including research and leveling armor.</summary>
+        void SaveProgression(int characterId, WorldKillXpMutation mutation)
+            => throw new NotSupportedException("This persistence owner does not support a composite progression write.");
         int LeaseItemInstanceIds(int count);
         void SaveLocation(CharacterStateData character, int online);
         void SaveSnapshot(CharacterStateData character, int online, IList<CharacterStatData> stats);

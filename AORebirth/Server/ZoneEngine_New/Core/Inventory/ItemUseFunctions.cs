@@ -35,6 +35,15 @@ namespace ZoneEngine_New.Core.Inventory
     /// <summary>OnUse FunctionType implementations that ZoneEngine_New can run today.</summary>
     internal static class ItemUseFunctions
     {
+        internal static bool TryGetLevelPercentXp(ItemSpell spell, out int percent)
+        {
+            percent = 0;
+            return spell.Is(FunctionType.Hit) && spell.ArgumentCount >= 3
+                && spell.TryReadInt(0, out int stat) && stat == (int)CharacterStat.XP
+                && spell.TryReadInt(1, out percent) && percent > 0
+                && spell.TryReadInt(2, out int maximum) && maximum == 0;
+        }
+
         public static bool TryExecute(
             int templateId,
             Character target,
@@ -239,9 +248,9 @@ namespace ZoneEngine_New.Core.Inventory
 
             // Daily Mission XP Reward [XP, 100, 0, 0] (levels 1-100) down to [XP, 5, 0, 0] (215+): a percentage of the
             // current level's bar, awarded as XP so it levels.
-            if (stat == CharacterStat.XP && spell.ArgumentCount >= 3 && third == 0 && minHit > 0)
+            if (TryGetLevelPercentXp(spell, out int xpPercent))
             {
-                target.AwardLevelPercentXp(minHit);
+                target.AwardLevelPercentXp(xpPercent);
                 return true;
             }
 

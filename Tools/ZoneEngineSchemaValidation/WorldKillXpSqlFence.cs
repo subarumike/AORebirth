@@ -71,6 +71,20 @@ sealed class WorldKillXpSqlFence : IDisposable
 
     public void Arm() => Volatile.Write(ref armed, 1);
 
+    bool committedRecovery;
+
+    public void ArmRecoveryOfCommittedAwards(int characterId)
+    {
+        using var connection = fixture.Open();
+        using var command = new MySqlConnector.MySqlCommand("SELECT COUNT(*) FROM character_world_kill_xp WHERE CharacterId=@Id", connection);
+        command.Parameters.AddWithValue("@Id", characterId);
+        if (characterId <= 0 || Convert.ToInt64(command.ExecuteScalar()) == 0)
+            throw new FixtureFailure("world-kill-xp-recovery-fence-requires-a-committed-head");
+        // This head predates the engine and proxy, so no INSERT/COMMIT can be observed on the relay.
+        committedRecovery = true;
+        Arm();
+    }
+
     public void WaitForBoundary()
     {
         try { reached.Task.WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult(); }
@@ -226,7 +240,7 @@ sealed class WorldKillXpSqlFence : IDisposable
             else
                 await PauseAsync(WorldKillXpBoundary.EncounterEnqueue, cancellationToken).ConfigureAwait(false);
         }
-        else if (Volatile.Read(ref deathCommitted) != 0
+        else if ((Volatile.Read(ref deathCommitted) != 0 || committedRecovery)
             && sql.StartsWith("SELECT QueueId,OperationId,AwardGrants FROM character_world_kill_xp", StringComparison.OrdinalIgnoreCase))
         {
             await PauseAsync(WorldKillXpBoundary.PendingRead, cancellationToken).ConfigureAwait(false);
