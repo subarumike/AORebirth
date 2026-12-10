@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +16,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using SmokeLounge.AOtomation.Messaging.Messages;
+using SmokeLounge.AOtomation.Messaging.Serialization;
 using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Configuration;
 using ZoneEngine_New.Core.Entities;
@@ -121,6 +124,47 @@ public sealed class ShadowKnowledgeProgressionTests
         Assert.AreEqual(201, player.Stats.GetOrOne(CharacterStat.Level));
         Assert.AreEqual(80037, player.Stats.GetOrZero(CharacterStat.SK));
         Assert.AreEqual(176000, player.Stats.GetOrZero(CharacterStat.NextXP));
+    }
+
+    [TestMethod]
+    [DataRow(200, 201, 0)]
+    [DataRow(204, 205, 7)]
+    [DataRow(205, 206, 0)]
+    public void ShadowLevelWireSeparatesEarnedSkFromTitleLevel(int before, int after, int title)
+    {
+        using var world = new ProgressionWorld();
+        var player = world.Player(before);
+        player.Stats.Set(CharacterStat.SK, world.Data.Progression.ShadowFloor(after) - 1);
+        var plan = player.PlanProgressionReward(new(37, XpSource.Quest, ProgressionRewardUnit.ShadowKnowledge,
+            ShadowEligible: true, Uncapped: true, SideBonus: false), world.Data, world.Rules);
+        var message = (ShadowLevelMessage)plan.Levels.Single();
+        Assert.AreEqual(after, message.Level);
+        Assert.AreEqual(37, message.LastSk);
+        Assert.AreEqual(title, message.TitleLevel);
+        Assert.AreEqual(37, plan.Mutation.LastLevelGain);
+        AssertNativeSlots(message);
+
+        var recovered = player.RestoreWorldKillXpPlan(plan.Mutation, world.Data);
+        AssertNativeSlots((ShadowLevelMessage)recovered.Levels.Single());
+
+        void AssertNativeSlots(ShadowLevelMessage value)
+        {
+            using var stream = new MemoryStream();
+            var serializer = new MessageSerializer();
+            serializer.Serialize(stream, new Message { Header = new Header
+            {
+                PacketType = PacketType.N3Message, Sender = player.Identity.Instance, Receiver = player.Identity.Instance
+            }, Body = value });
+            byte[] bytes = stream.ToArray();
+            const int payloadStart = 29;
+            Assert.AreEqual(payloadStart + 8 * sizeof(int), bytes.Length);
+            Assert.AreEqual(37, BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(payloadStart + 6 * sizeof(int), sizeof(int))));
+            Assert.AreEqual(title, BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(payloadStart + 7 * sizeof(int), sizeof(int))));
+            stream.Position = 0;
+            var decoded = (ShadowLevelMessage)serializer.Deserialize(stream).Body;
+            Assert.AreEqual(value.LastSk, decoded.LastSk);
+            Assert.AreEqual(value.TitleLevel, decoded.TitleLevel);
+        }
     }
 
     [TestMethod]

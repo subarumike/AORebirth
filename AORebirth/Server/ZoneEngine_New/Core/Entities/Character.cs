@@ -834,12 +834,14 @@ namespace ZoneEngine_New.Core.Entities
             if (level <= 200)
                 return BuildNewLevelMessage(gameData, level, lastGain, experience, availableIp);
             gameData.TryGetXpLevel(level, out XpLevelEntry entry);
+            int title = TitleLevelFor(level);
             return new ShadowLevelMessage
             {
                 Identity = Identity, Level = level, Ip = Math.Max(0, availableIp ?? AvailableIp),
                 Sk = experience ?? Stats.GetOrZero(CharacterStat.SK), LastLevelSk = gameData.Progression.ShadowFloor(level),
                 NextLevelSk = level >= MaxXpLevel ? 0 : checked(gameData.Progression.ShadowFloor(level) + (entry?.NextLevelXp ?? 0)),
-                XpKillRange = entry?.XpKillRange ?? 0, Flags = 4, LastSk = lastGain
+                XpKillRange = entry?.XpKillRange ?? 0, LastSk = lastGain,
+                TitleLevel = title > TitleLevelFor(level - 1) ? title : 0
             };
         }
 

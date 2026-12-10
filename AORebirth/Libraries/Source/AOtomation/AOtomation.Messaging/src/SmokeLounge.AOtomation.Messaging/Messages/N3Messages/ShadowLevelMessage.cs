@@ -67,9 +67,11 @@ namespace SmokeLounge.AOtomation.Messaging.Messages.N3Messages
         public int XpKillRange { get; set; }
 
         [AoMember(6)]
-        public int Flags { get; set; }
-
-        [AoMember(7)]
         public int LastSk { get; set; }
+
+        // Official retail packets and Gamecode ShadowLevelIIR: the last slot changes
+        // TitleLevel (stat 37) when positive; zero leaves the existing title alone.
+        [AoMember(7)]
+        public int TitleLevel { get; set; }
     }
 }
