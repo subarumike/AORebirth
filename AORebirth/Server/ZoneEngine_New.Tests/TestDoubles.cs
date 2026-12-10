@@ -55,6 +55,11 @@ namespace ZoneEngine_New.Tests
 
         public string RootPath { get; init; } = string.Empty;
 
+        public ZoneEngine_New.Core.WorldSimulation.TeleportDestinationCatalog? DirectUseRoutes { get; init; }
+
+        public ZoneEngine_New.Core.WorldSimulation.PlacedUseTeleport? GetDirectUseTeleport(int playfield, int statelType, uint statelInstance)
+            => DirectUseRoutes?.GetDirectUse(playfield, statelType, statelInstance);
+
         public CollisionSphereData? DynelCollisionSphere { get; set; }
         public bool AllowMissingXpLevels { get; set; }
         public GoverningFormCatalog GoverningForms { get; init; } = GoverningFormCatalog.Empty;
