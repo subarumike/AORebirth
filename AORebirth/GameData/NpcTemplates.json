@@ -1,4 +1,51 @@
 {
+  "PCBN": {
+    "Templates": [
+      {
+        "Name": "Thief",
+        "Level": 5,
+        "CharacterFlags": 268964353,
+        "HasHeadMesh": true,
+        "Stats": {
+          "1": 146,
+          "4": 1,
+          "27": 146,
+          "59": 6,
+          "64": 40694,
+          "156": 20,
+          "359": 26092,
+          "360": 93,
+          "455": 138
+        },
+        "Equipment": [[121567, 121567]],
+        "LootTable": [
+          { "Hash": "SHBG", "Chance": 100, "Repeats": 1, "LevelMod": 100 }
+        ]
+      }
+    ]
+  },
+  "PEAK": {
+    "Templates": [
+      {
+        "Name": "Natalia Akcora",
+        "Level": 15,
+        "CharacterFlags": 277352961,
+        "HasHeadMesh": true,
+        "Stats": {
+          "1": 393,
+          "4": 1,
+          "27": 393,
+          "59": 3,
+          "64": 40635,
+          "156": 52,
+          "359": 26076,
+          "360": 97,
+          "455": 103,
+          "673": 31
+        }
+      }
+    ]
+  },
   "AAAA": {
     "Templates": [
       {

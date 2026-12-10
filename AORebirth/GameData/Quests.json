@@ -1,5 +1,19 @@
 [
   {
+    "Hash": "NHBQ",
+    "Name": "The stolen handbag",
+    "IconId": 158429,
+    "Scope": "Solo",
+    "Action": "BringItemHere",
+    "Summary": "A thief ran into the Subway with Natalia Akcora's handbag. Find the Thief near the entrance and return the Stolen Handbag to Natalia at ICC HQ.",
+    "ExpiresAfterHours": 1,
+    "Objective": {
+      "Npc": "PEAK",
+      "SpecItem": "SHBG"
+    },
+    "Reward": { "Hash": "NHBR" }
+  },
+  {
     "Hash": "KION",
     "Name": "Kill one Leet.",
     "QasInstance": 21205,
