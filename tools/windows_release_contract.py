@@ -88,6 +88,7 @@ GNDA.png DCGA.png""".split())
 NON_RUNTIME_DIRECTORIES = frozenset(""".git .local cache caches tmp temp temporary bin obj build
 build-verify logs reports screenshots backups research exports""".split())
 MISSING = object()
+_verified_merge_proofs = set()
 EXPORTER_PROJECT = "Tools/RDBDataExtractor/RDBDataExtractor.csproj"
 EXPORTER_OUTPUT = "Tools/RDBDataExtractor/bin/Release/net10.0"
 EXPORTER_BUILD_ARGS = ["build", EXPORTER_PROJECT, "-c", "Release", "--no-incremental", "--nologo", "/m:1", "/nr:false"]
@@ -661,11 +662,13 @@ def value_hash(value):
 
 def merge_value(base, incoming, private, resolutions, pointer="", *, recorded=MISSING):
     """Three-way merge; independently owned keys survive and conflicts fail closed."""
-    if value_hash(private) == value_hash(base):
+    private_hash, base_hash = value_hash(private), value_hash(base)
+    if private_hash == base_hash:
         return incoming
-    if value_hash(incoming) == value_hash(base) or value_hash(incoming) == value_hash(private):
+    incoming_hash = value_hash(incoming)
+    if incoming_hash == base_hash or incoming_hash == private_hash:
         return private
-    expected = {"BASE": value_hash(base), "UPSTREAM": value_hash(incoming), "PRIVATE": value_hash(private)}
+    expected = {"BASE": base_hash, "UPSTREAM": incoming_hash, "PRIVATE": private_hash}
     if pointer in resolutions:
         resolution = resolutions[pointer]
         if (not isinstance(resolution, dict) or resolution.get("INPUT_HASHES") != expected
@@ -702,28 +705,43 @@ def merge_bytes(base, incoming, private, resolutions, *, recorded_resolution_ord
         return private
     def parse(value):
         return MISSING if value is None else json.loads(value.decode("utf-8-sig"), object_pairs_hook=pairs)
-    result = merge_value(parse(base), parse(incoming), parse(private), resolutions,
+    base_value, incoming_value, private_value = parse(base), parse(incoming), parse(private)
+    result = merge_value(base_value, incoming_value, private_value, resolutions,
                          recorded=parse(recorded_resolution_order))
     if result is MISSING:
         return None
-    for raw in (private, incoming):
-        if raw is not None and value_hash(parse(raw)) == value_hash(result):
+    result_hash = value_hash(result)
+    for raw, value in ((private, private_value), (incoming, incoming_value)):
+        if raw is not None and value_hash(value) == result_hash:
             return raw
     return (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
 
 
 def verify_merge_bytes(base, incoming, private, resolutions, result, *, historical_checkpoint=False):
-    if merge_bytes(base, incoming, private, resolutions) == result:
-        return
-    if historical_checkpoint and result is not None and any(
+    # Reuse only a deterministic merge proof inside this process. All payload
+    # descriptors, source bindings, manifests and admission checks still run.
+    # Strong identities include every input, approval, result and replay mode;
+    # no catalog bytes, decoded objects or persisted trust decisions are cached.
+    key = None
+    if private != base and incoming != base and incoming != private:
+        key = (*[None if data is None else digest(data) for data in (base, incoming, private, result)],
+               digest(encoded(resolutions)), historical_checkpoint)
+        if key in _verified_merge_proofs:
+            return
+    valid = merge_bytes(base, incoming, private, resolutions) == result
+    if not valid and historical_checkpoint and result is not None and any(
             isinstance(resolution, dict) and resolution.get("ACTION") == "RESOLVED_VALUE"
             for resolution in resolutions.values()):
         # The old writer lost approved key order in the receipt. Only a matching resolved
         # value can recover that order from the hash-bound payload. The complete replay must
         # still reproduce the original bytes, including data outside those approved values.
-        if merge_bytes(base, incoming, private, resolutions, recorded_resolution_order=result) == result:
-            return
-    raise ValueError("Content result is not the guarded three-way reconciliation")
+        valid = merge_bytes(base, incoming, private, resolutions, recorded_resolution_order=result) == result
+    if not valid:
+        raise ValueError("Content result is not the guarded three-way reconciliation")
+    if key is not None:
+        if len(_verified_merge_proofs) >= 256:
+            _verified_merge_proofs.clear()
+        _verified_merge_proofs.add(key)
 
 
 def changes(before, after):
@@ -1825,8 +1843,8 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
         if (not previous.resolve().is_relative_to(Path(profile["STATE_ROOT"]).resolve())
                 or digest(prior_file.read_bytes()) != baseline["APPLIED_RECONCILIATION_SHA256"]):
             raise ValueError("Prior generated items provenance was changed")
-        prior = read_json(prior_file)
-        validate_reconciliation(previous, prior, historical_checkpoint=True)
+        # The same hash-bound parent was fully replayed at the start of this plan.
+        # Keep that verified value; the final plan validation rechecks its history.
         candidate = prior.get("GENERATED_ITEMS_PROVENANCE")
         if candidate:
             receipt_bundle, receipt_value = previous, prior
@@ -1917,19 +1935,39 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
 
 
 def validate_reconciliation(bundle, reconciliation, *, historical_checkpoint=False, selected_patch=False):
+    # Walk links without retaining recursive verifier frames while large catalogs
+    # are decoded. Every checkpoint and payload is still replayed oldest first.
+    chain, seen = [], set()
+    while True:
+        bundle = Path(bundle).resolve(strict=True)
+        if bundle in seen:
+            raise ValueError("Local replay history repeats a reconciliation bundle")
+        seen.add(bundle)
+        chain.append((bundle, reconciliation, historical_checkpoint))
+        prior_local = reconciliation.get("PRIOR_LOCAL_RECONCILIATION")
+        if not prior_local:
+            break
+        state_root = Path(prior_local["STATE_ROOT"]).resolve(strict=True)
+        if not bundle.is_relative_to(state_root):
+            raise ValueError("Local replay history escaped ignored release state")
+        prior_path = load_descriptor(state_root, prior_local["RECONCILIATION"])
+        bundle, reconciliation = prior_path.parent, read_json(prior_path)
+        historical_checkpoint = True
+    prior, after = None, None
+    for checkpoint, value, historical in reversed(chain):
+        after = validate_reconciliation_checkpoint(checkpoint, value, prior,
+            historical_checkpoint=historical, selected_patch=selected_patch if checkpoint == chain[0][0] else False)
+        prior = value
+    return after
+
+
+def validate_reconciliation_checkpoint(bundle, reconciliation, prior, *, historical_checkpoint=False, selected_patch=False):
     before = read_json(load_descriptor(bundle, reconciliation["BEFORE_MANIFEST"]))
     after = read_json(load_descriptor(bundle, reconciliation["CANONICAL_MANIFEST"]))
     if validate_manifest(before) != reconciliation["CANONICAL_BEFORE_MANIFEST"]:
         raise ValueError("Reconciliation base manifest differs")
     prior_manifest = None
-    if reconciliation.get("PRIOR_LOCAL_RECONCILIATION"):
-        prior_local = reconciliation["PRIOR_LOCAL_RECONCILIATION"]
-        state_root = Path(prior_local["STATE_ROOT"]).resolve(strict=True)
-        if not Path(bundle).resolve().is_relative_to(state_root):
-            raise ValueError("Local replay history escaped ignored release state")
-        prior_path = load_descriptor(state_root, prior_local["RECONCILIATION"])
-        prior = read_json(prior_path)
-        validate_reconciliation(prior_path.parent, prior, historical_checkpoint=True)
+    if prior is not None:
         prior_manifest = prior["WINDOWS_GAMEDATA_MANIFEST"]
         snapshots = reconciliation["SOURCE_SNAPSHOTS"]
         if (snapshots["PRIVATE_CONTENT_UPSTREAM"]["BASE_SHA"] != prior["CONTENT_DUMP_SHA"]
