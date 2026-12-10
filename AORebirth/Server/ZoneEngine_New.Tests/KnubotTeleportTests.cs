@@ -33,6 +33,39 @@ using Vector3 = AORebirth.Core.Vector.Vector3;
 public sealed class KnubotTeleportTests
 {
     [TestMethod]
+    public void DialogueResolvesPlacementThenScopedSpawnThenGlobalSpawn()
+    {
+        using var world = new Fixture();
+        var npc = world.Npc;
+        var scripts = new Dictionary<string, KnubotScript>(StringComparer.Ordinal);
+        KnubotScript Add(string key)
+        {
+            var script = new KnubotScript(key, [key], [], new Dictionary<string, KnubotLine>(), []);
+            scripts.Add(key, script);
+            return script;
+        }
+
+        Add($"{Fixture.DestinationId}:{npc.SpawnHash}");
+        Assert.IsFalse(KnubotCatalog.Resolve(scripts, npc, out _));
+        var global = Add(npc.SpawnHash!);
+        Assert.IsTrue(KnubotCatalog.Resolve(scripts, npc, out var selected));
+        Assert.AreSame(global, selected);
+
+        var scoped = Add($"{Fixture.SourceId}:{npc.SpawnHash}");
+        Assert.IsTrue(KnubotCatalog.Resolve(scripts, npc, out selected));
+        Assert.AreSame(scoped, selected);
+
+        npc.Playfield!.GetRequiredService<NpcContentActivationService>().Bind(npc,
+            new NpcContentBinding("fixture-placement", "fixture-source", "fixture-person", Fixture.SourceId, false));
+        var placement = Add("fixture-placement");
+        Assert.IsTrue(KnubotCatalog.Resolve(scripts, npc, out selected));
+        Assert.AreSame(placement, selected);
+        var person = Add("fixture-person");
+        Assert.IsTrue(KnubotCatalog.Resolve(scripts, npc, out selected));
+        Assert.AreSame(person, selected);
+    }
+
+    [TestMethod]
     public void SelectionResolvesAnAuthoredDestination()
     {
         using var world = new Fixture();
@@ -458,6 +491,7 @@ public sealed class KnubotTeleportTests
                 .AddSingleton(new NpcContentActivationService(world, registry, locality, _items, _catalog)).BuildServiceProvider();
             _providers.Add(provider);
             Set(world, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = id });
+            Set(world, "<ResourceId>k__BackingField", id);
             Set(world, "_serviceProvider", provider);
             Set(world, "_playfieldManager", _manager);
             Set(world, "_lifecycleSync", new Lock());

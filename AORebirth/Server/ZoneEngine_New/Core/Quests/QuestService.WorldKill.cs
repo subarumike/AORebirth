@@ -22,7 +22,7 @@ public sealed partial class QuestService
                 if (quest.Source != QuestSource.Template || !quest.IsActive || quest.IsRewardPending
                     || quest.AssignedAtUtc > observedAtUtc
                     || quest.ExpiresAtUtc is DateTime expiry && expiry <= observedAtUtc
-                    || !quest.Template.IsKill || !Matches(npc, quest.Template.Objective.Npc))
+                    || !quest.Template.IsKill || !MatchesKill(npc, quest.Template.Objective))
                     continue;
 
                 bool completion = quest.Remaining == 1

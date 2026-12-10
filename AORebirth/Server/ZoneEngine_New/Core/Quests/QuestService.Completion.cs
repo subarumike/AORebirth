@@ -26,7 +26,45 @@ public sealed partial class QuestService
 
     internal bool CanProgressObjective(Player player) => _completionDao != null && CanDeliver(player);
 
-    internal bool TryEarnBoundObjective(Player player, PlayerQuest quest, QuestDungeonParameters parameters, MissionItemInstanceData? removal)
+    // The prop service has already checked the target placement, range and required tool.
+    internal bool TryConsumePropTool(Player player, PlayerQuest quest, Identity slot, Item item)
+    {
+        lock (player.PersistenceGate)
+        {
+            return CanProgressObjective(player) && quest.Source == QuestSource.Template && quest.Template.IsRepair
+                && quest.IsActive && !quest.IsRewardPending && slot.Type == IdentityType.Inventory
+                && item.IsPersisted && !item.Locked && item.StackCount == 1
+                && player.Inventory.TryGetItem(slot.Type, slot.Instance, out Item held) && ReferenceEquals(held, item)
+                && _missionObjectives.UseAcceptedItem(player, quest, null, slot, item);
+        }
+    }
+
+    internal bool TryEarnItemHandIn(Player player, NpcCharacter npc, string hash, Item[] offered)
+    {
+        if (!CanProgressObjective(player) || !GetLog(player).Quests.TryGetValue(hash, out var quest)
+            || quest.Source != QuestSource.Template || !quest.IsActive || quest.IsRewardPending
+            || quest.Template.Action != "TradeItem" || !Matches(npc, quest.Template.Objective.Npc)
+            || player.Playfield is not { } world || !ReferenceEquals(world, npc.Playfield) || npc.IsDead)
+            return false;
+
+        var objective = quest.Template.Objective;
+        var data = world.GetRequiredService<ZoneEngine_New.Core.GameData.IGameData>();
+        if (string.IsNullOrWhiteSpace(objective.SpecItem) || offered.Length == 0
+            || offered.Any(item => !item.IsPersisted || !item.Locked || item.StackCount <= 0 || !HashHolds(data, objective.SpecItem, item))
+            || offered.Select(item => item.InstanceId).Distinct().Count() != offered.Length
+            || offered.Sum(item => (long)item.StackCount) != (objective.Count ?? 1))
+            return false;
+
+        // The trade window parks each item in its owner's overflow until the exchange commits.
+        var parked = new Identity { Type = IdentityType.OverflowWindow, Instance = player.Identity.Instance };
+        var removals = offered.Select(item => ToMissionItem(item.ToRecord(parked, item.InstanceId, item.StackCount))).ToArray();
+        return EarnObjective(player, quest, null, removals);
+    }
+
+    internal bool TryEarnBoundObjective(Player player, PlayerQuest quest, QuestDungeonParameters? parameters, MissionItemInstanceData? removal)
+        => EarnObjective(player, quest, parameters, removal == null ? [] : [removal]);
+
+    bool EarnObjective(Player player, PlayerQuest quest, QuestDungeonParameters? parameters, MissionItemInstanceData[] removals)
     {
         if (!Monitor.IsEntered(player.PersistenceGate))
             throw new InvalidOperationException("Mission objective earning requires the player's persistence gate.");
@@ -42,8 +80,10 @@ public sealed partial class QuestService
                 var stored = completion.ReadCharacterQuest(quest.QuestId);
                 RequireCurrent(stored, quest, player);
                 if (stored.State != (int)QuestState.Active || stored.Progress >= stored.RequiredCount
-                    || !QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var durable)
-                    || durable.ToJson() != parameters.ToJson()
+                    || quest.ExpiresAtUtc is DateTime expires && expires <= _now()
+                    || (parameters == null ? quest.Source != QuestSource.Template
+                        : !QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var durable)
+                            || durable.ToJson() != parameters.ToJson())
                     || quest.Template.IsReturnItem && stored.Progress != 1)
                     throw new InvalidOperationException("Mission objective is no longer collectible.");
                 return EarnWithToken(tx, completion, player, quest, new()
@@ -51,7 +91,7 @@ public sealed partial class QuestService
                     QuestId = quest.QuestId, AssignedAtUtcTicks = stored.AssignedAtUtcTicks,
                     ExpectedDefinitionJson = stored.DefinitionJson,
                     ExpectedAcgBuildingGeneratorJson = stored.AcgBuildingGeneratorJson,
-                    NowUtcTicks = _now().Ticks, Removals = removal == null ? [] : [removal]
+                    NowUtcTicks = _now().Ticks, Removals = removals
                 });
             });
             if (result.Status != CharacterQuestCompletionStatus.Earned)

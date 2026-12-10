@@ -95,7 +95,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
             => !_disposed && (!_objects.TryGetValue(owner, out ObjectRuntime? runtime) || runtime.UseEnabled);
 
         public bool BeginUse(StaticDynel owner, Player user)
-            => BeginEvent(owner, user, EventType.OnUse);
+            => BeginEvent(owner, user, EventType.OnUse, new SpellCriteria { DirectUseOwner = owner });
 
         /// <summary>Applies an authored static event with the same owner/retention rules as use.</summary>
         public bool BeginEvent(StaticDynel owner, Player user, EventType eventType, SpellCriteria? criteria = null)

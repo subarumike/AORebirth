@@ -335,6 +335,155 @@ public sealed class FindItemRewardTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TemplatePropRejectsWrongToolAndCommitsOnceBeforeAcknowledging(bool consumesTool)
+    {
+        const string questId = "TST1";
+        const int propId = 92001, toolId = 92002;
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var dao = new CompletionDao();
+        using var snapshots = new CharacterSnapshotService(dao, dao, new StubLogger());
+        using var f = new Fixture(dao, now: () => now, snapshots: snapshots);
+        dao.Fixture = f;
+        var player = f.Player;
+        var world = f.CreateWorld(25);
+        player.Playfield = world;
+        player.Position = new(10, 1, 20);
+        player.Stats.Set(CharacterStat.Level, 25);
+        Assert.IsTrue(f.GameData.TryGetXpLevel(25, out var level));
+        player.Stats.Set(CharacterStat.XP, level.FloorXp);
+        var registry = world.GetRequiredService<DynelRegistry>();
+        registry.Register(player);
+        var authored = world.GetRequiredService<AuthoredQuestService>();
+        authored.Content.Props = [new QuestPropDefinition
+        {
+            Instance = 707, Playfield = world.Identity.Instance, TemplateId = propId,
+            Position = [10, 1, 20], Rotation = [0, 0, 0, 1],
+            TemplateQuest = questId, ItemTarget = true, SourceItemId = toolId, ConsumeSource = consumesTool
+        }];
+        var props = new QuestPropService(world, registry, world.GetRequiredService<ZoneEngine_New.Core.Playfield.Locality.PlayfieldLocality>(),
+            new StubCatalog().Add(propId, 1), authored);
+        props.Activate();
+        Assert.AreEqual(0, props.Unavailable.Count);
+        var target = new Identity { Type = IdentityType.Terminal, Instance = 707 };
+        var slot = new Identity { Type = IdentityType.Inventory, Instance = 64 };
+        var page = player.Inventory.Inventory;
+        var wrong = TestWorld.CreateItem(lowId: toolId + 1, highId: toolId + 1, instanceId: 42);
+        Assert.IsTrue(page.Add(slot.Instance, wrong));
+        var quest = new PlayerQuest
+        {
+            QuestId = questId, Source = QuestSource.Template, AssignedAtUtc = now, RequiredCount = 1,
+            Template = new QuestTemplate { Hash = questId, Name = "Fixture repair", Action = QuestTemplate.RepairAction }
+        };
+        player.QuestLog!.Quests.Add(questId, quest);
+        f.Store.Character = new() { QuestId = questId, CharacterId = player.Identity.Instance,
+            Source = (int)quest.Source, State = (int)quest.State, RequiredCount = 1, AssignedAtUtcTicks = now.Ticks };
+        int acknowledgements = 0;
+        void Acknowledge() => acknowledgements++;
+        Assert.IsFalse(props.TryUseItemOnProp(f.Session, slot, target, Acknowledge));
+        Assert.AreEqual(0, f.Store.Character.Progress);
+        Assert.AreSame(wrong, page.Remove(slot.Instance));
+
+        var tool = TestWorld.CreateItem(lowId: toolId, highId: toolId, instanceId: 43);
+        tool.StackCount = 1;
+        Assert.IsTrue(page.Add(slot.Instance, tool));
+        dao.BeforeEarn = () => throw new InvalidOperationException("Injected failure before earning the objective.");
+        Assert.IsFalse(props.TryUseItemOnProp(f.Session, slot, target, Acknowledge));
+        Assert.AreEqual(0, acknowledgements);
+        Assert.AreEqual(0, f.Store.Character.Progress);
+        Assert.AreSame(tool, page.Content[slot.Instance]);
+
+        dao.BeforeEarn = () =>
+        {
+            Assert.AreEqual(0, acknowledgements);
+            Assert.AreSame(tool, page.Content[slot.Instance]);
+        };
+        Assert.IsTrue(props.TryUseItemOnProp(f.Session, slot, target, Acknowledge));
+        Assert.AreEqual(1, f.Store.Character.Progress);
+        Assert.AreEqual(consumesTool ? 1 : 0, dao.Removals.Count);
+        if (consumesTool)
+        {
+            Assert.AreEqual(tool.InstanceId, dao.Removals.Single().InstanceId);
+            Assert.IsFalse(page.Content.ContainsKey(slot.Instance));
+        }
+        else
+        {
+            Assert.AreSame(tool, page.Content[slot.Instance]);
+            Assert.AreEqual(QuestState.Completed, quest.State);
+        }
+        Assert.IsFalse(props.TryUseItemOnProp(f.Session, slot, target, Acknowledge));
+        Assert.AreEqual(1, acknowledgements);
+    }
+
+    [TestMethod]
+    public void TemplateHandInKeepsTheOfferOnFailureAndCommitsItsParkedIdentityOnce()
+    {
+        const string questId = "TST2";
+        const string recipient = "fixture-recipient";
+        const string itemHash = "ARBASZ"; // A leaf in the public item catalog.
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var dao = new CompletionDao();
+        using var f = new Fixture(dao, now: () => now);
+        dao.Fixture = f;
+        var player = f.Player;
+        var world = f.CreateWorld(25);
+        player.Playfield = world;
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 810 }, f.Items)
+            { Playfield = world, Position = player.Position, SpawnHash = "someone-else" };
+        var quest = new PlayerQuest
+        {
+            QuestId = questId, Source = QuestSource.Template, RequiredCount = 1, AssignedAtUtc = now,
+            Template = new QuestTemplate { Hash = questId, Name = "Fixture delivery", Action = "TradeItem",
+                Objective = new QuestObjective { Npc = recipient, SpecItem = itemHash, Count = 1 } }
+        };
+        player.QuestLog!.Quests.Add(questId, quest);
+        f.Store.Character = new() { CharacterId = player.Identity.Instance, QuestId = questId,
+            State = (int)quest.State, Source = (int)quest.Source, RequiredCount = 1, AssignedAtUtcTicks = now.Ticks };
+        var trades = world.GetRequiredService<ZoneEngine_New.Core.Trade.TradeService>();
+        Assert.IsTrue(trades.TryOpenKnubot(player, npc, "Fixture hand-in"));
+        Assert.IsTrue(trades.TryGetKnubot(player, npc, out var session));
+        bool Submit() => trades.TryCommitKnubot(player, npc, 0, earnQuest:
+            items => f.Quests.TryEarnItemHandIn(player, npc, questId, items));
+
+        var families = new List<ZoneEngine_New.Core.GameData.HashInstance>();
+        f.GameData.CollectHashLeafInstances(itemHash, families);
+        int acceptedId = families.Single().TemplateIds.First();
+        var right = TestWorld.CreateItem(lowId: acceptedId, highId: acceptedId, instanceId: 41);
+        int placement = session.InitiatorOffer.Add(right);
+        Assert.IsFalse(Submit(), "Another NPC cannot receive the delivery.");
+        Assert.AreSame(right, session.InitiatorOffer.Remove(placement));
+        npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 811 }, f.Items)
+            { Playfield = world, Position = player.Position, SpawnHash = recipient };
+        Assert.IsTrue(trades.TryOpenKnubot(player, npc, "Fixture recipient"));
+        Assert.IsTrue(trades.TryGetKnubot(player, npc, out session));
+        var wrong = TestWorld.CreateItem(lowId: int.MaxValue, highId: int.MaxValue, instanceId: 42);
+        placement = session.InitiatorOffer.Add(wrong);
+        Assert.IsFalse(Submit(), "The required recipient must still receive the correct item.");
+        Assert.AreSame(wrong, session.InitiatorOffer.Remove(placement));
+
+        placement = session.InitiatorOffer.Add(right);
+        dao.BeforeEarn = () => throw new InvalidOperationException("Injected hand-in failure before objective commit.");
+        Assert.IsFalse(Submit());
+        Assert.IsTrue(right.Locked);
+        Assert.AreSame(right, session.InitiatorOffer.Items[placement]);
+        Assert.AreEqual(0, f.Store.Character.Progress);
+        Assert.AreEqual(0, dao.Removals.Count);
+        dao.BeforeEarn = () => Assert.IsTrue(right.Locked);
+        Assert.IsTrue(Submit());
+        var removal = dao.Removals.Single();
+        Assert.AreEqual(right.InstanceId, removal.InstanceId);
+        Assert.AreEqual((int)IdentityType.OverflowWindow, removal.ContainerType);
+        Assert.AreEqual(player.Identity.Instance, removal.ContainerInstance);
+        Assert.AreEqual(right.InstanceId, removal.ContainerPlacement);
+        Assert.AreEqual(1, f.Store.Character.Progress);
+        Assert.AreEqual(0, session.InitiatorOffer.Count);
+        Assert.IsFalse(right.Locked);
+        Assert.IsFalse(Submit());
+        Assert.AreEqual(1, dao.Removals.Count);
+    }
+
+    [TestMethod]
     public void AuthoredFindItemTemplateStillCompletesThroughExistingNpcTurnIn()
     {
         var dao = new CompletionDao();
@@ -526,6 +675,7 @@ public sealed class FindItemRewardTests
     {
         internal Fixture Fixture = null!;
         internal readonly List<MissionItemInstanceData> Grants = [];
+        internal readonly List<MissionItemInstanceData> Removals = [];
         internal readonly Dictionary<int, int> Stats = [];
         internal int Completed;
         internal int Checkpoints;
@@ -563,6 +713,7 @@ public sealed class FindItemRewardTests
                 return Result(CharacterQuestCompletionStatus.Rejected);
             if (row.Progress >= row.RequiredCount) return Result(CharacterQuestCompletionStatus.AlreadyEarned);
             BeforeEarn?.Invoke();
+            Removals.AddRange(request.Removals);
             Grants.AddRange(request.Grants);
             row.Progress = row.RequiredCount;
             return Result(CharacterQuestCompletionStatus.Earned);

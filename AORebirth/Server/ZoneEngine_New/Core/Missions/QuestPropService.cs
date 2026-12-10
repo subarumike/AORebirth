@@ -11,6 +11,7 @@ using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
+using ZoneEngine_New.Core.Quests;
 
 /// <summary>
 /// Editable prop placements and action bindings using the existing owner and DAO boundaries.
@@ -63,11 +64,33 @@ internal sealed class QuestPropService(Playfield playfield, DynelRegistry regist
     internal bool ClaimsUseTarget(Identity target) => target.Type == IdentityType.Terminal && Definitions.Any(x => x.Instance == target.Instance && !x.ItemTarget);
     internal bool TryUseProp(IZoneSession session, Identity target, Action acknowledgement)
         => ClaimsUseTarget(target) && Current(session, target, out var player)
-            && quests.TryExecuteAction(player, Definitions.Single(x => x.Instance == target.Instance).Action, acknowledge: acknowledgement);
+            && Execute(player, Definitions.Single(x => x.Instance == target.Instance), default, null, acknowledgement);
     internal bool TryUseItemOnProp(IZoneSession session, Identity slot, Identity target, Action acknowledgement)
         => ClaimsItemTarget(target) && Current(session, target, out var player)
             && slot.Type == IdentityType.Inventory && player.Inventory.TryGetItem(slot.Type, slot.Instance, out var item)
-            && quests.TryExecuteAction(player, Definitions.Single(x => x.Instance == target.Instance).Action, slot, item, acknowledgement);
+            && Execute(player, Definitions.Single(x => x.Instance == target.Instance), slot, item, acknowledgement);
+
+    bool Execute(Player player, QuestPropDefinition definition, Identity slot, Item? item, Action acknowledgement)
+    {
+        if (definition.TemplateQuest == null)
+            return quests.TryExecuteAction(player, definition.Action, slot, item, acknowledgement);
+
+        var service = playfield.GetRequiredService<QuestService>();
+        if (!service.GetLog(player).Quests.TryGetValue(definition.TemplateQuest, out var quest)
+            || quest.Source != QuestSource.Template || !quest.IsActive || quest.IsRewardPending
+            || quest.Template.Action != (definition.ItemTarget ? QuestTemplate.RepairAction : "UseItem")
+            || definition.ItemTarget && (item == null || item.Locked || !item.IsPersisted
+                || item.LowId != definition.SourceItemId && item.HighId != definition.SourceItemId))
+            return false;
+
+        // The prop owner has already verified its exact identity, placement and player range.
+        if (definition.ConsumeSource
+            ? !service.TryConsumePropTool(player, quest, slot, item!)
+            : !service.TryComplete(player, definition.TemplateQuest, out _))
+            return false;
+        acknowledgement();
+        return true;
+    }
 
     bool Current(IZoneSession session, Identity target, out Player player)
     {
@@ -94,6 +117,10 @@ internal sealed class QuestPropService(Playfield playfield, DynelRegistry regist
         public override MessageBody BuildSpawnMessage()
         {
             var message = (SimpleItemFullUpdateMessage)base.BuildSpawnMessage();
+            // These wire fields describe the owner, not the spawned object's identity.
+            // A nonzero owner type suppresses coordinates/heading in the typed codec.
+            message.Identitytype = 0;
+            message.Instance = 0;
             message.Stats = definition.Stats.Select(x => Stat((CharacterStat)x.Key, x.Value)).ToArray();
             return message;
         }

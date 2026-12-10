@@ -241,6 +241,9 @@ namespace ZoneEngine_New.Core.GameData
             return false;
         }
 
+        /// <summary>Direct-use redirect for this exact placed object, if configured.</summary>
+        WorldSimulation.PlacedUseTeleport? GetDirectUseTeleport(int playfield, int statelType, uint statelInstance) => null;
+
         /// <summary>
         /// TeleportRoutes.json route that lands a placed statel's user on coordinates of another playfield, and whether
         /// the landing also becomes their save point. False when it has none.

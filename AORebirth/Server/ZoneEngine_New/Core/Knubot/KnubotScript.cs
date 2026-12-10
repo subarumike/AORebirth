@@ -57,6 +57,10 @@ public sealed class KnubotTradeFile
     public KnubotRequirementFile[] Requirements { get; set; } = [];
     public KnubotTradeItemFile[] Items { get; set; } = [];
     public int Credits { get; set; }
+    /// <summary>Optional authored item hand-in completed by this trade.</summary>
+    public string? CompleteQuest { get; set; }
+    /// <summary>Optional one-time permission granted in the same transaction as the payment.</summary>
+    public int? GrantMissionBit { get; set; }
 
     /// <summary>
     /// The NPC only looks: the trade matches as usual, nothing is taken, everything offered goes back as on a refusal,
@@ -207,7 +211,7 @@ public sealed record KnubotReply(string Id, KnubotTextPiece[] Text, KnubotCondit
 /// nothing and hands everything back (<see cref="KnubotTradeFile.InspectItems"/>).
 /// </summary>
 public sealed record KnubotTrade(string Id, KnubotCondition[] If, KnubotTradeItem[] Items, int Credits, string Goto,
-    bool InspectItems)
+    bool InspectItems, int? GrantMissionBit = null, string? CompleteQuest = null)
 {
     /// <summary>
     /// True when <paramref name="offered"/> is exactly this trade: every item counts toward one wanted hash, every

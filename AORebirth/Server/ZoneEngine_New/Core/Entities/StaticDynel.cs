@@ -101,7 +101,8 @@ namespace ZoneEngine_New.Core.Entities
             return Template.ExecuteOnUseSpells(
                 player,
                 Playfield.GetRequiredService<IInventoryRepository>(),
-                Playfield.GetRequiredService<IItemBuilder>());
+                Playfield.GetRequiredService<IItemBuilder>(),
+                criteria: new SpellCriteria { DirectUseOwner = this });
         }
 
         public override MessageBody BuildSpawnMessage()

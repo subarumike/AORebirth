@@ -245,7 +245,8 @@ namespace ZoneEngine_New.Core.Quests
             }
 
             QuestLog log = GetLog(player);
-            if (log.Quests.TryGetValue(template.Hash, out PlayerQuest? held) && held.IsActive)
+            if (log.Quests.TryGetValue(template.Hash, out PlayerQuest? held)
+                && (held.IsActive || (!template.Repeatable && held.State == QuestState.Completed)))
             {
                 result = string.Format(CultureInfo.InvariantCulture, "{0} already has quest {1} ({2}).", player.Name, template.Hash, template.Name);
                 return false;

@@ -85,7 +85,7 @@ public sealed class InteractionContent
             foreach (string hex in journal.DeleteHex) if (Convert.FromHexString(hex).Length < 4) throw new InvalidDataException("Invalid journal deletion frame.");
         }
         if (Props.GroupBy(x => (x.Playfield, x.Instance)).Any(x => x.Count() > 1)
-            || Props.Any(x => !Actions.ContainsKey(x.Action) || x.Position.Length != 3 || x.Rotation.Length != 4
+            || Props.Any(x => !x.HasValidBinding(Actions) || x.Position.Length != 3 || x.Rotation.Length != 4
                 || x.Position.Concat(x.Rotation).Any(x => !float.IsFinite(x)))) throw new InvalidDataException("Invalid quest prop content.");
     }
 
@@ -185,5 +185,17 @@ public sealed class QuestPropDefinition
     public int Instance { get; set; } public int Playfield { get; set; } public int TemplateId { get; set; }
     public float[] Position { get; set; } = []; public float[] Rotation { get; set; } = [];
     public string Action { get; set; } = ""; public bool ItemTarget { get; set; }
+    public string? TemplateQuest { get; set; }
+    public int SourceItemId { get; set; }
+    public bool ConsumeSource { get; set; }
     public Dictionary<int,uint> Stats { get; set; } = new();
+
+    internal bool HasValidBinding(IReadOnlyDictionary<string, InteractionAction> actions)
+    {
+        if (TemplateQuest == null)
+            return !ConsumeSource && SourceItemId == 0 && !string.IsNullOrWhiteSpace(Action) && actions.ContainsKey(Action);
+
+        return !string.IsNullOrWhiteSpace(TemplateQuest) && string.IsNullOrEmpty(Action)
+            && (ItemTarget ? SourceItemId > 0 : SourceItemId == 0 && !ConsumeSource);
+    }
 }

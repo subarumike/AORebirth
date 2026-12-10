@@ -292,7 +292,8 @@
               "required": ["Waypoints"],
               "properties": {
                 "Waypoints": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/vector3" } },
-                "Run": { "type": "boolean", "default": false }
+                "Run": { "type": "boolean", "default": false },
+                "ResumeAfterEvade": { "type": "boolean", "default": false, "description": "Resume the interrupted waypoint after returning home from an evade." }
               }
             },
             "Wander": {

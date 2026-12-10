@@ -17,12 +17,50 @@ namespace ZoneEngine_New.Tests
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Network;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.Quests;
     using ZoneEngine_New.Core.Trade;
     using Vector3 = AORebirth.Core.Vector.Vector3;
 
     [TestClass]
     public sealed class TradePersistenceTests
     {
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void KnubotPermissionAndCashCommitTogetherAndCannotBeBoughtTwice(bool failFirst)
+        {
+            using var world = new Fixture();
+            const int bit = 95;
+            var (stat, mask) = MissionBits.Locate(bit);
+            world.First.Stats.Set(stat, 2, StatDetail.Base);
+            var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 83 }, new StubItemBuilder());
+            world.StartKnubot(npc);
+
+            if (failFirst)
+            {
+                world.Persistence.BeforeCommit = _ => throw new InvalidOperationException("failed transaction");
+                Assert.IsFalse(world.PayForPermission(npc, 30, bit));
+                Assert.AreEqual(100, world.First.Stats.GetOrZero(CharacterStat.Cash));
+                Assert.AreEqual(2, world.First.Stats.GetOrZero(stat, StatDetail.Base));
+            }
+
+            world.Persistence.BeforeCommit = batch =>
+            {
+                var write = batch.Characters.Single();
+                Assert.AreEqual(70, write.Cash);
+                Assert.AreEqual((stat, 2 | mask), write.MissionFlags!.Value);
+                Assert.AreEqual(100, world.First.Stats.GetOrZero(CharacterStat.Cash));
+                Assert.AreEqual(2, world.First.Stats.GetOrZero(stat, StatDetail.Base));
+            };
+            Assert.IsTrue(world.PayForPermission(npc, 30, bit));
+            Assert.AreEqual(70, world.First.Stats.GetOrZero(CharacterStat.Cash));
+            Assert.AreEqual(2 | mask, world.First.Stats.GetOrZero(stat, StatDetail.Base));
+            world.StartKnubot(npc);
+            Assert.IsFalse(world.PayForPermission(npc, 30, bit));
+            Assert.AreEqual(failFirst ? 2 : 1, world.Persistence.Calls);
+            Assert.AreEqual(70, world.First.Stats.GetOrZero(CharacterStat.Cash));
+        }
+
         [TestMethod]
         public void PlayerTradeCommitsBothOwnersAndCashBeforeAnyGrantOrCompletion()
         {
@@ -414,6 +452,14 @@ namespace ZoneEngine_New.Tests
                 Trade = new TradeSession(new Identity { Type = IdentityType.TradeWindow, Instance = 90 }, TradeKind.Player, First, Second, null);
             }
             public void Commit() => Commit(Trade);
+            public void StartKnubot(NpcCharacter npc)
+            {
+                var trade = new TradeSession(Identity.None, TradeKind.Knubot, First, null, null, npc);
+                typeof(TradeService).GetMethod("Register", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(_service, [First, trade]);
+            }
+            public bool PayForPermission(NpcCharacter npc, int credits, int bit) =>
+                _service.TryCommitKnubot(First, npc, credits, bit);
             public void Commit(TradeSession trade) => typeof(TradeService).GetMethod("CommitPlayerTrade", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_service, new object[] { trade });
             public void OfferItem(Player player, TradeSession session, int slot) =>
                 typeof(TradeService).GetMethod("HandleAddItem", BindingFlags.Instance | BindingFlags.NonPublic)!

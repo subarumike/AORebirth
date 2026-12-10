@@ -58,6 +58,12 @@ namespace ZoneEngine_New.Core.Quests
 
         public int QasInstance { get; set; }
 
+        /// <summary>Template ID of the held item allowed to issue this quest through its native SpawnQuest action.</summary>
+        public int? StarterItemId { get; set; }
+
+        /// <summary>Whether a completed template quest can be assigned again.</summary>
+        public bool Repeatable { get; set; } = true;
+
         /// <summary>"Solo" or "Team".</summary>
         public string Scope { get; set; } = "Solo";
 
