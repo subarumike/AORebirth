@@ -198,6 +198,69 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-0
 
 
 class ReleaseContractTests(unittest.TestCase):
+    def test_byte_identical_projected_content_keeps_its_existing_file_identity(self):
+        canonical = self.root / "canonical"
+        canonical.mkdir()
+        target = canonical / "Xp.json"
+        original = b'{ "retained": true }\n'
+        target.write_bytes(original)
+        rows, states = gate.inventory(canonical)
+        bundle = self.root / "bundle"
+        gate.write_json(bundle / "before-manifest.json", rows)
+        gate.write_json(bundle / "manifest.json", rows)
+        plan = {"CHANGES": []}
+        gate.write_json(bundle / "reconciliation.json", plan)
+        attempt = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP,
+                   "WINDOWS_GAMEDATA_MANIFEST": gate.validate_manifest(rows)}
+        profile = {"CANONICAL_GAMEDATA_ROOT": str(canonical), "STATE_ROOT": str(self.root)}
+        before = gate.file_state(target)
+        with mock.patch.object(gate, "intake", return_value=(bundle, attempt, plan, {"Xp.json": original}, states)):
+            gate.apply_content(self.root, profile, gate.digest(gate.encoded(plan)))
+        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(gate.file_state(target), before)
+
+    def test_explicit_whole_file_retention_preserves_uncontested_updates_and_deletes(self):
+        private = b'{ "upstream": 1, "private": true }\n'
+        for incoming in (b'{"replacement":2}', None):
+            hashes = {"BASE": gate.value_hash(json.loads(private)),
+                      "UPSTREAM": gate.value_hash(gate.MISSING if incoming is None else json.loads(incoming)),
+                      "PRIVATE": gate.value_hash(json.loads(private))}
+            row = {"INPUT_HASHES": hashes, "APPROVAL": "fixture owner preserves unrelated content",
+                   "ACTION": "PRESERVE_PRIVATE", "RETAIN_UNCHANGED": True}
+            self.assertEqual(gate.merge_bytes(private, incoming, private, {"": row}), private)
+            gate.verify_merge_bytes(private, incoming, private, {"": row}, private)
+            legacy = {key: value for key, value in row.items() if key != "RETAIN_UNCHANGED"}
+            self.assertEqual(gate.merge_bytes(private, incoming, private, {"": legacy}), incoming)
+            gate.verify_merge_bytes(private, incoming, private, {"": legacy}, incoming, historical_checkpoint=True)
+
+    def test_whole_file_retention_rejects_stale_or_missing_owner_bindings(self):
+        private = b'{"x":1}'
+        row = {"INPUT_HASHES": {"BASE": gate.value_hash({"x": 1}), "UPSTREAM": "MISSING",
+                                "PRIVATE": gate.value_hash({"x": 1})},
+               "APPROVAL": "fixture owner", "ACTION": "PRESERVE_PRIVATE", "RETAIN_UNCHANGED": True}
+        for field, value in (("APPROVAL", ""), ("ACTION", "RESOLVED_VALUE"),
+                             ("RETAIN_UNCHANGED", False), ("RETAIN_UNCHANGED", "true"),
+                             ("INPUT_HASHES", {"PRIVATE": "0" * 64})):
+            with self.assertRaises(gate.ContentConflict):
+                gate.merge_bytes(private, None, private, {"": {**row, field: value}})
+        with self.assertRaises(gate.ContentConflict):
+            gate.merge_bytes(private, None, b'{"x":2}', {"": row})
+        with self.assertRaises(gate.ContentConflict):
+            gate.merge_bytes(None, private, None, {"": row})
+
+    def test_inventory_drift_keeps_guard_and_identifies_the_affected_tree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "Xp.json").write_bytes(b'{}')
+            files, directories = gate.content_states(root)
+            changed = dict(directories)
+            changed[""] = [*changed[""][:-1], changed[""][-1] + 1]
+            with mock.patch.object(gate, "content_states", side_effect=[(files, directories), (files, changed)]):
+                with self.assertRaisesRegex(ValueError, "directory state changed") as error:
+                    gate.inventory(root)
+            self.assertIn(str(root), str(error.exception))
+            self.assertIn("directories=['']", str(error.exception))
+
     def test_verified_merge_reuse_rechecks_changed_payloads_and_approvals(self):
         gate._verified_merge_proofs.clear()
         inputs = (b'{"public":1,"private":1}', b'{"public":2,"private":1}', b'{"public":1,"private":2}')
