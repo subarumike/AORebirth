@@ -14,6 +14,7 @@ namespace ZoneEngine_New.Core.Entities
 
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+    using SmokeLounge.AOtomation.Messaging.Messages;
 
     using Utility;
 
@@ -70,6 +71,7 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>Daily reward items (Daily Mission XP Reward): a share of the level bar, not capped by xp.caps.</summary>
         Daily,
+        Tradeskill,
     }
 
     /// <summary>
@@ -639,107 +641,25 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public void AwardXp(int amount, XpSource source)
         {
-            if (amount <= 0 || !IsPlayer)
+            bool shadowlands = PlayfieldEntryFlags.ExpansionPlayfield(Playfield?.MetaData) == 1;
+            AwardProgression(new ProgressionReward(amount, source, Shadowlands: shadowlands));
+        }
+
+        internal void AwardProgression(ProgressionReward reward)
+        {
+            if (reward.Amount <= 0 || this is not Player player)
                 return;
-
-            if (this is Player pending && pending.SaveState.DeferExperience(() => AwardXp(amount, source)))
+            if (player.SaveState.DeferExperience(() => AwardProgression(reward)))
                 return;
-
-            IGameData? gameData = Playfield?.GetRequiredService<IGameData>();
-            if (gameData == null)
+            if (Playfield?.GetRequiredService<IGameData>() is not { } gameData)
                 return;
-
-            int level = Stats.GetOrOne(CharacterStat.Level);
-            if (!gameData.TryGetXpLevel(level, out XpLevelEntry current))
-                return;
-
-            if (source == XpSource.Kill)
-            {
-                amount = ApplyXpModifier(amount);
-                if (amount <= 0)
-                    return;
-            }
-
-            amount = ApplyXpRateModifier(amount);
-            if (amount <= 0)
-                return;
-
-            int earned = amount;
-            amount = ApplySideXpBonus(amount);
-            int sideBonus = amount - earned;
-
-            // Personal research takes its PersonalResearchLevel share of the whole grant, before the per-grant cap; what
-            // the research goal does not use (none selected, or the excess past a finished tier) stays XP when enabled. Only the XP
-            // that remains is capped.
-            Player? suppressed = null;
-            if (this is Player researcher)
-            {
-                long research = researcher.ResearchShareOf(amount);
-                if (research > 0)
-                    amount = (int)Math.Clamp(amount - research + researcher.ApplyResearchXp(research), 0, amount);
-                if (amount <= 0)
-                    return;
-                if (researcher.IsNormalXpSuppressed)
-                    suppressed = researcher;
-            }
-
-            if (source != XpSource.Daily)
-                amount = CapXpGrant(amount, source == XpSource.Kill ? XpCaps.KillXp : XpCaps.Quest, current.NextLevelXp);
-
-            // XP gain turned off: what research did not take goes into the death pool instead, to come back later.
-            if (suppressed != null)
-            {
-                suppressed.AddToDeathXpPool(amount);
-                return;
-            }
-
-            // A kill also gives back part of the XP lost on deaths since the last save (the death pool), in proportion to
-            // the kill's own XP before the side bonus.
-            int recouped = 0;
-            if (source == XpSource.Kill && this is Player recovering)
-            {
-                recouped = recovering.TakeDeathPoolRecovery(earned);
-                amount += recouped;
-            }
-
-            int levelBefore = level;
-            (int xp, int levelAfter, int lastXp, int nextXp) =
-                ResolveRegularXpAward(gameData, levelBefore, Stats.GetOrZero(CharacterStat.XP), amount, current);
-
-            Stats.Set(CharacterStat.XP, xp, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.Level, levelAfter, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.LastXP, lastXp, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.NextXP, nextXp, StatDetail.Base, dirty: true);
-
-            if (levelAfter > levelBefore)
-            {
-                ApplyLevelUp(gameData, levelBefore, levelAfter, amount);
-            }
-            else
-            {
-                // Preserve each award's XP delta when several rewards arrive before the next tick.
-                FlushDirtyStats();
-            }
-
-            SendRegularXpFeedback(sideBonus, recouped, Stats.GetOrZero(CharacterStat.DeathXpPool, StatDetail.Base));
+            WorldKillXpPlan plan = player.PlanProgressionReward(reward, gameData, Playfield.GetService<GameplaySettings>());
+            player.PublishWorldKillXp(plan);
+            player.SaveState.MarkDirty();
         }
 
         internal static int CapXpGrant(int amount, double capPercent, int bar)
             => bar > 0 ? (int)Math.Min(amount, GameplayXpCaps.Of(capPercent, bar)) : amount;
-
-        internal static (int Xp, int Level, int LastXp, int NextXp) ResolveRegularXpAward(
-            IGameData gameData, int level, int previousXp, int gained, XpLevelEntry current)
-        {
-            int xp = previousXp + gained;
-            while (level < MaxXpLevel && current.NextLevelXp > 0 && xp >= current.FloorXp + current.NextLevelXp)
-            {
-                if (!gameData.TryGetXpLevel(level + 1, out XpLevelEntry next))
-                    break;
-                level = next.Level;
-                current = next;
-            }
-            return (xp, level, current.FloorXp, current.NextLevelXp > 0 ? current.FloorXp + current.NextLevelXp : 0);
-        }
 
         // Live, after the UnsavedXP and XP stats (capture 2026-10-27T16:10:51Z). The client reads the XP delta itself.
         internal void SendRegularXpFeedback(int sideBonus, int recouped, int pool)
@@ -756,15 +676,8 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public void AwardLevelPercentXp(int percent)
         {
-            if (this is Player pending && pending.SaveState.DeferExperience(() => AwardLevelPercentXp(percent)))
-                return;
-
-            if (percent <= 0 || Playfield?.GetService<IGameData>() is not IGameData gameData
-                || !gameData.TryGetXpLevel(Stats.GetOrOne(CharacterStat.Level), out XpLevelEntry current)
-                || current.NextLevelXp <= 0)
-                return;
-
-            AwardXp((int)Math.Min(int.MaxValue, (long)current.NextLevelXp * percent / 100), XpSource.Daily);
+            AwardProgression(new ProgressionReward(percent, XpSource.Daily, ProgressionRewardUnit.LevelPercent,
+                Shadowlands: PlayfieldEntryFlags.ExpansionPlayfield(Playfield?.MetaData) == 1));
         }
 
         /// <summary>
@@ -786,14 +699,20 @@ namespace ZoneEngine_New.Core.Entities
 
             int levelBefore = Stats.GetOrOne(CharacterStat.Level);
 
-            Stats.Set(CharacterStat.XP, entry.FloorXp, StatDetail.Base, dirty: true);
+            int xpFloor = level >= 200 && gameData.TryGetXpLevel(200, out var boundary) ? boundary.FloorXp : entry.FloorXp;
+            Stats.Set(CharacterStat.XP, xpFloor, StatDetail.Base, dirty: true);
             Stats.Set(CharacterStat.Level, level, StatDetail.Base, dirty: true);
-            Stats.Set(CharacterStat.LastXP, entry.FloorXp, StatDetail.Base, dirty: true);
-            Stats.Set(
-                CharacterStat.NextXP,
-                entry.NextLevelXp > 0 ? entry.FloorXp + entry.NextLevelXp : 0,
-                StatDetail.Base,
-                dirty: true);
+            if (level >= 200)
+            {
+                int skFloor = gameData.Progression.ShadowFloor(level);
+                Stats.Set(CharacterStat.SK, skFloor, StatDetail.Base, dirty: true);
+                Stats.Set(CharacterStat.SavedSk, skFloor, StatDetail.Base);
+            }
+            var bar = new Dictionary<CharacterStat, int>();
+            ProgressionAwardCalculator.SetBar(bar, gameData, level,
+                (Stats.GetOrZero(CharacterStat.Expansion) & Player.ShadowlandsExpansionBit) != 0);
+            foreach (var pair in bar)
+                Stats.Set(pair.Key, pair.Value, StatDetail.Base, dirty: true);
 
             if (level > levelBefore)
             {
@@ -885,7 +804,7 @@ namespace ZoneEngine_New.Core.Entities
             if (this is Player player && player.Session != null)
             {
                 for (int gained = levelBefore + 1; gained <= levelAfter; gained++)
-                    player.Session.Send(BuildNewLevelMessage(gameData, gained, lastGain));
+                    player.Session.Send(BuildProgressionLevelMessage(gameData, gained, lastGain));
             }
 
             // Alien XP held full by the old level's cap takes the alien levels the new level allows (after NewLevel, as
@@ -908,6 +827,29 @@ namespace ZoneEngine_New.Core.Entities
                 Stats.Set(CharacterStat.CurrentNano, maxNano, StatDetail.Base, dirty: true);
         }
 
+        internal N3Message BuildProgressionLevelMessage(
+            IGameData gameData, int level, int lastGain, int? experience = null, int? availableIp = null)
+        {
+            // Reaching 200 is the last ordinary level. Advancements from 200 onward use ShadowLevelIIR.
+            if (level <= 200)
+                return BuildNewLevelMessage(gameData, level, lastGain, experience, availableIp);
+            gameData.TryGetXpLevel(level, out XpLevelEntry entry);
+            return new ShadowLevelMessage
+            {
+                Identity = Identity, Level = level, Ip = Math.Max(0, availableIp ?? AvailableIp),
+                Sk = experience ?? Stats.GetOrZero(CharacterStat.SK), LastLevelSk = gameData.Progression.ShadowFloor(level),
+                NextLevelSk = level >= MaxXpLevel ? 0 : checked(gameData.Progression.ShadowFloor(level) + (entry?.NextLevelXp ?? 0)),
+                XpKillRange = entry?.XpKillRange ?? 0, Flags = 4, LastSk = lastGain
+            };
+        }
+
+        internal static int ProgressionLevelGain(N3Message message) => message switch
+        {
+            NewLevelMessage ordinary => ordinary.LastXp,
+            ShadowLevelMessage shadow => shadow.LastSk,
+            _ => throw new InvalidOperationException("Unsupported progression level message.")
+        };
+
         internal NewLevelMessage BuildNewLevelMessage(
             IGameData gameData, int level, int lastGain, int? experience = null, int? availableIp = null)
         {
@@ -915,8 +857,10 @@ namespace ZoneEngine_New.Core.Entities
             int nextLevelXp = 0;
             if (gameData.TryGetXpLevel(level, out XpLevelEntry current))
             {
-                lastSaveXp = current.FloorXp;
-                nextLevelXp = current.NextLevelXp > 0 ? current.FloorXp + current.NextLevelXp : 0;
+                lastSaveXp = level >= 200 ? 0 : current.FloorXp;
+                nextLevelXp = level >= MaxXpLevel || (level >= 200 && (Stats.GetOrZero(CharacterStat.Expansion) & Player.ShadowlandsExpansionBit) == 0)
+                    ? 0 : level >= 200 ? current.NextLevelXp
+                    : current.NextLevelXp > 0 ? current.FloorXp + current.NextLevelXp : 0;
             }
 
             return new NewLevelMessage
@@ -1227,7 +1171,8 @@ namespace ZoneEngine_New.Core.Entities
             internal void AwardOrdinary()
             {
                 var tooLow = new HashSet<Player>();
-                ShareRegular(static (recipient, amount) => recipient.AwardXp(amount, XpSource.Kill), LevelOf, player =>
+                ShareRegular((recipient, amount) => recipient.AwardProgression(new ProgressionReward(amount, XpSource.Kill,
+                    Shadowlands: shadowlands, Grey: IsGreyFor(LevelOf(recipient), victimLevel, gameData))), LevelOf, player =>
                 {
                     if (tooLow.Add(player))
                         ClientFeedback.Send(player, ClientFeedback.TeammateTooHighForXp);
@@ -1251,7 +1196,7 @@ namespace ZoneEngine_New.Core.Entities
                     int earned = ApplyXpRateModifier(ApplyXpModifier(amount, Before(player).XpModifier), xpRules.RateMultiplier(shadowlands));
                     if (earned > 0)
                         Add(player, new WorldKillXpGrant(false, earned, ApplySideXpBonus(earned, xpRules.SideBonusPercent),
-                            xpRules.Caps.KillXp, false));
+                            xpRules.Caps.KillXp, false, shadowlands, IsGreyFor(Before(player).Level, victimLevel, gameData)));
                 }, player => Before(player).Level, player => tooLow.Add(player));
                 ShareAlien((player, amount) =>
                 {

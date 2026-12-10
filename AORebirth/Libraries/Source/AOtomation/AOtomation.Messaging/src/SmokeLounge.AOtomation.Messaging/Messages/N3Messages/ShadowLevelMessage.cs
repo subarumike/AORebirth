@@ -45,28 +45,31 @@ namespace SmokeLounge.AOtomation.Messaging.Messages.N3Messages
             this.N3MessageType = N3MessageType.ShadowLevel;
         }
 
+        // Original Gamecode.dll ShadowLevelIIR_t at 0x10078d52 writes Level, SK, IP,
+        // LastXP, NextXP and XPKillRange from these slots. This is a distinct native
+        // message from NewLevel; ordinary XP is not its currency.
+        [AoMember(0)]
+        public int Level { get; set; }
+
         [AoMember(1)]
-        public int Unknown1 { get; set; }
+        public int Ip { get; set; }
 
         [AoMember(2)]
-        public int Unknown2 { get; set; }
+        public int Sk { get; set; }
 
         [AoMember(3)]
-        public int Unknown3 { get; set; }
+        public int LastLevelSk { get; set; }
 
         [AoMember(4)]
-        public int Unknown4 { get; set; }
+        public int NextLevelSk { get; set; }
 
         [AoMember(5)]
-        public int Unknown5 { get; set; }
+        public int XpKillRange { get; set; }
 
         [AoMember(6)]
-        public int Unknown6 { get; set; }
+        public int Flags { get; set; }
 
         [AoMember(7)]
-        public int Unknown7 { get; set; }
-
-        [AoMember(8)]
-        public int Unknown8 { get; set; }
+        public int LastSk { get; set; }
     }
 }

@@ -50,8 +50,31 @@ namespace AORebirth.Database.Domain.Missions
             return results;
         }
 
-        private sealed partial class MySqlMissionDaoTransaction : ICharacterQuestCompletionTransaction, ICharacterQuestObjectiveCollectionTransaction
+        private sealed partial class MySqlMissionDaoTransaction : ICharacterQuestCompletionTransaction, ICharacterQuestObjectiveCollectionTransaction,
+            AORebirth.Interfaces.Persistence.Characters.ICharacterProgressionTransaction
         {
+            public void SaveCharacterProgression(AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation progression)
+            {
+                this.EnsureActive();
+                try
+                {
+                    // The mission's idempotent stat ledger owns Stats. Its remaining progression
+                    // effects must join that same transaction, never a later checkpoint.
+                    var writes = new AORebirth.Database.Domain.Characters.MySqlCharacterPersistenceDao(this.connection, this.transaction);
+                    writes.SaveProgression(this.CharacterId, new AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation
+                    {
+                        Research = progression.Research,
+                        TrainedPerks = progression.TrainedPerks,
+                        Qualities = progression.Qualities
+                    });
+                }
+                catch
+                {
+                    this.failed = true;
+                    throw;
+                }
+            }
+
             private const string CharacterQuestRewardType = "CharacterQuestCompletion";
             private const string WorldKillObjectiveId = "world-kill";
 

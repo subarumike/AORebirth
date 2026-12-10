@@ -74,7 +74,7 @@ RUNTIME_ROOT_CATALOGS = frozenset("""AbilityCosts.json AlienXp.json Breed.json C
 DungeonDoorStyles.json DungeonEntrances.json DungeonGeneration.json DynelCollision.json GoverningForms.json
 ItemBehavior.json items.dat ItemTemplates.json MonsterCombatRules.json MonsterData.json NpcPetSummons.json
 MonsterWeapons.json nanos.dat NewCharacter.json NpcTemplates.json ObjectStateMachines.json PerkActions.json
-Perks.json PetReplies.json PetTypes.json Profession.json PvpLegacyTitles.json Quests.json QuestRewards.json Research.json Respawn.json
+Perks.json PetReplies.json PetTypes.json Profession.json Progression.json PvpLegacyTitles.json Quests.json QuestRewards.json Research.json Respawn.json
 Sex.json Side.json SkillCosts.json SkillTrickle.json SpawnExclusions.json StartPackages.json TeleportRoutes.json Text.json Tradeskills.json VendingMachines.json
 WaterExits.json Xp.json""".split()) | {STEALTH_MULTIPLIERS}
 RUNTIME_MISSION_FILES = frozenset("""Locations.json Text.json RollPolicy.json RollMixes.json

@@ -306,9 +306,9 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual(state_path.read_bytes(), original_state)
 
     def test_pvp_and_pork_catalog_admission_is_exact_in_local_and_portable_plans(self):
-        required = ("Breed.json", "GoverningForms.json", "Profession.json", "PvpLegacyTitles.json",
+        required = ("Breed.json", "GoverningForms.json", "Profession.json", "Progression.json", "PvpLegacyTitles.json",
                     "Sex.json", "Side.json", "Text.json")
-        unknown = ("Arbitrary.json", "PvpLegacyTitles.JSON", "Text.backup.json", "Other/Breed.json")
+        unknown = ("Arbitrary.json", "PvpLegacyTitles.JSON", "Progression.JSON", "Text.backup.json", "Other/Breed.json")
         for path in required:
             self.assertTrue(gate.runtime_content_path(path), path)
         for path in unknown:

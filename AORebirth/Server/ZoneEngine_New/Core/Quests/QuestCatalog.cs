@@ -107,6 +107,10 @@ namespace ZoneEngine_New.Core.Quests
             var recordsIgnored = new List<string>();
             foreach (QuestTemplate template in loaded ?? [])
             {
+                if (template.Reward is { } reward && (!Enum.IsDefined(reward.ProgressionUnit)
+                    || reward.Xp < 0 || (reward.ProgressionUnit == ProgressionRewardUnit.ShadowKnowledge
+                        && reward.ShadowKnowledgeEligible != true)))
+                    throw new InvalidDataException("Quest progression reward requires a supported denomination and explicit SK eligibility: " + template.Hash);
                 if (string.IsNullOrEmpty(template.Hash) || !templates.TryAdd(template.Hash, template))
                 {
                     skipped++;

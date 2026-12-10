@@ -508,7 +508,8 @@ namespace ZoneEngine_New.Core.Inventory
             IItemBuilder items,
             bool skipPassiveModifiers = false,
             Character? source = null,
-            SpellCriteria? criteria = null)
+            SpellCriteria? criteria = null,
+            IReadOnlySet<ItemSpell>? committedProgression = null)
             => ExecuteSpells(
                 EventType.OnUse,
                 target,
@@ -516,7 +517,8 @@ namespace ZoneEngine_New.Core.Inventory
                 items,
                 criteria,
                 skipPassiveModifiers,
-                source);
+                source,
+                committedProgression);
 
         /// <summary>
         /// Runs every function on <paramref name="eventType"/>. An empty OnUse list is a successful
@@ -530,7 +532,8 @@ namespace ZoneEngine_New.Core.Inventory
             IItemBuilder items,
             SpellCriteria? criteria = null,
             bool skipPassiveModifiers = false,
-            Character? source = null)
+            Character? source = null,
+            IReadOnlySet<ItemSpell>? committedProgression = null)
         {
             ArgumentNullException.ThrowIfNull(target);
             ArgumentNullException.ThrowIfNull(inventoryRepository);
@@ -563,6 +566,8 @@ namespace ZoneEngine_New.Core.Inventory
 
             foreach (ItemSpell spell in spells)
             {
+                if (committedProgression?.Contains(spell) == true)
+                    continue;
                 if (consumeFirst && spell.Is(FunctionType.DestroyItem))
                     continue;
                 executed |= ExecuteSpell(target, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
@@ -633,7 +638,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// <summary>True when User / Wearer / Self functions act on the character running this template, not its source.</summary>
         protected virtual bool UserIsRecipient => false;
 
-        Character ResolveApplyOn(Character target, Character? source, ItemSpell spell)
+        internal Character ResolveApplyOn(Character target, Character? source, ItemSpell spell)
             => UserIsRecipient && spell.Target is (int)ItemTarget.User or (int)ItemTarget.Wearer or (int)ItemTarget.Self
                 ? target
                 : ItemUseFunctions.ResolveApplyOn(target, source, spell);

@@ -172,11 +172,28 @@ namespace ZoneEngine_New.Core.Entities
             _items = items;
             Inventory = new PlayerInventory();
             // The client's IP is what is left to spend; it never sees the level bonus or UsedIP split.
-            Stats.WireValueOverride = stat => stat == CharacterStat.IP ? Math.Max(0, AvailableIp) : null;
+            Stats.WireValueOverride = stat => stat == CharacterStat.IP ? Math.Max(0, AvailableIp)
+                : Stats.GetOrOne(CharacterStat.Level) >= 200 ? stat switch
+                {
+                    CharacterStat.SK => Stats.GetOrZero(CharacterStat.SK, StatDetail.Base),
+                    CharacterStat.PlayerOptions => Stats.GetOrZero(CharacterStat.PlayerOptions, StatDetail.Base)
+                        | (int)PlayerOptionsFlags.CumulativeShadowKnowledge,
+                    CharacterStat.SavedXP => Playfield?.GetService<IGameData>() is { } data
+                        ? Math.Min(Stats.GetOrZero(CharacterStat.SK, StatDetail.Base), SavedXpWatermark(data))
+                        : Stats.GetOrZero(CharacterStat.SavedSk, StatDetail.Base),
+                    CharacterStat.UnsavedXP => Stats.GetOrZero(CharacterStat.DeathSkPool, StatDetail.Base),
+                    _ => null
+                } : null;
             // Requirement folds use Stats.Get; keep this at 0 so Unset never fails NotBitAnd checks.
             Stats.Set(CharacterStat.SelectedTargetType, 0, StatDetail.Base);
             Stats.BaseChanged += stat =>
             {
+                if (stat == CharacterStat.Level && Stats.GetOrOne(CharacterStat.Level) >= 200)
+                    Stats.MarkDirty(CharacterStat.PlayerOptions);
+                if (stat == CharacterStat.SavedSk && Stats.GetOrOne(CharacterStat.Level) >= 200)
+                    Stats.MarkDirty(CharacterStat.SavedXP);
+                if (stat == CharacterStat.DeathSkPool && Stats.GetOrOne(CharacterStat.Level) >= 200)
+                    Stats.MarkDirty(CharacterStat.UnsavedXP);
                 if (!CharacterSaveState.IsCheckpointOnly(stat) && !StatCollection.IsRuntimeOnly(stat))
                     SaveState.MarkDirty();
             };
@@ -615,7 +632,7 @@ namespace ZoneEngine_New.Core.Entities
             => PerkCatalog.EarnedAlienPerkPoints(Stats.GetOrZero(CharacterStat.AlienLevel)) - UsedAlienPerkPoints;
 
         /// <summary>Expansion bit for Shadowlands; regular perks need it (Gamecode.dll 0x100536d7).</summary>
-        const int ShadowlandsExpansionBit = 0x02;
+        internal const int ShadowlandsExpansionBit = 0x02;
 
         /// <summary>Expansion bit for Alien Invasion; alien perks need it.</summary>
         const int AlienInvasionExpansionBit = 0x08;
@@ -2099,12 +2116,16 @@ namespace ZoneEngine_New.Core.Entities
 
             StoreSavePoint();
 
-            int xp = Stats.GetOrZero(CharacterStat.XP, StatDetail.Base);
+            bool shadow = level >= 200;
+            int xp = Stats.GetOrZero(shadow ? CharacterStat.SK : CharacterStat.XP, StatDetail.Base);
             int saved = Math.Max(0, xp - SavedXpWatermark(gameData));
-            Stats.Set(CharacterStat.SavedXP, xp, StatDetail.Base, dirty: true);
+            Stats.Set(shadow ? CharacterStat.SavedSk : CharacterStat.SavedXP, xp, StatDetail.Base, dirty: !shadow);
             FlushDirtyStats();
             SaveState.MarkDirty();
-            ClientFeedback.SendFormatted(this, ClientFeedback.CharacterStored, saved);
+            if (shadow)
+                ClientFeedback.SendFormatted(this, ClientFeedback.PlainText, $"Character stored. {saved} SK saved.");
+            else
+                ClientFeedback.SendFormatted(this, ClientFeedback.CharacterStored, saved);
             Logger.Info(string.Format(CultureInfo.InvariantCulture,
                 "Insurance save character={0} level={1} fee={2} xp={3} saved={4} deathPool={5}",
                 Identity.Instance, level, fee, xp, saved, Stats.GetOrZero(CharacterStat.DeathXpPool, StatDetail.Base)));
@@ -2125,8 +2146,9 @@ namespace ZoneEngine_New.Core.Entities
                 return true;
 
             StoreSavePoint();
-            int xp = Stats.GetOrZero(CharacterStat.XP, StatDetail.Base);
-            Stats.Set(CharacterStat.SavedXP, xp, StatDetail.Base, dirty: true);
+            bool shadow = Stats.GetOrOne(CharacterStat.Level) >= 200;
+            int xp = Stats.GetOrZero(shadow ? CharacterStat.SK : CharacterStat.XP, StatDetail.Base);
+            Stats.Set(shadow ? CharacterStat.SavedSk : CharacterStat.SavedXP, xp, StatDetail.Base, dirty: !shadow);
             FlushDirtyStats();
             SaveState.MarkDirty();
             Logger.Info(string.Format(CultureInfo.InvariantCulture,
@@ -2141,6 +2163,13 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         int SavedXpWatermark(IGameData gameData)
         {
+            if (Stats.GetOrOne(CharacterStat.Level) >= 200)
+            {
+                int insured = Stats.GetOrZero(CharacterStat.SavedSk, StatDetail.Base);
+                int current = Stats.GetOrZero(CharacterStat.SK, StatDetail.Base);
+                int skFloor = gameData.Progression.ShadowFloor(Stats.GetOrOne(CharacterStat.Level));
+                return insured < 0 || insured > current ? skFloor : Math.Max(skFloor, insured);
+            }
             int floor = gameData.TryGetXpLevel(Stats.GetOrOne(CharacterStat.Level), out XpLevelEntry entry) ? entry.FloorXp : 0;
             int saved = Stats.GetOrZero(CharacterStat.SavedXP, StatDetail.Base);
             int xp = Stats.GetOrZero(CharacterStat.XP, StatDetail.Base);
@@ -2149,8 +2178,8 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>
         /// A death takes the XP earned since the last save (never below the level's start; nothing below Gameplay.json
-        /// xp.deathXpLossGraceLevel, nor at shadow levels, which earn SK). The lost XP goes into the death pool, which
-        /// later kills give back (<see cref="TakeDeathPoolRecovery"/>).
+        /// xp.deathXpLossGraceLevel). Shadowlevels use cumulative SK and a separate saved watermark and pool.
+        /// Eligible later kills recover the lost currency through the shared progression calculation.
         /// </summary>
         void ApplyDeathXpLoss()
         {
@@ -2159,17 +2188,29 @@ namespace ZoneEngine_New.Core.Entities
 
             IGameData? gameData = Playfield?.GetService<IGameData>();
             int level = Stats.GetOrOne(CharacterStat.Level);
-            if (gameData == null || level < XpRules.DeathXpLossGraceLevel || level >= 200)
+            if (gameData == null || level < XpRules.DeathXpLossGraceLevel)
                 return;
 
-            int xp = Stats.GetOrZero(CharacterStat.XP, StatDetail.Base);
+            bool shadow = level >= 200;
+            int xp = Stats.GetOrZero(shadow ? CharacterStat.SK : CharacterStat.XP, StatDetail.Base);
             int keep = Math.Min(xp, SavedXpWatermark(gameData));
             int lost = xp - keep;
             if (lost <= 0)
                 return;
 
-            Stats.Set(CharacterStat.XP, keep, StatDetail.Base, dirty: true);
-            int pool = AddToDeathXpPool(lost);
+            Stats.Set(shadow ? CharacterStat.SK : CharacterStat.XP, keep, StatDetail.Base, dirty: true);
+            int pool;
+            if (shadow)
+            {
+                pool = GrowDeathXpPool(Math.Max(0, Stats.GetOrZero(CharacterStat.DeathSkPool, StatDetail.Base)), lost);
+                Stats.Set(CharacterStat.DeathSkPool, pool, StatDetail.Base);
+                Stats.Set(CharacterStat.UnsavedXP, pool, StatDetail.Base, dirty: true);
+                FlushDirtyStats();
+                SaveState.MarkDirty();
+                ClientFeedback.SendFormatted(this, ClientFeedback.PlainText, $"Your shadowknowledge pool is now {pool} SK.");
+            }
+            else
+                pool = AddToDeathXpPool(lost);
             Logger.Info(string.Format(CultureInfo.InvariantCulture,
                 "Death XP loss character={0} level={1} xp={2}->{3} lost={4} pool={5}",
                 Identity.Instance, level, xp, keep, lost, pool));
@@ -2503,6 +2544,7 @@ namespace ZoneEngine_New.Core.Entities
                 Playfield?.GetService<Pets.PetService>()?.RefreshOverEquip(this);
 
             SyncXpKillRange();
+            SyncProgressionBar();
             SyncLastPerkResetTime();
 
             // A buff or debuff that moves Martial Arts across a weapon's combined-attack requirement changes the stance;
@@ -2573,9 +2615,20 @@ namespace ZoneEngine_New.Core.Entities
         StatMessage StatUpdate(GameTuple<CharacterStat, uint>[] stats) => new() { Identity = Identity, Stats = stats };
 
         /// <summary>
-        /// XPKillRange (275) follows the level's Xp.json row. The client needs it to color targets; without it every
-        /// target shows gray.
+        /// The native SK bar uses the same threshold slots as XP, with cumulative SK floors from the validated table.
         /// </summary>
+        void SyncProgressionBar()
+        {
+            int level = Stats.GetOrOne(CharacterStat.Level);
+            if (level < 200 || Playfield?.GetService<IGameData>() is not { } data)
+                return;
+            var bar = new Dictionary<CharacterStat, int>();
+            ProgressionAwardCalculator.SetBar(bar, data, level,
+                (Stats.GetOrZero(CharacterStat.Expansion) & ShadowlandsExpansionBit) != 0);
+            foreach (var pair in bar)
+                Stats.Set(pair.Key, pair.Value, StatDetail.Base, dirty: Session?.State == SessionState.InPlay);
+        }
+
         void SyncXpKillRange()
         {
             IGameData? gameData = Playfield?.GetService<IGameData>();

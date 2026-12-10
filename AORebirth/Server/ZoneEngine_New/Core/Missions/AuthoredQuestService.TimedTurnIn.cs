@@ -8,6 +8,7 @@ using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine.Core.Missions;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Network;
@@ -121,10 +122,14 @@ public sealed partial class AuthoredQuestService
                 || !LevelEligible(definition, player.Stats.GetOrOne(CharacterStat.Level))
                 || tx.GetMission(new(player.Identity.Instance, rule.Quest))?.State != AORebirth.Interfaces.Persistence.Missions.MissionLifecycleState.Active
                 || HasCooldown(tx, player.Identity.Instance, rule, out _)) throw new InvalidOperationException("Timed turn-in turn-in is not eligible.");
-            if (!ProgressionRewardRules.TryCreateCompletionSnapshot(player.Stats.GetOrOne(CharacterStat.Level), player.Stats.GetOrZero(CharacterStat.Side), out var snapshot))
+            int level = player.Stats.GetOrOne(CharacterStat.Level);
+            var gameData = player.Playfield!.GetRequiredService<IGameData>();
+            if (!gameData.TryGetXpLevel(level, out var requirement)
+                || !ProgressionRewardRules.TryCreateCompletionSnapshot(level, player.Stats.GetOrZero(CharacterStat.Side), requirement.NextLevelXp, out var snapshot))
                 throw new InvalidOperationException("Accepted daily reward snapshot is unavailable.");
-            var progression = DirectXpRewardPlan.CreatePersistedReward(player, snapshot.XpReward);
-            if (!progression.NormalXpSuppressed && progression.LevelAfter != progression.LevelBefore + 1)
+            var progression = DirectXpRewardPlan.CreatePersistedReward(player, snapshot.XpReward,
+                level >= 200 ? ProgressionRewardUnit.ShadowKnowledge : ProgressionRewardUnit.Experience);
+            if (level < 200 && !progression.NormalXpSuppressed && progression.ResearchXp == 0 && progression.LevelAfter != progression.LevelBefore + 1)
                 throw new InvalidOperationException("Timed turn-in full-level reward cannot project exactly one level from this persisted XP state.");
             CompleteTimed(tx, player, rule, rule.Quest, rule.Objective, "complete-quest");
             long tokens = 0;
@@ -138,14 +143,14 @@ public sealed partial class AuthoredQuestService
             }
             // The stat-reward API needs a mutation to record its idempotent ledger stage. XP-off records
             // the plan's unchanged XP without normalizing progression or discarding the independent rewards.
-            MissionStatMutationData[] xpMutations = progression.NormalXpSuppressed
-                ? [new() { StatIdentityType = (int)player.Identity.Type, StatId = (int)CharacterStat.XP,
-                    Kind = AORebirth.Interfaces.Persistence.Missions.MissionStatMutationKind.Set,
-                    Value = progression.ExperienceAfter, MinimumValue = 0, MaximumValue = int.MaxValue }]
-                : progression.Stats.Select(value => new MissionStatMutationData { StatIdentityType = (int)player.Identity.Type, StatId = (int)value.Key,
-                    Kind = AORebirth.Interfaces.Persistence.Missions.MissionStatMutationKind.Set, Value = value.Value, MinimumValue = 0, MaximumValue = int.MaxValue }).ToArray();
+            MissionStatMutationData[] xpMutations = progression.Mutation.Stats.Select(value => new MissionStatMutationData { StatIdentityType = (int)player.Identity.Type, StatId = value.StatId,
+                    Kind = AORebirth.Interfaces.Persistence.Missions.MissionStatMutationKind.Set, Value = value.StatValue, MinimumValue = 0, MaximumValue = int.MaxValue }).ToArray();
+            if (xpMutations.Length == 0)
+                xpMutations = [new() { StatIdentityType = (int)player.Identity.Type, StatId = (int)CharacterStat.XP,
+                    Kind = MissionStatMutationKind.Set, Value = progression.ExperienceAfter, MinimumValue = 0, MaximumValue = int.MaxValue }];
             RequireNewReward(tx.TryApplyCharacterStatReward(new(new(player.Identity.Instance, rule.Quest), rule.XpRewardKey), "character-stats", xpMutations,
                 ProgressionRewardRules.CreateFullLevelXpEffectReference(snapshot.LevelBefore, snapshot.XpReward), _now().Ticks));
+            progression.SaveComposite(tx);
             Accept(tx, rule.CooldownQuest);
             string until = _now().AddSeconds(rule.CooldownSeconds).ToString("o", CultureInfo.InvariantCulture);
             AuthoredMissionProgression.SetFlag(tx, Definition(rule.CooldownQuest), rule.CooldownFlag, until, _now().Ticks);

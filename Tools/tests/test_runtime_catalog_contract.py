@@ -15,6 +15,20 @@ SPEC.loader.exec_module(CONTRACT)
 
 
 class RuntimeCatalogContractTests(unittest.TestCase):
+    def test_registered_progression_provider_requires_its_owned_catalog(self):
+        source = '''
+            const string FileName = "Progression.json";
+            object Register() => new ContentModule<Policy>("CharacterProgression", 1,
+                [new(FileName, Required: false, AllowOverride: true)], [], Load);
+        '''
+        self.assertEqual(list(CONTRACT.csharp_catalog_reads("ProgressionCatalog.cs", source, {})), ["Progression.json"])
+        self.write(self.zone / "ProgressionCatalog.cs", source)
+        self.admitted.add("Progression.json")
+        with self.assertRaisesRegex(ValueError, "Required catalogs unavailable.*Progression"):
+            self.verify(self.content)
+        self.write(self.content / "Progression.json", json.dumps({"Version": 1}))
+        self.assertIn("Progression.json", self.verify(self.content))
+
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

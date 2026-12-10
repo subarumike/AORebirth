@@ -38,13 +38,16 @@ namespace AORebirth.Interfaces.Persistence.Characters
     [DataContract]
     public sealed class WorldKillXpGrant
     {
-        public WorldKillXpGrant(bool alien, int earned, int amount, double capPercent, bool countInvader)
+        public WorldKillXpGrant(bool alien, int earned, int amount, double capPercent, bool countInvader,
+            bool? shadowlands = null, bool grey = false)
         {
             Alien = alien;
             Earned = earned;
             Amount = amount;
             CapPercent = capPercent;
             CountInvader = countInvader;
+            Shadowlands = shadowlands;
+            Grey = grey;
         }
 
         [DataMember(Name = nameof(Alien), IsRequired = true, Order = 0)]
@@ -61,6 +64,13 @@ namespace AORebirth.Interfaces.Persistence.Characters
 
         [DataMember(Name = nameof(CountInvader), IsRequired = true, Order = 4)]
         public bool CountInvader { get; private set; }
+
+        /// <summary>Kill-time source classification. Null identifies an older payload whose source was not recorded.</summary>
+        [DataMember(Name = nameof(Shadowlands), IsRequired = false, Order = 5)]
+        public bool? Shadowlands { get; private set; }
+
+        [DataMember(Name = nameof(Grey), IsRequired = false, Order = 6)]
+        public bool Grey { get; private set; }
     }
 
     public sealed class WorldKillXpAward
