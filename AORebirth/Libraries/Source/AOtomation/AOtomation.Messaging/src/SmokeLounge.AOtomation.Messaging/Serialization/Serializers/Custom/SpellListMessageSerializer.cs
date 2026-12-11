@@ -20,7 +20,7 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
     /// Capture 20260722-keeper-exect-nano SpellList layouts:
     /// Named cast (Ambient Restoration): NanoEffect without GfxFade, Character,
     /// Int16BE name length + ASCII name + 6 zero pad.
-    /// GfxEffect fire: full NanoEffect, Identity.None, Character, 8 zero pad.
+    /// A single unnamed GfxEffect uses a full NanoEffect, Identity.None, Character and nine trailing zeros.
     /// </summary>
     public class SpellListMessageSerializer : ISerializer
     {
@@ -174,6 +174,8 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
             else if (effects.Length > 0)
             {
                 streamWriter.WriteBytes(new byte[8]);
+                if (effects.Length == 1 && effects[0]?.Effect.Type == IdentityType.GfxEffect)
+                    streamWriter.WriteByte(0);
             }
         }
 

@@ -12,6 +12,45 @@ namespace ZoneEngine_New.Tests
     public sealed class TeleportDestinationCatalogTests
     {
         [TestMethod]
+        public void DirectUseRedirectRequiresTheExactPlacementAndOriginalTeleport()
+        {
+            const string json = """
+                { "Routes": [
+                    { "Playfield": 100, "Type": "Terminal", "Instance": "C0000001",
+                      "DestinationPlayfield": 200, "X": 3.25, "Y": 4.5, "Z": 5,
+                      "OnUseTeleport": { "TemplateId": 123, "Playfield": 0, "X": 1, "Y": 2, "Z": 3, "RequireMissionBit": 8 } }
+                ] }
+                """;
+            var catalog = new TeleportDestinationCatalog(TeleportDestinationCatalog.Parse(json));
+            const uint instance = 0xC0000001;
+            const int terminal = (int)SmokeLounge.AOtomation.Messaging.GameData.IdentityType.Terminal;
+            var route = catalog.GetDirectUse(100, terminal, instance);
+            Assert.IsNotNull(route);
+            Assert.AreEqual(200, route.Playfield);
+            Assert.AreEqual(3.25f, route.X);
+            Assert.AreEqual(8, route.Original.RequireMissionBit);
+            Assert.IsTrue(route.Original.Matches(123, 0, 1, 2, 3));
+            Assert.IsFalse(route.Original.Matches(124, 0, 1, 2, 3));
+            Assert.IsFalse(route.Original.Matches(123, 1, 1, 2, 3));
+            Assert.IsFalse(route.Original.Matches(123, 0, 1, 2, 4));
+            Assert.IsNull(catalog.GetDirectUse(101, terminal, instance));
+            Assert.IsNull(catalog.GetDirectUse(100, terminal, instance + 1));
+            Assert.IsNull(catalog.GetDirectUse(100, terminal + 1, instance));
+            Assert.IsFalse(catalog.TryGetLanding(100, terminal, instance, out _, out _, out _));
+            Assert.IsFalse(catalog.TryGet(100, terminal, instance, out _, out _, out _));
+            Assert.ThrowsExactly<InvalidDataException>(() =>
+                new TeleportDestinationCatalog(TeleportDestinationCatalog.Parse(json.Replace("\"RequireMissionBit\": 8", "\"RequireMissionBit\": -1"))));
+            Assert.ThrowsExactly<InvalidDataException>(() =>
+                new TeleportDestinationCatalog(TeleportDestinationCatalog.Parse(json.Replace("3.25", "1e80"))));
+            foreach (string field in new[] { "TemplateId", "Playfield", "X", "Y", "Z", "RequireMissionBit" })
+            {
+                var incomplete = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+                Assert.IsTrue(incomplete["Routes"]![0]!["OnUseTeleport"]!.AsObject().Remove(field));
+                Assert.ThrowsExactly<KeyNotFoundException>(() => TeleportDestinationCatalog.Parse(incomplete.ToJsonString()));
+            }
+        }
+
+        [TestMethod]
         [DataRow(800, 3081)]
         [DataRow(3081, 954)]
         public void Observed_backyard_route_faces_into_destination(int sourcePf, int destinationPf)

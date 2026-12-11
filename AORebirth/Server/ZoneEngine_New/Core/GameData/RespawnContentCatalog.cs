@@ -17,6 +17,16 @@ public sealed class RespawnContentCatalog
 
     public float[] Position { get; set; } = [];
 
+    /// <summary>Optional destination for characters who die outside the starter area with only a starter save.</summary>
+    public StarterExit? OutsideStartArea { get; init; }
+
+    public sealed class StarterExit
+    {
+        public required int[] InteriorPlayfields { get; init; }
+        public required int PlayfieldId { get; init; }
+        public required float[] Position { get; init; }
+    }
+
     /// <summary>
     /// Where a character that has never saved comes back: the new-character start (NewCharacter.json StartLocation,
     /// Arete Landing). 0 when that file has none; then <see cref="PlayfieldId"/> / <see cref="Position"/> are used.
@@ -33,6 +43,9 @@ public sealed class RespawnContentCatalog
         string path = Path.Combine(root, GameDataPaths.RespawnFileName);
         RespawnContentCatalog content = File.Exists(path) ? Parse(File.ReadAllText(path)) : new RespawnContentCatalog();
         content.ReadStartLocation(Path.Combine(root, GameDataPaths.NewCharacterFileName));
+        if (content.OutsideStartArea is { } exit &&
+            (content.StartPlayfieldId <= 0 || content.StartPlayfieldId == exit.PlayfieldId))
+            content.StartLocationError ??= "OutsideStartArea requires a distinct new-character start playfield.";
         return content;
     }
 
@@ -93,5 +106,12 @@ public sealed class RespawnContentCatalog
         {
             throw new InvalidDataException("Invalid respawn content.");
         }
+
+        if (OutsideStartArea is { } exit &&
+            (exit.PlayfieldId <= 0 || exit.Position is not { Length: 3 }
+             || exit.Position.Any(value => !float.IsFinite(value))
+             || exit.InteriorPlayfields == null
+             || exit.InteriorPlayfields.Any(id => id <= 0 || id == exit.PlayfieldId)))
+            throw new InvalidDataException("Invalid OutsideStartArea respawn content.");
     }
 }

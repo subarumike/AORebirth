@@ -12,6 +12,7 @@ using ZoneEngine_New.Core.Chat;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Playfield;
+using ZoneEngine_New.Core.Playfield.Locality;
 
 using MsgVector3 = SmokeLounge.AOtomation.Messaging.GameData.Vector3;
 using Vector3 = AORebirth.Core.Vector.Vector3;
@@ -416,6 +417,14 @@ public sealed class NpcScriptRunner
                     DoGfx(op);
                     break;
 
+                case ScriptOpCode.SpellGfx:
+                    DoSpellGfx(IntValue(op.A));
+                    break;
+
+                case ScriptOpCode.EngageNearby:
+                    _npc.Brain?.EngageNearbySpawn(_program.Strings[op.A], op.B);
+                    break;
+
                 case ScriptOpCode.Despawn:
                     _handler = -1;
                     _suspendedHandler = -1;
@@ -502,6 +511,8 @@ public sealed class NpcScriptRunner
             case ScriptPredicate.VarGreaterThan: return Var(op.B) > op.C;
             case ScriptPredicate.HealthBelow: return HealthPercent() < op.B;
             case ScriptPredicate.HasTarget: return (_npc.FightingTarget.Instance != 0) == (op.B != 0);
+            // Incoming attacks and threat can precede target selection by a brain tick.
+            case ScriptPredicate.InCombat: return (_npc.IsInCombat || _npc.Brain?.Hate.IsEmpty == false) == (op.B != 0);
             case ScriptPredicate.Chance: return NextInt(0, 99) < op.B;
             default: return false;
         }
@@ -680,6 +691,27 @@ public sealed class NpcScriptRunner
         }
 
         spawns.SpawnDroppedItem(item, at, _npc.Rotation, Identity.None, TimeSpan.FromSeconds(op.D));
+    }
+
+    void DoSpellGfx(int gfx)
+    {
+        if (gfx <= 0 || gfx == GfxTriggerMessage.NoGfx || _npc.IsDead || _npc.Cell == null || _npc.Playfield is not { } playfield)
+            return;
+
+        // Each pulse needs a fresh effect identity, even when the visual is repeated.
+        var effect = new NanoEffect
+        {
+            Effect = playfield.GetRequiredService<DynelRegistry>().AllocateGfxEffectIdentity(),
+            Unknown1 = 4,
+            Hits = 1,
+            GfxValue = gfx
+        };
+        playfield.GetRequiredService<PlayfieldLocality>().Announce(_npc, new SpellListMessage
+        {
+            Identity = _npc.Identity,
+            Character = _npc.Identity,
+            NanoEffects = [effect]
+        });
     }
 
     void DoGfx(ScriptOp op)

@@ -32,12 +32,44 @@ public sealed class AcceptedQuestPropTests
             Assert.IsTrue(w.Registry.TryGet(Target(definition.Instance), out var prop));
             var wire = (SimpleItemFullUpdateMessage)prop!.BuildSpawnMessage();
             Assert.AreEqual(Target(definition.Instance), wire.Identity);
+            Assert.AreEqual(0, wire.Identitytype); // The placement uses world coordinates on the wire.
+            Assert.AreEqual(0, wire.Instance);
             Assert.AreEqual(definition.Position[0], wire.Coordinate.X); Assert.AreEqual(definition.Position[1], wire.Coordinate.Y);
             Assert.AreEqual(definition.Position[2], wire.Coordinate.Z); Assert.AreEqual(6553, wire.Playfield);
             Assert.AreEqual(8, wire.Stats.Length);
             Assert.AreEqual(0x80003201u, wire.Stats.Single(stat => stat.Value1 == CharacterStat.Flags).Value2);
             Assert.AreEqual((uint)definition.TemplateId, wire.Stats.Single(stat => stat.Value1 == CharacterStat.ACGItemTemplateID).Value2);
         }
+    }
+
+    [TestMethod]
+    [DataRow(null, true, 0, false, true)]
+    [DataRow(null, true, 37, false, false)]
+    [DataRow(null, true, 0, true, false)]
+    [DataRow("TST1", false, 0, false, true)]
+    [DataRow("TST1", false, 37, false, false)]
+    [DataRow("TST1", false, 0, true, false)]
+    [DataRow("TST1", true, 0, false, false)]
+    [DataRow("TST1", true, 37, false, true)]
+    [DataRow("TST1", true, 37, true, true)]
+    public void PropRoutingValidatesSourceRequirements(string? quest, bool itemTarget, int tool, bool consume, bool valid)
+    {
+        var prop = new QuestPropDefinition
+        {
+            TemplateQuest = quest, Action = quest == null ? "action" : "",
+            ItemTarget = itemTarget, SourceItemId = tool, ConsumeSource = consume,
+            Position = [1, 2, 3], Rotation = [0, 0, 0, 1]
+        };
+        var content = new InteractionContent { Props = [prop] };
+        content.Actions.Add("action", new InteractionAction());
+        if (valid)
+            content.Validate();
+        else
+            Assert.ThrowsException<System.IO.InvalidDataException>(() => content.Validate());
+
+        prop.Action = "action";
+        prop.TemplateQuest = "TST1";
+        Assert.ThrowsException<System.IO.InvalidDataException>(() => content.Validate());
     }
 
     [TestMethod]

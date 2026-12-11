@@ -111,10 +111,9 @@ JsonSchemaExporterOptions Exporter()
                     }
                 }
             }
-            // Quests.json reward items live in QuestRewards.json, keyed by Reward.Hash; Records is not read from it.
-            if (context.TypeInfo.Type == typeof(QuestReward) && node is JsonObject rewardNode
-                && rewardNode["properties"] is JsonObject rewardProperties)
-                rewardProperties.Remove("Records");
+            if (context.PropertyInfo is { Name: nameof(QuestObjective.KillNpcAlternatives) } alternatives
+                && alternatives.DeclaringType == typeof(QuestObjective) && node is JsonObject hashes)
+                hashes["items"] = new JsonObject { ["type"] = "string", ["minLength"] = 1 };
             if (node is JsonObject obj && obj.ContainsKey("properties") && !obj.ContainsKey("additionalProperties"))
                 obj["additionalProperties"] = false;
             return node;
@@ -165,7 +164,7 @@ static void RefineQuestProperty(string name, JsonObject node)
         case nameof(QuestTemplate.Action):
             node["enum"] = new JsonArray("KillOne", "KillMultiple", "TargetNpc", "TalkTo", "FindItem", "FindItem2",
                 "ReturnToQuestGiver", "UseItemOnCharacter", "UseItemOnCharacterDev", "UseItemOnItem", "Assemble", "Equip",
-                "CreateItem", "BringItemHere", "EscortItem", "Escort");
+                "CreateItem", "BringItemHere", "EscortItem", "Escort", "TradeItem", "UseItem");
             break;
         case nameof(QuestTemplate.Flags):
             node["pattern"] = "^(None|" + flag + "(, " + flag + ")*)$";
@@ -174,6 +173,9 @@ static void RefineQuestProperty(string name, JsonObject node)
         case nameof(QuestTemplate.MissionBit):
             node["minimum"] = 0;
             node["maximum"] = MissionBits.Count - 1;
+            break;
+        case nameof(QuestTemplate.StarterItemId):
+            node["minimum"] = 1;
             break;
         case nameof(QuestTemplate.IconId):
         case nameof(QuestTemplate.QasInstance):
@@ -187,7 +189,18 @@ static JsonSerializerOptions LoaderOptions(Type loader, JsonNamingPolicy? naming
 {
     var source = loader.GetField("JsonOptions", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
         as JsonSerializerOptions ?? throw new InvalidOperationException(loader.Name + ".JsonOptions not found.");
-    var options = new JsonSerializerOptions(source) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+    var resolver = new DefaultJsonTypeInfoResolver();
+    if (loader == typeof(QuestTemplate))
+    {
+        // Exclude external reward records before exporting so StartItems can own its item schema.
+        resolver.Modifiers.Add(type =>
+        {
+            if (type.Type == typeof(QuestReward))
+                type.Properties.Remove(type.Properties.Single(p => p.Name == nameof(QuestReward.Records)));
+        });
+    }
+
+    var options = new JsonSerializerOptions(source) { TypeInfoResolver = resolver };
     if (naming != null)
         options.PropertyNamingPolicy = naming;
     return options;

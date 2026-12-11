@@ -344,8 +344,8 @@ public sealed class KnubotCatalog
     }
 
     /// <summary>
-    /// The script for <paramref name="npc"/>: by its content NPC identity or placement key, then the hash it
-    /// spawned from, then its template hash.
+    /// The script for <paramref name="npc"/>: check content and placement identities first, then its
+    /// playfield-qualified spawn hash, global spawn hash, and template hash.
     /// </summary>
     public bool TryResolve(NpcCharacter npc, out KnubotScript script) => Resolve(_byNpc, npc, out script);
 
@@ -358,6 +358,10 @@ public sealed class KnubotCatalog
 
         if (npc.Playfield?.GetRequiredService<NpcContentActivationService>().TryGetBinding(npc, out NpcContentBinding binding) == true
             && (Find(byNpc, binding.ContentNpcIdentity, out script) || Find(byNpc, binding.PlacementIdentity, out script)))
+            return true;
+
+        if (npc.Playfield is { } playfield && !string.IsNullOrEmpty(npc.SpawnHash)
+            && byNpc.TryGetValue(string.Create(CultureInfo.InvariantCulture, $"{playfield.ResourceId}:{npc.SpawnHash}"), out script!))
             return true;
 
         return Find(byNpc, npc.SpawnHash, out script) || Find(byNpc, npc.MobTemplate?.Hash, out script);
@@ -474,6 +478,13 @@ public sealed class KnubotCatalog
 
             if (source.Credits < 0)
                 tradeErrors.Add("Credits cannot be negative");
+            if (source.CompleteQuest is string questHash && (source.InspectItems || source.Credits != 0
+                || source.GrantMissionBit.HasValue || !load.Quests.TryGet(questHash, out var quest)
+                || quest.Action != "TradeItem" || string.IsNullOrWhiteSpace(quest.Objective.Npc) || items.Count != 1
+                || items[0].Hash != quest.Objective.SpecItem || items[0].Count != (quest.Objective.Count ?? 1)))
+                tradeErrors.Add("CompleteQuest requires the exact item and count of a TradeItem quest");
+            if (source.GrantMissionBit is int bit && (!MissionBits.IsValid(bit) || source.Credits <= 0 || source.InspectItems))
+                tradeErrors.Add("GrantMissionBit needs a valid mission bit and a paid, consuming trade");
             if (items.Count == 0 && source.Credits == 0 && tradeErrors.Count == 0)
                 tradeErrors.Add("needs Items or Credits");
             // An inspection hands everything back, so it has items to look at and no credits it would pretend to take.
@@ -488,7 +499,7 @@ public sealed class KnubotCatalog
             foreach (string error in tradeErrors)
                 errors.Add("trade '" + pair.Key + "': " + error);
 
-            trades.Add(new KnubotTrade(pair.Key, conditions, items.ToArray(), source.Credits, target, source.InspectItems));
+            trades.Add(new KnubotTrade(pair.Key, conditions, items.ToArray(), source.Credits, target, source.InspectItems, source.GrantMissionBit, source.CompleteQuest));
         }
 
         foreach (KnubotLine line in lines.Values)

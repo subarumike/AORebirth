@@ -95,7 +95,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
             => !_disposed && (!_objects.TryGetValue(owner, out ObjectRuntime? runtime) || runtime.UseEnabled);
 
         public bool BeginUse(StaticDynel owner, Player user)
-            => BeginEvent(owner, user, EventType.OnUse);
+            => BeginEvent(owner, user, EventType.OnUse, new SpellCriteria { DirectUseOwner = owner });
 
         /// <summary>Applies an authored static event with the same owner/retention rules as use.</summary>
         public bool BeginEvent(StaticDynel owner, Player user, EventType eventType, SpellCriteria? criteria = null)
@@ -123,7 +123,10 @@ namespace ZoneEngine_New.Core.WorldSimulation
                     _playfield.GetRequiredService<IInventoryRepository>(),
                     _playfield.GetRequiredService<IItemBuilder>(), criteria);
 
-            return ApplyRows(rows, context, consumableVicinity);
+            // Only this invocation's own Teleport rows may use the clicked placement's route.
+            // A later signal or state entry reuses the invoker context but starts a separate event.
+            return ApplyRows(rows, context, consumableVicinity,
+                directUseOwner: eventType == EventType.OnUse ? criteria?.DirectUseOwner : null);
         }
 
         internal static bool EndsVicinityOwner(ItemSpell row)
@@ -311,7 +314,8 @@ namespace ZoneEngine_New.Core.WorldSimulation
             }
         }
 
-        bool ApplyRows(IReadOnlyList<ItemSpell> rows, AreaTriggerContext context, bool consumableVicinity = false)
+        bool ApplyRows(IReadOnlyList<ItemSpell> rows, AreaTriggerContext context, bool consumableVicinity = false,
+            StaticDynel? directUseOwner = null)
         {
             bool admitted = rows.Count == 0;
             bool invokedEffect = false;
@@ -331,7 +335,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
                     && (endsOwner || IsImmediateOwnerSet(row, CharacterStat.TimeExist)))
                     continue;
 
-                var action = new RetainedAction(row.Copy(), selected, _time);
+                var action = new RetainedAction(row.Copy(), selected, _time, row.Is(FunctionType.Teleport) ? directUseOwner : null);
                 if (row.TickCount > 1 || interval != 0)
                 {
                     Get(selected.ExecutionTarget).Retained.Add(action);
@@ -413,7 +417,9 @@ namespace ZoneEngine_New.Core.WorldSimulation
             {
                 action.Remaining--;
             }
-            return Execute(action.Row, action.Context);
+            if (action.DirectUseOwner != null && !IsCurrent(action.DirectUseOwner))
+                return false;
+            return Execute(action.Row, action.Context, action.DirectUseOwner);
         }
 
         bool MeetsRequirements(ItemSpell row, AreaTriggerContext context)
@@ -430,7 +436,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 context.Target != null ? Subject(context.Target) : null);
         }
 
-        bool Execute(ItemSpell row, AreaTriggerContext context)
+        bool Execute(ItemSpell row, AreaTriggerContext context, StaticDynel? directUseOwner)
         {
             if (IsAreaTrigger(row))
                 return ExecuteTrigger(row, context, CanCompleteWorldAction(row, context));
@@ -475,7 +481,8 @@ namespace ZoneEngine_New.Core.WorldSimulation
             // player effects require the exact original session, never a replacement login.
             if (context.Owner is StaticDynel owner && context.HasCurrentInvoker)
                 return owner.Template.ExecuteStaticSpell(row, context.Invoker!,
-                    new SpellCriteria { TriggerContext = context, SourceDoorInstance = context.SourceDoorInstance },
+                    new SpellCriteria { TriggerContext = context, SourceDoorInstance = context.SourceDoorInstance,
+                        DirectUseOwner = directUseOwner },
                     requirementsAlreadyChecked: true);
             return false;
         }
@@ -660,10 +667,11 @@ namespace ZoneEngine_New.Core.WorldSimulation
             public float Remaining { get; set; } = count;
         }
 
-        sealed class RetainedAction(ItemSpell row, AreaTriggerContext context, double now)
+        sealed class RetainedAction(ItemSpell row, AreaTriggerContext context, double now, StaticDynel? directUseOwner)
         {
             public ItemSpell Row { get; } = row;
             public AreaTriggerContext Context { get; } = context;
+            public StaticDynel? DirectUseOwner { get; } = directUseOwner;
             public int Remaining { get; set; } = row.TickCount;
             public double LastTime { get; set; } = now;
         }

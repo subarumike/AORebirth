@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Core.Data
 {
     using System;
     using System.Collections.Generic;
+    using SmokeLounge.AOtomation.Messaging.GameData;
 
     /// <summary>One durability boundary for every participant's items, nanos and final cash.</summary>
     public interface ITradePersistence
@@ -14,7 +15,8 @@ namespace ZoneEngine_New.Core.Data
     /// (a VP shop's Victory Points) committed with the cash; 0 when none.
     /// </summary>
     public sealed record TradeCharacterWrite(int CharacterId, int Cash, IReadOnlyList<int> UploadedNanoIds,
-        int CurrencyStat = 0, int CurrencyValue = 0, IReadOnlyList<ActiveNanoRecord>? ActiveNanos = null);
+        int CurrencyStat = 0, int CurrencyValue = 0, IReadOnlyList<ActiveNanoRecord>? ActiveNanos = null,
+        (CharacterStat Stat, int Value)? MissionFlags = null);
 
     public sealed record TradePersistenceBatch(
         IReadOnlyList<ItemInstanceRecord> Inserts,

@@ -37,6 +37,16 @@
         "type": "integer",
         "minimum": 0
       },
+      "StarterItemId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "Repeatable": {
+        "type": "boolean"
+      },
       "Scope": {
         "type": "string",
         "enum": [
@@ -62,7 +72,9 @@
           "CreateItem",
           "BringItemHere",
           "EscortItem",
-          "Escort"
+          "Escort",
+          "TradeItem",
+          "UseItem"
         ]
       },
       "Summary": {
@@ -82,6 +94,16 @@
               "string",
               "null"
             ]
+          },
+          "KillNpcAlternatives": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "FindChance": {
             "type": [
@@ -144,6 +166,25 @@
           },
           "Xp": {
             "type": "integer"
+          },
+          "ProgressionUnit": {
+            "enum": [
+              "Experience",
+              "ShadowKnowledge",
+              "LevelPercent"
+            ]
+          },
+          "ShadowKnowledgeEligible": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "FactionScaling": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "additionalProperties": false
@@ -154,7 +195,37 @@
           "null"
         ],
         "items": {
-          "$ref": "#/items/properties/Reward/properties/Records/items/items"
+          "type": "object",
+          "properties": {
+            "Hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "Id": {
+              "type": "integer"
+            },
+            "HighId": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "Name": {
+              "type": "string"
+            },
+            "Quality": {
+              "type": "integer"
+            },
+            "Count": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
         }
       },
       "Waypoint": {

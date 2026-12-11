@@ -2015,8 +2015,7 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         /// <summary>
-        /// Where a death brings this character back: the stuck location after a failed resolution, else the last save
-        /// point, else the new-character start (Arete Landing), else Respawn.json. Throws when none is configured.
+        /// Resolve a death or dead logout. A starter save only applies inside the starter area when an exit is configured.
         /// </summary>
         (int Playfield, Vector3 Landing) ResolveRespawn(Playfield playfield)
         {
@@ -2027,7 +2026,17 @@ namespace ZoneEngine_New.Core.Entities
                 return (stuck.Playfield, new Vector3(stuck.X, stuck.Y, stuck.Z));
             }
 
-            return ResolveSavePointDestination(playfield);
+            var destination = ResolveSavePointDestination(playfield);
+            var respawn = playfield.GetService<IGameData>()?.RespawnContent;
+            if (respawn?.OutsideStartArea is not { } exit || destination.Playfield != respawn.StartPlayfieldId)
+                return destination;
+
+            // Generated dungeons belong to their entrance area, even when the instance has its own playfield ID.
+            int area = playfield is QuestDungeonPlayfield dungeon ? dungeon.Entrance.PlayfieldId : playfield.ResourceId;
+            if (area == respawn.StartPlayfieldId || exit.InteriorPlayfields.Contains(area))
+                return destination;
+
+            return (exit.PlayfieldId, new Vector3(exit.Position[0], exit.Position[1], exit.Position[2]));
         }
 
         /// <summary>

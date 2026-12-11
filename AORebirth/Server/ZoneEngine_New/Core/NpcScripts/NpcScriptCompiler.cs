@@ -359,6 +359,24 @@ public sealed class NpcScriptCompiler
                 CompileGfx(value, ctx);
                 return;
 
+            case "SpellGfx":
+                if (TryValueRef(value, ScriptParamType.Gfx, ctx, out int spellGfx, ParseGfxId))
+                    ctx.Ops.Add(new ScriptOp(ScriptOpCode.SpellGfx, spellGfx));
+                else
+                    ctx.Error("SpellGfx needs a valid effect id or a $Gfx parameter");
+                return;
+
+            case "EngageNearby":
+            {
+                string? hash = GetString(value, "Hash");
+                int radius = GetInt(value, "Radius", 0);
+                if (string.IsNullOrWhiteSpace(hash) || !_gameData.HasMobTemplate(hash) || radius is < 1 or > 100)
+                    ctx.Error("EngageNearby needs a known NPC spawn hash and a radius of 1..100 meters");
+                else
+                    ctx.Ops.Add(new ScriptOp(ScriptOpCode.EngageNearby, ctx.String(hash), radius));
+                return;
+            }
+
             case "Despawn":
                 ctx.Ops.Add(new ScriptOp(ScriptOpCode.Despawn));
                 return;
@@ -799,6 +817,16 @@ public sealed class NpcScriptCompiler
             predicate = ScriptPredicate.HasTarget;
             b = GetBool(value, "HasTarget", true) ? 1 : 0;
         }
+        else if (value.TryGetProperty("InCombat", out JsonElement combat))
+        {
+            if (combat.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            {
+                ctx.Error("If: InCombat must be a boolean");
+                return;
+            }
+            predicate = ScriptPredicate.InCombat;
+            b = combat.GetBoolean() ? 1 : 0;
+        }
         else if (value.TryGetProperty("Chance", out _))
         {
             predicate = ScriptPredicate.Chance;
@@ -956,7 +984,17 @@ public sealed class NpcScriptCompiler
                     return null;
                 }
 
-                patrol = new ScriptPatrol(route, GetBool(patrolElement, "Run", false));
+                if (patrolElement.TryGetProperty("ResumeAfterEvade", out JsonElement resume)
+                    && resume.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                {
+                    problems.Add(where + "Movement.Patrol.ResumeAfterEvade must be a boolean");
+                    return null;
+                }
+
+                patrol = new ScriptPatrol(route, GetBool(patrolElement, "Run", false))
+                {
+                    ResumeAfterEvade = resume.ValueKind == JsonValueKind.True
+                };
             }
             else if (movement.TryGetProperty("Wander", out JsonElement wanderElement))
             {

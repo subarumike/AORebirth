@@ -368,7 +368,10 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
             KnubotContext context = Context(conversation);
             ZoneEngine_New.Core.Inventory.Item[] offered = session.InitiatorOffer.Items.Values.ToArray();
             KnubotTrade? trade = conversation.Script.Trades.FirstOrDefault(x => KnubotCondition.All(x.If, context) && x.Matches(offered, credits));
-            if (trade == null || (!trade.InspectItems && !effects.Trades.TryCommitKnubot(player, npc, credits)))
+            Func<ZoneEngine_New.Core.Inventory.Item[], bool>? earnQuest = trade?.CompleteQuest is string hash
+                ? items => effects.Quests.TryEarnItemHandIn(player, npc, hash, items)
+                : null;
+            if (trade == null || (!trade.InspectItems && !effects.Trades.TryCommitKnubot(player, npc, credits, trade.GrantMissionBit, earnQuest)))
             {
                 effects.Trades.EndKnubot(player, npc, refund, trade == null ? "no matching trade" : "commit failed");
                 // The items are back with the player; a script may have the NPC say why.
@@ -386,6 +389,9 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
             // Inspected, not given: everything offered goes back (as on a refusal), then the trade's line runs.
             if (trade.InspectItems)
                 effects.Trades.EndKnubot(player, npc, refund, "inspected");
+
+            if (trade.CompleteQuest is string completedQuest)
+                effects.Quests.TryComplete(player, completedQuest, out _);
 
             logger.Info(string.Format(CultureInfo.InvariantCulture, "Knubot {0}: trade '{1}' {2} char={3}",
                 conversation.Script.Id, trade.Id, trade.InspectItems ? "inspected for" : "taken from", player.Identity.Instance));

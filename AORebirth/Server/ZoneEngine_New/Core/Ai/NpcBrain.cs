@@ -29,6 +29,8 @@ namespace ZoneEngine_New.Core.Ai
 
     public sealed class NpcBrain
     {
+        enum TreeReset { None, RestartPatrol, ResumePatrol }
+
         readonly GroveGames.BehaviourTree.BehaviourTree _tree;
         readonly NpcNanoCaster _nanos;
         readonly List<Vector3> _pathScratch = new(2);
@@ -36,8 +38,9 @@ namespace ZoneEngine_New.Core.Ai
         readonly List<System.Numerics.Vector3> _reachPathScratch = new(8);
         readonly List<System.Numerics.Vector3> _planScratch = new(8);
         Identity _currentTarget = Identity.None;
+        Identity _scriptOpponent = Identity.None;
         bool _leashing;
-        bool _treeResetPending;
+        TreeReset _pendingTreeReset;
         bool _followAnnounced;
         Vector3 _segmentDestination = new(0, 0, 0);
         Vector3 _segmentEnd = new(0, 0, 0);
@@ -385,9 +388,12 @@ namespace ZoneEngine_New.Core.Ai
         /// <summary>The patrol runs between its waypoints (Movement.Patrol.Run); without it the NPC walks.</summary>
         public bool PatrolRun { get; set; }
 
+        /// <summary>Keep the current waypoint when an evade ends back at home.</summary>
+        internal bool ResumePatrolAfterEvade { get; set; }
+
         /// <summary>
-        /// The waypoint the patrol is heading for. Kept on the brain, not in PatrolNode: the node ends every think so
-        /// the root re-checks leash and combat, and starts the route over only on a tree reset.
+        /// The waypoint the patrol is heading for. The brain keeps the cursor because PatrolNode ends
+        /// every think so the root can re-check leash and combat.
         /// </summary>
         internal int PatrolIndex { get; private set; }
 
@@ -533,12 +539,13 @@ namespace ZoneEngine_New.Core.Ai
             _thinkSerial++;
             LastThinkUtc = DateTime.UtcNow;
 
-            if (_treeResetPending)
+            if (_pendingTreeReset != TreeReset.None)
             {
-                _treeResetPending = false;
+                TreeReset reset = _pendingTreeReset;
+                _pendingTreeReset = TreeReset.None;
                 _tree.Reset();
-                // After a reset the patrol starts its route over, as it did when the node held the cursor.
-                PatrolIndex = 0;
+                if (reset == TreeReset.RestartPatrol)
+                    PatrolIndex = 0;
                 PatrolAnchor = null;
             }
 
@@ -756,6 +763,7 @@ namespace ZoneEngine_New.Core.Ai
 
         public void ClearHate()
         {
+            _scriptOpponent = Identity.None;
             Hate.Clear();
             _threatOnlyCalls.Clear();
             _currentTarget = Identity.None;
@@ -861,6 +869,43 @@ namespace ZoneEngine_New.Core.Ai
 
             AddHate(other.Identity, NpcAiRules.ProximityHate);
             CallForHelp(other.Identity);
+        }
+
+        internal bool EngagesByScript(Identity opponent)
+            => _scriptOpponent == opponent && Hate.Contains(opponent);
+
+        /// <summary>Start an idle NPC's scripted encounter without recruiting nearby helpers.</summary>
+        internal void EngageNearbySpawn(string hash, int radius)
+        {
+            if (IsBusy || IsEvading || IsHeldByConversation || Npc.IsDead || Npc.IsPacified || Npc.IsInCombat
+                || Npc.Pet != null || Npc.Cell == null
+                || Npc.Playfield?.GetService<ZoneEngine_New.Core.Playfield.Locality.PlayfieldLocality>() is not { } locality)
+                return;
+
+            locality.CollectNearby(Npc, radius, _scanNpcs);
+            NpcCharacter? target = null;
+            double nearest = radius;
+            foreach (NpcCharacter candidate in _scanNpcs)
+            {
+                if (!string.Equals(candidate.SpawnHash, hash, StringComparison.Ordinal)
+                    || candidate.IsEvading || candidate.IsInCombat || candidate.Brain?.IsBusy == true
+                    || !ZoneEngine_New.Core.Helpers.CombatRules.CanBeginNpcEncounter(Npc, candidate))
+                    continue;
+
+                double distance = Npc.Distance3D(candidate);
+                if (distance > nearest || !Npc.HasLineOfSightTo(candidate))
+                    continue;
+
+                target = candidate;
+                nearest = distance;
+            }
+            _scanNpcs.Clear();
+
+            if (target != null)
+            {
+                _scriptOpponent = target.Identity;
+                AddHate(target.Identity, NpcAiRules.ProximityHate);
+            }
         }
 
         /// <summary>The NPC is attacking a player or a player's pet.</summary>
@@ -1923,8 +1968,9 @@ namespace ZoneEngine_New.Core.Ai
 
             // Resetting the tree from inside Evaluate rewinds the running Sequence child index, so
             // the sequence re-enters this node for the rest of the tick. Clear state before the
-            // next tick instead.
-            _treeResetPending = true;
+            // next tick instead. A pending teardown always takes precedence over an evade.
+            if (_pendingTreeReset == TreeReset.None)
+                _pendingTreeReset = ResumePatrolAfterEvade ? TreeReset.ResumePatrol : TreeReset.RestartPatrol;
         }
 
         /// <summary>
@@ -1952,7 +1998,7 @@ namespace ZoneEngine_New.Core.Ai
             _helpers.Clear();
             _followAnnounced = false;
             ProgressSinceUtc = default;
-            _treeResetPending = true;
+            _pendingTreeReset = TreeReset.RestartPatrol;
         }
 
         Vector3 HeightfieldOrSelf(Vector3 position)
@@ -1977,18 +2023,23 @@ namespace ZoneEngine_New.Core.Ai
                 // An NPC that is resetting (leashing home) is out of the fight: let it go rather than chase it home.
                 // A GM hidden with .visibility off is let go the same way.
                 // With nobody else to fight, this NPC gives up too and resets on its next think.
-                Hate.Remove(identity);
-                if (_currentTarget == identity)
-                    _currentTarget = Identity.None;
+                ForgetOpponent(identity);
                 if (Hate.IsEmpty)
                     _resetForTargetReset = true;
                 return null;
             }
 
+            ForgetOpponent(identity);
+            return null;
+        }
+
+        void ForgetOpponent(Identity identity)
+        {
             Hate.Remove(identity);
             if (_currentTarget == identity)
                 _currentTarget = Identity.None;
-            return null;
+            if (_scriptOpponent == identity)
+                _scriptOpponent = Identity.None;
         }
 
         /// <summary>

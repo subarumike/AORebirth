@@ -167,7 +167,7 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
         => ownerId == player.Identity.Instance
             && (parameters.TeamRoster == null || parameters.TeamRoster.AcceptingCharacterId == ownerId);
 
-    bool UseAcceptedItem(Player player, PlayerQuest quest, QuestDungeonParameters parameters, Identity sourceSlot, Item source)
+    internal bool UseAcceptedItem(Player player, PlayerQuest quest, QuestDungeonParameters? parameters, Identity sourceSlot, Item source)
     {
         Container page = player.Inventory.Inventory;
         int placement = sourceSlot.Instance;
