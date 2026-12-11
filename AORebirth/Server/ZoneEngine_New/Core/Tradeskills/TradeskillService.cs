@@ -79,6 +79,8 @@ namespace ZoneEngine_New.Core.Tradeskills
             public int OutOfRangeMinQl;
             /// <summary>The target is below the recipe's MinTargetQl.</summary>
             public bool TargetBelowMinQl;
+            /// <summary>Even with every bump the result stays below the recipe's MinResultQl.</summary>
+            public bool ResultBelowMinQl;
             public string? Refusal;
             public bool SkillRefusal;
             public List<(int Stat, int Needed)> MissingSkills = new();
@@ -157,6 +159,11 @@ namespace ZoneEngine_New.Core.Tradeskills
             if (plan.OutOfRangeMinQl > 0)
             {
                 Send(player, CharacterActionType.TradeskillOutOfRange, new Identity(), 0, plan.OutOfRangeMinQl);
+                return;
+            }
+            if (plan.ResultBelowMinQl && plan.MissingSkills.Count == 0)
+            {
+                Send(player, CharacterActionType.TradeskillNotValid, new Identity(), 0, 0);
                 return;
             }
 
@@ -270,6 +277,13 @@ namespace ZoneEngine_New.Core.Tradeskills
             {
                 ClientFeedback.SendFormatted(player, ClientFeedback.CombineSourceQlTooLow, NameOf(plan.RecipeSource),
                     NameOf(plan.RecipeTarget), plan.RecipeTarget.Quality, NameOf(plan.RecipeSource), plan.OutOfRangeMinQl);
+                return CombineOutcome.Refused;
+            }
+            if (plan.ResultBelowMinQl)
+            {
+                // AOU: "If you receive a message to state that the combine is not possible, you need to increase your
+                // nano programming skill enough to ensure that the bump to QL 100 can happen."
+                ClientFeedback.Send(player, ClientFeedback.CombineNotPossible);
                 return CombineOutcome.Refused;
             }
             if (plan.Refusal != null)
@@ -413,15 +427,18 @@ namespace ZoneEngine_New.Core.Tradeskills
             }
 
             int bumps = int.MaxValue;
+            // Implants bump on Nanoprogramming alone (AOU Implant Creation, QL Bumping: "solely dependent on the
+            // Nanoprogramming skill"), so a Jobe cluster's second skill only gates the combine.
+            bool npOnly = recipe.Implant && recipe.Skills.Any(s => s.Stat == NanoProgrammingStat && s.PerBump > 0 && s.Value <= 0);
             foreach (TradeskillSkill skill in recipe.Skills)
             {
                 if (skill.Stat <= 0)
                     continue;
-                int needed = (int)Math.Ceiling(skill.Percent / 100.0 * targetQl);
+                int needed = SkillNeeded(skill, targetQl);
                 int have = player.Stats.GetOrZero((CharacterStat)skill.Stat);
                 if (have < needed)
                     plan.MissingSkills.Add((skill.Stat, needed));
-                if (skill.PerBump > 0)
+                if (skill.PerBump > 0 && skill.Value <= 0 && (!npOnly || skill.Stat == NanoProgrammingStat))
                     bumps = Math.Min(bumps, Math.Max(0, (have - needed) / skill.PerBump));
             }
             if (plan.MissingSkills.Count > 0 && plan.Refusal == null)
@@ -447,9 +464,22 @@ namespace ZoneEngine_New.Core.Tradeskills
                     plan.MaxQl = Math.Clamp(targetQl + bumps, plan.MinQl, resultMax);
                     break;
             }
+            if (recipe.MinResultQl > 0)
+            {
+                if (plan.MaxQl < recipe.MinResultQl)
+                    plan.ResultBelowMinQl = true;
+                else
+                    plan.MinQl = Math.Max(plan.MinQl, recipe.MinResultQl);
+            }
 
             return plan;
         }
+
+        /// <summary>A fixed Value when the recipe gives one, else Percent of the target's QL rounded up.</summary>
+        internal static int SkillNeeded(TradeskillSkill skill, int targetQl)
+            => skill.Value > 0 ? skill.Value : (int)Math.Ceiling(skill.Percent * targetQl / 100m);
+
+        const int NanoProgrammingStat = 160;
 
         static bool InRange(TradeskillRecipe recipe, int sourceQl, int targetQl)
         {
