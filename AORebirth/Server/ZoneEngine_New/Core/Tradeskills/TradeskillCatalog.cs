@@ -191,6 +191,12 @@ namespace ZoneEngine_New.Core.Tradeskills
         public int MinTargetQl { get; set; }
 
         /// <summary>
+        /// The result must reach at least this QL, bumps included, or the combine is refused (AOU: a Jobe cluster goes into a
+        /// QL 99 implant only when the result bumps to QL 100); results below it cannot be picked. 0 = no check.
+        /// </summary>
+        public int MinResultQl { get; set; }
+
+        /// <summary>
         /// How far below the target's QL the source may be, in percent of the target's QL (CellAO QlRangePercent;
         /// 1 means the source must be at least the target's QL); 0 = no check.
         /// </summary>
@@ -227,10 +233,16 @@ namespace ZoneEngine_New.Core.Tradeskills
         /// <summary>Skill stat id: ME 125, EE 126, Tutoring 141, QFT 157, WS 158, PT 159, NP 160, CL 161, Psy 162, Chem 163, B&amp;E 165.</summary>
         public int Stat { get; set; }
 
-        /// <summary>Skill needed as a percentage of the target's QL (250 = 2.5 x QL).</summary>
-        public int Percent { get; set; }
+        /// <summary>Skill needed as a percentage of the target's QL (250 = 2.5 x QL; decimals allowed, 322.5 = 3.225 x QL).</summary>
+        public decimal Percent { get; set; }
 
         /// <summary>Skill points above the requirement per extra result QL; 0 = no bumps.</summary>
         public int PerBump { get; set; }
+
+        /// <summary>
+        /// Fixed skill needed whatever the target's QL ("Requires 325 Mechanical Engineering"); when above 0 it replaces
+        /// Percent, and the entry gives no bumps. 0 = use Percent.
+        /// </summary>
+        public int Value { get; set; }
     }
 }
