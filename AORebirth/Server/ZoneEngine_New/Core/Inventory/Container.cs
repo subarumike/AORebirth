@@ -184,7 +184,7 @@ namespace ZoneEngine_New.Core.Inventory
                 Item item = slot.Value;
                 // This page is rebuilt from the persistent slot identity, which supersedes a local weapon alias.
                 item.ClientWeaponBinding = null;
-                short count = (short)Math.Clamp(Math.Max(1, item.StackCount), 1, short.MaxValue);
+                short count = InventoryStacking.WireCount(item.StackCount);
 
                 entries[index++] = new InventoryEntry
                 {

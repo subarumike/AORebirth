@@ -31,11 +31,29 @@ namespace ZoneEngine_New.Core.Tradeskills
         readonly Dictionary<int, List<TradeskillRecipe>> _bySource = new();
         readonly HashSet<int> _sourceIds = new();
         readonly HashSet<int> _targetIds = new();
+        readonly bool _hasPriorities;
 
-        public TradeskillCatalog(IEnumerable<TradeskillRecipe> recipes)
+        public TradeskillCatalog(IEnumerable<TradeskillRecipe> recipes, Func<int, bool>? templateExists = null)
         {
             ArgumentNullException.ThrowIfNull(recipes);
-            _recipes = recipes.Where(r => r != null && r.Source.Length > 0 && r.Target.Length > 0 && r.Result.LowId > 0).ToArray();
+            var accepted = new List<TradeskillRecipe>();
+            foreach (TradeskillRecipe recipe in recipes)
+            {
+                if (recipe == null)
+                    throw new InvalidDataException("Tradeskills.json contains a null recipe.");
+                if (recipe.Source == null || recipe.Target == null || recipe.Result == null)
+                    throw new InvalidDataException($"Tradeskills.json recipe '{recipe.Key}': item roles cannot be null.");
+                if (recipe.UsesExtendedRules)
+                    recipe.Validate(templateExists);
+                if (recipe.Source.Length == 0 || recipe.Target.Length == 0 || recipe.Result.LowId <= 0)
+                    continue;
+                recipe.Order = accepted.Count;
+                recipe.Origin = FileName;
+                accepted.Add(recipe);
+            }
+
+            _recipes = accepted.ToArray();
+            _hasPriorities = _recipes.Any(recipe => recipe.Priority.HasValue);
             foreach (TradeskillRecipe recipe in _recipes)
             {
                 foreach (int id in recipe.Source.Distinct())
@@ -61,9 +79,56 @@ namespace ZoneEngine_New.Core.Tradeskills
         /// <summary>
         /// The recipe for <paramref name="source"/> used on <paramref name="target"/> (each given as low and high id).
         /// <paramref name="swapped"/> is true when the items match the recipe's Target and Source the other way round
-        /// (allowed only for <see cref="TradeskillRecipe.AnyOrder"/> recipes). Earlier recipes win.
+        /// (allowed only for <see cref="TradeskillRecipe.AnyOrder"/> recipes). Checks identities only.
         /// </summary>
         public bool TryMatch(int sourceLow, int sourceHigh, int targetLow, int targetHigh, out TradeskillRecipe recipe, out bool swapped)
+        {
+            if (!_hasPriorities)
+                return TryMatchLegacy(sourceLow, sourceHigh, targetLow, targetHigh, out recipe, out swapped);
+
+            (recipe, swapped) = Candidates(sourceLow, sourceHigh, targetLow, targetHigh).FirstOrDefault();
+            return recipe != null;
+        }
+
+        internal IEnumerable<(TradeskillRecipe Recipe, bool Swapped)> Candidates(int sourceLow, int sourceHigh, int targetLow, int targetHigh)
+        {
+            if (_hasPriorities)
+            {
+                var candidates = new HashSet<(TradeskillRecipe Recipe, bool Swapped)>();
+                AddPrioritized(candidates, sourceLow, sourceHigh, targetLow, targetHigh, swapped: false);
+                AddPrioritized(candidates, targetLow, targetHigh, sourceLow, sourceHigh, swapped: true);
+                foreach (var candidate in candidates.OrderByDescending(x => x.Recipe.Priority)
+                    .ThenBy(x => x.Recipe.Order).ThenBy(x => x.Swapped))
+                    yield return candidate;
+            }
+
+            // The original first matching unprioritized row remains the only legacy candidate.
+            if (TryMatchLegacy(sourceLow, sourceHigh, targetLow, targetHigh, out TradeskillRecipe recipe, out bool swapped))
+                yield return (recipe, swapped);
+        }
+
+        void AddPrioritized(HashSet<(TradeskillRecipe Recipe, bool Swapped)> candidates,
+            int sourceLow, int sourceHigh, int targetLow, int targetHigh, bool swapped)
+        {
+            Add(sourceLow);
+            if (sourceHigh != sourceLow)
+                Add(sourceHigh);
+
+            void Add(int id)
+            {
+                if (!_bySource.TryGetValue(id, out List<TradeskillRecipe>? recipes))
+                    return;
+                foreach (TradeskillRecipe recipe in recipes)
+                {
+                    if (recipe.Priority.HasValue && (!swapped || recipe.AnyOrder)
+                        && (recipe.Target.Contains(targetLow) || recipe.Target.Contains(targetHigh)))
+                        candidates.Add((recipe, swapped));
+                }
+            }
+        }
+
+        bool TryMatchLegacy(int sourceLow, int sourceHigh, int targetLow, int targetHigh,
+            out TradeskillRecipe recipe, out bool swapped)
         {
             TradeskillRecipe? forward = First(sourceLow, sourceHigh, targetLow, targetHigh, anyOrderOnly: false);
             TradeskillRecipe? reverse = First(targetLow, targetHigh, sourceLow, sourceHigh, anyOrderOnly: true);
@@ -93,7 +158,7 @@ namespace ZoneEngine_New.Core.Tradeskills
                     continue;
                 foreach (TradeskillRecipe recipe in list)
                 {
-                    if (anyOrderOnly && !recipe.AnyOrder)
+                    if (recipe.Priority.HasValue || (anyOrderOnly && !recipe.AnyOrder))
                         continue;
                     if (!recipe.Target.Contains(targetLow) && !recipe.Target.Contains(targetHigh))
                         continue;
@@ -112,7 +177,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         /// Reads <see cref="FileName"/> from the GameData root, through the GameData override folder; a missing file is
         /// empty. A file that does not parse throws.
         /// </summary>
-        public static TradeskillCatalog Load(string gameDataRoot, Action<string>? log = null)
+        public static TradeskillCatalog Load(string gameDataRoot, Action<string>? log = null, Func<int, bool>? templateExists = null)
         {
             string path = AORebirth.Core.GameData.GameDataPaths.ResolveFile(gameDataRoot, FileName);
             if (!File.Exists(path))
@@ -121,26 +186,15 @@ namespace ZoneEngine_New.Core.Tradeskills
                 return Empty;
             }
 
-            TradeskillFile? file = JsonSerializer.Deserialize<TradeskillFile>(File.ReadAllText(path), JsonOptions);
-            var recipes = new List<TradeskillRecipe>();
-            foreach (TradeskillRecipe recipe in file?.Recipes ?? new List<TradeskillRecipe>())
-            {
-                recipe.Order = recipes.Count;
-                recipe.Origin = FileName;
-                recipes.Add(recipe);
-            }
-
-            log?.Invoke(FileName + ": " + recipes.Count + " recipes from " + path);
-            return new TradeskillCatalog(recipes);
+            TradeskillCatalog catalog = Parse(File.ReadAllText(path), templateExists);
+            log?.Invoke(FileName + ": " + catalog.Count + " recipes from " + path);
+            return catalog;
         }
 
-        public static TradeskillCatalog Parse(string json)
+        public static TradeskillCatalog Parse(string json, Func<int, bool>? templateExists = null)
         {
             TradeskillFile? file = JsonSerializer.Deserialize<TradeskillFile>(json, JsonOptions);
-            List<TradeskillRecipe> recipes = file?.Recipes ?? new List<TradeskillRecipe>();
-            for (int i = 0; i < recipes.Count; i++)
-                recipes[i].Order = i;
-            return new TradeskillCatalog(recipes);
+            return new TradeskillCatalog(file?.Recipes ?? [], templateExists);
         }
 
         sealed class TradeskillFile
@@ -162,7 +216,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         Fixed
     }
 
-    public sealed class TradeskillRecipe
+    public sealed partial class TradeskillRecipe
     {
         /// <summary>"&lt;source&gt;&gt;&lt;target&gt;"; the capture tool replaces only the keys it made.</summary>
         public string Key { get; set; } = string.Empty;
@@ -189,6 +243,20 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         /// <summary>The target must be at least this QL (CellAO MinTarget, tier armour); 0 = any.</summary>
         public int MinTargetQl { get; set; }
+        public int MinSourceQl { get; set; }
+        public int MaxSourceQl { get; set; }
+        public int MaxTargetQl { get; set; }
+
+        /// <summary>Explicit alternatives compete by descending priority, then file order.</summary>
+        public int? Priority { get; set; }
+
+        /// <summary>Required counts. The existing ConsumeSource and ConsumeTarget flags control deduction.</summary>
+        public int? SourceQuantity { get; set; }
+        public int? TargetQuantity { get; set; }
+        public int? ResultQuantity { get; set; }
+        public List<TradeskillRelativeQl> RelativeQl { get; set; } = new();
+        public TradeskillQualityFormula? QualityFormula { get; set; }
+        public Dictionary<string, TradeskillEvidence> FieldEvidence { get; set; } = new();
 
         /// <summary>
         /// The result must reach at least this QL, bumps included, or the combine is refused (AOU: a Jobe cluster goes into a
@@ -235,6 +303,8 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         /// <summary>Skill needed as a percentage of the target's QL (250 = 2.5 x QL; decimals allowed, 322.5 = 3.225 x QL).</summary>
         public decimal Percent { get; set; }
+        public TradeskillInput QlBasis { get; set; } = TradeskillInput.Target;
+        public TradeskillRounding Rounding { get; set; }
 
         /// <summary>Skill points above the requirement per extra result QL; 0 = no bumps.</summary>
         public int PerBump { get; set; }

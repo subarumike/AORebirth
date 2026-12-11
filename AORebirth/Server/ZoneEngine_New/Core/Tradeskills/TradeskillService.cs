@@ -65,6 +65,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         {
             public Identity SourceSlot = Identity.None;
             public Identity TargetSlot = Identity.None;
+            public Plan? Preview;
         }
 
         /// <summary>What a recipe makes from these two items for this player, before anything changes.</summary>
@@ -74,6 +75,8 @@ namespace ZoneEngine_New.Core.Tradeskills
             public bool Swapped;
             public Item RecipeSource = null!;
             public Item RecipeTarget = null!;
+            public int SourceCount;
+            public int TargetCount;
             public int MinQl;
             public int MaxQl;
             public int OutOfRangeMinQl;
@@ -110,9 +113,10 @@ namespace ZoneEngine_New.Core.Tradeskills
             TradeskillCatalog loaded;
             try
             {
-                loaded = TradeskillCatalog.Load(_gameDataRoot, text => _logger.Info("Tradeskills: " + text));
+                loaded = TradeskillCatalog.Load(_gameDataRoot, text => _logger.Info("Tradeskills: " + text),
+                    id => _templates.TryGet(id, out _));
             }
-            catch (Exception exception) when (exception is System.Text.Json.JsonException or System.IO.IOException)
+            catch (Exception exception) when (exception is System.Text.Json.JsonException or System.IO.IOException or System.IO.InvalidDataException)
             {
                 _logger.Warn("Tradeskills.json not reloaded; recipes unchanged: " + exception.Message);
                 return new(TradeskillCatalog.ReloadName, false, _catalog.Count, [exception.Message]);
@@ -130,7 +134,14 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         void SlotChanged(Player player, int container, int slot, bool isSource)
         {
+            lock (player.PersistenceGate)
+                SelectSlot(player, container, slot, isSource);
+        }
+
+        void SelectSlot(Player player, int container, int slot, bool isSource)
+        {
             Window window = _windows.GetOrCreateValue(player);
+            window.Preview = null;
             var picked = new Identity { Type = IdentityType.Inventory, Instance = slot };
             Item? item = container == (int)IdentityType.Inventory ? InventoryItem(player, picked) : null;
             if (isSource) window.SourceSlot = item == null ? Identity.None : picked;
@@ -150,7 +161,8 @@ namespace ZoneEngine_New.Core.Tradeskills
             if (source == null || target == null)
                 return;
 
-            Plan? plan = MakePlan(player, source, target, requestedQl: null);
+            Plan? plan = ReferenceEquals(source, target) || source.Locked || target.Locked
+                ? null : MakePlan(player, source, target);
             if (plan == null)
             {
                 Send(player, CharacterActionType.TradeskillNotValid, new Identity(), 0, 0);
@@ -161,7 +173,8 @@ namespace ZoneEngine_New.Core.Tradeskills
                 Send(player, CharacterActionType.TradeskillOutOfRange, new Identity(), 0, plan.OutOfRangeMinQl);
                 return;
             }
-            if (plan.ResultBelowMinQl && plan.MissingSkills.Count == 0)
+            if ((plan.Refusal != null && !plan.SkillRefusal)
+                || (plan.ResultBelowMinQl && plan.MissingSkills.Count == 0))
             {
                 Send(player, CharacterActionType.TradeskillNotValid, new Identity(), 0, 0);
                 return;
@@ -169,6 +182,7 @@ namespace ZoneEngine_New.Core.Tradeskills
 
             foreach ((int stat, int needed) in plan.MissingSkills)
                 Send(player, CharacterActionType.TradeskillRequirement, new Identity(), stat, needed);
+            window.Preview = plan;
             (int low, int high) = ResultIds(plan.Recipe);
             Send(player, CharacterActionType.TradeskillResult, new Identity { Type = (IdentityType)plan.MaxQl, Instance = high },
                 plan.MinQl, low);
@@ -176,14 +190,20 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         public void BuildPressed(Player player, int quality)
         {
-            if (!_windows.TryGetValue(player, out Window? window) || window.SourceSlot == Identity.None
-                || window.TargetSlot == Identity.None)
+            lock (player.PersistenceGate)
+                BuildSelection(player, quality);
+        }
+
+        void BuildSelection(Player player, int quality)
+        {
+            if (!_windows.TryGetValue(player, out Window? window) || window.Preview is not { } preview)
             {
                 ClientFeedback.Send(player, ClientFeedback.CombineNotPossible);
                 return;
             }
 
-            Combine(player, window.SourceSlot, window.TargetSlot, quality > 0 ? quality : null);
+            window.Preview = null;
+            Combine(player, window.SourceSlot, window.TargetSlot, quality > 0 ? quality : null, preview);
         }
 
         // ------------------------------------------------------------------ drag
@@ -193,6 +213,12 @@ namespace ZoneEngine_New.Core.Tradeskills
         /// Backpack handle/slot). Never an item on itself.
         /// </summary>
         public CombineOutcome TryCombineDrag(Player player, Identity source, Identity target)
+        {
+            lock (player.PersistenceGate)
+                return CombineDrag(player, source, target);
+        }
+
+        CombineOutcome CombineDrag(Player player, Identity source, Identity target)
         {
             if (!IsCombineSlot(source) || !IsCombineSlot(target) || source == target)
                 return CombineOutcome.NoRecipe;
@@ -239,7 +265,7 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         // ------------------------------------------------------------------ combine
 
-        CombineOutcome Combine(Player player, Identity sourceSlot, Identity targetSlot, int? requestedQl)
+        CombineOutcome Combine(Player player, Identity sourceSlot, Identity targetSlot, int? requestedQl, Plan? preview = null)
         {
             if (player.IsDead || player.IsPersistenceQuarantined || !player.Inventory.IsHydrated || sourceSlot == targetSlot)
                 return CombineOutcome.Refused;
@@ -252,11 +278,18 @@ namespace ZoneEngine_New.Core.Tradeskills
                 return CombineOutcome.Refused;
             }
 
-            Plan? plan = MakePlan(player, source, target, requestedQl);
+            Plan? plan = MakePlan(player, source, target);
             if (plan == null)
             {
                 ClientFeedback.Send(player, ClientFeedback.CombineNotPossible);
                 return CombineOutcome.NoRecipe;
+            }
+            if (preview != null && (plan.Recipe != preview.Recipe || plan.RecipeSource != preview.RecipeSource
+                || plan.RecipeTarget != preview.RecipeTarget || plan.SourceCount != preview.SourceCount
+                || plan.TargetCount != preview.TargetCount || plan.MinQl != preview.MinQl || plan.MaxQl != preview.MaxQl))
+            {
+                ClientFeedback.Send(player, ClientFeedback.CombineNotPossible);
+                return CombineOutcome.Refused;
             }
             if (plan.SkillRefusal)
             {
@@ -295,89 +328,107 @@ namespace ZoneEngine_New.Core.Tradeskills
             TradeskillRecipe recipe = plan.Recipe;
             int quality = requestedQl is int asked ? Math.Clamp(asked, plan.MinQl, plan.MaxQl) : plan.MaxQl;
             (int low, int high) = ResultIds(recipe);
-            if (IsUniqueResult(low, high) && Trade.TradeRules.WouldDuplicateUnique(player, low, high))
+            bool explicitQuantities = recipe.SourceQuantity.HasValue || recipe.TargetQuantity.HasValue || recipe.ResultQuantity.HasValue;
+            Ingredient[] ingredients;
+            Item[] results;
+            int[] resultSlots;
+
+            lock (player.PersistenceGate)
             {
-                Feedback(player, "You can only have one of the resulting item.");
-                return CombineOutcome.Refused;
-            }
-
-            var consumed = new List<(Identity Slot, Item Item)>();
-            if (recipe.ConsumeSource) consumed.Add((SlotOf(plan.RecipeSource, sourceSlot, targetSlot, source), plan.RecipeSource));
-            if (recipe.ConsumeTarget) consumed.Add((SlotOf(plan.RecipeTarget, sourceSlot, targetSlot, source), plan.RecipeTarget));
-            if (consumed.Any(c => c.Item.StackCount > 1))
-            {
-                Feedback(player, "Split the stack first: only one item can be used in a combine.");
-                return CombineOutcome.Refused;
-            }
-
-            // The client deletes the used items, then puts the overflow result in its first free slot. The result must fit in
-            // the main inventory: with no room there (counting a slot a used item frees) the combine is refused, never parked
-            // in overflow.
-            Container page = player.Inventory.Inventory;
-            // Only a used item's main-inventory slot can take the result; a bag slot it leaves stays in its bag.
-            var freed = new HashSet<int>(consumed.Where(c => c.Slot.Type == IdentityType.Inventory).Select(c => c.Slot.Instance));
-            int resultSlot = Enumerable.Range(page.Offset, page.Capacity)
-                .FirstOrDefault(slot => !page.Content.ContainsKey(slot) || freed.Contains(slot), -1);
-            if (resultSlot < 0)
-            {
-                Feedback(player, "Your inventory is full. Free a slot and try the combine again.");
-                return CombineOutcome.Refused;
-            }
-
-            Item result = _items.CreateWithNewInstance(low, high, quality, ItemSource.Other);
-            var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
-            var changes = consumed
-                .Select(c => new InventoryRowChange(c.Item, graveyard, c.Item.InstanceId, c.Item.StackCount, Retired: true))
-                .Append(new InventoryRowChange(result, page.Identity, resultSlot, result.StackCount))
-                .ToList();
-            string sourceName = NameOf(source), targetName = NameOf(target);
-
-            bool committed = _inventory.TryCommit(player, changes,
-                () => ReferenceEquals(InventoryItem(player, sourceSlot), source)
-                    && ReferenceEquals(InventoryItem(player, targetSlot), target)
-                    && (!page.Content.ContainsKey(resultSlot) || freed.Contains(resultSlot)),
-                () =>
+                Identity recipeSourceSlot = SlotOf(plan.RecipeSource, sourceSlot, targetSlot, source);
+                Identity recipeTargetSlot = SlotOf(plan.RecipeTarget, sourceSlot, targetSlot, source);
+                if (!TryCaptureIngredient(player, recipeSourceSlot, plan.RecipeSource, recipe.SourceQuantity, recipe.ConsumeSource, out Ingredient first)
+                    || !TryCaptureIngredient(player, recipeTargetSlot, plan.RecipeTarget, recipe.TargetQuantity, recipe.ConsumeTarget, out Ingredient second)
+                    || first.Item.InstanceId == second.Item.InstanceId)
                 {
-                    foreach ((Identity slot, Item _) in consumed)
-                    {
-                        if (!TryResolveCombineSlot(player, slot, out Container usedPage, out int placement, out _))
-                            throw new InvalidOperationException("Validated tradeskill ingredient slot changed.");
-                        usedPage.Content.Remove(placement);
-                        // A bag slot is dropped by the packed Backpack identity the client used for it.
-                        player.Session?.Send(new CharacterActionMessage
-                        {
-                            Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = slot
-                        });
-                    }
-                    if (!page.Add(resultSlot, result))
-                        throw new InvalidOperationException("Reserved tradeskill result slot changed.");
-                    ClientFeedback.SendFormatted(player, ClientFeedback.CombinedResult, sourceName, targetName, result.Quality, NameOf(result));
-                    player.Session?.Send(new TemplateActionMessage
-                    {
-                        Identity = player.Identity, ItemLowId = result.LowId, ItemHighId = result.HighId, Quality = result.Quality,
-                        Count = result.StackCount, Action = TemplateActionType.Overflow,
-                        Placement = new Identity { Type = IdentityType.OverflowWindow, Instance = 0 }
-                    });
-                    player.Session?.Send(new ContainerAddItemMessage
-                    {
-                        Identity = player.Identity,
-                        SourceContainer = new Identity { Type = IdentityType.OverflowWindow, Instance = 0 },
-                        Target = new Identity { Type = IdentityType.OverflowWindow, Instance = player.Identity.Instance },
-                        TargetPlacement = OverflowNextFreeSlot
-                    });
-                });
-            if (!committed)
-            {
-                Feedback(player, "The combine could not be completed.");
-                return CombineOutcome.Refused;
+                    ClientFeedback.Send(player, ClientFeedback.CombineNotPossible);
+                    return CombineOutcome.Refused;
+                }
+
+                string? quantityRefusal = QuantityRefusal(first.Item, recipe.SourceQuantity, recipe.ConsumeSource)
+                    ?? QuantityRefusal(second.Item, recipe.TargetQuantity, recipe.ConsumeTarget);
+                if (quantityRefusal != null)
+                {
+                    Feedback(player, quantityRefusal);
+                    return CombineOutcome.Refused;
+                }
+
+                int quantity = recipe.ResultQuantity ?? 1;
+                if (IsUniqueResult(low, high) && (quantity > 1 || Trade.TradeRules.WouldDuplicateUnique(player, low, high)))
+                {
+                    Feedback(player, "You can only have one of the resulting item.");
+                    return CombineOutcome.Refused;
+                }
+
+                bool stackResult = false;
+                if (recipe.ResultQuantity.HasValue)
+                {
+                    Item prototype = _items.Create(low, high, quality, ItemSource.Other);
+                    stackResult = IsCraftingStack(prototype);
+                }
+                int instanceCount = stackResult ? 1 : quantity;
+                Container page = player.Inventory.Inventory;
+                ingredients = [first, second];
+                Ingredient[] consumed = ingredients.Where(ingredient => ingredient.ConsumedCount > 0).ToArray();
+                var freed = consumed.Where(ingredient => ingredient.Retired && ReferenceEquals(ingredient.Page, page))
+                    .Select(ingredient => ingredient.Placement).ToHashSet();
+
+                // A partial stack or a consumed bag slot leaves no room for a result in the main inventory.
+                resultSlots = Enumerable.Range(page.Offset, page.Capacity)
+                    .Where(slot => (!page.Content.ContainsKey(slot) || freed.Contains(slot))
+                        && (!explicitQuantities || !page.IsReserved(slot)))
+                    .Take(instanceCount)
+                    .ToArray();
+                if (resultSlots.Length != instanceCount)
+                {
+                    Feedback(player, "Your inventory is full. Free a slot and try the combine again.");
+                    return CombineOutcome.Refused;
+                }
+
+                results = new Item[instanceCount];
+                var changes = new List<InventoryRowChange>(consumed.Length + instanceCount);
+                var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
+                foreach (Ingredient ingredient in consumed)
+                {
+                    InventoryRowChange change = ingredient.Retired
+                        ? new(ingredient.Item, graveyard, ingredient.Item.InstanceId, ingredient.OriginalCount, Retired: true)
+                        : new(ingredient.Item, ingredient.Page.Identity, ingredient.Placement, ingredient.Remaining);
+                    changes.Add(change);
+                }
+                for (int index = 0; index < results.Length; index++)
+                {
+                    Item item = _items.CreateWithNewInstance(low, high, quality, ItemSource.Other);
+                    if (stackResult)
+                        item.StackCount = quantity;
+                    results[index] = item;
+                    changes.Add(new(item, page.Identity, resultSlots[index], item.StackCount));
+                }
+
+                // Carried items are owned by this character's persistence gate. Their hydrated item type can
+                // differ from the stored type, so use the regular inventory mutation and count CAS.
+                bool committed = _inventory.TryCommit(player, changes,
+                    () => !player.IsDead
+                        && ingredients.All(ingredient => IsCurrentIngredient(player, ingredient))
+                        && resultSlots.All(slot => !page.Content.ContainsKey(slot) || freed.Contains(slot)),
+                    () => PublishCraft(player, source, target, consumed, page, resultSlots, results, explicitQuantities));
+                if (!committed)
+                {
+                    Feedback(player, "The combine could not be completed.");
+                    return CombineOutcome.Refused;
+                }
             }
 
-            foreach ((Identity _, Item used) in consumed)
-                Modules.ModuleHooks.ItemMoved(player, used, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory),
-                    Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Destroyed));
-            Modules.ModuleHooks.ItemMoved(player, result, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.None),
-                Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory));
+            foreach (Ingredient used in ingredients)
+            {
+                if (used.ConsumedCount > 0)
+                    Modules.ModuleHooks.ItemMoved(player, used.Item, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory),
+                        Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Destroyed), used.ConsumedUnits);
+            }
+            foreach (Item item in results)
+                Modules.ModuleHooks.ItemMoved(player, item, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.None),
+                    Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory));
 
+            Item result = results[0];
             int xp = Xp(player, result.Quality);
             if (xp > 0)
                 player.AwardXp(xp, XpSource.Tradeskill);
@@ -390,23 +441,127 @@ namespace ZoneEngine_New.Core.Tradeskills
             _logger.Info(string.Format(CultureInfo.InvariantCulture,
                 "Tradeskill char={0} recipe={1} ({2}) {3}/{4} ql{5} + {6}/{7} ql{8} -> {9}/{10} ql{11} slot={12} xp={13}",
                 player.Identity.Instance, recipe.Key, recipe.Origin, source.LowId, source.HighId, source.Quality,
-                target.LowId, target.HighId, target.Quality, result.LowId, result.HighId, result.Quality, resultSlot, xp));
+                target.LowId, target.HighId, target.Quality, result.LowId, result.HighId, result.Quality, resultSlots[0], xp));
             return CombineOutcome.Combined;
+        }
+
+        static string? QuantityRefusal(Item item, int? quantity, bool consume)
+        {
+            int required = quantity ?? 1;
+            if (item.StackCount < required)
+                return "There are not enough items in the selected stack.";
+            if (!quantity.HasValue && consume && item.StackCount > 1)
+                return "Split the stack first: only one item can be used in a combine.";
+            if (quantity.HasValue && required > 1 && !IsCraftingStack(item))
+                return "This ingredient does not support stack quantities.";
+            return null;
+        }
+
+        static bool IsCraftingStack(Item item) => InventoryStacking.IsStackable(item) && !item.Definition.IsClipWeapon;
+
+        readonly record struct Ingredient(Identity Slot, Container Page, int Placement, Item Item, int OriginalCount,
+            int ConsumedCount, int ConsumedUnits)
+        {
+            internal int Remaining => OriginalCount - ConsumedCount;
+            internal bool Retired => Remaining == 0;
+        }
+
+        static bool TryCaptureIngredient(Player player, Identity slot, Item expected, int? quantity, bool consume,
+            out Ingredient ingredient)
+        {
+            ingredient = default;
+            if (!TryResolveCombineSlot(player, slot, out Container page, out int placement, out Item item)
+                || !ReferenceEquals(item, expected) || item.Locked || item.InstanceId <= 0)
+                return false;
+            int units = consume ? quantity ?? 1 : 0;
+            int deduction = consume && quantity.HasValue && !IsCraftingStack(item) ? item.StackCount : units;
+            ingredient = new(slot, page, placement, item, item.StackCount, deduction, units);
+            return true;
+        }
+
+        static bool IsCurrentIngredient(Player player, Ingredient ingredient)
+            => TryResolveCombineSlot(player, ingredient.Slot, out Container page, out int placement, out Item item)
+                && ReferenceEquals(page, ingredient.Page) && placement == ingredient.Placement
+                && ReferenceEquals(item, ingredient.Item) && !item.Locked && item.StackCount == ingredient.OriginalCount;
+
+        void PublishCraft(Player player, Item source, Item target, Ingredient[] consumed, Container page,
+            int[] resultSlots, Item[] results, bool explicitQuantities)
+        {
+            foreach (Ingredient ingredient in consumed)
+            {
+                if (ingredient.Retired)
+                {
+                    if (!ingredient.Page.Content.Remove(ingredient.Placement))
+                        throw new InvalidOperationException("Validated tradeskill ingredient slot changed.");
+                    if (!explicitQuantities)
+                    {
+                        // The legacy client drops a bag item by the packed Backpack identity it used for that slot.
+                        player.Session?.Send(new CharacterActionMessage
+                        {
+                            Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = ingredient.Slot
+                        });
+                    }
+                }
+                else ingredient.Item.StackCount = ingredient.Remaining;
+            }
+            for (int index = 0; index < results.Length; index++)
+            {
+                if (!page.Add(resultSlots[index], results[index]))
+                    throw new InvalidOperationException("Reserved tradeskill result slot changed.");
+            }
+
+            Item result = results[0];
+            ClientFeedback.SendFormatted(player, ClientFeedback.CombinedResult, NameOf(source), NameOf(target), result.Quality, NameOf(result));
+            if (explicitQuantities)
+            {
+                player.Session?.Send(player.Inventory.BuildCarriedInventoryUpdate(player.Identity));
+                foreach (Container bag in consumed.Select(ingredient => ingredient.Page).Where(p => !ReferenceEquals(p, page)).Distinct())
+                    player.Session?.Send(bag.BuildInventoryUpdateMessage(player.Identity, bag.Identity, bag.InventoryHandle, unknown1: 3));
+                return;
+            }
+
+            // Original Arete combines announce through overflow, which the client moves to its first free carried slot.
+            player.Session?.Send(new TemplateActionMessage
+            {
+                Identity = player.Identity, ItemLowId = result.LowId, ItemHighId = result.HighId, Quality = result.Quality,
+                Count = result.StackCount, Action = TemplateActionType.Overflow,
+                Placement = new Identity { Type = IdentityType.OverflowWindow, Instance = 0 }
+            });
+            player.Session?.Send(new ContainerAddItemMessage
+            {
+                Identity = player.Identity,
+                SourceContainer = new Identity { Type = IdentityType.OverflowWindow, Instance = 0 },
+                Target = new Identity { Type = IdentityType.OverflowWindow, Instance = player.Identity.Instance },
+                TargetPlacement = OverflowNextFreeSlot
+            });
         }
 
         static Identity SlotOf(Item item, Identity sourceSlot, Identity targetSlot, Item sourceItem)
             => ReferenceEquals(item, sourceItem) ? sourceSlot : targetSlot;
 
-        Plan? MakePlan(Player player, Item source, Item target, int? requestedQl)
+        Plan? MakePlan(Player player, Item source, Item target)
         {
-            if (!_catalog.TryMatch(source.LowId, source.HighId, target.LowId, target.HighId, out TradeskillRecipe recipe, out bool swapped))
-                return null;
+            Plan? firstRefusal = null;
+            foreach ((TradeskillRecipe recipe, bool swapped) in _catalog.Candidates(source.LowId, source.HighId, target.LowId, target.HighId))
+            {
+                Plan plan = MakeCandidate(player, source, target, recipe, swapped);
+                if (plan.Refusal == null && !plan.ResultBelowMinQl)
+                    return plan;
+                firstRefusal ??= plan;
+            }
 
+            return firstRefusal;
+        }
+
+        Plan MakeCandidate(Player player, Item source, Item target, TradeskillRecipe recipe, bool swapped)
+        {
             var plan = new Plan
             {
                 Recipe = recipe, Swapped = swapped,
                 RecipeSource = swapped ? target : source,
-                RecipeTarget = swapped ? source : target
+                RecipeTarget = swapped ? source : target,
+                SourceCount = (swapped ? target : source).StackCount,
+                TargetCount = (swapped ? source : target).StackCount
             };
             int targetQl = plan.RecipeTarget.Quality;
             int sourceQl = plan.RecipeSource.Quality;
@@ -417,6 +572,10 @@ namespace ZoneEngine_New.Core.Tradeskills
                 plan.Refusal = string.Format(CultureInfo.InvariantCulture, "The target must be at least quality level {0}.", recipe.MinTargetQl);
             }
 
+            if (sourceQl < recipe.MinSourceQl || (recipe.MaxSourceQl > 0 && sourceQl > recipe.MaxSourceQl)
+                || (recipe.MaxTargetQl > 0 && targetQl > recipe.MaxTargetQl))
+                plan.Refusal ??= "An ingredient is outside the recipe's quality range.";
+
             if (!InRange(recipe, sourceQl, targetQl))
             {
                 plan.OutOfRangeMinQl = Math.Max(1, recipe.QlRangePercent == 1
@@ -426,6 +585,13 @@ namespace ZoneEngine_New.Core.Tradeskills
                     "The source must be at least quality level {0} for a quality level {1} target.", plan.OutOfRangeMinQl, targetQl);
             }
 
+            foreach (TradeskillRelativeQl rule in recipe.RelativeQl)
+                CheckRelativeQl(plan, rule, sourceQl, targetQl);
+
+            if (recipe.Priority.HasValue || recipe.SourceQuantity.HasValue || recipe.TargetQuantity.HasValue || recipe.ResultQuantity.HasValue)
+                plan.Refusal ??= QuantityRefusal(plan.RecipeSource, recipe.SourceQuantity, recipe.ConsumeSource)
+                    ?? QuantityRefusal(plan.RecipeTarget, recipe.TargetQuantity, recipe.ConsumeTarget);
+
             int bumps = int.MaxValue;
             // Implants bump on Nanoprogramming alone (AOU Implant Creation, QL Bumping: "solely dependent on the
             // Nanoprogramming skill"), so a Jobe cluster's second skill only gates the combine.
@@ -434,7 +600,7 @@ namespace ZoneEngine_New.Core.Tradeskills
             {
                 if (skill.Stat <= 0)
                     continue;
-                int needed = SkillNeeded(skill, targetQl);
+                int needed = SkillNeeded(skill, skill.QlBasis == TradeskillInput.Source ? sourceQl : targetQl);
                 int have = player.Stats.GetOrZero((CharacterStat)skill.Stat);
                 if (have < needed)
                     plan.MissingSkills.Add((skill.Stat, needed));
@@ -451,17 +617,31 @@ namespace ZoneEngine_New.Core.Tradeskills
             bumps = Math.Min(bumps, MaxBump(recipe, targetQl));
 
             (int resultMin, int resultMax) = ResultQlRange(recipe);
-            switch (recipe.ResultQl)
+            if (recipe.QualityFormula is { } formula)
+            {
+                int min = Math.Max(resultMin, formula.MinQl);
+                int max = formula.MaxQl == 0 ? resultMax : Math.Min(resultMax, formula.MaxQl);
+                if (min > max)
+                    plan.Refusal ??= "The result template is outside the recipe's quality range.";
+                else
+                {
+                    int basis = formula.Basis == TradeskillInput.Source ? sourceQl : targetQl;
+                    decimal value = Round(basis * formula.Percent / 100m + formula.Offset, formula.Rounding);
+                    plan.MinQl = plan.MaxQl = (int)Math.Clamp(value, min, max);
+                }
+            }
+            else switch (recipe.ResultQl)
             {
                 case TradeskillResultQl.Fixed:
-                    plan.MinQl = plan.MaxQl = Math.Max(1, recipe.FixedQl);
+                    plan.MinQl = plan.MaxQl = recipe.UsesExtendedRules
+                        ? Math.Clamp(recipe.FixedQl, resultMin, resultMax) : Math.Max(1, recipe.FixedQl);
                     break;
                 case TradeskillResultQl.Source:
                     plan.MinQl = plan.MaxQl = Math.Clamp(sourceQl, resultMin, resultMax);
                     break;
                 default:
                     plan.MinQl = Math.Clamp(targetQl, resultMin, resultMax);
-                    plan.MaxQl = Math.Clamp(targetQl + bumps, plan.MinQl, resultMax);
+                    plan.MaxQl = (int)Math.Clamp((long)targetQl + bumps, plan.MinQl, resultMax);
                     break;
             }
             if (recipe.MinResultQl > 0)
@@ -475,9 +655,28 @@ namespace ZoneEngine_New.Core.Tradeskills
             return plan;
         }
 
-        /// <summary>A fixed Value when the recipe gives one, else Percent of the target's QL rounded up.</summary>
-        internal static int SkillNeeded(TradeskillSkill skill, int targetQl)
-            => skill.Value > 0 ? skill.Value : (int)Math.Ceiling(skill.Percent * targetQl / 100m);
+        internal static int SkillNeeded(TradeskillSkill skill, int basisQl)
+            => skill.Value > 0 ? skill.Value : (int)Math.Min(int.MaxValue, Round(skill.Percent * basisQl / 100m, skill.Rounding));
+
+        static decimal Round(decimal value, TradeskillRounding rounding) => rounding switch
+        {
+            TradeskillRounding.Floor => Math.Floor(value),
+            TradeskillRounding.Nearest => Math.Round(value, MidpointRounding.AwayFromZero),
+            _ => Math.Ceiling(value)
+        };
+
+        static void CheckRelativeQl(Plan plan, TradeskillRelativeQl rule, int sourceQl, int targetQl)
+        {
+            bool checksSource = rule.Input == TradeskillInput.Source;
+            int basis = checksSource ? targetQl : sourceQl;
+            int required = (int)Math.Min(int.MaxValue, Round(basis * rule.Percent / 100m, rule.Rounding));
+            if ((checksSource ? sourceQl : targetQl) >= required)
+                return;
+            if (checksSource)
+                plan.OutOfRangeMinQl = Math.Max(plan.OutOfRangeMinQl, required);
+            string input = checksSource ? "source" : "target";
+            plan.Refusal ??= FormattableString.Invariant($"The {input} must be at least quality level {required}.");
+        }
 
         const int NanoProgrammingStat = 160;
 

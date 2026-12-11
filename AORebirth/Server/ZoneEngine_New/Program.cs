@@ -357,8 +357,10 @@ namespace ZoneEngine_New
             services.AddSingleton(provider =>
             {
                 var logger = provider.GetRequiredService<IZoneLogger>();
+                var items = provider.GetRequiredService<IItemTemplateCatalog>();
                 return ZoneEngine_New.Core.Tradeskills.TradeskillCatalog.Load(
-                    provider.GetRequiredService<IGameData>().RootPath, text => logger.Info("Tradeskills: " + text));
+                    provider.GetRequiredService<IGameData>().RootPath, text => logger.Info("Tradeskills: " + text),
+                    id => items.TryGet(id, out _));
             });
             services.AddSingleton<ZoneEngine_New.Core.Tradeskills.TradeskillService>();
             services.AddSingleton(_ => new MySqlMissionDao(() =>

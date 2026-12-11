@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 
 using AORebirth.Core.GameData;
+using AORebirth.Enums;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
@@ -31,6 +32,19 @@ public sealed class TradeskillCatalogTests
     const int RawPearlHighId = 136647;
     const int CutPearlLowId = 151423;
     const int CutPearlHighId = 151424;
+
+    const string CompetingRecipes = """
+        {"Recipes":[
+          {"Key":"legacy","Source":[1],"Target":[2],"Result":{"LowId":5}},
+          {"Key":"reverse","Source":[2],"Target":[1],"Priority":20,"Result":{"LowId":6}},
+          {"Key":"eligible","Source":[1],"Target":[2],"Priority":9,"MinSourceQl":40,"MaxSourceQl":60,
+            "MinTargetQl":40,"MaxTargetQl":80,"RelativeQl":[{"Input":"Target","Percent":125}],
+            "Result":{"LowId":3,"HighId":4},
+            "QualityFormula":{"Basis":"Source","Percent":125,"Rounding":"Floor","MaxQl":52}},
+          {"Key":"skill failure","Source":[1],"Target":[2],"Priority":10,"Result":{"LowId":6},
+            "Skills":[{"Stat":125,"Value":99}]}
+        ]}
+        """;
 
     static Identity ToolSlot => new() { Type = IdentityType.Inventory, Instance = 64 };
 
@@ -88,7 +102,7 @@ public sealed class TradeskillCatalogTests
         Assert.AreEqual(0, recipe.MaxBump);
         Assert.IsFalse(recipe.Implant);
         CollectionAssert.AreEquivalent(
-            new[] { (CharacterStat.MechanicalEngineering, 500, 0), (CharacterStat.Agility, 190, 0) },
+            new[] { (CharacterStat.MechanicalEngineering, 500m, 0), (CharacterStat.Agility, 190m, 0) },
             recipe.Skills.Select(skill => ((CharacterStat)skill.Stat, skill.Percent, skill.PerBump)).ToArray());
     }
 
@@ -163,6 +177,106 @@ public sealed class TradeskillCatalogTests
         Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
         Assert.AreEqual(1, world.Persistence.Calls);
         AssertInputsUnchanged(world, tool, input);
+    }
+
+    [TestMethod]
+    [DataRow(40, 81, 5)]
+    [DataRow(40, 80, 3)]
+    [DataRow(40, 79, 3)]
+    [DataRow(60, 80, 3)]
+    [DataRow(62, 80, 5)]
+    [DataRow(60, 74, 5)]
+    public void Explicit_candidates_select_the_first_eligible_recipe(int sourceQl, int targetQl, int expectedResult)
+    {
+        using var world = new InventoryActionTests.World();
+        AddIngredient(world, TestWorld.CreateItem(lowId: 1, highId: 1, quality: sourceQl, instanceId: 11), ToolSlot);
+        AddIngredient(world, TestWorld.CreateItem(lowId: 2, highId: 2, quality: targetQl, instanceId: 12), InputSlot);
+        var templates = new StubCatalog().Add(3, 1).Add(4, 200).Add(5, 1).Add(6, 1);
+        var logger = new StubLogger();
+        var data = new StubGameData(HashItemCatalog.Parse("{}"), rootPath: AppContext.BaseDirectory);
+        TradeskillCatalog catalog = TradeskillCatalog.Parse(CompetingRecipes);
+        var service = new TradeskillService(catalog, world.Actions, new ItemBuilder(templates, world.Ids, logger),
+            templates, logger, data);
+        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Item result = world.Player.Inventory.Inventory.Content[NextInputSlot.Instance];
+        Assert.AreEqual(expectedResult, result.LowId);
+        Assert.AreEqual(expectedResult == 3 ? Math.Min(52, sourceQl * 5 / 4) : 1, result.Quality);
+    }
+
+    [TestMethod]
+    public void Extended_recipes_reject_invalid_intervals_and_unresolved_templates()
+    {
+        Assert.ThrowsExactly<InvalidDataException>(() => TradeskillCatalog.Parse(CompetingRecipes, id => id != 3));
+        Assert.ThrowsExactly<InvalidDataException>(() => TradeskillCatalog.Parse(CompetingRecipes.Replace(
+            "\"MaxSourceQl\":60", "\"MaxSourceQl\":39", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void Candidate_builds_a_nano_through_all_seven_preparation_and_coding_operations()
+    {
+        string? candidate = Environment.GetEnvironmentVariable("AO_REBIRTH_TRADESKILL_CANDIDATE_ROOT");
+        string? gameData = Environment.GetEnvironmentVariable("AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT");
+        if (string.IsNullOrEmpty(candidate) || string.IsNullOrEmpty(gameData))
+            Assert.Inconclusive("Select the canonical item root and reviewed candidate catalog root.");
+
+        using var world = new InventoryActionTests.World();
+        var logger = new StubLogger();
+        var data = new StubGameData(HashItemCatalog.Parse("{}"), rootPath: gameData!);
+        var templates = new ItemTemplateCatalog(data, logger);
+        var items = new ItemBuilder(templates, world.Ids, logger);
+        var catalog = TradeskillCatalog.Load(candidate!, templateExists: id => templates.TryGet(id, out _));
+        var service = new TradeskillService(catalog, world.Actions, items, templates, logger, data);
+        world.Player.Stats.Set(CharacterStat.MechanicalEngineering, 225);
+        world.Player.Stats.Set(CharacterStat.ElectricalEngineering, 225);
+        world.Player.Stats.Set(CharacterStat.QuantumFT, 225);
+        world.Player.Stats.Set(CharacterStat.NanoProgramming, 235);
+        world.Player.Stats.Set(CharacterStat.ComputerLiteracy, 200);
+
+        Container inventory = world.Player.Inventory.Inventory;
+        int nextSlot = ToolSlot.Instance;
+        Item Seed(int low, int high, int ql)
+        {
+            Identity slot = new() { Type = IdentityType.Inventory, Instance = nextSlot++ };
+            Item item = items.CreateWithNewInstance(low, high, ql, ItemSource.Other);
+            AddIngredient(world, item, slot);
+            return item;
+        }
+
+        Identity Slot(Item input) => new()
+        {
+            Type = IdentityType.Inventory,
+            Instance = inventory.Content.Single(pair => pair.Value == input).Key
+        };
+
+        Item Apply(Item source, Item target, int output, bool keepSource, int expectedQl = 50)
+        {
+            int previous = world.Persistence.Calls;
+            Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, Slot(source), Slot(target)),
+                $"combine {source.LowId} + {target.LowId}");
+            Assert.AreEqual(previous + 1, world.Persistence.Calls);
+            Assert.AreEqual(keepSource, inventory.Content.Values.Contains(source));
+            Assert.IsFalse(inventory.Content.Values.Contains(target));
+            Item result = inventory.Content.Values.Single(item => item.LowId == output || item.HighId == output);
+            Assert.AreEqual(expectedQl, result.Quality);
+            Assert.AreEqual(expectedQl, world.Persistence.Rows[result.InstanceId].Quality);
+            return result;
+        }
+
+        Item rock = Seed(150274, 150273, 50);
+        Item ore = Apply(Seed(150276, 150276, 50), rock, 144768, keepSource: true);
+        Item pure = Apply(Seed(149814, 149814, 50), ore, 144799, keepSource: true);
+        Item program = Apply(Seed(149818, 149818, 50), pure, 144801, keepSource: true);
+        Item crystal = Apply(Seed(149873, 149873, 50), program, 144805, keepSource: false);
+        Item algorithm = Apply(Seed(144792, 144791, 13), Seed(144956, 144956, 50), 144829, keepSource: false);
+        Item emitter = Apply(Seed(144788, 144812, 25), algorithm, 145083, keepSource: false);
+        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, Slot(crystal), Slot(emitter)));
+        _ = Apply(emitter, crystal, 29369, keepSource: false);
+        Assert.AreEqual(7, world.Persistence.Calls);
+
+        Item robotAlgorithm = Apply(Seed(149838, 149838, 25), Seed(155533, 155533, 30),
+            155534, keepSource: false, expectedQl: 30);
+        _ = Apply(Seed(149863, 149863, 25), robotAlgorithm, 155544, keepSource: false, expectedQl: 30);
+        Assert.AreEqual(9, world.Persistence.Calls);
     }
 
     static (TradeskillService Service, Item Tool, Item Input) Prepare(
