@@ -6,6 +6,8 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
     using AODB.Common.RDBObjects;
 
+    using AORebirth.Enums;
+
     using SmokeLounge.AOtomation.Messaging.GameData;
 
     using ZoneEngine_New.Core.GameData;
@@ -29,7 +31,10 @@ namespace ZoneEngine_New.Core.WorldSimulation
         DestinationMidpoint,
 
         /// <summary>Stand at the coordinates the function names. Used by Teleport.</summary>
-        Coordinates
+        Coordinates,
+
+        /// <summary>Stand in front of the door whose placement owns the destination ExitInstance.</summary>
+        ExitSlot
     }
 
     /// <summary>
@@ -52,6 +57,9 @@ namespace ZoneEngine_New.Core.WorldSimulation
         public int PlayfieldId { get; init; }
 
         public PortalLandingKind Kind { get; init; }
+
+        /// <summary>The authored slot number, separate from the destination model and door identity.</summary>
+        public int ExitSlot { get; init; }
 
         /// <summary>Target door instance when <see cref="Kind"/> is DoorDynel.</summary>
         public int DoorInstance { get; init; }
@@ -145,7 +153,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
                     || modifier?.Modifiers == null)
                     continue;
 
-                if (TryReadProxyPortal(modifier, out destination)
+                if (TryReadProxyPortal(modifier, allowExitSlot: true, out destination)
                     || TryReadLinePortal(modifier, out destination)
                     || TryReadCoordinatePortal(modifier, out destination))
                 {
@@ -168,7 +176,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
             return dynel?.Modifiers != null
                 && dynel.Modifiers.TryGetValue(AodbEventType.OnTargetInVicinity, out Modifier? modifier)
                 && modifier?.Modifiers != null
-                && TryReadProxyPortal(modifier, out destination);
+                && TryReadProxyPortal(modifier, allowExitSlot: false, out destination);
         }
 
         /// <summary>
@@ -222,6 +230,103 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 return false;
 
             lineIndex = (byte)index;
+            return true;
+        }
+
+        internal static bool TryParseExitSlotDestination(IList? arguments, out PortalDestination destination)
+        {
+            destination = default;
+            if (arguments?.Count != 6
+                || arguments[0] is not int modelType || modelType != (int)IdentityType.Playfield1
+                || arguments[1] is not int playfieldId
+                || arguments[2] is not 0 || arguments[3] is not 0
+                || arguments[4] is not int localizerType || localizerType != (int)IdentityType.PlayfieldExitSlot
+                || arguments[5] is not int slot)
+                return false;
+
+            // Invalid numbers still identify this format. They must not fall through to a recorded return.
+            destination = new PortalDestination
+            {
+                PlayfieldId = playfieldId,
+                Kind = PortalLandingKind.ExitSlot,
+                ExitSlot = slot,
+                DoorClearance = ExitDoorClearance
+            };
+            return true;
+        }
+
+        /// <summary>Reads the entrance number registered by the door's own placement.</summary>
+        internal static int ReadExitSlot(PlayfieldDynel door)
+        {
+            if (door.Blob == null || door.Blob.Length <= 12)
+                return 0;
+
+            try
+            {
+                DynelBlob blob = new ItemBase().ReadDynelBlob(door.Blob);
+                foreach (KeyValuePair<int, int> stat in blob.AppliedStats)
+                {
+                    if (stat.Key == (int)CharacterStat.ExitInstance)
+                        return stat.Value;
+                }
+            }
+            catch (Exception)
+            {
+                // An unreadable placement contributes no entrance number.
+            }
+
+            return 0;
+        }
+
+        internal static bool TryResolveExitSlotLanding(
+            PlayfieldGeometryData geometry, int slot, float clearance,
+            out int doorInstance, out Vector3 landing, out Quaternion heading, out string? failure)
+        {
+            doorInstance = 0;
+            landing = default!;
+            heading = default!;
+            if (slot <= 0)
+            {
+                failure = "exit slot must be positive";
+                return false;
+            }
+
+            PlayfieldDynel? anchor = null;
+            if (geometry.Dynels?.Dynels is { } dynels)
+            {
+                foreach (PlayfieldDynel dynel in dynels)
+                {
+                    if (dynel.IdentityType != (int)IdentityType.Door || ReadExitSlot(dynel) != slot)
+                        continue;
+
+                    if (anchor != null)
+                    {
+                        failure = $"multiple destination doors ({anchor.IdentityInstance:X8}, {dynel.IdentityInstance:X8})";
+                        return false;
+                    }
+
+                    anchor = dynel;
+                }
+            }
+
+            if (anchor == null)
+            {
+                failure = "no destination door with this placed ExitInstance";
+                return false;
+            }
+
+            ReadDoorPose(anchor, clearance, out landing, out heading);
+            if (!float.IsFinite(landing.xf) || !float.IsFinite(landing.yf) || !float.IsFinite(landing.zf)
+                || !float.IsFinite(heading.xf) || !float.IsFinite(heading.yf)
+                || !float.IsFinite(heading.zf) || !float.IsFinite(heading.wf)
+                || (heading.xf == 0 && heading.yf == 0 && heading.zf == 0 && heading.wf == 0))
+            {
+                failure = $"door {anchor.IdentityInstance:X8} has an invalid landing pose";
+                return false;
+            }
+
+            failure = null;
+            doorInstance = anchor.IdentityInstance;
             return true;
         }
 
@@ -312,13 +417,18 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 if (dynel.IdentityInstance != destinationInstance || dynel.IdentityType != identityType)
                     continue;
 
-                heading = new Quaternion(dynel.Heading.X, dynel.Heading.Y, dynel.Heading.Z, dynel.Heading.W);
-                var position = new Vector3(dynel.Position.X, dynel.Position.Y, dynel.Position.Z);
-                landing = LandingInFront(position, heading, clearance);
+                ReadDoorPose(dynel, clearance, out landing, out heading);
                 return true;
             }
 
             return false;
+        }
+
+        static void ReadDoorPose(PlayfieldDynel dynel, float clearance, out Vector3 landing, out Quaternion heading)
+        {
+            heading = new Quaternion(dynel.Heading.X, dynel.Heading.Y, dynel.Heading.Z, dynel.Heading.W);
+            var position = new Vector3(dynel.Position.X, dynel.Position.Y, dynel.Position.Z);
+            landing = LandingInFront(position, heading, clearance);
         }
 
         /// <summary>
@@ -388,7 +498,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
             return true;
         }
 
-        static bool TryReadProxyPortal(Modifier modifier, out PortalDestination destination)
+        static bool TryReadProxyPortal(Modifier modifier, bool allowExitSlot, out PortalDestination destination)
         {
             destination = default;
             for (int i = 0; i < ProxyFunctions.Length; i++)
@@ -402,7 +512,9 @@ namespace ZoneEngine_New.Core.WorldSimulation
                     if (!TryGetArgumentList(sets[s], out IList? values))
                         continue;
 
-                    if (TryParseProxyDestination(values, clearance, recordsReturn, out destination))
+                    if (TryParseProxyDestination(values, clearance, recordsReturn, out destination)
+                        || (allowExitSlot && function == AodbFunctionType.TeleportProxy
+                            && TryParseExitSlotDestination(values, out destination)))
                         return true;
                 }
             }
