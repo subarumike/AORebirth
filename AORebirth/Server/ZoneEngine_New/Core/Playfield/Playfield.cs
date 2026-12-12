@@ -970,6 +970,8 @@ namespace ZoneEngine_New.Core.Playfield
             services.AddSingleton(_playfieldManager);
             if (_playfieldManager.SpawnLifecycle is { } spawnLifecycle)
                 services.AddSingleton(spawnLifecycle);
+            if (_playfieldManager.ShadowlandsTravel is { } shadowlandsTravel)
+                services.AddSingleton(shadowlandsTravel);
             services.AddSingleton(_playfieldManager.Teams);
             services.AddSingleton(_playfieldManager.AuthoredQuests);
             if (_playfieldManager.Vicinity != null)

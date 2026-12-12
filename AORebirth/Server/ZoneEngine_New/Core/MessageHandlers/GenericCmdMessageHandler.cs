@@ -497,7 +497,7 @@ namespace ZoneEngine_New.Core.MessageHandlers
                 return false;
             if (!template.SpellList.ContainsKey(EventType.OnUseItemOn))
                 return false;
-            if (!template.MeetsActionRequirements(stat => player.Stats.Get(stat), ActionType.UseItemOnItem))
+            if (!template.MeetsActionRequirements(stat => player.Stats.Get(stat), ActionType.UseItemOnItem, player.ResolveRequirement))
                 return false;
 
             return template.ExecuteSpells(

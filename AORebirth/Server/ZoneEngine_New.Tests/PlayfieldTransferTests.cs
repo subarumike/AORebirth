@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using AORebirth.Database.Dao;
+using AORebirth.World.Collision;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -27,18 +28,157 @@ using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Movement;
 using ZoneEngine_New.Core.MessageHandlers;
 using ZoneEngine_New.Core.Network;
+using ZoneEngine_New.Core.Pets;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
 using ZoneEngine_New.Core.Teams;
 using ZoneEngine_New.Core.Trade;
 using ZoneEngine_New.Core.World;
 using ZoneEngine_New.Core.WorldSimulation;
+using NumVector3 = System.Numerics.Vector3;
 using Vector3 = AORebirth.Core.Vector.Vector3;
 using Quaternion = AORebirth.Core.Vector.Quaternion;
 
 [TestClass]
 public sealed class PlayfieldTransferTests
 {
+    [TestMethod]
+    [DataRow(29)]
+    [DataRow(38)]
+    public void Surface_teleportal_within_4504_uses_the_resolved_line_without_redirect(int line)
+    {
+        const int playfieldId = 4504;
+        var data = new GameDataStore(new StubLogger());
+        PlayfieldGeometryData geometry = data.GetPlayfieldGeometry(playfieldId);
+        var portal = geometry.Collision!.Teleportals.First(p =>
+            p.DestinationPlayfield == playfieldId && p.DestinationLine == line);
+        var destinations = new DestinationsCatalog();
+        destinations.ConfigureRoot(data.RootPath);
+        Assert.IsTrue(PortalDoorLandingResolver.TryResolveMidpointLanding(destinations, playfieldId, (byte)line,
+            out Vector3 expected, out Quaternion heading));
+        using var simulation = PlayfieldWorldSimulation.Create(playfieldId, geometry,
+            data.GetPlayfieldMetaData(playfieldId), destinations, data, new StubLogger());
+
+        using var fixture = new Fixture(runPlayfieldShutdown: false);
+        Playfield source = fixture.World(playfieldId, resourceId: playfieldId);
+        source.WorldAccess.Instance = simulation;
+        Player player = fixture.Player(source, 10100 + line);
+        var session = (ZoneSession)player.Session!;
+        (Vector3 outside, Vector3 inside) = SurfaceEntry(portal);
+        var movement = new CharDCMoveMessageHandler();
+
+        fixture.Owner(source, () =>
+        {
+            player.Motor.Warp(outside);
+            simulation.TickSoftTriggers(source, 0.1);
+            session.State = SessionState.Loading;
+            player.Motor.Warp(inside);
+            simulation.TickSoftTriggers(source, 0.1);
+            Assert.AreEqual(0, CountPackets<N3TeleportMessage>(fixture.Packets(session)));
+
+            session.State = SessionState.InPlay;
+            player.MarkClientInPlay(DateTime.UtcNow);
+            player.Motor.Warp(outside);
+            simulation.TickSoftTriggers(source, 0.1);
+            movement.Handle(PoseUpdate(player, inside), session);
+            simulation.TickSoftTriggers(source, 0.1);
+        });
+
+        byte[][] packets = fixture.Packets(session);
+        var codec = new ZoneMessageCodec();
+        N3TeleportMessage teleport = packets.Select(packet => codec.Deserialize(packet)?.Body)
+            .OfType<N3TeleportMessage>().Single();
+        Assert.AreEqual(Identity.None, teleport.ChangePlayfield);
+        Assert.AreEqual((line << 16) | playfieldId, teleport.Playfield2.Instance);
+        Assert.AreEqual(expected.xf, teleport.Destination.X, 0.001f);
+        Assert.AreEqual(expected.yf, teleport.Destination.Y, 0.001f);
+        Assert.AreEqual(expected.zf, teleport.Destination.Z, 0.001f);
+        Assert.AreEqual(heading.yf, teleport.Heading.Y, 0.001f);
+        Assert.AreEqual(heading.wf, teleport.Heading.W, 0.001f);
+        Assert.AreEqual(0, CountPackets<ZoneRedirectionMessage>(packets));
+        Assert.AreEqual(SessionState.InPlay, session.State);
+        Assert.AreSame(source, player.Playfield);
+        Assert.AreSame(player, source.GetRequiredService<DynelRegistry>().PlayerEntities().Single());
+
+        var next = new Vector3(expected.x + 0.1, expected.y, expected.z);
+        fixture.Owner(source, () =>
+        {
+            simulation.TickSoftTriggers(source, 0.1);
+            movement.Handle(PoseUpdate(player, next), session);
+            simulation.TickSoftTriggers(source, 0.1);
+        });
+        Assert.AreEqual(next.x, player.Position.x, 0.001);
+        Assert.AreEqual(0, CountPackets<N3TeleportMessage>(fixture.Packets(session)));
+        new CharacterSnapshotService(fixture.Snapshots, fixture.Snapshots, new StubLogger()).Commit(player);
+        Assert.AreEqual(playfieldId, fixture.Snapshots.Writes.Single().Playfield);
+        Assert.AreEqual(player.Position.xf, fixture.Snapshots.Writes.Single().X, 0.001f);
+    }
+
+    [TestMethod]
+    public void JobeResearch_surface_area_resolves_to_NascenseFrontier_line_four()
+    {
+        const int source = 4001;
+        const int destination = 4310;
+        const byte line = 4;
+        var data = new GameDataStore(new StubLogger());
+        PlayfieldGeometryData geometry = data.GetPlayfieldGeometry(source);
+        var portal = geometry.Collision!.Teleportals.First(p => p.DestinationPlayfield == destination
+            && p.DestinationLine == line);
+        var destinations = new DestinationsCatalog();
+        destinations.ConfigureRoot(data.RootPath);
+        Assert.IsTrue(PortalDoorLandingResolver.TryResolveMidpointLanding(destinations, destination, line,
+            out Vector3 expected, out _));
+        using var simulation = PlayfieldWorldSimulation.Create(source, geometry,
+            data.GetPlayfieldMetaData(source), destinations, data, new StubLogger());
+
+        var center = new Vector3(portal.Area.Average(v => v.X), portal.Area.Average(v => v.Y),
+            portal.Area.Average(v => v.Z));
+        var overlaps = new HashSet<int>();
+        Assert.IsTrue(simulation.TryResolveZoneCrossing(center.xf, center.zf, center, overlaps, default,
+            out ZoneCrossing crossing));
+        Assert.AreEqual(ZoneTriggerKind.Teleportal, crossing.Trigger.Kind);
+        Assert.AreEqual(destination, crossing.DestPlayfieldId);
+        Assert.AreEqual(line, crossing.Trigger.DestIndex);
+        Assert.AreEqual(expected.x, crossing.Landing.x, 0.001);
+        Assert.AreEqual(expected.y, crossing.Landing.y, 0.001);
+        Assert.AreEqual(expected.z, crossing.Landing.z, 0.001);
+        Assert.IsFalse(simulation.TryResolveZoneCrossing(center.xf, center.zf, center, overlaps, default, out _));
+    }
+
+    static (Vector3 Outside, Vector3 Inside) SurfaceEntry(AODB.Common.RDBObjects.SurfaceTeleportal portal)
+    {
+        float x = portal.Area.Average(v => v.X);
+        float y = portal.Area.Average(v => v.Y);
+        float z = portal.Area.Average(v => v.Z);
+        float outside = portal.Area.Min(v => v.X) - 1;
+        Assert.IsTrue(portal.Contains(x, z));
+        // Begin with one point on either side, then approach within one accepted movement update.
+        while (x - outside > 0.1f)
+        {
+            float sample = (outside + x) * 0.5f;
+            if (portal.Contains(sample, z))
+                x = sample;
+            else
+                outside = sample;
+        }
+
+        return (new Vector3(outside, y, z), new Vector3(x, y, z));
+    }
+
+    static CharDCMoveMessage PoseUpdate(Player player, Vector3 position) => new()
+    {
+        Identity = player.Identity,
+        MoveType = (byte)MovementAction.Update,
+        Coordinates = new SmokeLounge.AOtomation.Messaging.GameData.Vector3
+        {
+            X = position.xf, Y = position.yf, Z = position.zf
+        },
+        Heading = new SmokeLounge.AOtomation.Messaging.GameData.Quaternion
+        {
+            X = player.Rotation.xf, Y = player.Rotation.yf, Z = player.Rotation.zf, W = player.Rotation.wf
+        }
+    };
+
     [TestMethod]
     [DataRow(0.015625)]
     [DataRow(0.03125)]
@@ -181,7 +321,6 @@ public sealed class PlayfieldTransferTests
         Player player = f.Player(fairTrade, 1);
         DynelRegistry registry = fairTrade.GetRequiredService<DynelRegistry>();
         PlayfieldLocality locality = fairTrade.GetRequiredService<PlayfieldLocality>();
-        var shopInstances = new HashSet<int>();
 
         for (int index = 0; index < 63; index++)
         {
@@ -197,7 +336,6 @@ public sealed class PlayfieldTransferTests
             shop.SpawnSource = SpawnSource.StaticDynel;
             Assert.IsTrue(registry.TryRegister(shop));
             locality.RegisterDynel(shop);
-            shopInstances.Add(instance);
         }
 
         ZoneSession current = (ZoneSession)player.Session!;
@@ -208,12 +346,10 @@ public sealed class PlayfieldTransferTests
         {
             current.TransferToPlayfield(outside, new Vector3(8, 0, 0));
             f.Drain(fairTrade);
-            byte[][] departurePackets = f.Packets(current);
-            Assert.AreEqual(63, departurePackets.Length,
-                "Transfer departure must send one cleanup packet per visible Fair Trade shop.");
-            Assert.IsTrue(ExpectedVendingDespawns(shopInstances, 1186, player.Identity.Instance)
-                    .SetEquals(departurePackets.Select(Convert.ToHexString)),
-                "Every visible Fair Trade shop must be withdrawn before transfer cycle " + cycle + ".");
+            Assert.IsNull(player.Playfield);
+            Assert.IsFalse(registry.TryGet(player.Identity, out _));
+            Assert.HasCount(0, f.Packets(current),
+                "The client clears visible shops on playfield change. Departure sends no per-shop Despawn.");
 
             f.Drain(outside);
             f.Packets(current);
@@ -249,20 +385,6 @@ public sealed class PlayfieldTransferTests
             "Every Fair Trade shop must be established before FullCharacter on cycle " + cycle + ".");
         Assert.AreEqual(0, bodies.Skip(fullCharacterIndex + 1).Count(body => body is VendingMachineFullUpdateMessage),
             "Complete visibility activation must not duplicate shops after FullCharacter on cycle " + cycle + ".");
-    }
-
-    static HashSet<string> ExpectedVendingDespawns(IEnumerable<int> instances, int sender, int receiver)
-    {
-        var codec = new ZoneMessageCodec();
-        return instances.Select(instance => Convert.ToHexString(codec.Serialize(
-                new DespawnMessage
-                {
-                    Identity = new Identity { Type = IdentityType.VendingMachine, Instance = instance },
-                    Unknown = 1
-                },
-                sender,
-                receiver)))
-            .ToHashSet();
     }
 
     [TestMethod]
@@ -336,12 +458,23 @@ public sealed class PlayfieldTransferTests
     public void Late_socket_close_after_disposed_playfield_does_not_resolve_its_child_provider()
     {
         using var f = new Fixture(); var a = f.World(500); var p = f.Player(a, 1); var s = (ZoneSession)p.Session!;
-        // An ordinary shutdown snapshot failure can leave the transport attached until its
-        // receive loop closes; the playfield has already disposed its child services.
-        f.Snapshots.Fail = true; a.Dispose(); Assert.IsTrue(a.IsDisposed);
-        s.Close(); s.Close();
-        Assert.AreEqual(SessionState.Closed, s.State); Assert.IsNull(s.Player); Assert.IsNull(p.Session);
+        // A pending progression write defers logout, leaving the transport attached
+        // while shutdown disposes playfield-local services.
+        p.SaveState.BeginProgression([]);
+        a.Dispose();
+        Assert.IsTrue(a.IsDisposed);
+        Assert.AreSame(p, s.Player);
+        Assert.AreSame(s, p.Session);
+        Assert.AreSame(a, p.Playfield);
+
+        s.Close();
+        s.Close();
+        Assert.AreEqual(SessionState.Closed, s.State);
+        Assert.IsNull(s.Player);
+        Assert.IsNull(p.Session);
         Assert.AreEqual(PlayerConnectionPhase.LinkDead, p.ConnectionPhase);
+
+        p.SaveState.EndProgression(quarantined: false, work => a.DispatchPlayerProjection(p, work));
         f.Manager.UnregisterPlayer(p);
     }
 
@@ -450,42 +583,62 @@ public sealed class PlayfieldTransferTests
         readonly InventoryFlushService _flush;
         readonly TradeService _trades = Blank<TradeService>();
         readonly List<Playfield> _worlds = [];
+        readonly List<PlayfieldWorldSimulation> _simulations = [];
         readonly List<ZoneSession> _sessions = [];
         readonly ZoneRedirects _redirects = new();
-        internal Fixture()
+        readonly bool _runPlayfieldShutdown;
+        internal Fixture(bool runPlayfieldShutdown = true)
         {
+            _runPlayfieldShutdown = runPlayfieldShutdown;
             Set(Manager, "_sync", new Lock()); Set(Manager, "_playersByCharacterId", new Dictionary<int, Player>());
+            Set(Manager, "_pendingMoveByCharacter", new ConcurrentDictionary<int, int>());
             Set(Manager, "<Teams>k__BackingField", new TeamService(dispatchOnOwner: (player, action) =>
                 player.Playfield?.DispatchPlayerProjection(player, action)));
             _flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => Manager), Persist, new StubLogger());
             Set(_trades, "_gate", new object()); Set(_trades, "_byPlayer", new Dictionary<int, TradeSession>());
         }
         internal Playfield World(int id, IItemTemplateCatalog? itemCatalog = null, IItemBuilder? itemBuilder = null,
-            Func<long>? milliseconds = null)
+            Func<long>? milliseconds = null, int resourceId = 0)
         {
             var world = Blank<Playfield>(); var registry = new DynelRegistry(); var logger = new StubLogger();
-            var locality = new PlayfieldLocality(id, null); var spawn = Blank<SpawnService>();
+            var locality = new PlayfieldLocality(id, null);
             Set(world, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = id });
+            Set(world, "<ResourceId>k__BackingField", resourceId > 0 ? resourceId : id);
             Set(world, "_tickSync", new Lock()); Set(world, "_inbound", new PlayfieldInboundQueue());
+            Set(world, "_lifecycleSync", new Lock());
             Set(world, "_outgoingTransfers", new ConcurrentDictionary<PlayfieldTransfer, byte>());
             Set(world, "_incomingTransfers", new ConcurrentDictionary<PlayfieldTransfer, byte>());
             Set(world, "_pendingStatRebases", new ConcurrentDictionary<Character, byte>());
             Set(world, "_dynelRegistry", registry); Set(world, "_logger", logger); Set(world, "_playfieldManager", Manager);
             itemCatalog ??= new StubCatalog(); itemBuilder ??= new StubItemBuilder();
             var accepted = new NpcContentActivationService(world, registry, locality, itemBuilder, itemCatalog);
-            var contentData = new StubGameData(HashItemCatalog.Parse("{}")) { RootPath = Path.Combine(AppContext.BaseDirectory, "GameData") };
-            var services = new ServiceCollection().AddSingleton(spawn).AddSingleton(registry).AddSingleton(locality)
+            var contentData = new StubGameData(HashItemCatalog.Parse("{}"))
+            {
+                RootPath = Path.Combine(AppContext.BaseDirectory, "GameData"),
+                ConfiguredExitProxyDoorInstances = []
+            };
+            // Tests without real geometry need an admissible destination that leaves their synthetic landings alone.
+            var floor = new CollisionTriangleMesh(
+                [new NumVector3(0, -1000, 0), new NumVector3(32, -1000, 0), new NumVector3(0, -1000, 32)],
+                [new CollisionTriangle(0, 2, 1)]);
+            var geometry = new PlayfieldGeometryData { Collision = new PlayfieldCollisionSet(id, [floor], null) };
+            var simulation = PlayfieldWorldSimulation.Create(id, geometry, null, new DestinationsCatalog(), contentData, logger);
+            _simulations.Add(simulation);
+            var minter = new HashItemMinter(contentData, itemCatalog, itemBuilder);
+            var snapshot = new CharacterSnapshotService(Snapshots, Snapshots, logger);
+            var services = new ServiceCollection().AddSingleton(registry).AddSingleton(locality)
+                .AddSingleton(provider => new SpawnService(provider, registry, logger, world, Manager, contentData,
+                    itemBuilder, minter, _flush, _trades, snapshot))
                 .AddSingleton<IGameData>(contentData)
-                .AddSingleton(Manager.Teams).AddSingleton(new WorldSimulationAccess())
+                .AddSingleton(Manager.Teams).AddSingleton(new WorldSimulationAccess { Instance = simulation })
+                .AddSingleton(new AreaTriggerService(world, registry, StaticObjectStateMachineCatalog.Empty, logger))
+                .AddSingleton(new PetService(world, contentData, logger))
                 .AddSingleton(new InventoryMoveService(logger, _flush, Blank<InventoryActionService>()))
                 .AddSingleton(_trades)
                 .AddSingleton(new QuestPropService(world, registry, locality, new StubCatalog(), null!))
                 .AddSingleton(accepted)
                 .BuildServiceProvider();
             Set(world, "_serviceProvider", services);
-            Set(spawn, "_registry", registry); Set(spawn, "_logger", logger); Set(spawn, "_playfield", world);
-            Set(spawn, "_playfieldManager", Manager); Set(spawn, "_trades", _trades); Set(spawn, "_flush", _flush);
-            Set(spawn, "_snapshot", new CharacterSnapshotService(Snapshots, Snapshots, logger));
             _worlds.Add(world); return world;
         }
         internal Player Player(Playfield world, int id)
@@ -549,9 +702,18 @@ public sealed class PlayfieldTransferTests
         }
         public void Dispose()
         {
-            foreach (var world in _worlds) world.Dispose();
+            if (_runPlayfieldShutdown)
+            {
+                foreach (var world in _worlds) world.Dispose();
+            }
             foreach (var session in _sessions) session.Close();
             _flush.Dispose();
+            if (!_runPlayfieldShutdown)
+            {
+                // The surface test installs a partial playfield with no runtime lifecycle.
+                foreach (var world in _worlds) ((ServiceProvider)Get(world, "_serviceProvider")).Dispose();
+            }
+            foreach (var simulation in _simulations) simulation.Dispose();
         }
         static T Blank<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
         static object Get(object target, string name) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target)!;
@@ -566,15 +728,14 @@ public sealed class PlayfieldTransferTests
     internal sealed class SnapshotStore : ICharacterRepository, IStatRepository
     {
         public readonly List<CharacterRecord> Writes = [];
-        public bool Fail;
         public CharacterRecord? GetById(int id) => throw new NotSupportedException();
         public void SetOnline(int id) { }
         public void SetOffline(int id) { }
         public void SaveLocation(CharacterRecord character, int online) => throw new NotSupportedException();
         public void SaveSnapshot(CharacterRecord character, int online, IReadOnlyList<StatRecord> stats)
-        { if (Fail) throw new InvalidOperationException("fixture snapshot failure"); Writes.Add(character); }
+            => Writes.Add(character);
         public bool SaveOnlineCheckpoint(int characterId, CharacterRecord? location, IReadOnlyList<StatRecord> stats)
-        { if (Fail) throw new InvalidOperationException("fixture checkpoint failure"); if (location != null) Writes.Add(location); return true; }
+        { if (location != null) Writes.Add(location); return true; }
         public IReadOnlyList<StatRecord> GetForCharacter(int id) => [];
         public void UpsertForCharacter(int id, IReadOnlyList<StatRecord> stats) => throw new NotSupportedException();
     }

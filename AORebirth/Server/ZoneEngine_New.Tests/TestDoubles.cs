@@ -176,7 +176,9 @@ namespace ZoneEngine_New.Tests
 
         public IReadOnlyList<int> GetExitProxyDoorInstances(int playfieldId) => throw new NotSupportedException();
 
-        public IReadOnlyCollection<int>? GetConfiguredExitProxyDoorInstances(int playfieldId) => null;
+        public IReadOnlyCollection<int>? ConfiguredExitProxyDoorInstances { get; init; }
+
+        public IReadOnlyCollection<int>? GetConfiguredExitProxyDoorInstances(int playfieldId) => ConfiguredExitProxyDoorInstances;
     }
 
     /// <summary>Only templates added through <see cref="Add"/> resolve; everything else misses.</summary>
