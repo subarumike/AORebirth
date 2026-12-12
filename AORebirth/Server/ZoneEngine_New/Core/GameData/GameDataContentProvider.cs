@@ -246,6 +246,16 @@ internal sealed class GameDataContentProvider
         return string.Equals(provider._root, root, PathComparison) ? provider : new GameDataContentProvider(root);
     }
 
+    internal static GameDataContentProvider ForValidationRoot(string path)
+        => new(path, GameDataPaths.ResolveOverrideRoot());
+
+    internal static string DecodeText(ReadOnlyMemory<byte> content)
+    {
+        using var buffer = new MemoryStream(content.ToArray(), writable: false);
+        using var reader = new StreamReader(buffer);
+        return reader.ReadToEnd();
+    }
+
     static StringComparison PathComparison => OperatingSystem.IsWindows()
         ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 

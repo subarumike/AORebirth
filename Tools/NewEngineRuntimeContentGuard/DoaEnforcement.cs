@@ -45,7 +45,9 @@ internal static class DoaEnforcement
             string[] unresolved = ReadUnresolved(after.RootElement);
             string[] introducedProjectInputs = unresolved.Except(baselineUnresolved, StringComparer.Ordinal).ToArray();
             Finding[] authoritative = catalogRoot == null ? [] : DoaRules.AuthoritativeReferenceIssues(catalogRoot).ToArray();
-            bool passed = introduced.Length == 0 && introducedProjectInputs.Length == 0 && authoritative.Length == 0;
+            Finding[] blockingInherited = BlockingInheritedFindings(inherited);
+            bool passed = introduced.Length == 0 && introducedProjectInputs.Length == 0
+                && authoritative.Length == 0 && blockingInherited.Length == 0;
             var report = new
             {
                 status = passed ? "PASS_PROPOSED_CHANGES" : "FAIL_ARCHITECTURE",
@@ -56,6 +58,7 @@ internal static class DoaEnforcement
                 inheritedOpenFindings = inherited,
                 resolvedBaselineFindings = resolved,
                 introducedFindings = introduced,
+                blockingInheritedFindings = blockingInherited,
                 unresolvedProjectInputs = unresolved,
                 introducedProjectInputs,
                 authoritativeReferenceFindings = authoritative
@@ -69,10 +72,11 @@ internal static class DoaEnforcement
             Console.WriteLine($"DOA_INHERITED_OPEN_FINDINGS={inherited.Length}");
             Console.WriteLine($"DOA_RESOLVED_BASELINE_FINDINGS={resolved.Length}");
             Console.WriteLine($"DOA_INTRODUCED_FINDINGS={introduced.Length}");
+            Console.WriteLine($"DOA_TRADESKILL_INHERITED_BLOCKERS={blockingInherited.Length}");
             Console.WriteLine($"DOA_AUTHORITATIVE_GAMEDATA={(catalogRoot == null ? "NOT_SUPPLIED" : "CHECKED")}");
-            foreach (Finding finding in inherited)
+            foreach (Finding finding in inherited.Except(blockingInherited))
                 Console.WriteLine($"OPEN {finding.Path}:{finding.Line} {finding.Rule} {finding.Symbol}: {finding.Basis}");
-            foreach (Finding finding in introduced.Concat(authoritative))
+            foreach (Finding finding in introduced.Concat(blockingInherited).Concat(authoritative))
                 Console.Error.WriteLine($"BLOCK {finding.Path}:{finding.Line} {finding.Rule} {finding.Symbol}: {finding.Basis}");
             foreach (string finding in introducedProjectInputs)
                 Console.Error.WriteLine("BLOCK unresolved project input: " + finding);
@@ -90,6 +94,10 @@ internal static class DoaEnforcement
             File.Delete(proposedPath);
         }
     }
+
+    internal static Finding[] BlockingInheritedFindings(IEnumerable<Finding> inherited)
+        => inherited.Where(finding => DoaTradeskillBoundary.IsRuntimePath(finding.Path)
+            || finding.Rule == DoaTradeskillBoundary.FixedPolicyRule).ToArray();
 
     internal static (Finding[] Inherited, Finding[] Introduced, Finding[] Resolved) Compare(Finding[] baseline, IEnumerable<Finding> proposed)
     {

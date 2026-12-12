@@ -25,7 +25,7 @@ internal sealed record MissionContent(MissionRollPolicy Policy, MissionLevelData
     const string GeographyFile = "Missions/Locations.json";
     const string PlacementsFile = "Missions/Destinations/MissionEntrancePlacements.json";
     const string DestinationsFile = "Missions/Destinations/MissionDestinations.json";
-    const string ItemCatalog = "ItemTemplates";
+    const string ItemCatalog = ItemTemplateContentDependency.ModuleId;
 
     static readonly Lazy<ContentSlot<MissionContent>> Runtime = new(() =>
     {
@@ -74,8 +74,7 @@ internal sealed record MissionContent(MissionRollPolicy Policy, MissionLevelData
     // These owners continue to use their existing loader and source policy.
     internal static void RegisterCompatibility(GameDataContentProvider provider)
     {
-        provider.RegisterCompatibility(new(ItemCatalog, nameof(ItemTemplateCatalog) + " / " + nameof(GameDataStore), null,
-            ["items.dat", "ItemBehavior.json", "ItemTemplates.json"], []));
+        ItemTemplateContentDependency.Register(provider);
         provider.RegisterCompatibility(new("NpcTemplates", "NpcTemplateCatalog", null, ["NpcTemplates.json"], []));
         DungeonGenerationContent.Register(provider);
         provider.RegisterCompatibility(new("TerminalItemRewards", nameof(MissionRollRewardItems), null,

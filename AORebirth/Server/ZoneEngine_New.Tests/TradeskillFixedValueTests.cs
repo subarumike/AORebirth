@@ -12,7 +12,11 @@ public sealed class TradeskillFixedValueTests
         TradeskillCatalog catalog = TradeskillCatalog.Parse("""
             { "Recipes": [
               { "Key": "1>2", "Source": [1], "Target": [2, 5], "Result": { "LowId": 3, "HighId": 4 },
-                "Skills": [ { "Stat": 125, "Value": 325 }, { "Stat": 126, "Percent": 250 } ] }
+                "ResultQl":"Target","AnyOrder":false,"ConsumeSource":false,"ConsumeTarget":false,
+                "Skills": [
+                  {"Stat":125,"Value":325,"QlBasis":"Target","Rounding":"Ceiling"},
+                  {"Stat":126,"Percent":250,"QlBasis":"Target","Rounding":"Ceiling"}
+                ] }
             ] }
             """);
         Assert.IsTrue(catalog.TryMatch(1, 1, 2, 2, out TradeskillRecipe recipe, out _));
@@ -30,7 +34,8 @@ public sealed class TradeskillFixedValueTests
         TradeskillCatalog catalog = TradeskillCatalog.Parse("""
             { "Recipes": [
               { "Key": "1>2", "Source": [1], "Target": [2], "Result": { "LowId": 3, "HighId": 3 }, "MinResultQl": 100,
-                "Skills": [ { "Stat": 160, "Percent": 322.5 } ] }
+                "ResultQl":"Target","AnyOrder":false,"ConsumeSource":false,"ConsumeTarget":false,
+                "Skills": [ {"Stat":160,"Percent":322.5,"QlBasis":"Target","Rounding":"Ceiling"} ] }
             ] }
             """);
         Assert.IsTrue(catalog.TryMatch(1, 1, 2, 2, out TradeskillRecipe recipe, out _));
