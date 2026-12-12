@@ -154,6 +154,39 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        [DataRow(0xC0051125u, 9)]
+        [DataRow(0xC0061125u, 12)]
+        [DataRow(0xC0041125u, 4)]
+        [DataRow(0xC0071125u, 13)]
+        public void CainaLocalizerMovesWithinTheCurrentInstance(uint instance, int lineIndex)
+        {
+            const int caina = 4389;
+            var data = new GameDataStore(new StubLogger());
+            DestinationsCatalog.Instance.ConfigureRoot(data.RootPath);
+            var record = data.GetPlayfieldGeometry(caina).Dynels!.Dynels.Single(d =>
+                d.IdentityType == (int)IdentityType.Terminal && unchecked((uint)d.IdentityInstance) == instance);
+            var template = DynelEventSpells.WithOnUseFromDynel(new ItemTemplate { Id = record.TemplateId }, record);
+            var session = new RecordingSession();
+            Player player = TestWorld.CreatePlayer(1);
+            var instancePlayfield = BlankPlayfield(0x10000 | caina, data);
+            Set(instancePlayfield, "<ResourceId>k__BackingField", caina);
+            player.Playfield = instancePlayfield;
+            player.Session = session;
+            session.BindPlayer(player);
+
+            Assert.IsTrue(PortalDoorLandingResolver.TryResolveMidpointLanding(
+                DestinationsCatalog.Instance, caina, (byte)lineIndex, out Vector3 expected, out _));
+            Assert.IsTrue(template.ExecuteSpells(EventType.OnTargetInVicinity, player,
+                new StubInventoryRepository(), new StubItemBuilder()));
+            Assert.AreEqual((lineIndex << 16) | caina, session.IntrazoneKey);
+            Assert.AreEqual(expected.xf, player.Position.xf, 0.001f);
+            Assert.AreEqual(expected.yf, player.Position.yf, 0.001f);
+            Assert.AreEqual(expected.zf, player.Position.zf, 0.001f);
+            Assert.AreSame(instancePlayfield, player.Playfield);
+            Assert.AreEqual(0, session.Transfers);
+        }
+
+        [TestMethod]
         public void IntrazoneLineTeleportKeepsTheCharactersHeading()
         {
             const int playfieldId = 101;
@@ -333,7 +366,8 @@ namespace ZoneEngine_New.Tests
                     .Any(spell => spell.Is(FunctionType.Teleport)));
             }
 
-            Playfield market = BlankPlayfield(marketPlayfield, data);
+            using PlayfieldWorldSimulation marketWorld = DestinationWorld(marketPlayfield, data);
+            Playfield market = BlankPlayfield(marketPlayfield, data, marketWorld);
             Playfield platform = BlankPlayfield(platformId, data, world, BlankManager(market));
             var session = new RecordingSession();
             Player player = TestWorld.CreatePlayer(1);
@@ -349,7 +383,7 @@ namespace ZoneEngine_New.Tests
 
             Assert.AreSame(market, session.Destination);
             Assert.AreEqual(405f, session.Landing.xf, 0.001f);
-            Assert.AreEqual(367f, session.Landing.yf, 0.001f);
+            Assert.AreEqual(market.SnapFeetToFloor(new Vector3(x, y, z)).yf, session.Landing.yf, 0.001f);
             Assert.AreEqual(490f, session.Landing.zf, 0.001f);
         }
 
@@ -420,7 +454,8 @@ namespace ZoneEngine_New.Tests
                         DestinationInstance = unchecked((uint)harbourRing)
                     }
                 ]));
-            Playfield destination = BlankPlayfield(platformId, routed);
+            Assert.IsTrue(ProxyPlayfieldIds.TryCreate(harbourId, ring.IdentityInstance, out int platformInstance));
+            Playfield destination = BlankPlayfield(platformInstance, routed, platform, resourceId: platformId);
             Playfield source = BlankPlayfield(harbourId, routed, harbour, BlankManager(destination));
             var session = new RecordingSession();
             Player player = TestWorld.CreatePlayer(1);
@@ -462,7 +497,8 @@ namespace ZoneEngine_New.Tests
                 new StubLogger(),
                 catalog);
 
-            Playfield destination = BlankPlayfield(platformId, data);
+            using PlayfieldWorldSimulation platform = DestinationWorld(platformId, data);
+            Playfield destination = BlankPlayfield(platformId, data, platform);
             Playfield source = BlankPlayfield(harbourId, data, harbour, BlankManager(destination));
             var session = new RecordingSession();
             Player player = TestWorld.CreatePlayer(1);
@@ -508,7 +544,8 @@ namespace ZoneEngine_New.Tests
                     new Quaternion(placed.Heading.X, placed.Heading.Y, placed.Heading.Z, placed.Heading.W),
                     3f);
                 var atDoor = new Vector3(placed.Position.X, landingY, placed.Position.Z);
-                Playfield destination = BlankPlayfield(destId, data);
+                using PlayfieldWorldSimulation destinationWorld = DestinationWorld(destId, data);
+                Playfield destination = BlankPlayfield(destId, data, destinationWorld);
                 Playfield platform = BlankPlayfield(platformId, data, world, BlankManager(destination));
                 var session = new RecordingSession();
                 Player player = TestWorld.CreatePlayer(10 + destId);
@@ -550,7 +587,10 @@ namespace ZoneEngine_New.Tests
                 data,
                 new StubLogger(),
                 catalog);
-            Playfield platform = BlankPlayfield(platformId, data, world, BlankManager(BlankPlayfield(4531, data)));
+            const int harbourId = 4531;
+            using PlayfieldWorldSimulation harbour = DestinationWorld(harbourId, data);
+            Playfield destination = BlankPlayfield(harbourId, data, harbour);
+            Playfield platform = BlankPlayfield(platformId, data, world, BlankManager(destination));
 
             var remembered = new RecordingSession();
             Player leftInside = TestWorld.CreatePlayer(1);
@@ -582,14 +622,22 @@ namespace ZoneEngine_New.Tests
             Assert.AreEqual(0, returning.Transfers);
         }
 
+        static PlayfieldWorldSimulation DestinationWorld(int id, IGameData data)
+            => PlayfieldWorldSimulation.Create(id, data.GetPlayfieldGeometry(id), data.GetPlayfieldMetaData(id),
+                DestinationsCatalog.Instance, data, new StubLogger());
+
         static Playfield BlankPlayfield(
             int id,
             IGameData? data = null,
             PlayfieldWorldSimulation? world = null,
-            PlayfieldManager? manager = null)
+            PlayfieldManager? manager = null,
+            int resourceId = 0)
         {
             var playfield = (Playfield)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             Set(playfield, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield, Instance = id });
+            Set(playfield, "<ResourceId>k__BackingField", resourceId > 0 ? resourceId : id);
+            Set(playfield, "_lifecycleSync", new Lock());
+            Set(playfield, "_logger", new StubLogger());
             IGameData gameData = data ?? new StubGameData(HashItemCatalog.Parse("{}"), rootPath: System.IO.Path.GetTempPath());
             IServiceCollection services = new ServiceCollection()
                 .AddSingleton(gameData)

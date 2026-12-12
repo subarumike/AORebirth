@@ -391,15 +391,23 @@
             Metrics.TickStallWatch.Stage("world.doors");
             _doors.Tick(playfield, deltaTime);
             double now = Environment.TickCount64 / 1000.0;
+            DateTime nowUtc = DateTime.UtcNow;
 
             Metrics.TickStallWatch.Stage("world.triggers");
             playfield.GetRequiredService<DynelRegistry>().CopyPlayers(_tickPlayers);
             foreach (Player player in _tickPlayers)
             {
-                if (player?.Session == null)
-                    continue;
-
                 int id = player.Identity.Instance;
+                if (player.Session is not { State: SessionState.InPlay, IsTransferring: false } active
+                    || !ReferenceEquals(active.Player, player)
+                    || !ReferenceEquals(player.Playfield, playfield)
+                    || player.IsDead || player.IsPersistenceQuarantined
+                    || !player.AcceptsClientMoves(nowUtc))
+                {
+                    _playerTriggerState.Remove(id);
+                    continue;
+                }
+
                 if (_zoneGraceUntil.TryGetValue(id, out double until) && now < until)
                     continue;
 
@@ -438,8 +446,19 @@
                         // A crossing can transfer the player synchronously (destination already loaded): the watchdog
                         // names it rather than the whole soft-trigger pass.
                         Metrics.TickStallWatch.Stage("world.crossing", id);
+                        if (crossing.Trigger.Kind == ZoneTriggerKind.Teleportal && LogUtil.HasDetail(DebugInfoDetail.Network))
+                            _logger.Debug(FormattableString.Invariant(
+                                $"Zone teleportal selected character={id} source={_playfieldId} destination={crossing.DestPlayfieldId} line={crossing.Trigger.DestIndex}."));
+                        if (crossing.Trigger.Kind == ZoneTriggerKind.PortalDynel && LogUtil.HasDetail(DebugInfoDetail.Network))
+                            _logger.Debug(FormattableString.Invariant(
+                                $"Zone walk-in portal selected character={id} source={_playfieldId} target={(int)crossing.Trigger.DynelIdentity.Type}:{unchecked((uint)crossing.Trigger.DynelIdentity.Instance):X8} destination={crossing.DestPlayfieldId}."));
                         if (crossing.Trigger.Kind == ZoneTriggerKind.TargetVicinity && crossing.DestPlayfieldId == 0)
+                        {
+                            if (LogUtil.HasDetail(DebugInfoDetail.Network))
+                                _logger.Debug(FormattableString.Invariant(
+                                    $"Zone vicinity selected character={id} source={_playfieldId} target={(int)crossing.Trigger.DynelIdentity.Type}:{unchecked((uint)crossing.Trigger.DynelIdentity.Instance):X8}."));
                             FireTargetVicinity(playfield, player, crossing.Trigger);
+                        }
                         else if (crossing.Trigger.Kind == ZoneTriggerKind.MissionEntrance)
                             EnterMissionEntrance(playfield, player, crossing.Trigger);
                         else if (crossing.Trigger.Kind == ZoneTriggerKind.ExitDoor && crossing.DestPlayfieldId == 0)
@@ -820,7 +839,22 @@
         void TryTransfer(PlayfieldType source, Player player, ZoneCrossing crossing, double now)
         {
             int destPlayfieldId = crossing.DestPlayfieldId;
-            if (destPlayfieldId <= 0 || destPlayfieldId == source.Identity.Instance)
+            if (destPlayfieldId <= 0 || player.Session is not { IsTransferring: false })
+                return;
+
+            if (crossing.Trigger.Kind == ZoneTriggerKind.Teleportal && destPlayfieldId == source.ResourceId)
+            {
+                // A surface localizer in the current playfield keeps the current runtime instance.
+                // Use the same packed destination key as the line teleport packet and reseed trigger overlap at arrival.
+                int destinationKey = (crossing.Trigger.DestIndex << 16) | destPlayfieldId;
+                ForgetCharacterTriggers(player.Identity.Instance);
+                WriteProxyReturn(player, source.Identity.Instance, crossing.Trigger);
+                player.TeleportWithinPlayfield(crossing.Landing, crossing.Heading, destinationKey);
+                player.SaveState.MarkDirty();
+                return;
+            }
+
+            if (destPlayfieldId == source.Identity.Instance)
                 return;
 
             // Walking into a door that records a way back opens that door's own instance of the interior, as using the
@@ -828,11 +862,6 @@
             if (crossing.Trigger.RecordsReturn && crossing.Trigger.LandingKind == PortalLandingKind.DoorDynel)
                 destPlayfieldId = ZoneEngine_New.Core.Playfield.ProxyPlayfieldIds.ResolveTarget(
                     _gameData, source.ResourceId, crossing.Trigger.DynelInstance, destPlayfieldId);
-
-            IZoneSession? session = player.Session;
-            // A move already on its way (the door used and walked into in the same tick) carries the character.
-            if (session == null || session.IsTransferring)
-                return;
 
             int id = player.Identity.Instance;
             _zoneGraceUntil[id] = now + ZoneGrace.OnZone(id, now, source.Identity.Instance, destPlayfieldId);
@@ -1385,6 +1414,11 @@
                 return;
 
             var criteria = new SpellCriteria { SourceDoorInstance = pad.DynelInstance };
+            if (pad.StaticEvent == EventType.OnTargetInVicinity
+                && ShadowlandsPortalTravel.TryActivate(playfield, player, pad.DynelIdentity, events,
+                    ShadowlandsTravelActivation.MissionGatedVicinity, criteria, out _))
+                return;
+
             if (events.SpellList.TryGetValue(pad.StaticEvent, out List<ItemSpell>? rows)
                 && (rows.Exists(DynelEventSpells.IsAreaTrigger)
                     || (pad.StaticEvent == EventType.OnTargetInVicinity && rows.Exists(AreaTriggerService.EndsVicinityOwner))))
@@ -1795,6 +1829,7 @@
                         CenterZ = z,
                         Radius = r,
                         DynelInstance = d.IdentityInstance,
+                        DynelIdentity = new Identity { Type = (IdentityType)d.IdentityType, Instance = d.IdentityInstance },
                         DestPlayfieldId = destPlayfieldId,
                         LandingKind = portal.Kind,
                         DestDoorInstance = portal.DoorInstance,

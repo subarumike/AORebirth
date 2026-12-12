@@ -311,8 +311,17 @@ namespace ZoneEngine_New.Core.Inventory
             return action == null || MeetsRequirements(action.Requirements, target, user: null, target: target, targetOnly: true);
         }
 
+        internal bool MeetsTravelActionRequirements(ActionType actionType, RequirementSubject subject,
+            Predicate<ItemRequirement> omitRequirement)
+        {
+            ItemAction? action = Actions.Find(candidate => candidate.ActionType == (int)actionType);
+            return action == null || MeetsRequirements(action.Requirements, subject, user: subject, target: null,
+                targetOnly: false, omitRequirement);
+        }
+
         static bool MeetsRequirements(IReadOnlyList<ItemRequirement> requirements,
-            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly)
+            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly,
+            Predicate<ItemRequirement>? omitRequirement = null)
         {
             ArgumentNullException.ThrowIfNull(requirements);
             ArgumentNullException.ThrowIfNull(self.GetStat);
@@ -321,7 +330,7 @@ namespace ZoneEngine_New.Core.Inventory
             if (count == 0)
                 return true;
 
-            if (TryEvaluatePostfix(requirements, self, user, target, targetOnly, out bool expression))
+            if (TryEvaluatePostfix(requirements, self, user, target, targetOnly, omitRequirement, out bool expression))
                 return expression;
 
             bool result = true;
@@ -350,7 +359,7 @@ namespace ZoneEngine_New.Core.Inventory
                 subject = null;
                 bool applies = !targetOnly || (targetSelected && !IsEventCriterion(requirement));
                 targetSelected = false;
-                if (!applies)
+                if (!applies || omitRequirement?.Invoke(requirement) == true)
                     continue;
                 bool pass = EvaluateLeaf(requirement, reader.GetStat, reader.Resolve);
 
@@ -373,7 +382,8 @@ namespace ZoneEngine_New.Core.Inventory
         // AODB exports Criteria as postfix leaves and link operators. Older data can instead
         // carry ChildOperator on leaves; retain that representation's existing fold above.
         static bool TryEvaluatePostfix(IReadOnlyList<ItemRequirement> requirements,
-            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly, out bool result)
+            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly,
+            Predicate<ItemRequirement>? omitRequirement, out bool result)
         {
             result = false;
             bool hasLeaf = false;
@@ -409,7 +419,7 @@ namespace ZoneEngine_New.Core.Inventory
                 {
                     bool eventCriterion = IsEventCriterion(requirement);
                     RequirementSubject reader = eventCriterion ? self : subject ?? self;
-                    values.Push(targetOnly && (!targetSelected || eventCriterion)
+                    values.Push((targetOnly && (!targetSelected || eventCriterion)) || omitRequirement?.Invoke(requirement) == true
                         ? null
                         : EvaluateLeaf(requirement, reader.GetStat, reader.Resolve));
                     continue;
@@ -645,12 +655,12 @@ namespace ZoneEngine_New.Core.Inventory
 
         /// <summary>Executes one retained static action after its owner-specific scheduling and requirement gate.</summary>
         internal bool ExecuteStaticSpell(ItemSpell row, Player player, SpellCriteria criteria,
-            bool requirementsAlreadyChecked = false)
+            bool requirementsAlreadyChecked = false, Predicate<ItemRequirement>? omitRequirement = null)
             => ExecuteSpell(criteria.TriggerContext?.ExecutionTarget as Character ?? player,
                 criteria.TriggerContext?.Source as Character ?? player, row,
                 player.Playfield!.GetRequiredService<IInventoryRepository>(),
                 player.Playfield.GetRequiredService<IItemBuilder>(), false, criteria,
-                skipRequirements: requirementsAlreadyChecked);
+                 skipRequirements: requirementsAlreadyChecked, omitRequirement: omitRequirement);
 
         bool ExecuteSpell(
             Character target,
@@ -662,7 +672,8 @@ namespace ZoneEngine_New.Core.Inventory
             SpellCriteria criteria,
             bool isTick = false,
             bool skipRequirements = false,
-            bool weaponHit = false)
+            bool weaponHit = false,
+            Predicate<ItemRequirement>? omitRequirement = null)
         {
             // Each function names who it applies to (User / Wearer / Self: whoever used the item or cast the
             // nano; Target: the event target). A nano cast on someone else can still act on its caster, e.g. a
@@ -690,7 +701,8 @@ namespace ZoneEngine_New.Core.Inventory
                     spell.Requirements,
                     new RequirementSubject(stat => criteria.Resolve(stat, id => applyOn.Stats.Get(id)), applyOn.ResolveRequirement),
                     new RequirementSubject(stat => user.Stats.Get(stat), user.ResolveRequirement),
-                    new RequirementSubject(stat => eventTarget.Stats.Get(stat), eventTarget.ResolveRequirement)))
+                    new RequirementSubject(stat => eventTarget.Stats.Get(stat), eventTarget.ResolveRequirement),
+                    targetOnly: false, omitRequirement))
                 return false;
 
             if (IsStatBuffEffect(spell))

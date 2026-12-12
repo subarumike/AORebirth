@@ -98,6 +98,7 @@ namespace ZoneEngine_New
                 rootServices = BuildRootServices();
                 IZoneLogger logger = rootServices.GetRequiredService<IZoneLogger>();
                 IGameData gameData = rootServices.GetRequiredService<IGameData>();
+                ShadowlandsTravelPolicy shadowlandsTravel = rootServices.GetRequiredService<ShadowlandsTravelPolicy>();
                 DestinationsCatalog.Instance.ConfigureRoot(gameData.RootPath);
                 LogLocalityStartup();
                 logger.Info(
@@ -109,6 +110,7 @@ namespace ZoneEngine_New
                         gameData.HashTemplateCount,
                         gameData.HashInstanceCount,
                         gameData.MonsterDataCount));
+                logger.Info($"Shadowlands travel policy ready mode={shadowlandsTravel.Mode}");
                 IItemTemplateCatalog itemTemplates = rootServices.GetRequiredService<IItemTemplateCatalog>();
                 MonsterCombatRulesCatalog.For(gameData.RootPath).ValidateEncounterReferences(itemTemplates, gameData);
                 // NPC scripts compile now, so a bad program is reported at startup rather than at the first spawn.
@@ -335,7 +337,12 @@ namespace ZoneEngine_New
             services.AddSingleton<ICharacterHydrationService, CharacterHydrationService>();
             services.AddSingleton<CharacterSnapshotService>();
             services.AddSingleton<IPlayfieldMetricsRegistry, PlayfieldMetricsRegistry>();
-            services.AddSingleton<PlayfieldManager>();
+            services.AddSingleton(provider =>
+            {
+                var manager = ActivatorUtilities.CreateInstance<PlayfieldManager>(provider);
+                manager.ShadowlandsTravel = provider.GetRequiredService<ShadowlandsTravelPolicy>();
+                return manager;
+            });
             // Explicit Lazy so TeleportCommand can break the PlayfieldManager <-> command handler cycle.
             services.AddSingleton(provider => new Lazy<PlayfieldManager>(provider.GetRequiredService<PlayfieldManager>));
             services.AddSingleton<InventoryFlushService>();
@@ -396,6 +403,8 @@ namespace ZoneEngine_New
             services.AddSingleton<ICharacterQuestStore, MySqlCharacterQuestStore>();
             services.AddSingleton<ZoneEngine_New.Core.Quests.QuestService>();
             services.AddSingleton(_ => GameDataContentProvider.Runtime);
+            services.AddSingleton(provider => ShadowlandsTravelPolicy.LoadForBaseRoot(
+                provider.GetRequiredService<IGameData>().RootPath));
             services.AddSingleton(_ => MissionContent.Shared);
             services.AddSingleton(provider => provider.GetRequiredService<ContentSnapshot<MissionContent>>().Value.Destinations);
             services.AddSingleton(_ => GeneratedMissionRollService.Shared);

@@ -1466,6 +1466,9 @@ namespace ZoneEngine_New.Core.Playfield
             ArgumentNullException.ThrowIfNull(position);
 
             player.Motor.ResetForPlayfieldTransfer(position);
+            // A route already placed on the destination floor must stay grounded while the client rebinds.
+            if (_playfield.TrySnapFeetToFloor(position, out Vector3 floor) && floor.yf == position.yf)
+                player.Motor.PlaceOnGround(floor);
             player.ZoneReconnectPending = true;
             player.Inventory.ResetBackpackClientState();
             player.Playfield = _playfield;

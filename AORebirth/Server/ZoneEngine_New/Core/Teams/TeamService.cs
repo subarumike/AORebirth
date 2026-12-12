@@ -377,6 +377,14 @@ namespace ZoneEngine_New.Core.Teams
                     : null;
         }
 
+        internal bool HasRaidMembership(Player player)
+        {
+            // Accepted raid roster members always have an effective subgroup. World sends -1 when there
+            // is no override for group zero, so test membership rather than the serialized override.
+            lock (_sync)
+                return Owns(player) && _membership.TryGetValue(player.Identity.Instance, out Team? team) && team.IsRaid;
+        }
+
         internal TeamSnapshot? GetMissionTeam(Player player)
         {
             TeamSnapshot? team = GetTeam(player);

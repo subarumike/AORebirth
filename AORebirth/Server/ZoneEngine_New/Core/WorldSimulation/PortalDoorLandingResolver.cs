@@ -203,6 +203,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 Kind = namesLine ? PortalLandingKind.DestinationMidpoint : PortalLandingKind.DoorDynel,
                 DoorInstance = ToDoorInstance(playfieldId, doorIndex),
                 DestinationIndex = lineIndex,
+                DestinationKey = namesLine ? ToInt(arguments[5]) : 0,
                 DoorClearance = clearance,
                 RecordsReturn = recordsReturn && !namesLine
             };
