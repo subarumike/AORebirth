@@ -35,22 +35,76 @@ made (`QuestService.OnItemAssembled`).
 - `Source` and `Target` match an item's low or high template ID. Set `AnyOrder` explicitly. Each input's `Consume`
   flag declares whether it is used up. Omitted quantities select whole-item handling with the existing one-item slot
   semantics. An explicit quantity allows counted input stacks or sets the output amount. An omitted result amount
-  uses the item's ordinary template mint count.
-- `MinSourceQl`, `MaxSourceQl`, `MinTargetQl` and `MaxTargetQl` are inclusive bounds. A `RelativeQl` entry names
-  the constrained `Input`, its minimum `Percent` of the other input, and the integer `Rounding` method.
-- `Skills` supplies a fixed `Value` or a `Percent` of the specified `QlBasis`, with explicit `Rounding`.
-  A positive `PerBump` contributes one quality point for each full interval of surplus skill. Eligibility-only
-  skills omit `PerBump` or set it to zero. Contributing skills require `BumpAggregation` (`Minimum`, `Maximum`
-  or `Sum`) and a cap from `MaxBump`, a named `BumpProfile`, or both.
+  uses the item's ordinary template mint count. `SourceQuantity` and `TargetQuantity` are required amounts; their
+  corresponding `Consume` flags still decide whether those amounts are deducted. The inventory changes are committed
+  together; a partial input stack does not free its slot for the result.
+- `MinSourceQl`, `MaxSourceQl`, `MinTargetQl` and `MaxTargetQl` are inclusive bounds; zero means no bound.
+  A `RelativeQl` entry names the constrained `Input`, its minimum `Percent` of the other input, and the integer
+  `Rounding` method. For example, `{"Input":"Source","Percent":82,"Rounding":"Ceiling"}` requires a source
+  of at least 82% of the target QL, rounded up.
+- `Skills` supplies a positive fixed `Value` or a `Percent` of the specified `QlBasis`, with explicit `Rounding`.
+  A positive `Value` takes precedence over `Percent`. Decimal percentages are supported: `322.5` means 3.225 times
+  the chosen input QL. `Rounding` is `Ceiling`, `Floor`, or `Nearest` (midpoints away from zero).
+- A positive `PerBump` contributes one quality point for each full interval of surplus skill, including for a fixed
+  `Value`. Eligibility-only skills omit `PerBump` or set it to zero. Contributing skills require `BumpAggregation`
+  (`Minimum`, `Maximum` or `Sum`) and a cap from `MaxBump`, a named `BumpProfile`, or both. To make only Nano
+  Programming contribute, give it `PerBump` and leave the other skills eligibility-only; the engine does not infer
+  this from the item type.
 - A `BumpProfile` references `BumpProfiles` in the same file. Each profile supplies its input `Basis` and ascending
-  `Tiers` with inclusive `MinQl` and `MaxBump`. Of the matching tiers, the highest minimum supplies the cap.
+  `Tiers` with inclusive `MinQl` and `MaxBump`. Of the matching tiers, the highest minimum supplies the cap; below
+  the first tier the cap is zero. When both profile and `MaxBump` are present, the lower limit applies.
 - Specify `ResultQl` as `Target` (target QL plus skill bumps), `Source`, or `Fixed` with `FixedQl` and
-  `ClampFixedQl`. An explicit `QualityFormula` defines a percentage and offset of an input with a rounding method
-  and optional bounds.
+  `ClampFixedQl`. An explicit `QualityFormula` instead defines a percentage and offset of an input with a rounding
+  method and optional bounds. `MinResultQl`, when positive, refuses a result whose calculated maximum is below that
+  value and otherwise raises the selectable minimum. For `Target`, the engine bounds the result to the item template
+  range before this check; a template minimum can therefore raise a QL 99 target to 100 without a skill bump.
+- A `Priority` selects explicit alternatives in descending priority, then file order. The engine tries the next
+  candidate if a higher-priority one is ineligible; afterward it considers the first matching unprioritized recipe.
+  Without explicit priorities, the first matching recipe remains the only candidate.
 
-To migrate an older catalog, run `python -B Tools/Tradeskills/migrate_explicit_rules.py <source> <new-output>`.
-Use `--check` to compare an existing output against the deterministic migration. Keep private inputs, outputs and
-receipts in the owning ignored workspace. The runtime only accepts the explicit schema.
+## Explicit schema and migration
+
+The catalog format changed after the fixed-value and decimal-percentage patch. This is not a rollback: `Value`,
+`Percent` and `MinResultQl` remain available, while bump and relative-QL rules are now authored in GameData.
+The runtime rejects unknown fields, missing required fields, invalid rules and unresolved item templates instead
+of silently dropping invalid recipes. A rejected reload retains the last accepted snapshot; startup requires a valid
+catalog. The selected external GameData catalog must use the explicit schema; if still in the old format, migrate it
+independently of the public catalog.
+
+Every recipe must explicitly provide `AnyOrder`, `ResultQl`, `ConsumeSource` and `ConsumeTarget`; every skill must
+provide `QlBasis` and `Rounding`, even for a fixed `Value`. `QlRangePercent` and `Implant` are obsolete and rejected.
+The migration tool translates the old rules, including the special case `QlRangePercent: 1` (source at least 100%
+of target); other positive values become `100 - QlRangePercent` percent. For example:
+
+```json
+{ "QlRangePercent": 18, "Implant": true,
+  "Skills": [{ "Stat": 160, "Percent": 125, "PerBump": 100 }] }
+```
+
+becomes the following fields within the migrated recipe, with `implant-ql` defined in the catalog's `BumpProfiles`:
+
+```json
+{ "RelativeQl": [{ "Input": "Source", "Percent": 82, "Rounding": "Ceiling" }],
+  "BumpProfile": "implant-ql", "BumpAggregation": "Minimum",
+  "Skills": [{ "Stat": 160, "Percent": 125, "PerBump": 100,
+               "QlBasis": "Target", "Rounding": "Ceiling" }] }
+```
+
+The migrated implant profile uses target QL thresholds 1, 50, 100, 150, 201 and 250 with maximum bumps 0, 1, 2,
+3, 4 and 5 respectively. Migration preserves the previous contributing-skill rules by disabling `PerBump` where the
+old engine ignored it. New recipes may explicitly choose different rules; do so only with supporting evidence.
+
+From the repository root, migrate an older catalog to a **new, non-existing output**:
+
+```cmd
+python -B Tools\Tradeskills\migrate_explicit_rules.py <source> <new-output>
+```
+
+Use the same arguments with `--check` to compare an existing output byte-for-byte against the deterministic migration.
+The tool reports source and output hashes and refuses to overwrite an existing destination. It is intended for an
+unmigrated catalog, not for repeatedly migrating an already converted file. Keep private inputs, outputs and receipts
+in the owning ignored workspace. Migration does not itself select the runtime file, authorize deployment or prove
+retail behavior; validate the selected catalog and affected recipes through the normal workflow.
 
 ## Sources so far
 
