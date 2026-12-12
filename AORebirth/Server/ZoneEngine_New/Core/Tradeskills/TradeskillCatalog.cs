@@ -22,7 +22,7 @@ namespace ZoneEngine_New.Core.Tradeskills
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
-            Converters = { new JsonStringEnumConverter() }
+            Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
         };
 
         public static readonly TradeskillCatalog Empty = new(Array.Empty<TradeskillRecipe>());
@@ -33,20 +33,25 @@ namespace ZoneEngine_New.Core.Tradeskills
         readonly HashSet<int> _targetIds = new();
         readonly bool _hasPriorities;
 
-        public TradeskillCatalog(IEnumerable<TradeskillRecipe> recipes, Func<int, bool>? templateExists = null)
+        public TradeskillCatalog(IEnumerable<TradeskillRecipe> recipes, Func<int, bool>? templateExists = null,
+            IReadOnlyDictionary<string, TradeskillBumpProfile>? bumpProfiles = null)
         {
             ArgumentNullException.ThrowIfNull(recipes);
+            if (bumpProfiles != null)
+            {
+                foreach ((string name, TradeskillBumpProfile profile) in bumpProfiles)
+                {
+                    if (string.IsNullOrWhiteSpace(name) || profile == null)
+                        throw new InvalidDataException("Tradeskills.json contains an invalid bump profile.");
+                    profile.Validate(name);
+                }
+            }
             var accepted = new List<TradeskillRecipe>();
             foreach (TradeskillRecipe recipe in recipes)
             {
                 if (recipe == null)
                     throw new InvalidDataException("Tradeskills.json contains a null recipe.");
-                if (recipe.Source == null || recipe.Target == null || recipe.Result == null)
-                    throw new InvalidDataException($"Tradeskills.json recipe '{recipe.Key}': item roles cannot be null.");
-                if (recipe.UsesExtendedRules)
-                    recipe.Validate(templateExists);
-                if (recipe.Source.Length == 0 || recipe.Target.Length == 0 || recipe.Result.LowId <= 0)
-                    continue;
+                recipe.Validate(templateExists, bumpProfiles);
                 recipe.Order = accepted.Count;
                 recipe.Origin = FileName;
                 accepted.Add(recipe);
@@ -174,32 +179,30 @@ namespace ZoneEngine_New.Core.Tradeskills
         public const string ReloadName = "Tradeskills";
 
         /// <summary>
-        /// Reads <see cref="FileName"/> from the GameData root, through the GameData override folder; a missing file is
-        /// empty. A file that does not parse throws.
+        /// Validates the catalog selected by the GameData provider for an explicit root.
         /// </summary>
         public static TradeskillCatalog Load(string gameDataRoot, Action<string>? log = null, Func<int, bool>? templateExists = null)
-        {
-            string path = AORebirth.Core.GameData.GameDataPaths.ResolveFile(gameDataRoot, FileName);
-            if (!File.Exists(path))
-            {
-                log?.Invoke(FileName + " not found at " + path);
-                return Empty;
-            }
-
-            TradeskillCatalog catalog = Parse(File.ReadAllText(path), templateExists);
-            log?.Invoke(FileName + ": " + catalog.Count + " recipes from " + path);
-            return catalog;
-        }
+            => GameData.TradeskillContent.LoadCatalog(gameDataRoot, log, templateExists);
 
         public static TradeskillCatalog Parse(string json, Func<int, bool>? templateExists = null)
         {
-            TradeskillFile? file = JsonSerializer.Deserialize<TradeskillFile>(json, JsonOptions);
-            return new TradeskillCatalog(file?.Recipes ?? [], templateExists);
+            TradeskillFile file = JsonSerializer.Deserialize<TradeskillFile>(json, JsonOptions)
+                ?? throw new InvalidDataException("Tradeskills.json must contain a catalog.");
+            if (file.Recipes == null || file.BumpProfiles == null)
+                throw new InvalidDataException("Tradeskills.json recipes and bump profiles cannot be null.");
+            return new TradeskillCatalog(file.Recipes, templateExists, file.BumpProfiles);
         }
 
+        [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
         sealed class TradeskillFile
         {
-            public List<TradeskillRecipe> Recipes { get; set; } = new();
+            [JsonPropertyName("_comment")]
+            public string? Comment { get; set; }
+
+            public Dictionary<string, TradeskillBumpProfile> BumpProfiles { get; set; } = new(StringComparer.Ordinal);
+
+            [JsonRequired]
+            public List<TradeskillRecipe> Recipes { get; set; } = null!;
         }
     }
 
@@ -216,6 +219,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         Fixed
     }
 
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed partial class TradeskillRecipe
     {
         /// <summary>"&lt;source&gt;&gt;&lt;target&gt;"; the capture tool replaces only the keys it made.</summary>
@@ -229,16 +233,21 @@ namespace ZoneEngine_New.Core.Tradeskills
         public int[] Target { get; set; } = Array.Empty<int>();
 
         /// <summary>The items may go in either order (live Arete combines accept both drags).</summary>
+        [JsonRequired]
         public bool AnyOrder { get; set; }
 
         public TradeskillResult Result { get; set; } = new();
 
-        public TradeskillResultQl ResultQl { get; set; } = TradeskillResultQl.Target;
+        [JsonRequired]
+        public TradeskillResultQl ResultQl { get; set; }
 
-        public int FixedQl { get; set; } = 1;
+        public int? FixedQl { get; set; }
+        public bool? ClampFixedQl { get; set; }
 
+        [JsonRequired]
         public bool ConsumeSource { get; set; }
 
+        [JsonRequired]
         public bool ConsumeTarget { get; set; }
 
         /// <summary>The target must be at least this QL (CellAO MinTarget, tier armour); 0 = any.</summary>
@@ -264,18 +273,11 @@ namespace ZoneEngine_New.Core.Tradeskills
         /// </summary>
         public int MinResultQl { get; set; }
 
-        /// <summary>
-        /// How far below the target's QL the source may be, in percent of the target's QL (CellAO QlRangePercent;
-        /// 1 means the source must be at least the target's QL); 0 = no check.
-        /// </summary>
-        public int QlRangePercent { get; set; }
-
         public List<TradeskillSkill> Skills { get; set; } = new();
 
-        /// <summary>Most QL bumps; implant recipes are also capped by the implant's QL tier.</summary>
-        public int MaxBump { get; set; }
-
-        public bool Implant { get; set; }
+        public int? MaxBump { get; set; }
+        public string? BumpProfile { get; set; }
+        public TradeskillBumpAggregation? BumpAggregation { get; set; }
 
         public string? Provenance { get; set; }
 
@@ -289,6 +291,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         public string Origin { get; set; } = string.Empty;
     }
 
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed class TradeskillResult
     {
         public int LowId { get; set; }
@@ -296,6 +299,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         public int HighId { get; set; }
     }
 
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed class TradeskillSkill
     {
         /// <summary>Skill stat id: ME 125, EE 126, Tutoring 141, QFT 157, WS 158, PT 159, NP 160, CL 161, Psy 162, Chem 163, B&amp;E 165.</summary>
@@ -303,15 +307,16 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         /// <summary>Skill needed as a percentage of the target's QL (250 = 2.5 x QL; decimals allowed, 322.5 = 3.225 x QL).</summary>
         public decimal Percent { get; set; }
-        public TradeskillInput QlBasis { get; set; } = TradeskillInput.Target;
+        [JsonRequired]
+        public TradeskillInput QlBasis { get; set; }
+        [JsonRequired]
         public TradeskillRounding Rounding { get; set; }
 
         /// <summary>Skill points above the requirement per extra result QL; 0 = no bumps.</summary>
         public int PerBump { get; set; }
 
         /// <summary>
-        /// Fixed skill needed whatever the target's QL ("Requires 325 Mechanical Engineering"); when above 0 it replaces
-        /// Percent, and the entry gives no bumps. 0 = use Percent.
+        /// Fixed threshold; when positive it replaces the percentage-derived skill requirement.
         /// </summary>
         public int Value { get; set; }
     }

@@ -51,14 +51,12 @@ namespace ZoneEngine_New.Core.Tradeskills
         static readonly Identity NoCombinationTarget = new() { Type = (IdentityType)2, Instance = 0 };
         const int NoCombinationParameter1 = 2;
 
-        /// <summary>Swapped whole by <see cref="ReloadCatalog"/>; each lookup reads it once.</summary>
-        volatile TradeskillCatalog _catalog;
-        readonly string _gameDataRoot;
+        readonly TradeskillCatalog? _fixedCatalog;
+        readonly GameData.ContentSlot<GameData.TradeskillContent>? _content;
         readonly InventoryActionService _inventory;
         readonly IItemBuilder _items;
         readonly IItemTemplateCatalog _templates;
         readonly IZoneLogger _logger;
-        readonly Lazy<IReadOnlyDictionary<int, string>> _skillNames;
         readonly ConditionalWeakTable<Player, Window> _windows = new();
 
         sealed class Window
@@ -90,19 +88,35 @@ namespace ZoneEngine_New.Core.Tradeskills
         }
 
         public TradeskillService(TradeskillCatalog catalog, InventoryActionService inventory, IItemBuilder items,
-            IItemTemplateCatalog templates, IZoneLogger logger, GameData.IGameData gameData)
+            IItemTemplateCatalog templates, IZoneLogger logger)
+            : this(inventory, items, templates, logger)
         {
-            _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _fixedCatalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        }
+
+        internal TradeskillService(GameData.ContentSlot<GameData.TradeskillContent> content, InventoryActionService inventory,
+            IItemBuilder items, IItemTemplateCatalog templates, IZoneLogger logger)
+            : this(inventory, items, templates, logger)
+        {
+            _content = content ?? throw new ArgumentNullException(nameof(content));
+            LogSnapshot(_content.Current);
+        }
+
+        TradeskillService(InventoryActionService inventory, IItemBuilder items, IItemTemplateCatalog templates, IZoneLogger logger)
+        {
             _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
             _items = items ?? throw new ArgumentNullException(nameof(items));
             _templates = templates ?? throw new ArgumentNullException(nameof(templates));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            ArgumentNullException.ThrowIfNull(gameData);
-            _gameDataRoot = gameData.RootPath;
-            _skillNames = new Lazy<IReadOnlyDictionary<int, string>>(() => LoadSkillNames(gameData.RootPath));
         }
 
-        public TradeskillCatalog Catalog => _catalog;
+        public TradeskillCatalog Catalog => _content?.Current.Value.Catalog ?? _fixedCatalog!;
+
+        void LogSnapshot(GameData.ContentSnapshot<GameData.TradeskillContent> snapshot)
+        {
+            var input = snapshot.Files.Single();
+            _logger.Info($"Tradeskills: {input.RelativePath}: {snapshot.Value.Catalog.Count} recipes from {input.Source}; SHA256={input.Sha256} snapshot={snapshot.Identity}.");
+        }
 
         /// <summary>
         /// Reads Tradeskills.json again (through the GameData override folder) and swaps the recipes in whole; a file
@@ -110,20 +124,20 @@ namespace ZoneEngine_New.Core.Tradeskills
         /// </summary>
         public AORebirth.Modules.Content.GameDataReloadResult ReloadCatalog()
         {
-            TradeskillCatalog loaded;
+            if (_content == null)
+                return new(TradeskillCatalog.ReloadName, false, Catalog.Count, ["No reloadable GameData content provider."]);
+
             try
             {
-                loaded = TradeskillCatalog.Load(_gameDataRoot, text => _logger.Info("Tradeskills: " + text),
-                    id => _templates.TryGet(id, out _));
+                var loaded = _content.Reload();
+                LogSnapshot(loaded);
+                return new(TradeskillCatalog.ReloadName, true, loaded.Value.Catalog.Count, []);
             }
-            catch (Exception exception) when (exception is System.Text.Json.JsonException or System.IO.IOException or System.IO.InvalidDataException)
+            catch (System.IO.InvalidDataException exception)
             {
                 _logger.Warn("Tradeskills.json not reloaded; recipes unchanged: " + exception.Message);
-                return new(TradeskillCatalog.ReloadName, false, _catalog.Count, [exception.Message]);
+                return new(TradeskillCatalog.ReloadName, false, Catalog.Count, [exception.Message]);
             }
-
-            _catalog = loaded;
-            return new(TradeskillCatalog.ReloadName, true, loaded.Count, []);
         }
 
         // ------------------------------------------------------------------ window
@@ -149,7 +163,8 @@ namespace ZoneEngine_New.Core.Tradeskills
             if (item == null)
                 return;
 
-            bool usable = isSource ? _catalog.CanBeSource(item.LowId, item.HighId) : _catalog.CanBeTarget(item.LowId, item.HighId);
+            TradeskillCatalog catalog = Catalog;
+            bool usable = isSource ? catalog.CanBeSource(item.LowId, item.HighId) : catalog.CanBeTarget(item.LowId, item.HighId);
             Send(player, isSource ? CharacterActionType.TradeskillSource : CharacterActionType.TradeskillTarget, new Identity(), 0, usable ? 1 : 0);
             Preview(player, window);
         }
@@ -228,7 +243,7 @@ namespace ZoneEngine_New.Core.Tradeskills
                 return CombineOutcome.NoRecipe;
             if (sourceItem == null || targetItem == null)
                 return CombineOutcome.NoRecipe;
-            if (!_catalog.TryMatch(sourceItem.LowId, sourceItem.HighId, targetItem.LowId, targetItem.HighId, out _, out _))
+            if (!Catalog.TryMatch(sourceItem.LowId, sourceItem.HighId, targetItem.LowId, targetItem.HighId, out _, out _))
             {
                 // Module API 1.6: an item used on another item is ItemUseOn; with no recipe it is refused.
                 Modules.ModuleHooks.ActionAttempted(player, AORebirth.Modules.Events.PlayerActionKind.ItemUseOn, sourceItem.LowId,
@@ -542,7 +557,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         Plan? MakePlan(Player player, Item source, Item target)
         {
             Plan? firstRefusal = null;
-            foreach ((TradeskillRecipe recipe, bool swapped) in _catalog.Candidates(source.LowId, source.HighId, target.LowId, target.HighId))
+            foreach ((TradeskillRecipe recipe, bool swapped) in Catalog.Candidates(source.LowId, source.HighId, target.LowId, target.HighId))
             {
                 Plan plan = MakeCandidate(player, source, target, recipe, swapped);
                 if (plan.Refusal == null && !plan.ResultBelowMinQl)
@@ -576,15 +591,6 @@ namespace ZoneEngine_New.Core.Tradeskills
                 || (recipe.MaxTargetQl > 0 && targetQl > recipe.MaxTargetQl))
                 plan.Refusal ??= "An ingredient is outside the recipe's quality range.";
 
-            if (!InRange(recipe, sourceQl, targetQl))
-            {
-                plan.OutOfRangeMinQl = Math.Max(1, recipe.QlRangePercent == 1
-                    ? targetQl
-                    : (int)Math.Ceiling(targetQl - recipe.QlRangePercent * targetQl / 100.0));
-                plan.Refusal ??= string.Format(CultureInfo.InvariantCulture,
-                    "The source must be at least quality level {0} for a quality level {1} target.", plan.OutOfRangeMinQl, targetQl);
-            }
-
             foreach (TradeskillRelativeQl rule in recipe.RelativeQl)
                 CheckRelativeQl(plan, rule, sourceQl, targetQl);
 
@@ -592,29 +598,27 @@ namespace ZoneEngine_New.Core.Tradeskills
                 plan.Refusal ??= QuantityRefusal(plan.RecipeSource, recipe.SourceQuantity, recipe.ConsumeSource)
                     ?? QuantityRefusal(plan.RecipeTarget, recipe.TargetQuantity, recipe.ConsumeTarget);
 
-            int bumps = int.MaxValue;
-            // Implants bump on Nanoprogramming alone (AOU Implant Creation, QL Bumping: "solely dependent on the
-            // Nanoprogramming skill"), so a Jobe cluster's second skill only gates the combine.
-            bool npOnly = recipe.Implant && recipe.Skills.Any(s => s.Stat == NanoProgrammingStat && s.PerBump > 0 && s.Value <= 0);
+            int? skillBumps = null;
             foreach (TradeskillSkill skill in recipe.Skills)
             {
-                if (skill.Stat <= 0)
-                    continue;
                 int needed = SkillNeeded(skill, skill.QlBasis == TradeskillInput.Source ? sourceQl : targetQl);
                 int have = player.Stats.GetOrZero((CharacterStat)skill.Stat);
                 if (have < needed)
                     plan.MissingSkills.Add((skill.Stat, needed));
-                if (skill.PerBump > 0 && skill.Value <= 0 && (!npOnly || skill.Stat == NanoProgrammingStat))
-                    bumps = Math.Min(bumps, Math.Max(0, (have - needed) / skill.PerBump));
+                if (skill.PerBump > 0)
+                {
+                    int contribution = have <= needed ? 0 : (have - needed) / skill.PerBump;
+                    skillBumps = skillBumps is int current
+                        ? CombineSkillBumps(current, contribution, recipe.BumpAggregation!.Value)
+                        : contribution;
+                }
             }
             if (plan.MissingSkills.Count > 0 && plan.Refusal == null)
                 plan.SkillRefusal = true;
             if (plan.MissingSkills.Count > 0)
                 plan.Refusal ??= string.Format(CultureInfo.InvariantCulture, "You need {0} more skill to combine these.",
                     string.Join(", ", plan.MissingSkills.Select(m => m.Needed + " " + (CharacterStat)m.Stat)));
-            if (bumps == int.MaxValue)
-                bumps = 0;
-            bumps = Math.Min(bumps, MaxBump(recipe, targetQl));
+            int bumps = recipe.LimitBumps(skillBumps ?? 0, sourceQl, targetQl);
 
             (int resultMin, int resultMax) = ResultQlRange(recipe);
             if (recipe.QualityFormula is { } formula)
@@ -633,16 +637,18 @@ namespace ZoneEngine_New.Core.Tradeskills
             else switch (recipe.ResultQl)
             {
                 case TradeskillResultQl.Fixed:
-                    plan.MinQl = plan.MaxQl = recipe.UsesExtendedRules
-                        ? Math.Clamp(recipe.FixedQl, resultMin, resultMax) : Math.Max(1, recipe.FixedQl);
+                    int fixedQl = recipe.FixedQl!.Value;
+                    plan.MinQl = plan.MaxQl = recipe.ClampFixedQl == true ? Math.Clamp(fixedQl, resultMin, resultMax) : fixedQl;
                     break;
                 case TradeskillResultQl.Source:
                     plan.MinQl = plan.MaxQl = Math.Clamp(sourceQl, resultMin, resultMax);
                     break;
-                default:
+                case TradeskillResultQl.Target:
                     plan.MinQl = Math.Clamp(targetQl, resultMin, resultMax);
                     plan.MaxQl = (int)Math.Clamp((long)targetQl + bumps, plan.MinQl, resultMax);
                     break;
+                default:
+                    throw new InvalidOperationException("The published recipe has an invalid result quality mode.");
             }
             if (recipe.MinResultQl > 0)
             {
@@ -658,11 +664,20 @@ namespace ZoneEngine_New.Core.Tradeskills
         internal static int SkillNeeded(TradeskillSkill skill, int basisQl)
             => skill.Value > 0 ? skill.Value : (int)Math.Min(int.MaxValue, Round(skill.Percent * basisQl / 100m, skill.Rounding));
 
+        internal static int CombineSkillBumps(int left, int right, TradeskillBumpAggregation aggregation) => aggregation switch
+        {
+            TradeskillBumpAggregation.Minimum => Math.Min(left, right),
+            TradeskillBumpAggregation.Maximum => Math.Max(left, right),
+            TradeskillBumpAggregation.Sum => (int)Math.Min((long)left + right, int.MaxValue),
+            _ => throw new ArgumentOutOfRangeException(nameof(aggregation))
+        };
+
         static decimal Round(decimal value, TradeskillRounding rounding) => rounding switch
         {
+            TradeskillRounding.Ceiling => Math.Ceiling(value),
             TradeskillRounding.Floor => Math.Floor(value),
             TradeskillRounding.Nearest => Math.Round(value, MidpointRounding.AwayFromZero),
-            _ => Math.Ceiling(value)
+            _ => throw new ArgumentOutOfRangeException(nameof(rounding))
         };
 
         static void CheckRelativeQl(Plan plan, TradeskillRelativeQl rule, int sourceQl, int targetQl)
@@ -676,26 +691,6 @@ namespace ZoneEngine_New.Core.Tradeskills
                 plan.OutOfRangeMinQl = Math.Max(plan.OutOfRangeMinQl, required);
             string input = checksSource ? "source" : "target";
             plan.Refusal ??= FormattableString.Invariant($"The {input} must be at least quality level {required}.");
-        }
-
-        const int NanoProgrammingStat = 160;
-
-        static bool InRange(TradeskillRecipe recipe, int sourceQl, int targetQl)
-        {
-            if (recipe.QlRangePercent == 0 || targetQl <= 0)
-                return true;
-            if (recipe.QlRangePercent == 1)
-                return sourceQl >= targetQl;
-            return (targetQl - (double)sourceQl) / targetQl <= recipe.QlRangePercent / 100.0;
-        }
-
-        /// <summary>Implant recipes: the AO-Universe QL tier cap (CellAO), or the recipe's MaxBump when lower.</summary>
-        static int MaxBump(TradeskillRecipe recipe, int targetQl)
-        {
-            if (!recipe.Implant)
-                return Math.Max(0, recipe.MaxBump);
-            int tier = targetQl >= 250 ? 5 : targetQl >= 201 ? 4 : targetQl >= 150 ? 3 : targetQl >= 100 ? 2 : targetQl >= 50 ? 1 : 0;
-            return recipe.MaxBump > 0 && recipe.MaxBump < tier ? recipe.MaxBump : tier;
         }
 
         (int Low, int High) ResultIds(TradeskillRecipe recipe)
@@ -728,11 +723,10 @@ namespace ZoneEngine_New.Core.Tradeskills
         /// </summary>
         static int Xp(Player player, int quality)
         {
-            Configuration.GameplayXp rules = player.Playfield?.GetService<Configuration.GameplaySettings>()?.Xp
-                ?? new Configuration.GameplayXp();
-            if (!rules.TradeskillGrantsXp || quality <= 0)
+            Configuration.GameplayXp? rules = player.Playfield?.GetService<Configuration.GameplaySettings>()?.Xp;
+            if (rules is not { TradeskillGrantsXp: true, TradeskillXpPerQl: int rate } || quality <= 0)
                 return 0;
-            return (int)Math.Min(int.MaxValue, (long)quality * rules.TradeskillXpPerQl);
+            return (int)Math.Min(int.MaxValue, (long)quality * rate);
         }
 
         string NameOf(Item item)
@@ -744,24 +738,8 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         /// <summary>The client's short skill name (Text.json category 2003, e.g. 159 "Pharma Tech").</summary>
         string SkillName(int stat)
-            => _skillNames.Value.TryGetValue(stat, out string? name) ? name : ((CharacterStat)stat).ToString();
-
-        static IReadOnlyDictionary<int, string> LoadSkillNames(string gameDataRoot)
-        {
-            var names = new Dictionary<int, string>();
-            string path = System.IO.Path.Combine(gameDataRoot, "Text.json");
-            if (!System.IO.File.Exists(path))
-                return names;
-            using var document = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
-            foreach (System.Text.Json.JsonElement entry in document.RootElement.EnumerateArray())
-            {
-                if (entry.TryGetProperty("category", out var category) && category.GetInt32() == ClientFeedback.StatNameCategory
-                    && entry.TryGetProperty("id", out var id) && entry.TryGetProperty("text", out var text)
-                    && !string.IsNullOrEmpty(text.GetString()))
-                    names.TryAdd(id.GetInt32(), text.GetString()!);
-            }
-            return names;
-        }
+            => (_content?.Current.Value.StatNames ?? GameData.ClientStatNames.Empty).TryGet(stat, out string? name)
+                ? name! : ((CharacterStat)stat).ToString();
 
         static bool IsCombineSlot(Identity slot) => slot.Type is IdentityType.Inventory or IdentityType.Backpack;
 

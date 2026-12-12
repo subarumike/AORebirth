@@ -10,7 +10,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Data;
-using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Tradeskills;
 
@@ -272,8 +271,7 @@ public sealed class TradeskillInventoryTests
         };
         var logger = new StubLogger();
         var items = new ItemBuilder(templates, world.Ids, logger);
-        var gameData = new StubGameData(HashItemCatalog.Parse("{}"), rootPath: AppContext.BaseDirectory);
-        return new TradeskillService(new TradeskillCatalog([recipe]), world.Actions, items, templates, logger, gameData);
+        return new TradeskillService(new TradeskillCatalog([recipe]), world.Actions, items, templates, logger);
     }
 
     static Identity Slot(int placement) => new() { Type = IdentityType.Inventory, Instance = placement };

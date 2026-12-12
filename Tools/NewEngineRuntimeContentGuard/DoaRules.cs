@@ -77,6 +77,8 @@ internal static class DoaRules
             yield return issue;
         foreach (var issue in DoaMissionChestBoundary.SourceIssues(path, syntax))
             yield return issue;
+        foreach (var issue in DoaTradeskillBoundary.SourceIssues(path, syntax))
+            yield return issue;
 
         bool missions = path.StartsWith("AORebirth/Server/ZoneEngine_New/", StringComparison.Ordinal)
             && (path.Contains("/Missions/", StringComparison.Ordinal) || path.Contains("/Quests/", StringComparison.Ordinal));
@@ -455,7 +457,7 @@ internal static class DoaRules
         return expression;
     }
 
-    private static string? DirectTarget(ExpressionSyntax expression)
+    internal static string? DirectTarget(ExpressionSyntax expression)
     {
         SyntaxNode current = UnwrapParent(expression);
         while (current.Parent is ExpressionElementSyntax or CollectionExpressionSyntax or ImplicitArrayCreationExpressionSyntax

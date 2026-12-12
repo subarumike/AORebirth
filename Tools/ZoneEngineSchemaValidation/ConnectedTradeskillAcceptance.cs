@@ -31,19 +31,19 @@ static partial class ConnectedAcceptanceSmoke
     static readonly string CraftFixtureRecipes = $$"""
         { "Recipes": [
           { "Key": "fixture-lower-priority", "Source": [{{FixtureRawPearlLow}}], "Target": [{{FixtureAmmo}}],
-            "Priority": 10, "SourceQuantity": 1, "TargetQuantity": 2,
-            "Result": { "LowId": {{FixtureTool}}, "HighId": {{FixtureTool}} }, "ResultQl": "Fixed", "FixedQl": 1,
+            "Priority": 10, "AnyOrder": false, "SourceQuantity": 1, "TargetQuantity": 2,
+            "Result": { "LowId": {{FixtureTool}}, "HighId": {{FixtureTool}} }, "ResultQl": "Fixed", "FixedQl": 1, "ClampFixedQl": true,
             "ConsumeSource": true, "ConsumeTarget": true,
             "RelativeQl": [{ "Input": "Target", "Percent": 5, "Rounding": "Ceiling" }],
-            "Skills": [{ "Stat": {{(int)CharacterStat.MechanicalEngineering}}, "Percent": 1000, "QlBasis": "Source" }] },
+            "Skills": [{ "Stat": {{(int)CharacterStat.MechanicalEngineering}}, "Percent": 1000, "QlBasis": "Source", "Rounding": "Ceiling" }] },
           { "Key": "fixture-ordered-quantity", "Source": [{{FixtureRawPearlLow}}], "Target": [{{FixtureAmmo}}],
-            "Priority": 100, "SourceQuantity": 1, "TargetQuantity": 2, "ResultQuantity": 1,
+            "Priority": 100, "AnyOrder": false, "SourceQuantity": 1, "TargetQuantity": 2, "ResultQuantity": 1,
             "Result": { "LowId": {{FixtureCutPearlLow}}, "HighId": {{FixtureCutPearlHigh}} }, "ResultQl": "Source",
             "ConsumeSource": true, "ConsumeTarget": true,
             "RelativeQl": [{ "Input": "Target", "Percent": 5, "Rounding": "Ceiling" }],
-            "Skills": [{ "Stat": {{(int)CharacterStat.MechanicalEngineering}}, "Percent": 1000, "QlBasis": "Source" }] },
+            "Skills": [{ "Stat": {{(int)CharacterStat.MechanicalEngineering}}, "Percent": 1000, "QlBasis": "Source", "Rounding": "Ceiling" }] },
           { "Key": "fixture-full-inventory", "Source": [{{FixtureTool}}], "Target": [{{FixtureAmmo}}],
-            "Result": { "LowId": {{FixtureAmmo}}, "HighId": {{FixtureAmmo}} }, "ResultQl": "Fixed", "FixedQl": 1,
+            "AnyOrder": false, "Result": { "LowId": {{FixtureAmmo}}, "HighId": {{FixtureAmmo}} }, "ResultQl": "Fixed", "FixedQl": 1, "ClampFixedQl": false,
             "ConsumeSource": false, "ConsumeTarget": false }
         ] }
         """;

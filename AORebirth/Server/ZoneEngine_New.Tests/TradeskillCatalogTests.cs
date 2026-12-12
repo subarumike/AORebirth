@@ -21,9 +21,11 @@ public sealed class TradeskillCatalogTests
     const string Json = """
         { "Recipes": [
           { "Key": "150922>42620", "Source": [150922], "Target": [42620, 42619], "AnyOrder": true,
-            "Result": { "LowId": 150923, "HighId": 150924 }, "ConsumeTarget": true },
-          { "Key": "1>2", "Source": [1], "Target": [2], "Result": { "LowId": 3, "HighId": 3 }, "ResultQl": "Fixed", "FixedQl": 1 },
-          { "Key": "1>2b", "Source": [1], "Target": [2], "Result": { "LowId": 4, "HighId": 4 } }
+            "Result": { "LowId": 150923, "HighId": 150924 }, "ResultQl":"Target", "ConsumeSource":false, "ConsumeTarget": true },
+          { "Key": "1>2", "Source": [1], "Target": [2], "Result": { "LowId": 3, "HighId": 3 },
+            "ResultQl": "Fixed", "FixedQl": 1, "ClampFixedQl":false, "AnyOrder":false, "ConsumeSource":false, "ConsumeTarget":false },
+          { "Key": "1>2b", "Source": [1], "Target": [2], "Result": { "LowId": 4, "HighId": 4 },
+            "ResultQl":"Target", "AnyOrder":false, "ConsumeSource":false, "ConsumeTarget":false }
         ] }
         """;
 
@@ -35,14 +37,18 @@ public sealed class TradeskillCatalogTests
 
     const string CompetingRecipes = """
         {"Recipes":[
-          {"Key":"legacy","Source":[1],"Target":[2],"Result":{"LowId":5}},
-          {"Key":"reverse","Source":[2],"Target":[1],"Priority":20,"Result":{"LowId":6}},
+          {"Key":"legacy","Source":[1],"Target":[2],"Result":{"LowId":5},
+            "ResultQl":"Target","AnyOrder":false,"ConsumeSource":false,"ConsumeTarget":false},
+          {"Key":"reverse","Source":[2],"Target":[1],"Priority":20,"Result":{"LowId":6},
+            "ResultQl":"Target","AnyOrder":false,"ConsumeSource":false,"ConsumeTarget":false},
           {"Key":"eligible","Source":[1],"Target":[2],"Priority":9,"MinSourceQl":40,"MaxSourceQl":60,
-            "MinTargetQl":40,"MaxTargetQl":80,"RelativeQl":[{"Input":"Target","Percent":125}],
+            "MinTargetQl":40,"MaxTargetQl":80,"RelativeQl":[{"Input":"Target","Percent":125,"Rounding":"Ceiling"}],
+            "ResultQl":"Target","AnyOrder":false,"ConsumeSource":false,"ConsumeTarget":false,
             "Result":{"LowId":3,"HighId":4},
             "QualityFormula":{"Basis":"Source","Percent":125,"Rounding":"Floor","MaxQl":52}},
           {"Key":"skill failure","Source":[1],"Target":[2],"Priority":10,"Result":{"LowId":6},
-            "Skills":[{"Stat":125,"Value":99}]}
+            "ResultQl":"Target","AnyOrder":false,"ConsumeSource":false,"ConsumeTarget":false,
+            "Skills":[{"Stat":125,"Value":99,"QlBasis":"Target","Rounding":"Ceiling"}]}
         ]}
         """;
 
@@ -97,10 +103,10 @@ public sealed class TradeskillCatalogTests
         Assert.AreEqual(TradeskillResultQl.Target, recipe.ResultQl);
         Assert.IsFalse(recipe.ConsumeSource);
         Assert.IsTrue(recipe.ConsumeTarget);
-        Assert.AreEqual(0, recipe.QlRangePercent);
+        Assert.HasCount(0, recipe.RelativeQl);
         Assert.AreEqual(0, recipe.MinTargetQl);
-        Assert.AreEqual(0, recipe.MaxBump);
-        Assert.IsFalse(recipe.Implant);
+        Assert.IsNull(recipe.MaxBump);
+        Assert.IsNull(recipe.BumpProfile);
         CollectionAssert.AreEquivalent(
             new[] { (CharacterStat.MechanicalEngineering, 500m, 0), (CharacterStat.Agility, 190m, 0) },
             recipe.Skills.Select(skill => ((CharacterStat)skill.Stat, skill.Percent, skill.PerBump)).ToArray());
@@ -193,10 +199,9 @@ public sealed class TradeskillCatalogTests
         AddIngredient(world, TestWorld.CreateItem(lowId: 2, highId: 2, quality: targetQl, instanceId: 12), InputSlot);
         var templates = new StubCatalog().Add(3, 1).Add(4, 200).Add(5, 1).Add(6, 1);
         var logger = new StubLogger();
-        var data = new StubGameData(HashItemCatalog.Parse("{}"), rootPath: AppContext.BaseDirectory);
         TradeskillCatalog catalog = TradeskillCatalog.Parse(CompetingRecipes);
         var service = new TradeskillService(catalog, world.Actions, new ItemBuilder(templates, world.Ids, logger),
-            templates, logger, data);
+            templates, logger);
         Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
         Item result = world.Player.Inventory.Inventory.Content[NextInputSlot.Instance];
         Assert.AreEqual(expectedResult, result.LowId);
@@ -225,7 +230,7 @@ public sealed class TradeskillCatalogTests
         var templates = new ItemTemplateCatalog(data, logger);
         var items = new ItemBuilder(templates, world.Ids, logger);
         var catalog = TradeskillCatalog.Load(candidate!, templateExists: id => templates.TryGet(id, out _));
-        var service = new TradeskillService(catalog, world.Actions, items, templates, logger, data);
+        var service = new TradeskillService(catalog, world.Actions, items, templates, logger);
         world.Player.Stats.Set(CharacterStat.MechanicalEngineering, 225);
         world.Player.Stats.Set(CharacterStat.ElectricalEngineering, 225);
         world.Player.Stats.Set(CharacterStat.QuantumFT, 225);
@@ -292,13 +297,13 @@ public sealed class TradeskillCatalogTests
         var templates = new StubCatalog().Add(CutPearlLowId, 1).Add(CutPearlHighId, 200);
         var logger = new StubLogger();
         var builder = new ItemBuilder(templates, world.Ids, logger);
-        var data = new StubGameData(HashItemCatalog.Parse("{}"), rootPath: AppContext.BaseDirectory);
-        return (new TradeskillService(LoadAuthoritativeCatalog(), world.Actions, builder, templates, logger, data), tool, input);
+        return (new TradeskillService(LoadAuthoritativeCatalog(), world.Actions, builder, templates, logger), tool, input);
     }
 
     static TradeskillCatalog LoadAuthoritativeCatalog()
     {
-        string? root = Environment.GetEnvironmentVariable("AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT");
+        string? root = Environment.GetEnvironmentVariable("AO_REBIRTH_TRADESKILL_CANDIDATE_ROOT")
+            ?? Environment.GetEnvironmentVariable("AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT");
         if (string.IsNullOrEmpty(root))
             Assert.Inconclusive("The authoritative catalog staging root was not selected.");
         Assert.IsTrue(Path.IsPathFullyQualified(root!));
