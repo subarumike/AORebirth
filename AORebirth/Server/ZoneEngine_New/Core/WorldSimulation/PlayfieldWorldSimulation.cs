@@ -603,6 +603,9 @@
                     return true;
                 }
 
+                if (hit.Volume.LandingKind == PortalLandingKind.ExitSlot)
+                    return false; // The failed authored destination was diagnosed at bake time.
+
                 _logger.Warn(
                     "Portal door "
                     + hit.Volume.DynelInstance.ToString("X8", CultureInfo.InvariantCulture)
@@ -771,6 +774,13 @@
         bool TryResolvePortalLanding(ZoneTriggerVolume portal, out AoVector3 landing, out AoQuaternion? heading)
         {
             heading = null;
+            if (portal.LandingKind == PortalLandingKind.ExitSlot)
+            {
+                landing = portal.Landing!;
+                heading = portal.LandingHeading;
+                return portal.Landing is not null;
+            }
+
             if (portal.LandingKind == PortalLandingKind.Coordinates)
             {
                 landing = portal.Landing!;
@@ -842,11 +852,12 @@
             if (destPlayfieldId <= 0 || player.Session is not { IsTransferring: false })
                 return;
 
-            if (crossing.Trigger.Kind == ZoneTriggerKind.Teleportal && destPlayfieldId == source.ResourceId)
+            bool isSurfaceLocalizer = crossing.Trigger.Kind == ZoneTriggerKind.Teleportal;
+            if (destPlayfieldId == source.ResourceId
+                && (isSurfaceLocalizer || crossing.Trigger.LandingKind == PortalLandingKind.ExitSlot))
             {
-                // A surface localizer in the current playfield keeps the current runtime instance.
-                // Use the same packed destination key as the line teleport packet and reseed trigger overlap at arrival.
-                int destinationKey = (crossing.Trigger.DestIndex << 16) | destPlayfieldId;
+                // Keep the current runtime instance. Only a surface localizer has a packed line key.
+                int? destinationKey = isSurfaceLocalizer ? (crossing.Trigger.DestIndex << 16) | destPlayfieldId : null;
                 ForgetCharacterTriggers(player.Identity.Instance);
                 WriteProxyReturn(player, source.Identity.Instance, crossing.Trigger);
                 player.TeleportWithinPlayfield(crossing.Landing, crossing.Heading, destinationKey);
@@ -1121,7 +1132,7 @@
                     || PortalDoorLandingResolver.TryReadPortal(d, out _))
                     continue;
 
-                bool exit = ExitInstanceOf(d) > 0;
+                bool exit = PortalDoorLandingResolver.ReadExitSlot(d) > 0;
                 if (!exit && !_gameData.TryGetTeleportRoute(_playfieldId, (int)IdentityType.Door, unchecked((uint)d.IdentityInstance), out _, out _, out _))
                     continue;
 
@@ -1245,29 +1256,6 @@
             {
                 // An unreadable blob keeps the template's look.
             }
-        }
-
-        /// <summary>ExitInstance (189) set by a door's placement blob; 0 when it has none or the blob does not read.</summary>
-        static int ExitInstanceOf(PlayfieldDynel door)
-        {
-            if (door.Blob == null || door.Blob.Length <= 12)
-                return 0;
-
-            try
-            {
-                AODB.Common.RDBObjects.DynelBlob blob = new AODB.Common.RDBObjects.ItemBase().ReadDynelBlob(door.Blob);
-                foreach (KeyValuePair<int, int> stat in blob.AppliedStats)
-                {
-                    if (stat.Key == (int)CharacterStat.ExitInstance)
-                        return stat.Value;
-                }
-            }
-            catch (Exception)
-            {
-                // An unreadable blob is not an exit.
-            }
-
-            return 0;
         }
 
         void TellExitDestinationUnknown(Player player, ZoneTriggerVolume door)
@@ -1806,7 +1794,8 @@
                     continue;
 
                 // A LineTeleport with no playfield of its own lands back in this one.
-                int destPlayfieldId = portal.PlayfieldId == 0 ? playfieldId : portal.PlayfieldId;
+                int destPlayfieldId = portal.Kind == PortalLandingKind.DestinationLine && portal.PlayfieldId == 0
+                    ? playfieldId : portal.PlayfieldId;
 
                 float x = d.Position.X;
                 float y = d.Position.Y;
@@ -1841,8 +1830,32 @@
                     };
                 ApplyClientSphere(door, d, x, y, z,
                     d.IdentityType == (int)IdentityType.Door ? DoorRotation(d) : null);
+                if (portal.Kind == PortalLandingKind.ExitSlot
+                    && !(d.IdentityType == (int)IdentityType.Door && TryApplyDoorRoute(door, d.IdentityInstance)))
+                    BakeExitSlotLanding(door, portal);
                 _triggers.Add(door);
             }
+        }
+
+        void BakeExitSlotLanding(ZoneTriggerVolume trigger, PortalDestination portal)
+        {
+            string? failure = "destination model is outside the playfield range";
+            if (portal.PlayfieldId is > 0 and <= ushort.MaxValue
+                && PortalDoorLandingResolver.TryResolveExitSlotLanding(
+                    portal.PlayfieldId == _playfieldId ? _geometry : _gameData.GetPlayfieldGeometry(portal.PlayfieldId),
+                    portal.ExitSlot, portal.DoorClearance,
+                    out int instance, out AoVector3 landing, out AoQuaternion heading, out failure))
+            {
+                trigger.DestDoorInstance = instance;
+                trigger.Landing = landing;
+                trigger.LandingHeading = heading;
+                return;
+            }
+
+            _logger.Warn($"Exit-slot portal unresolved: sourceModel={_playfieldId} "
+                + $"source={(int)trigger.DynelIdentity.Type}:{trigger.DynelInstance:X8} "
+                + $"operands=[{(int)IdentityType.Playfield1},{portal.PlayfieldId},0,0,"
+                + $"{(int)IdentityType.PlayfieldExitSlot},{portal.ExitSlot}]: {failure}.");
         }
 
         public void Dispose()
