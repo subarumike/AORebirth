@@ -265,6 +265,9 @@ namespace AORebirth.Enums
         /// <summary>The target is the caster's own pet (client ConvertCriteria "MustBeCastersPet").</summary>
         MustBeCastersPet = 118,
 
+        /// <summary>The current evaluation subject belongs to a raid subgroup. Both operands are unused.</summary>
+        MustBeInRaid = 121,
+
         /// <summary>
         /// The user can teleport now (client ConvertCriteria "MustBeAbleToTeleport", Gamecode.dll FUN_100588c4). On the
         /// ToUse of teleport nanos (Fixer grid 142712, NT teleports 227421), breed/gender changes and recall beacons.

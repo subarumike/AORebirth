@@ -176,6 +176,7 @@ namespace ZoneEngine_New.Core.Playfield
         }
 
         internal IWorldSpawnLifecycleDao? SpawnLifecycle { get; }
+        internal WorldSimulation.ShadowlandsTravelPolicy? ShadowlandsTravel { get; set; }
         internal InventoryActionService? InventoryActions { get; }
         internal WorldKillXpDelivery? WorldKillXp { get; }
 

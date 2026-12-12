@@ -391,15 +391,23 @@
             Metrics.TickStallWatch.Stage("world.doors");
             _doors.Tick(playfield, deltaTime);
             double now = Environment.TickCount64 / 1000.0;
+            DateTime nowUtc = DateTime.UtcNow;
 
             Metrics.TickStallWatch.Stage("world.triggers");
             playfield.GetRequiredService<DynelRegistry>().CopyPlayers(_tickPlayers);
             foreach (Player player in _tickPlayers)
             {
-                if (player?.Session == null)
-                    continue;
-
                 int id = player.Identity.Instance;
+                if (player.Session is not { State: SessionState.InPlay, IsTransferring: false } active
+                    || !ReferenceEquals(active.Player, player)
+                    || !ReferenceEquals(player.Playfield, playfield)
+                    || player.IsDead || player.IsPersistenceQuarantined
+                    || !player.AcceptsClientMoves(nowUtc))
+                {
+                    _playerTriggerState.Remove(id);
+                    continue;
+                }
+
                 if (_zoneGraceUntil.TryGetValue(id, out double until) && now < until)
                     continue;
 
@@ -438,8 +446,19 @@
                         // A crossing can transfer the player synchronously (destination already loaded): the watchdog
                         // names it rather than the whole soft-trigger pass.
                         Metrics.TickStallWatch.Stage("world.crossing", id);
+                        if (crossing.Trigger.Kind == ZoneTriggerKind.Teleportal && LogUtil.HasDetail(DebugInfoDetail.Network))
+                            _logger.Debug(FormattableString.Invariant(
+                                $"Zone teleportal selected character={id} source={_playfieldId} destination={crossing.DestPlayfieldId} line={crossing.Trigger.DestIndex}."));
+                        if (crossing.Trigger.Kind == ZoneTriggerKind.PortalDynel && LogUtil.HasDetail(DebugInfoDetail.Network))
+                            _logger.Debug(FormattableString.Invariant(
+                                $"Zone walk-in portal selected character={id} source={_playfieldId} target={(int)crossing.Trigger.DynelIdentity.Type}:{unchecked((uint)crossing.Trigger.DynelIdentity.Instance):X8} destination={crossing.DestPlayfieldId}."));
                         if (crossing.Trigger.Kind == ZoneTriggerKind.TargetVicinity && crossing.DestPlayfieldId == 0)
+                        {
+                            if (LogUtil.HasDetail(DebugInfoDetail.Network))
+                                _logger.Debug(FormattableString.Invariant(
+                                    $"Zone vicinity selected character={id} source={_playfieldId} target={(int)crossing.Trigger.DynelIdentity.Type}:{unchecked((uint)crossing.Trigger.DynelIdentity.Instance):X8}."));
                             FireTargetVicinity(playfield, player, crossing.Trigger);
+                        }
                         else if (crossing.Trigger.Kind == ZoneTriggerKind.MissionEntrance)
                             EnterMissionEntrance(playfield, player, crossing.Trigger);
                         else if (crossing.Trigger.Kind == ZoneTriggerKind.ExitDoor && crossing.DestPlayfieldId == 0)
@@ -583,6 +602,9 @@
                     crossing = new ZoneCrossing(destPlayfieldId, landing, hit.Volume, heading);
                     return true;
                 }
+
+                if (hit.Volume.LandingKind == PortalLandingKind.ExitSlot)
+                    return false; // The failed authored destination was diagnosed at bake time.
 
                 _logger.Warn(
                     "Portal door "
@@ -752,6 +774,13 @@
         bool TryResolvePortalLanding(ZoneTriggerVolume portal, out AoVector3 landing, out AoQuaternion? heading)
         {
             heading = null;
+            if (portal.LandingKind == PortalLandingKind.ExitSlot)
+            {
+                landing = portal.Landing!;
+                heading = portal.LandingHeading;
+                return portal.Landing is not null;
+            }
+
             if (portal.LandingKind == PortalLandingKind.Coordinates)
             {
                 landing = portal.Landing!;
@@ -820,7 +849,23 @@
         void TryTransfer(PlayfieldType source, Player player, ZoneCrossing crossing, double now)
         {
             int destPlayfieldId = crossing.DestPlayfieldId;
-            if (destPlayfieldId <= 0 || destPlayfieldId == source.Identity.Instance)
+            if (destPlayfieldId <= 0 || player.Session is not { IsTransferring: false })
+                return;
+
+            bool isSurfaceLocalizer = crossing.Trigger.Kind == ZoneTriggerKind.Teleportal;
+            if (destPlayfieldId == source.ResourceId
+                && (isSurfaceLocalizer || crossing.Trigger.LandingKind == PortalLandingKind.ExitSlot))
+            {
+                // Keep the current runtime instance. Only a surface localizer has a packed line key.
+                int? destinationKey = isSurfaceLocalizer ? (crossing.Trigger.DestIndex << 16) | destPlayfieldId : null;
+                ForgetCharacterTriggers(player.Identity.Instance);
+                WriteProxyReturn(player, source.Identity.Instance, crossing.Trigger);
+                player.TeleportWithinPlayfield(crossing.Landing, crossing.Heading, destinationKey);
+                player.SaveState.MarkDirty();
+                return;
+            }
+
+            if (destPlayfieldId == source.Identity.Instance)
                 return;
 
             // Walking into a door that records a way back opens that door's own instance of the interior, as using the
@@ -828,11 +873,6 @@
             if (crossing.Trigger.RecordsReturn && crossing.Trigger.LandingKind == PortalLandingKind.DoorDynel)
                 destPlayfieldId = ZoneEngine_New.Core.Playfield.ProxyPlayfieldIds.ResolveTarget(
                     _gameData, source.ResourceId, crossing.Trigger.DynelInstance, destPlayfieldId);
-
-            IZoneSession? session = player.Session;
-            // A move already on its way (the door used and walked into in the same tick) carries the character.
-            if (session == null || session.IsTransferring)
-                return;
 
             int id = player.Identity.Instance;
             _zoneGraceUntil[id] = now + ZoneGrace.OnZone(id, now, source.Identity.Instance, destPlayfieldId);
@@ -1092,7 +1132,7 @@
                     || PortalDoorLandingResolver.TryReadPortal(d, out _))
                     continue;
 
-                bool exit = ExitInstanceOf(d) > 0;
+                bool exit = PortalDoorLandingResolver.ReadExitSlot(d) > 0;
                 if (!exit && !_gameData.TryGetTeleportRoute(_playfieldId, (int)IdentityType.Door, unchecked((uint)d.IdentityInstance), out _, out _, out _))
                     continue;
 
@@ -1216,29 +1256,6 @@
             {
                 // An unreadable blob keeps the template's look.
             }
-        }
-
-        /// <summary>ExitInstance (189) set by a door's placement blob; 0 when it has none or the blob does not read.</summary>
-        static int ExitInstanceOf(PlayfieldDynel door)
-        {
-            if (door.Blob == null || door.Blob.Length <= 12)
-                return 0;
-
-            try
-            {
-                AODB.Common.RDBObjects.DynelBlob blob = new AODB.Common.RDBObjects.ItemBase().ReadDynelBlob(door.Blob);
-                foreach (KeyValuePair<int, int> stat in blob.AppliedStats)
-                {
-                    if (stat.Key == (int)CharacterStat.ExitInstance)
-                        return stat.Value;
-                }
-            }
-            catch (Exception)
-            {
-                // An unreadable blob is not an exit.
-            }
-
-            return 0;
         }
 
         void TellExitDestinationUnknown(Player player, ZoneTriggerVolume door)
@@ -1385,6 +1402,11 @@
                 return;
 
             var criteria = new SpellCriteria { SourceDoorInstance = pad.DynelInstance };
+            if (pad.StaticEvent == EventType.OnTargetInVicinity
+                && ShadowlandsPortalTravel.TryActivate(playfield, player, pad.DynelIdentity, events,
+                    ShadowlandsTravelActivation.MissionGatedVicinity, criteria, out _))
+                return;
+
             if (events.SpellList.TryGetValue(pad.StaticEvent, out List<ItemSpell>? rows)
                 && (rows.Exists(DynelEventSpells.IsAreaTrigger)
                     || (pad.StaticEvent == EventType.OnTargetInVicinity && rows.Exists(AreaTriggerService.EndsVicinityOwner))))
@@ -1772,7 +1794,8 @@
                     continue;
 
                 // A LineTeleport with no playfield of its own lands back in this one.
-                int destPlayfieldId = portal.PlayfieldId == 0 ? playfieldId : portal.PlayfieldId;
+                int destPlayfieldId = portal.Kind == PortalLandingKind.DestinationLine && portal.PlayfieldId == 0
+                    ? playfieldId : portal.PlayfieldId;
 
                 float x = d.Position.X;
                 float y = d.Position.Y;
@@ -1795,6 +1818,7 @@
                         CenterZ = z,
                         Radius = r,
                         DynelInstance = d.IdentityInstance,
+                        DynelIdentity = new Identity { Type = (IdentityType)d.IdentityType, Instance = d.IdentityInstance },
                         DestPlayfieldId = destPlayfieldId,
                         LandingKind = portal.Kind,
                         DestDoorInstance = portal.DoorInstance,
@@ -1806,8 +1830,32 @@
                     };
                 ApplyClientSphere(door, d, x, y, z,
                     d.IdentityType == (int)IdentityType.Door ? DoorRotation(d) : null);
+                if (portal.Kind == PortalLandingKind.ExitSlot
+                    && !(d.IdentityType == (int)IdentityType.Door && TryApplyDoorRoute(door, d.IdentityInstance)))
+                    BakeExitSlotLanding(door, portal);
                 _triggers.Add(door);
             }
+        }
+
+        void BakeExitSlotLanding(ZoneTriggerVolume trigger, PortalDestination portal)
+        {
+            string? failure = "destination model is outside the playfield range";
+            if (portal.PlayfieldId is > 0 and <= ushort.MaxValue
+                && PortalDoorLandingResolver.TryResolveExitSlotLanding(
+                    portal.PlayfieldId == _playfieldId ? _geometry : _gameData.GetPlayfieldGeometry(portal.PlayfieldId),
+                    portal.ExitSlot, portal.DoorClearance,
+                    out int instance, out AoVector3 landing, out AoQuaternion heading, out failure))
+            {
+                trigger.DestDoorInstance = instance;
+                trigger.Landing = landing;
+                trigger.LandingHeading = heading;
+                return;
+            }
+
+            _logger.Warn($"Exit-slot portal unresolved: sourceModel={_playfieldId} "
+                + $"source={(int)trigger.DynelIdentity.Type}:{trigger.DynelInstance:X8} "
+                + $"operands=[{(int)IdentityType.Playfield1},{portal.PlayfieldId},0,0,"
+                + $"{(int)IdentityType.PlayfieldExitSlot},{portal.ExitSlot}]: {failure}.");
         }
 
         public void Dispose()

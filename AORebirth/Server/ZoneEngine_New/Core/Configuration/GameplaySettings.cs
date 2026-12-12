@@ -161,7 +161,9 @@ namespace ZoneEngine_New.Core.Configuration
                 throw new InvalidDataException(path + ": xp.deathXpLossGraceLevel must be 0 (every level can lose XP) or more.");
             if (Xp.DefaultXpPoolRecoveryPercent is < 0 or > 100)
                 throw new InvalidDataException(path + ": xp.defaultXpPoolRecoveryPercent must be from 0 to 100.");
-            if (Xp.TradeskillXpPerQl < 0)
+            if (Xp.TradeskillGrantsXp && Xp.TradeskillXpPerQl == null)
+                throw new InvalidDataException(path + ": xp.tradeskillXpPerQl is required when tradeskill XP is enabled.");
+            if (Xp.TradeskillXpPerQl is < 0)
                 throw new InvalidDataException(path + ": xp.tradeskillXpPerQl must be 0 or more.");
             if (Xp.TeamMemberPercent == null || Array.Exists(Xp.TeamMemberPercent, x => !double.IsFinite(x) || x < 0))
                 throw new InvalidDataException(path + ": xp.teamMemberPercent must be a list of finite, non-negative percents (it may be empty).");
@@ -633,7 +635,7 @@ namespace ZoneEngine_New.Core.Configuration
         public bool TradeskillGrantsXp { get; init; }
 
         /// <summary>XP per QL of a combine's result while <see cref="TradeskillGrantsXp"/> is on.</summary>
-        public int TradeskillXpPerQl { get; init; } = 5;
+        public int? TradeskillXpPerQl { get; init; }
 
         /// <summary>Per-grant caps, in percent of the current level's XP bar.</summary>
         public GameplayXpCaps Caps { get; init; } = new();

@@ -3,11 +3,11 @@
 Live keeps tradeskill recipes on the server only: nothing in the RDB says what two items make. ZoneEngine_New
 (`Core/Tradeskills`) combines items from one GameData file, `GameData/Tradeskills.json`. It holds the CellAO
 tradeskill table, converted once and unverified; captured and hand-checked recipes, each with `Provenance` and
-`Evidence`, replace its entries. When two recipes match the same items, the earlier one in
-the file wins.
+`Evidence`, replace its entries. Explicit `Priority` rows compete by descending priority and then file order.
+For rows without priority, the first matching pair remains the only candidate.
 
-Recipes carry no XP. A combine gives the result's QL x `xp.tradeskillXpPerQl` (5) XP, and only while
-`xp.tradeskillGrantsXp` is on in `Config/Gameplay.json` (off by default).
+Recipes carry no XP. `Config/Gameplay.json` owns the optional recipe-independent award. When
+`xp.tradeskillGrantsXp` is enabled, the award uses the explicitly configured `xp.tradeskillXpPerQl` rate.
 
 ## Getting a recipe in
 
@@ -28,18 +28,10 @@ made (`QuestService.OnItemAssembled`).
 { "Key": "150922>42620", "Source": [150922], "Target": [42620, 42619], "AnyOrder": true,
   "Result": { "LowId": 150923, "HighId": 150924 }, "ResultQl": "Target",
   "ConsumeSource": false, "ConsumeTarget": true,
-  "Skills": [{ "Stat": 125, "Percent": 400, "PerBump": 0 }],
+  "Skills": [{ "Stat": 125, "Percent": 400, "QlBasis": "Target", "Rounding": "Ceiling" }],
   "Provenance": "cellao-arete-captures", "Evidence": "capture 20260721-001538: Screwdriver kept, Robot Junk used" }
 ```
 
-<<<<<<< Updated upstream
-- `Source` / `Target`: template ids; an item matches by its low or high id. `AnyOrder` accepts the items either way.
-- `ResultQl`: `Target` (target QL plus skill bumps, capped by `MaxBump`; implants also by QL tier), `Source`, or
-  `Fixed` with `FixedQl`.
-- `Skills`: needed skill is `Percent`/100 x target QL; every `PerBump` points above it adds a result QL.
-- `MinTargetQl`, `QlRangePercent` (source QL may be this % below the target's; 1 = at least the target's QL),
-  `Implant` as in CellAO.
-=======
 - `Source` and `Target` match an item's low or high template ID. Set `AnyOrder` explicitly. Each input's `Consume`
   flag declares whether it is used up. Omitted quantities select whole-item handling with the existing one-item slot
   semantics. An explicit quantity allows counted input stacks or sets the output amount. An omitted result amount
@@ -113,7 +105,6 @@ The tool reports source and output hashes and refuses to overwrite an existing d
 unmigrated catalog, not for repeatedly migrating an already converted file. Keep private inputs, outputs and receipts
 in the owning ignored workspace. Migration does not itself select the runtime file, authorize deployment or prove
 retail behavior; validate the selected catalog and affected recipes through the normal workflow.
->>>>>>> Stashed changes
 
 ## Sources so far
 

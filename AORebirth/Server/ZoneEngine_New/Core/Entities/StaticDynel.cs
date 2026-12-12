@@ -11,6 +11,7 @@ namespace ZoneEngine_New.Core.Entities
 
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Inventory;
+    using ZoneEngine_New.Core.WorldSimulation;
 
     using MsgQuaternion = SmokeLounge.AOtomation.Messaging.GameData.Quaternion;
     using MsgVector3 = SmokeLounge.AOtomation.Messaging.GameData.Vector3;
@@ -88,7 +89,11 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         /// <summary>Runs the use. Callers gate with <see cref="CanBeginUse"/>.</summary>
-        public bool ExecuteUse(Player player) => OnUse(player);
+        public bool ExecuteUse(Player player)
+            => ShadowlandsPortalTravel.TryActivate(Playfield, player, Identity, Template,
+                ShadowlandsTravelActivation.RingGateUse, null, out bool traveled)
+                ? traveled
+                : OnUse(player);
 
         protected virtual bool OnUse(Player player)
         {

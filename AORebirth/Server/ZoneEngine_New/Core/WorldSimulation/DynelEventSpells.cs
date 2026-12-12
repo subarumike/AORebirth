@@ -24,8 +24,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
     {
         /// <summary>
         /// Copies <see cref="EventType.OnUse"/> and <see cref="EventType.OnTargetInVicinity"/> from
-        /// the dynel. Grid teleporters keep <see cref="FunctionType.LineTeleport"/> on vicinity,
-        /// not on use.
+        /// the dynel, with the placement's item-on-target list when the base template has none.
         /// </summary>
         public static ItemTemplate WithOnUseFromDynel(ItemTemplate template, PlayfieldDynel? dynel)
         {
@@ -39,6 +38,8 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
             bool added = CopyEvent(dynel, spellList, AodbEventType.OnUse, EventType.OnUse);
             added |= CopyEvent(dynel, spellList, AodbEventType.OnTargetInVicinity, EventType.OnTargetInVicinity);
+            if (!spellList.TryGetValue(EventType.OnUseItemOn, out List<ItemSpell>? itemOnTarget) || itemOnTarget.Count == 0)
+                added |= CopyEvent(dynel, spellList, AodbEventType.OnUseItemOn, EventType.OnUseItemOn);
             // Ordinary portal entry remains owned by the portal resolver. Trigger-bearing entry
             // lists also need their static owner and authored retained actions on the server.
             List<ItemSpell>? walkIn = ReadWalkIn(dynel);

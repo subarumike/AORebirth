@@ -162,6 +162,11 @@
     <Compile Include="TestDoubles.cs" />
     <Compile Include="KnubotTeleportTests.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(ShadowlandsPortalFocusedTests)' == 'true'">
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs;PlayfieldTransferTests.cs;VicinityTeleportTests.cs;TeleportProxy2Tests.cs;ShadowlandsTravelTests.cs" />
+    <Compile Include="ConditionalSpellEventTests.cs;RequirementExpressionTests.cs;TeamServiceTests*.cs;TriggerTestWorld.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(RuntimeCatalogFocusedTests)' == 'true'">
     <Compile Remove="@(Compile)" />
     <Compile Include="GameDataContentProviderTests.cs" />

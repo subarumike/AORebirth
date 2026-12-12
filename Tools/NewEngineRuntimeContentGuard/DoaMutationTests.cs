@@ -58,6 +58,8 @@ internal static class DoaMutationTests
             ("mission chest and trap durable state ownership", CheckMissionChestOwnership),
             ("versioned mission chest and trap snapshots", CheckMissionChestIdentity),
             ("mission chest lock and trap policy authority", CheckMissionChestPolicy),
+            ("tradeskill policy stays in GameData", CheckTradeskillPolicy),
+            ("tradeskill findings cannot inherit an exemption", CheckInheritedTradeskillPolicy),
             ("internal module dependencies", CheckModuleDependencies),
             ("project dependency boundary", CheckProjects),
             ("unchanged and introduced findings", CheckDiff),
@@ -412,6 +414,64 @@ internal static class DoaMutationTests
 
     private static bool HasIssue(string path, string source, string rule)
         => DoaRules.SourceIssues(path, Parse(source)).Any(issue => issue.Rule == rule);
+
+    private static void CheckTradeskillPolicy()
+    {
+        const string runtime = DoaTradeskillBoundary.RuntimePath + "GuardProbe.cs";
+        const string rule = DoaTradeskillBoundary.FixedPolicyRule;
+        foreach (string prohibited in new[]
+        {
+            "class Probe { int Limit(int targetQl) => targetQl >= 250 ? 5 : targetQl >= 201 ? 4 : 0; }",
+            "class Probe { int Limit(int quality) => quality switch { >= 50 => 1, _ => 0 }; }",
+            "class Probe { int Limit() => policy.MaxBump ?? 5; }",
+            "class Probe { int Units() => recipe.ResultQuantity ?? 2; }",
+            "class Probe { object Limits() => new[] { new TradeskillBumpTier(50, 1) }; }",
+            "class Probe { int Clamp(int sourceQl) => Math.Min(sourceQl, 150); }",
+            "class Probe { int Calculate(int sourceQl) => sourceQl * 2; }",
+            "class Probe { bool Bumps(TradeskillRecipe recipe) => recipe.Implant; }",
+            "class Probe { bool Admits(TradeskillRecipe recipe) => recipe.QlRangePercent == 1; }",
+            "class Probe { int Read(Player player) => player.Stats.GetOrZero((CharacterStat)160); }",
+            "class Probe { bool Counts(Skill skill) => skill.Stat == 160; }",
+            "class Probe { bool Counts(Skill skill) => skill.Stat is 160 or 125; }",
+            "using Stat = Messaging.GameData.CharacterStat; class Probe { object Select() => Stat.NanoProgramming; }",
+            "class Probe { bool ConsumeTarget { get; set; } = true; }",
+            "class Probe { decimal Percent { get; set; } = 100; }",
+            "class Probe { int FixedQl { get; set; } = 1; }",
+            "class Probe { TradeskillInput QlBasis { get; set; } = TradeskillInput.Target; }",
+            "class Probe { bool Allows(TradeskillRecipe recipe) => recipe.Key.StartsWith(\"Jobe\"); }"
+        })
+            Require(HasIssue(runtime, prohibited, rule));
+
+        Require(HasIssue("AORebirth/Server/ZoneEngine_New/Core/Configuration/GameplaySettings.cs",
+            "class Probe { int TradeskillXpPerQl { get; init; } = 5; }", rule));
+        Require(HasIssue("AORebirth/Server/ZoneEngine_New/Core/Inventory/MovedPolicy.cs",
+            "class Probe { bool Special(TradeskillRecipe recipe) => recipe.Implant; }", rule));
+        Require(!HasIssue("AORebirth/Server/ZoneEngine_New.Tests/TradeskillTests.cs",
+            "class Probe { int Read() => stats.GetOrZero((CharacterStat)160); }", rule));
+        const string execution = """
+            class Probe {
+                const int OverflowNextFreeSlot = 0x6f;
+                int Needed(Skill data, int sourceQl) => Round(data.Percent * sourceQl / 100m, data.Rounding);
+                int Bound(int targetQl) => Math.Max(1, targetQl);
+                int OrdinaryResult(TradeskillRecipe recipe) => recipe.ResultQuantity ?? 1;
+                bool Meets(TradeskillRecipe recipe, int quality) => quality > 0 && quality >= recipe.MinResultQl;
+                int Stat(Player player, Skill data) => player.Stats.GetOrZero((CharacterStat)data.Stat);
+                bool Commit() => inventory.TryCommit(player, rows, condition, publish);
+            }
+            """;
+        Require(!DoaRules.SourceIssues(runtime, Parse(execution)).Any());
+    }
+
+    private static void CheckInheritedTradeskillPolicy()
+    {
+        Finding tradeskill = DoaRules.DataFinding(DoaTradeskillBoundary.RuntimePath + "GuardProbe.cs",
+            "Catalog", DoaContentBoundary.DirectSourceRule, "legacy", "read");
+        Finding moved = DoaRules.DataFinding(MissionPath, "Moved", DoaTradeskillBoundary.FixedPolicyRule, "legacy", "read");
+        Finding unrelated = DoaRules.DataFinding(MissionPath, "Catalog", DoaContentBoundary.DirectSourceRule, "legacy", "read");
+        var classified = DoaEnforcement.Compare([tradeskill, moved, unrelated], [tradeskill, moved, unrelated]);
+        Require(classified.Introduced.Length == 0);
+        Require(DoaEnforcement.BlockingInheritedFindings(classified.Inherited).SequenceEqual([tradeskill, moved]));
+    }
 
     private static void CheckMissionDispatch()
     {

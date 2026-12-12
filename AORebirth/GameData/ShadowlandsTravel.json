@@ -1,0 +1,99 @@
+{
+  "SchemaVersion": 1,
+  "Mode": "OpenTravel",
+  "ExpansionMask": 2,
+  "RingGateExemptions": ["UsedItemTemplate", "GuardianFaction"],
+  "MissionGateExemptions": ["ActiveMission"],
+  "Routes": [
+    {
+      "Playfield": 4001,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221229473,
+      "TemplateId": 225611,
+      "Activation": "RingGateUse",
+      "Effect": "Teleport",
+      "Arguments": [1290, 8, 346, 4540]
+    },
+    {
+      "Playfield": 4544,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221230016,
+      "TemplateId": 225935,
+      "Activation": "RingGateUse",
+      "Effect": "Teleport",
+      "Arguments": [1185, 126, 121, 4880]
+    },
+    {
+      "Playfield": 4881,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221230353,
+      "TemplateId": 225945,
+      "Activation": "RingGateUse",
+      "Effect": "Teleport",
+      "Arguments": [1964, 58, 39, 4872]
+    },
+    {
+      "Playfield": 4873,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221689097,
+      "TemplateId": 226070,
+      "Activation": "RingGateUse",
+      "Effect": "Teleport",
+      "Arguments": [1860, 15, 93, 4321]
+    },
+    {
+      "Playfield": 4321,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221295329,
+      "TemplateId": 226317,
+      "Activation": "RingGateUse",
+      "Effect": "Teleport",
+      "Arguments": [829, 20, 183, 4005]
+    },
+    {
+      "Playfield": 4605,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221230077,
+      "TemplateId": 226319,
+      "Activation": "RingGateUse",
+      "Effect": "Teleport",
+      "Arguments": [122, 46, 36, 4328]
+    },
+    {
+      "Playfield": 6013,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221624701,
+      "TemplateId": 226319,
+      "Activation": "RingGateUse",
+      "Effect": "Teleport",
+      "Arguments": [122, 46, 36, 4328]
+    },
+    {
+      "Playfield": 4605,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221557757,
+      "TemplateId": 301643,
+      "Activation": "MissionGatedVicinity",
+      "Effect": "TeleportProxy2",
+      "Arguments": [51102, 9042, 0, 0, 100001, 74578, 500]
+    },
+    {
+      "Playfield": 4692,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221492308,
+      "TemplateId": 95351,
+      "Activation": "MissionGatedVicinity",
+      "Effect": "TeleportProxy2",
+      "Arguments": [51102, 9042, 0, 0, 100001, 74578, 500]
+    },
+    {
+      "Playfield": 4694,
+      "IdentityType": "Terminal",
+      "IdentityInstance": 3221557846,
+      "TemplateId": 95351,
+      "Activation": "MissionGatedVicinity",
+      "Effect": "TeleportProxy2",
+      "Arguments": [51102, 9042, 0, 0, 100001, 74578, 500]
+    }
+  ]
+}

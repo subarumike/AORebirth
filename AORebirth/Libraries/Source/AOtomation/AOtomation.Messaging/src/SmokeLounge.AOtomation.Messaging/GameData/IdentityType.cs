@@ -113,5 +113,6 @@ namespace SmokeLounge.AOtomation.Messaging.GameData
         NpcHash = 0x000111D3,
 
         Playfield3 = 0x000186A1,
+        PlayfieldExitSlot = 0x000186A2,
     }
 }

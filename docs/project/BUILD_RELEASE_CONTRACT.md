@@ -257,11 +257,18 @@ before enabling the authored policy.
    public-master revision selected for the release as `PUBLIC_MASTER_SHA`.
    Verify the selected revision in the fetched history. Keep the observed tip
    and selected revision distinct in provenance.
-2. For an explicitly selected ZoneEngine-only runtime patch, require the
+2. For an explicitly selected ZoneEngine-only runtime or mixed patch, require the
    approved SHA-256 of the existing private planner JSON. Recompute the plan
    from the installed baseline, verify the selected source is an ancestor of
    the fetched tip, and verify the exact Zone-only dependency closure and
-   unchanged content and schema. Record the selected SHA as
+   unchanged schema. A runtime-only patch requires an unchanged canonical
+   GameData manifest. A mixed patch requires both a changed authenticated
+   private dump and a changed reconciled canonical manifest. Retain the complete
+   Git source delta, including tracked public GameData projections. Verify each
+   projection against the runtime admission policy and match its Git blob
+   additions, modifications and removals to the validated public authority
+   snapshots. Protected canonical content retains its independent private
+   provenance through reconciliation. Record the selected SHA as
    `PUBLIC_MASTER_SHA` and retain the fetched tip and plan separately.
    Require `LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA` and no unapproved
    checkout changes before compilation. Record verified reuse of unchanged

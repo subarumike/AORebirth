@@ -1078,14 +1078,15 @@ namespace ZoneEngine_New.Core.Inventory
 
             Playfield source = player.Playfield;
             int playfieldId = destination.PlayfieldId == 0
-                ? source.Identity.Instance
+                ? source.ResourceId
                 : destination.PlayfieldId;
+            bool staysInPlayfield = playfieldId == source.ResourceId || playfieldId == source.Identity.Instance;
             if (playfieldId <= 0
                 || playfieldId >= ZoneEngine.Core.Missions.GeneratedMissionIdentitySpace.MinimumLivePlayfield2)
                 return false;
 
             IGameData gameData = source.GetRequiredService<IGameData>();
-            if (playfieldId != source.Identity.Instance)
+            if (!staysInPlayfield)
             {
                 string playfieldDir = Path.Combine(
                     gameData.RootPath,
@@ -1113,7 +1114,7 @@ namespace ZoneEngine_New.Core.Inventory
                 return true;
             }
 
-            if (playfieldId == source.Identity.Instance)
+            if (staysInPlayfield)
             {
                 FinishSamePlayfieldMove(player, source, landing, heading, destination.DestinationKey);
                 return true;
@@ -1311,12 +1312,14 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             Playfield source = player.Playfield;
-            if (destination.PlayfieldId == source.Identity.Instance)
+            bool landsOnLine = destination.Kind == PortalLandingKind.DestinationMidpoint;
+            bool staysInPlayfield = landsOnLine && destination.PlayfieldId == source.ResourceId;
+            if (!staysInPlayfield && destination.PlayfieldId == source.Identity.Instance)
                 return false;
 
             Vector3 landing;
             Quaternion heading;
-            if (destination.Kind == PortalLandingKind.DestinationMidpoint)
+            if (landsOnLine)
             {
                 if (!PortalDoorLandingResolver.TryResolveMidpointLanding(
                         DestinationsCatalog.Instance,
@@ -1334,18 +1337,30 @@ namespace ZoneEngine_New.Core.Inventory
                     out heading))
                 return false;
 
-            // TeleportProxy2 is one-way: clear any stale return door so exit proxies cannot pull
-            // the character back to an unrelated entry.
-            player.Stats.Set(CharacterStat.ExternalPlayfieldInstance, 0, StatDetail.Base, dirty: true);
-            player.Stats.Set(CharacterStat.ExternalDoorInstance, 0, StatDetail.Base, dirty: true);
-            player.Rotation = heading;
+            // A localizer on the starting model moves within the current instance.
+            if (staysInPlayfield)
+            {
+                ClearProxyReturn(player);
+                source.GetService<WorldSimulationAccess>()?.Instance?.ForgetCharacterTriggers(player.Identity.Instance);
+                FinishSamePlayfieldMove(player, source, landing, heading, destination.DestinationKey);
+                player.SaveState.MarkDirty();
+                return true;
+            }
 
             return source.GetRequiredService<PlayfieldManager>().WithPlayfield(destination.PlayfieldId, player, destPlayfield =>
             {
                 if (!ReferenceEquals(player.Playfield, source) || player.Session is not { IsTransferring: false } session)
                     return;
-                session.TransferToPlayfield(destPlayfield, landing, heading);
-            }, new ZoneEngine_New.Core.World.RemoteArrival(landing, heading, AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport));
+                if (session.TransferToPlayfield(destPlayfield, landing, heading))
+                    ClearProxyReturn(player);
+            }, new ZoneEngine_New.Core.World.RemoteArrival(landing, heading, AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport,
+                Prepare: () =>
+                {
+                    if (!ReferenceEquals(player.Playfield, source) || player.Session is not { IsTransferring: false })
+                        return false;
+                    ClearProxyReturn(player);
+                    return true;
+                }));
         }
 
         /// <summary>

@@ -350,6 +350,7 @@ namespace ZoneEngine_New.Core.Entities
                 Operator.IsPerkLocked => PerkLocks.IsLocked(id, DateTime.UtcNow),
                 Operator.IsPerkUnlocked => !PerkLocks.IsLocked(id, DateTime.UtcNow),
                 Operator.IsPetOverEquipped => OwnedPets.All.Any(pet => pet.Pet?.IsOverEquipped == true),
+                Operator.MustBeInRaid => Playfield?.GetService<TeamService>()?.HasRaidMembership(this) == true,
                 // Value is the item id. Social clothing is never equipped for these (PlayerInventory.IsEquipped).
                 Operator.HasWornItem => Inventory.IsEquipped(id, wieldedOnly: false),
                 Operator.HasNotWornItem => !Inventory.IsEquipped(id, wieldedOnly: false),
@@ -473,13 +474,16 @@ namespace ZoneEngine_New.Core.Entities
         /// the zone, and observers see a full stop at the landing.
         /// </summary>
         public void TeleportWithinPlayfield(Vector3 landing)
+            => TeleportWithinPlayfield(landing, heading: null, destinationKey: null);
+
+        internal void TeleportWithinPlayfield(Vector3 landing, Quaternion? heading, int? destinationKey)
         {
             ArgumentNullException.ThrowIfNull(landing);
             if (Playfield is not Playfield playfield)
                 return;
 
-            Motor.Warp(landing);
-            Session?.SendIntrazoneTeleport(landing, Rotation, playfield.ClientPlayfieldId);
+            Motor.Warp(landing, heading);
+            Session?.SendIntrazoneTeleport(landing, Rotation, destinationKey ?? playfield.ClientPlayfieldId);
             playfield.GetRequiredService<PlayfieldLocality>().Announce(this, new CharDCMoveMessage
             {
                 Identity = Identity,

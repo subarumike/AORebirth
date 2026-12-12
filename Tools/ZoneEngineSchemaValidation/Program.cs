@@ -36,6 +36,8 @@ bool connectedArete = args.Length == 7 && args[0] == "--run-connected-arete" && 
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedBackpack = args.Length == 7 && args[0] == "--run-connected-backpack" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
+bool connectedTradeskills = args.Length == 7 && args[0] == "--run-connected-tradeskills" && args[3] == "--login-engine"
+    && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedTeamMissions = args.Length == 9 && args[0] == "--run-connected-team-missions" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6])
     && args[7] == "--chat-engine" && File.Exists(args[8]);
@@ -46,18 +48,19 @@ bool connectedEncounters = args.Length == 7 && (args[0] is "--run-connected-enco
     or "--run-connected-world-kill-xp-ordering"
     or "--run-connected-world-kill-xp-rejected-predecessor" or "--run-connected-progression") && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
-bool connected = connectedChests || connectedLifecycle || connectedArete || connectedBackpack || connectedTeamMissions || connectedEncounters
+bool connected = connectedChests || connectedLifecycle || connectedArete || connectedBackpack || connectedTradeskills || connectedTeamMissions || connectedEncounters
     || args.Length == 5 && args[0] == "--run-connected" && args[3] == "--login-engine" && File.Exists(args[4]);
 if (!dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
 {
     Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-arete/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp/--run-connected-world-kill-xp-ordering/--run-connected-world-kill-xp-rejected-predecessor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
+    Console.Error.WriteLine("For crafting: --run-connected-tradeskills --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll>.");
     return 64;
 }
 #endif
 try
 {
 #if !LOGIN_CHARACTER_CREATION_TESTS
-    if (connectedBackpack || connectedEncounters || connectedArete)
+    if (connectedBackpack || connectedTradeskills || connectedEncounters || connectedArete)
         ConnectedAcceptanceSmoke.VerifyOwnedEnginePaths(args[2], args[4], args[6], useValidationZone: connectedArete);
 #if !MISSION_CHEST_CONNECTED_TESTS
     if (connectedEncounters)
@@ -136,11 +139,17 @@ try
     {
         FixtureSql.CreateBaseline(connection);
         AuthoredMissionSmoke.CreateBaseline(connection);
-        if (connectedChests || connectedBackpack || connectedEncounters)
+        if (connectedChests || connectedBackpack || connectedTradeskills || connectedEncounters)
         {
             // Account migrations now require the baseline login table before engine startup.
             FixtureSql.Execute(connection, File.ReadAllText(Path.Combine(ConnectedAcceptanceSmoke.RepositoryRoot(),
                 "AORebirth/Libraries/Source/AORebirth.Database/SqlTables/login.sql")));
+        }
+        if (connectedTradeskills)
+        {
+            // The organization vote migration references this baseline table by its unsigned primary key.
+            FixtureSql.Execute(connection, File.ReadAllText(Path.Combine(ConnectedAcceptanceSmoke.RepositoryRoot(),
+                "AORebirth/Libraries/Source/AORebirth.Database/SqlTables/organizations.sql")));
         }
     }
     if (connected)
@@ -182,6 +191,11 @@ try
         if (connectedBackpack)
         {
             ConnectedAcceptanceSmoke.ValidateBackpacks(args[2], args[4], args[6], fixture, connection);
+            return 0;
+        }
+        if (connectedTradeskills)
+        {
+            ConnectedAcceptanceSmoke.ValidateTradeskills(args[2], args[4], args[6], fixture, connection);
             return 0;
         }
         if (connectedArete)
