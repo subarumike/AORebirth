@@ -1,4 +1,5 @@
 """Focused offline contract regressions; no engines, clients or remote services."""
+import base64
 import copy
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
@@ -2102,6 +2103,155 @@ class PatchSourceSelectionTests(unittest.TestCase):
         self.selection["TARGET_GAMEDATA_MANIFEST"] = self.selection["INSTALLED_GAMEDATA_MANIFEST"]
         with self.assertRaisesRegex(ValueError, "reconciled GameData"):
             self.verify()
+
+    def test_combined_patch_keeps_every_public_projection_change_in_the_source_delta(self):
+        self.git("checkout", "--force", "--detach", self.base)
+        data = self.root / gate.PUBLIC_CONTENT_PREFIX
+        data.mkdir()
+        modified = data / "Sex.json"
+        removed = data / "Breed.json"
+        added = data / "Side.json"
+        modified.write_bytes(b'{"fixture":"before"}\n')
+        removed.write_bytes(b'{"fixture":"removed"}\n')
+        installed = self.commit("installed projections")
+        modified.write_bytes(b'{"fixture":"after"}\n')
+        removed.unlink()
+        added.write_bytes(b'{"fixture":"added"}\n')
+        self.zone.write_bytes(b"selected Zone\n")
+        self.tool.write_bytes(b"approved gate\n")
+        target = self.commit("combined runtime and projection changes")
+        before = gate.tree_files(self.root, {}, "PUBLIC_PRODUCT_DATA", installed)
+        after = gate.tree_files(self.root, {}, "PUBLIC_PRODUCT_DATA", target)
+        projections = []
+        for name in sorted(before.keys() | after.keys()):
+            old, new = before.get(name), after.get(name)
+            projections.append({"PATH": gate.PUBLIC_CONTENT_PREFIX + name,
+                                "BEFORE": ["100644", "blob", old["blob"]] if old else None,
+                                "AFTER": ["100644", "blob", new["blob"]] if new else None})
+        self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
+                              TARGET_GAMEDATA_MANIFEST="8" * 64, INSTALLED_PUBLIC_SHA=installed,
+                              TARGET_PUBLIC_SHA=target, TARGET_PUBLIC_TREE=self.git("rev-parse", "HEAD^{tree}"),
+                              SELECTED_PUBLIC_COMMITS=[target])
+        complete_delta = projections + [
+            {"PATH": name, "BEFORE": ["100644", "blob", self.git("rev-parse", installed + ":" + name)],
+             "AFTER": ["100644", "blob", self.git("rev-parse", target + ":" + name)]}
+            for name in (self.zone.relative_to(self.root).as_posix(), gate.PATCH_TOOL)
+        ]
+        self.selection["SOURCE_CHANGES"] = complete_delta
+        self.selection["ENGINE_INPUTS"]["zoneengine"]["CHANGED_INPUTS"] = complete_delta[:-1]
+        self.authority = self.tool_sha = target
+        observed = self.verify()
+        self.assertEqual(observed["SOURCE_CHANGES"], complete_delta)
+        summary = {"SOURCE_SNAPSHOTS": {"PUBLIC_PRODUCT_DATA": {"BEFORE": before, "AFTER": after},
+                   "PRIVATE_CONTENT_UPSTREAM": {"AFTER": {"Sex.json": {"size": 7, "blob": "b" * 40}}}}}
+        gate.validate_patch_source_projections(observed, summary)
+        unexpected = {**projections[-1], "PATH": "AORebirth/GameData/Perks.json"}
+        for invalid in (complete_delta[1:], complete_delta + [unexpected]):
+            with self.subTest(changes=invalid), self.assertRaisesRegex(
+                    ValueError, "Complete public GameData projection delta differs"):
+                gate.validate_patch_source_projections(dict(observed, SOURCE_CHANGES=invalid), summary)
+        changed = copy.deepcopy(observed)
+        changed["SOURCE_CHANGES"][2]["AFTER"][2] = "f" * 40
+        with self.assertRaisesRegex(ValueError, "Complete public GameData projection delta differs"):
+            gate.validate_patch_source_projections(changed, summary)
+
+    def test_combined_patch_rejects_non_runtime_paths_and_invalid_projection_identities(self):
+        self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
+                              TARGET_GAMEDATA_MANIFEST="8" * 64)
+        valid_entry = ["100644", "blob", "d" * 40]
+        projection = {"PATH": "AORebirth/GameData/Sex.json", "BEFORE": None, "AFTER": valid_entry}
+        for bad in ({"PATH": "AORebirth/GameData/Unknown.json"}, {"PATH": "aorebirth/GameData/Sex.json"},
+                    {"AFTER": ["120000", "blob", "d" * 40]}, {"AFTER": ["100644", "blob", None]},
+                    {"AFTER": ["100644", "blob", "D" * 40]}, {"BEFORE": ["100755", "blob", "d" * 40]}):
+            with self.subTest(invalid=bad):
+                self.selection["SOURCE_CHANGES"] = [{**projection, **bad}]
+                with self.assertRaisesRegex(ValueError, "public GameData path|Git blob"):
+                    gate.read_patch_selection(self.path, self.store_selection())
+        self.selection["SOURCE_CHANGES"] = [projection, projection]
+        with self.assertRaisesRegex(ValueError, "duplicate public GameData path"):
+            gate.read_patch_selection(self.path, self.store_selection())
+        self.selection["SOURCE_CHANGES"] = [{**projection, "PATH": "AORebirth/GameData/NpcScripts/Test.json"},
+                                           {**projection, "PATH": "AORebirth/GameData/NpcScripts/test.json"}]
+        with self.assertRaisesRegex(ValueError, "duplicate public GameData path"):
+            gate.read_patch_selection(self.path, self.store_selection())
+        self.selection["SOURCE_CHANGES"] = [projection]
+        self.selection["TARGET_CONTENT_DUMP_SHA"] = self.selection["INSTALLED_CONTENT_DUMP_SHA"]
+        with self.assertRaisesRegex(ValueError, "changed private dump and reconciled GameData"):
+            gate.read_patch_selection(self.path, self.store_selection())
+
+    def test_mixed_intake_binds_public_projection_and_keeps_approved_private_bytes(self):
+        name = "Perks.json"
+        common, public_bytes, protected = b"[1]\n", b"[3]\n", b"[1,2]\n"
+        self.git("checkout", "--force", "--detach", self.base)
+        projection = self.root / gate.PUBLIC_CONTENT_PREFIX / name
+        projection.parent.mkdir()
+        projection.write_bytes(common)
+        (self.root / "start-engines.ps1").write_bytes(b"fixture launcher")
+        installed = self.commit("installed shared catalog")
+        state, canonical = self.parent / "state", self.parent / "canonical"
+        canonical.mkdir()
+        (canonical / name).write_bytes(common)
+        before, _ = gate.inventory(canonical)
+        baseline = {"PUBLIC_MASTER_SHA": installed, "CONTENT_DUMP_SHA": DUMP,
+                    "WINDOWS_GAMEDATA_MANIFEST": gate.validate_manifest(before)}
+        initial = self.parent / "initial.json"
+        gate.write_json(initial, baseline)
+        profile = {"STATE_ROOT": str(state), "CANONICAL_GAMEDATA_ROOT": str(canonical),
+                   "INITIAL_PROVENANCE": str(initial), "PRIVATE_CONTENT_PREFIX": "GameData", "PRIVATE_CONTENT_BRANCH": "main"}
+        new_dump = "9" * 40
+        dumps = {DUMP: common, new_dump: protected}
+        active = DUMP
+
+        def private_api(profile, endpoint):
+            if endpoint == "commits/main":
+                return {"sha": active, "commit": {"tree": {"sha": "8" * 40}}}
+            for sha, payload in dumps.items():
+                oid = gate.blob(payload)
+                if endpoint == f"git/trees/{sha}?recursive=1":
+                    return {"truncated": False, "tree": [{"path": "GameData/" + name, "mode": "100644",
+                            "type": "blob", "sha": oid, "size": len(payload)}]}
+                if endpoint == "git/blobs/" + oid:
+                    return {"encoding": "base64", "content": base64.b64encode(payload).decode()}
+            self.fail(f"Unexpected private API request {endpoint}")
+
+        self.authority = installed
+        with mock.patch.object(gate, "fresh_public", side_effect=lambda *_: self.authority), \
+                mock.patch.object(gate, "gh", side_effect=private_api):
+            _, _, old_plan, _, _ = gate.intake(self.root, profile)
+            gate.apply_content(self.root, profile, gate.digest(gate.encoded(old_plan)))
+            projection.write_bytes(public_bytes)
+            self.zone.write_bytes(b"selected Zone\n")
+            self.authority = self.tool_sha = target = self.commit("mixed source")
+            active = new_dump
+            with self.assertRaises(gate.ContentConflict):
+                gate.intake(self.root, profile)
+            resolutions = {"PUBLIC_PRODUCT_DATA:" + name: {"": {"ACTION": "PRESERVE_PRIVATE",
+                "RETAIN_UNCHANGED": True, "APPROVAL": "Fixture owner approved the protected revision",
+                "INPUT_HASHES": {key: gate.value_hash(json.loads(payload)) for key, payload in (
+                    ("BASE", common), ("UPSTREAM", public_bytes), ("PRIVATE", protected))}}}}
+            _, _, new_plan, _, _ = gate.intake(self.root, profile, resolutions)
+            gate.apply_content(self.root, profile, gate.digest(gate.encoded(new_plan)), resolutions)
+            self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", INSTALLED_PUBLIC_SHA=installed,
+                                  INSTALLED_GAMEDATA_MANIFEST=baseline["WINDOWS_GAMEDATA_MANIFEST"],
+                                  TARGET_PUBLIC_SHA=target, TARGET_PUBLIC_TREE=self.git("rev-parse", "HEAD^{tree}"),
+                                  TARGET_CONTENT_DUMP_SHA=new_dump, SELECTED_PUBLIC_COMMITS=[target],
+                                  TARGET_GAMEDATA_MANIFEST=new_plan["WINDOWS_GAMEDATA_MANIFEST"])
+            entry = {"PATH": gate.PUBLIC_CONTENT_PREFIX + name, "BEFORE": ["100644", "blob", gate.blob(common)],
+                     "AFTER": ["100644", "blob", gate.blob(public_bytes)]}
+            self.selection["SOURCE_CHANGES"].append(entry)
+            prior = {"acceptance": baseline, "manifest": before, "reconciliation": old_plan}
+            patch = (self.path, self.store_selection(), self.tool_sha)
+            _, _, summary, _, _ = gate.intake(self.root, profile, patch=patch, reused_context=prior)
+            self.assertEqual((canonical / name).read_bytes(), protected)
+            self.assertEqual(summary["SOURCE_SNAPSHOTS"]["PRIVATE_CONTENT_UPSTREAM"]["AFTER"][name]["blob"], gate.blob(protected))
+            entry["AFTER"][2] = "e" * 40
+            with self.assertRaisesRegex(ValueError, "Complete public GameData projection delta differs"):
+                gate.intake(self.root, profile, patch=(self.path, self.store_selection(), self.tool_sha), reused_context=prior)
+            entry["AFTER"][2] = gate.blob(public_bytes)
+            self.assertEqual(self.store_selection(), patch[1])
+            active = DUMP
+            with self.assertRaisesRegex(ValueError, "Fresh content-dump SHA differs"):
+                gate.intake(self.root, profile, patch=patch, reused_context=prior)
 
     def test_combined_patch_can_preserve_the_exact_runtime_under_tooling_only_master(self):
         self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
