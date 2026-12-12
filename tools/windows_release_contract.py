@@ -50,7 +50,8 @@ PATCH_RELEASE_TOOLING = {PATCH_TOOL, "Tools/tests/test_windows_release_contract.
 PATCH_ENTRYPOINT = "AORebirth/Server/ZoneEngine_New/ZoneEngine_New.csproj"
 PATCH_ENGINE_PRODUCTS = {"ChatEngine", "ChatEngine.WinNet10", "LoginEngine", "LoginEngine.WinNet10", "WorldEngine"}
 PATCH_REUSED_ENGINES = ["chatengine", "loginengine", "worldengine"]
-PATCH_FORBIDDEN_SOURCE = ("aorebirth/gamedata/", "aorebirth/libraries/source/aorebirth.database/migrations/",
+PUBLIC_CONTENT_PREFIX = "AORebirth/GameData/"
+PATCH_FORBIDDEN_SOURCE = ("aorebirth/libraries/source/aorebirth.database/migrations/",
                           "aorebirth/libraries/source/aorebirth.database/sqltables/",
                           "aorebirth/libraries/source/aorebirth.database.schema/", "tools/databasemigrationtool/")
 PATCH_OUTPUTS = tuple(path for path in OUTPUTS if "/ZoneEngine_New/" in path)
@@ -422,6 +423,41 @@ def fresh_public(root, profile):
     return git(root, "rev-parse", "refs/remotes/" + remote + "/master^{commit}").decode().strip()
 
 
+def patch_source_projections(changes):
+    """Identify admitted public content within the complete measured Git delta."""
+    projections = {}
+    seen = set()
+    for row in changes:
+        path = relative(row["PATH"]).as_posix()
+        if path.casefold() == PUBLIC_CONTENT_PREFIX[:-1].casefold():
+            raise ValueError("Patch includes an unauthorized public GameData path")
+        if not path.casefold().startswith(PUBLIC_CONTENT_PREFIX.casefold()):
+            continue
+        name = path.removeprefix(PUBLIC_CONTENT_PREFIX)
+        if not path.startswith(PUBLIC_CONTENT_PREFIX) or not runtime_content_path(name) or name.casefold() in seen:
+            raise ValueError("Patch includes an unauthorized or duplicate public GameData path")
+        for entry in (row["BEFORE"], row["AFTER"]):
+            if entry is not None and (not isinstance(entry, list) or len(entry) != 3
+                    or entry[0] not in ("100644", "100755") or entry[1] != "blob" or not patch_hash(entry[2], 40)):
+                raise ValueError("Public GameData projection requires regular Git blobs")
+        before, after = (entry[2] if entry is not None else None for entry in (row["BEFORE"], row["AFTER"]))
+        if before == after:
+            raise ValueError("Public GameData projection requires a Git blob change")
+        projections[name] = (before, after)
+        seen.add(name.casefold())
+    return projections
+
+
+def validate_patch_source_projections(selection, reconciliation):
+    projections = patch_source_projections(selection["SOURCE_CHANGES"])
+    snapshot = reconciliation["SOURCE_SNAPSHOTS"]["PUBLIC_PRODUCT_DATA"]
+    before, after = snapshot["BEFORE"], snapshot["AFTER"]
+    measured = {path: (before.get(path, {}).get("blob"), after.get(path, {}).get("blob"))
+                for path in before.keys() | after.keys() if before.get(path) != after.get(path)}
+    if projections != measured:
+        raise ValueError("Complete public GameData projection delta differs from reconciled authority snapshots")
+
+
 def read_patch_selection(path, expected):
     raw = Path(path).read_bytes()
     if not patch_hash(expected, 64) or digest(raw) != expected:
@@ -466,6 +502,8 @@ def read_patch_selection(path, expected):
             not isinstance(row, dict) or set(row) != {"PATH", "BEFORE", "AFTER"}
             or str(relative(row["PATH"])).casefold().startswith(PATCH_FORBIDDEN_SOURCE) for row in changes)):
         raise ValueError("Patch includes unauthorized GameData or schema source changes")
+    if patch_source_projections(changes) and patch_class != "RUNTIME_CONTENT_PATCH":
+        raise ValueError("Patch includes unauthorized GameData or schema source changes for its classification")
     return value
 
 
@@ -636,14 +674,14 @@ def tree_files(root, profile, authority, sha):
             raise ValueError("Published private content projection is empty")
         return result
     result = {}
-    for record in git(root, "ls-tree", "-rz", sha, "--", "AORebirth/GameData/").split(b"\0"):
+    for record in git(root, "ls-tree", "-rz", sha, "--", PUBLIC_CONTENT_PREFIX).split(b"\0"):
         if not record:
             continue
         meta, path = record.decode().split("\t")
         mode, kind, identity = meta.split()
         if kind != "blob" or mode not in ("100644", "100755"):
             raise ValueError("Public content special file rejected")
-        rel = path.removeprefix("AORebirth/GameData/")
+        rel = path.removeprefix(PUBLIC_CONTENT_PREFIX)
         relative(rel)
         result[rel] = {"blob": identity, "size": int(git(root, "cat-file", "-s", identity))}
     return result
@@ -2148,6 +2186,7 @@ def reconciled_patch_content(root, profile, bundle, selection, prior, rows):
     summary["BEFORE_MANIFEST"] = stash(bundle, "before-manifest.json", encoded(before) + b"\n")
     summary["CANONICAL_MANIFEST"] = stash(bundle, "manifest.json", encoded(after) + b"\n")
     validate_reconciliation_summary(bundle, summary)
+    validate_patch_source_projections(selection, summary)
     write_json(bundle / "reconciliation-summary.json", summary, exclusive=True)
     return summary, projection_reuse
 
@@ -3132,6 +3171,7 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
                 or checkpoint.get("WINDOWS_GAMEDATA_MANIFEST") != selection["INSTALLED_GAMEDATA_MANIFEST"]):
             raise ValueError("Frozen combined patch requires its applied installed-to-target content transition")
         validate_installed_public_projection(attempt, selection, reconciliation, prior_build)
+        validate_patch_source_projections(selection, reconciliation)
     elif "WINDOWS_INSTALLED_PUBLIC_PROJECTION_REUSE" in attempt:
         raise ValueError("Unexpected installed public projection reuse")
     if "WINDOWS_RUNTIME_CATALOG_VALIDATION" in attempt:
