@@ -29,6 +29,8 @@ namespace ZoneEngine_New.Core.Ai
 
     public sealed class NpcBrain
     {
+        enum TreeReset { None, RestartPatrol, ResumePatrol }
+
         readonly GroveGames.BehaviourTree.BehaviourTree _tree;
         readonly NpcNanoCaster _nanos;
         readonly List<Vector3> _pathScratch = new(2);
@@ -37,7 +39,7 @@ namespace ZoneEngine_New.Core.Ai
         readonly List<System.Numerics.Vector3> _planScratch = new(8);
         Identity _currentTarget = Identity.None;
         bool _leashing;
-        bool _treeResetPending;
+        TreeReset _pendingTreeReset;
         bool _followAnnounced;
         Vector3 _segmentDestination = new(0, 0, 0);
         Vector3 _segmentEnd = new(0, 0, 0);
@@ -385,9 +387,12 @@ namespace ZoneEngine_New.Core.Ai
         /// <summary>The patrol runs between its waypoints (Movement.Patrol.Run); without it the NPC walks.</summary>
         public bool PatrolRun { get; set; }
 
+        /// <summary>Keep the current waypoint when an evade ends back at home.</summary>
+        internal bool ResumePatrolAfterEvade { get; set; }
+
         /// <summary>
-        /// The waypoint the patrol is heading for. Kept on the brain, not in PatrolNode: the node ends every think so
-        /// the root re-checks leash and combat, and starts the route over only on a tree reset.
+        /// The waypoint the patrol is heading for. The brain keeps the cursor because PatrolNode ends
+        /// every think so the root can re-check leash and combat.
         /// </summary>
         internal int PatrolIndex { get; private set; }
 
@@ -533,12 +538,13 @@ namespace ZoneEngine_New.Core.Ai
             _thinkSerial++;
             LastThinkUtc = DateTime.UtcNow;
 
-            if (_treeResetPending)
+            if (_pendingTreeReset != TreeReset.None)
             {
-                _treeResetPending = false;
+                TreeReset reset = _pendingTreeReset;
+                _pendingTreeReset = TreeReset.None;
                 _tree.Reset();
-                // After a reset the patrol starts its route over, as it did when the node held the cursor.
-                PatrolIndex = 0;
+                if (reset == TreeReset.RestartPatrol)
+                    PatrolIndex = 0;
                 PatrolAnchor = null;
             }
 
@@ -1923,8 +1929,9 @@ namespace ZoneEngine_New.Core.Ai
 
             // Resetting the tree from inside Evaluate rewinds the running Sequence child index, so
             // the sequence re-enters this node for the rest of the tick. Clear state before the
-            // next tick instead.
-            _treeResetPending = true;
+            // next tick instead. A pending teardown always takes precedence over an evade.
+            if (_pendingTreeReset == TreeReset.None)
+                _pendingTreeReset = ResumePatrolAfterEvade ? TreeReset.ResumePatrol : TreeReset.RestartPatrol;
         }
 
         /// <summary>
@@ -1952,7 +1959,7 @@ namespace ZoneEngine_New.Core.Ai
             _helpers.Clear();
             _followAnnounced = false;
             ProgressSinceUtc = default;
-            _treeResetPending = true;
+            _pendingTreeReset = TreeReset.RestartPatrol;
         }
 
         Vector3 HeightfieldOrSelf(Vector3 position)
