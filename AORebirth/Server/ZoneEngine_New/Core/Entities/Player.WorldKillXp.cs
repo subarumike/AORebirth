@@ -128,8 +128,27 @@ public partial class Player
 
     internal WorldKillXpPlan PlanWorldKillXp(
         IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay = null,
-        WorldKillXpPlan? previous = null, WorldKillXpInputs? inputs = null)
-        => PlanWorldKillXp(grants, gameData, gameplay, previous, inputs, preview: false);
+        WorldKillXpPlan? previous = null, WorldKillXpInputs? inputs = null, FactionKillPolicy? faction = null)
+        => PlanWorldKillXp(grants, gameData, gameplay, previous, inputs, preview: false, faction: faction);
+
+    internal void AwardFaction(FactionKillPolicy policy, IGameData data, GameplaySettings? settings)
+    {
+        if (SaveState.DeferExperience(() => AwardFaction(policy, data, settings)))
+            return;
+        PublishWorldKillXp(PlanWorldKillXp([], data, settings, faction: policy));
+        SaveState.MarkDirty();
+    }
+
+    internal bool SetNativeFaction(CharacterStat stat, int value, FactionCatalog catalog)
+    {
+        if (!catalog.CanSet(stat, value))
+            return false;
+        if (SaveState.DeferExperience(() => SetNativeFaction(stat, value, catalog)))
+            return true;
+        Stats.Set(stat, value, StatDetail.Base, dirty: true);
+        SaveState.MarkDirty();
+        return true;
+    }
 
     internal WorldKillXpPlan PlanProgressionReward(ProgressionReward reward, IGameData data, GameplaySettings? settings)
         => PlanProgressionRewards([reward], data, settings);
@@ -140,7 +159,8 @@ public partial class Player
 
     private WorldKillXpPlan PlanWorldKillXp(
         IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay,
-        WorldKillXpPlan? previous, WorldKillXpInputs? inputs, bool preview, IReadOnlyList<ProgressionReward>? rewardsOverride = null)
+        WorldKillXpPlan? previous, WorldKillXpInputs? inputs, bool preview, IReadOnlyList<ProgressionReward>? rewardsOverride = null,
+        FactionKillPolicy? faction = null)
     {
         ArgumentNullException.ThrowIfNull(grants);
         ArgumentNullException.ThrowIfNull(gameData);
@@ -221,6 +241,16 @@ public partial class Player
                 feedback.Add(new WorldKillXpFeedback(award.SideBonus, award.Recouped, award.Pool, award.Pooled, award.Shadow));
         }
 
+        // The captured retail stream publishes XP before faction. The frozen
+        // faction result joins this same mutation and the next kill's projection.
+        if (faction != null)
+            foreach (FactionChange change in faction.Rewards)
+            {
+                int current = Read(change.Counter, StatDetail.Base);
+                int next = gameData.Factions.Apply(change, current);
+                if (next != current)
+                    values[change.Counter] = next;
+            }
         CopyProjectedValues();
         var armor = ResolveArmorChanges(initialArmor, projectedArmor);
         if (!preview && armor.Any(change => !change.Current.IsPersisted))

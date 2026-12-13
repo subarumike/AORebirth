@@ -33,6 +33,7 @@ PORK_NAME_SECTIONS = {
 }
 PORK_SCHEMAS = {*PORK_NAME_SECTIONS, PVP_TITLES, ROOT_TEXT}
 ZONE_CATALOG_TESTS = {
+    "Faction.json": "StagedFactionCatalogValidatesNativeCountersAndNpcClosure",
     "Progression.json": "StagedProgressionCatalogLoadsNativeSkPolicyAndExistingThresholds",
     PVP_TITLES: "StagedLegacyPvpCatalogLoadsEveryAuthoredBand",
     ROOT_TEXT: "StagedLegacyPvpCatalogLoadsEveryAuthoredBand",

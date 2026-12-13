@@ -52,7 +52,7 @@ public sealed class WorldKillXpDelivery(ICharacterPersistenceDao dao, CharacterS
 
     internal bool TryCaptureOverlappingKill(Character victim, Playfield playfield)
     {
-        if (!victim.HasKillXpCandidate(playfield,
+        if (!victim.HasFactionKillReward(playfield) && !victim.HasKillXpCandidate(playfield,
             player => _owners.TryGetValue(player, out Drain? drain)
                 && (drain.Reserved.Count != 0 || drain.InFlight != null || drain.PublishedInDrain)))
             return false;

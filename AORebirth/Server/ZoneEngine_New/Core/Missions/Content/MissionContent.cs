@@ -75,7 +75,7 @@ internal sealed record MissionContent(MissionRollPolicy Policy, MissionLevelData
     internal static void RegisterCompatibility(GameDataContentProvider provider)
     {
         ItemTemplateContentDependency.Register(provider);
-        provider.RegisterCompatibility(new("NpcTemplates", "NpcTemplateCatalog", null, ["NpcTemplates.json"], []));
+        NpcTemplateContentDependency.Register(provider);
         DungeonGenerationContent.Register(provider);
         provider.RegisterCompatibility(new("TerminalItemRewards", nameof(MissionRollRewardItems), null,
             ["XML Data/MissionRewards"], [Id, ItemCatalog]));

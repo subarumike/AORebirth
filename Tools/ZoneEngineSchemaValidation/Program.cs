@@ -14,12 +14,17 @@ using ZoneEngine_New.Core.Logging;
 #endif
 
 #if !LOGIN_CHARACTER_CREATION_TESTS
+#if MISSION_CHEST_CONNECTED_TESTS
+if (args.Length == 2 && args[0] == "--consume-faction-pending")
+    return FactionPersistenceSmoke.Consume(int.Parse(args[1], CultureInfo.InvariantCulture));
+#endif
 if (args.SequenceEqual(new[] { "--audit-local-progression" }))
     return ProgressionCharacterAudit.Run();
 #endif
 
 #if LOGIN_CHARACTER_CREATION_TESTS
 bool connected = false;
+bool factionPersistence = false;
 if (args.Length != 1 || args[0] != "--run-character-creation")
 {
     Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-character-creation. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
@@ -28,6 +33,8 @@ if (args.Length != 1 || args[0] != "--run-character-creation")
 #else
 bool dailyLogin = args.Length == 1 && args[0] == "--run-daily-login";
 bool activeNanoPersistence = args.Length == 1 && args[0] == "--run-active-nano-persistence";
+bool factionPersistence = args.Length == 3 && args[0] == "--run-faction-persistence"
+    && args[1] == "--combat-evidence" && Directory.Exists(args[2]);
 bool connectedChests = args.Length == 7 && args[0] == "--run-connected-chests" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedLifecycle = args.Length == 7 && args[0] == "--run-connected-lifecycle" && args[3] == "--login-engine"
@@ -50,7 +57,7 @@ bool connectedEncounters = args.Length == 7 && (args[0] is "--run-connected-enco
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connected = connectedChests || connectedLifecycle || connectedArete || connectedBackpack || connectedTradeskills || connectedTeamMissions || connectedEncounters
     || args.Length == 5 && args[0] == "--run-connected" && args[3] == "--login-engine" && File.Exists(args[4]);
-if (!dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
+if (!factionPersistence && !dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
 {
     Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-arete/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp/--run-connected-world-kill-xp-ordering/--run-connected-world-kill-xp-rejected-predecessor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
     Console.Error.WriteLine("For crafting: --run-connected-tradeskills --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll>.");
@@ -86,6 +93,16 @@ try
     Console.WriteLine("CHARACTER_CREATION_VALIDATION=PASS PRODUCTION_CONTACT=NO ENGINES_STARTED=NO");
     return 0;
 #else
+#if MISSION_CHEST_CONNECTED_TESTS
+    if (factionPersistence)
+    {
+        FactionPersistenceSmoke.Validate(fixture, connection, args[2]);
+        return 0;
+    }
+#else
+    if (factionPersistence)
+        throw new FixtureFailure("faction-persistence-requires-the-focused-build");
+#endif
     if (activeNanoPersistence)
     {
         SharedStrainPersistenceSmoke.Validate(fixture, connection);
@@ -292,7 +309,7 @@ try
 catch (Exception exception)
 {
     Console.Error.WriteLine("SCHEMA_VALIDATION=FAIL " + (exception is FixtureFailure ? exception.Message : exception.GetType().Name));
-    if (connected) Console.Error.WriteLine(exception.StackTrace); // Frames only; never connection/credential-bearing exception messages.
+    if (connected || factionPersistence) Console.Error.WriteLine(exception.StackTrace); // Frames only; never connection/credential-bearing exception messages.
     if (exception is MySqlException sqlException)
         Console.Error.WriteLine("DISPOSABLE_SQL_ERROR_NUMBER=" + sqlException.Number);
     return 1;
