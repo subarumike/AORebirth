@@ -196,12 +196,12 @@ public sealed partial class AdonisCombatProgressionTests
             return player;
         }
 
-        internal NpcCharacter Heckler(string hash)
+        internal NpcCharacter Heckler(string hash, int level = 210)
         {
-            Assert.IsTrue(data.TryResolveMobTemplate(hash, 210, out var template));
+            Assert.IsTrue(data.TryResolveMobTemplate(hash, level, out var template));
             var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 456 }, new StubItemBuilder())
             { MobTemplate = template, Playfield = field, Name = template.Name };
-            foreach (var pair in data.ComposeNpcStats(template, 210))
+            foreach (var pair in data.ComposeNpcStats(template, level))
                 npc.Stats.Set((CharacterStat)pair.Key, pair.Value);
             npc.Stats.Set(CharacterStat.Health, npc.Stats.GetOrOne(CharacterStat.MaxHealth));
             registry.Register(npc);

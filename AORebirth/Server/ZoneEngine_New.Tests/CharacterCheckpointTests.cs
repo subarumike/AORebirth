@@ -16,6 +16,7 @@ using SmokeLounge.AOtomation.Messaging.GameData;
 using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Playfield;
 
 using Vector3 = AORebirth.Core.Vector.Vector3;
@@ -24,6 +25,38 @@ using Vector3 = AORebirth.Core.Vector.Vector3;
 public sealed class CharacterCheckpointTests
 {
     const int PlayfieldId = 4310;
+
+    internal static void VerifyExistingFactionRoundtrip(IGameData gameData, CharacterStat counter)
+    {
+        var characters = new RecordingCharacterRepository();
+        using var snapshots = new CharacterSnapshotService(characters, new UnusedStatRepository(), new StubLogger());
+        Player player = HydratedPlayer(507);
+        // This is a persistence control for an existing standing, not a faction-award implementation.
+        foreach (CharacterStat required in CharacterHydrationValidator.RequiredSpawnStats)
+            player.Stats.Set(required, 1, StatDetail.Base);
+        player.Stats.Set(CharacterStat.Flags, 0, StatDetail.Base);
+        player.Stats.Set(CharacterStat.Side, 2, StatDetail.Base);
+        StatRecord[] persisted = player.Stats.GetEntries()
+            .Select(e => new StatRecord { StatId = (int)e.Stat, StatValue = e.Base }).ToArray();
+        player.SaveState.SeedPersisted(new CharacterRecord { Id = 507, Playfield = PlayfieldId }, persisted);
+        player.Stats.Set(counter, 12345, StatDetail.Base);
+        snapshots.CheckpointIfDue(player, Environment.TickCount64 + CharacterSnapshotService.CheckpointIntervalMilliseconds);
+        Checkpoint saved = characters.WaitForWrite(1);
+        Assert.AreEqual(12345, saved.Stats.Single(s => s.StatId == (int)counter).StatValue);
+
+        foreach (int playfield in new[] { 4872, 4873 })
+        {
+            Player restored = TestWorld.CreatePlayer(507);
+            new PlayerHydrator(new StubItemBuilder(), gameData).Apply(restored, new CharacterHydrationResult
+            {
+                Character = new CharacterRecord { Id = 507, Name = "FactionControl", Playfield = playfield, HeadingW = 1 },
+                // Checkpoints upsert changed rows; unchanged stored rows remain in the database.
+                Stats = persisted.Concat(saved.Stats).GroupBy(s => s.StatId).Select(g => g.Last()).ToArray(),
+            });
+            Assert.AreEqual(12345, restored.Stats.GetOrZero(counter));
+            Assert.AreEqual(12345u, restored.BuildFullCharacterMessage().Stats2.Single(s => s.Value1 == (int)counter).Value2);
+        }
+    }
 
     [TestMethod]
     public void Dirty_player_checkpoints_after_the_coalesce_window_once()
