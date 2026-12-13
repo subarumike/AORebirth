@@ -13,7 +13,9 @@ using AORebirth.Interfaces.Persistence.Characters;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using SmokeLounge.AOtomation.Messaging.Serialization;
 using ZoneEngine_New.Core.Configuration;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
@@ -148,15 +150,32 @@ public sealed partial class AdonisCombatProgressionTests
 
         Assert.IsTrue(world.Heckler("MSOR").ApplyDamage(player, int.MaxValue / 2, HitType.Normal));
         Assert.AreEqual(200, player.Stats.GetOrOne(CharacterStat.Level));
-        var level = session.Sent.OfType<NewLevelMessage>().Single();
+        T RoundTrip<T>(T packet) where T : MessageBody
+        {
+            using var stream = new MemoryStream();
+            var serializer = new MessageSerializer();
+            serializer.Serialize(stream, new Message
+            {
+                Header = new Header
+                {
+                    PacketType = PacketType.N3Message, Sender = player.Identity.Instance, Receiver = player.Identity.Instance
+                },
+                Body = packet
+            });
+            stream.Position = 0;
+            return (T)serializer.Deserialize(stream).Body;
+        }
+
+        var notification = session.Sent.OfType<NewLevelMessage>().Single();
+        var level = RoundTrip(notification);
         Assert.AreEqual(200, level.Level);
         Assert.IsTrue(level.Xp >= threshold);
         Assert.AreEqual(80000, level.NextLevelXp);
         Assert.AreEqual(0, level.LastSaveXp);
         Assert.IsFalse(session.Sent.OfType<ShadowLevelMessage>().Any());
         var update = session.Sent.OfType<StatMessage>().Single(m => m.Stats.Any(s => s.Value1 == CharacterStat.Level));
-        Assert.IsTrue(session.Sent.IndexOf(level) < session.Sent.IndexOf(update));
-        var wire = update.Stats.ToDictionary(s => s.Value1, s => unchecked((int)s.Value2));
+        Assert.IsTrue(session.Sent.IndexOf(notification) < session.Sent.IndexOf(update));
+        var wire = RoundTrip(update).Stats.ToDictionary(s => s.Value1, s => unchecked((int)s.Value2));
         var login = player.BuildFullCharacterMessage();
         var full = login.Stats1.Concat(login.Stats2).GroupBy(s => (CharacterStat)s.Value1)
             .ToDictionary(g => g.Key, g => unchecked((int)g.Last().Value2));
