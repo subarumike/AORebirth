@@ -164,9 +164,10 @@ public sealed partial class AdonisCombatProgressionTests
         void Set(string name, object value) => typeof(Playfield).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(field, value);
 
         internal Player Player(int level, int options, int share, int faction, int instance = 123,
-            int side = 1, int profession = 6, int expansion = 2, int goal = 2020, bool emptyCatalog = false)
+            int side = 1, int profession = 6, int expansion = 2, int goal = 2020, bool emptyCatalog = false,
+            IItemBuilder? actualItems = null)
         {
-            var items = new StubItemBuilder();
+            IItemBuilder items = actualItems ?? new StubItemBuilder();
             var player = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = instance }, new StubLogger(), items)
             { FirstName = "Adonis" + instance, ResearchCatalog = emptyCatalog ? ResearchCatalog.Empty : ResearchCatalog.Load(data.RootPath) };
             player.Inventory.Apply(new ZoneEngine_New.Core.Characters.CharacterHydrationResult(), instance, items);
