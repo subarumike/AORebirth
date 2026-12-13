@@ -1,4 +1,13 @@
 {
+  "NHBR": {
+    "Entries": [
+      {
+        "Items": [
+          { "Hash": "DLMS", "Name": "Daily Mission XP Reward", "Ql": 1 }
+        ]
+      }
+    ]
+  },
   "FFVN": {
     "Notes": "Return to Adri (OLJO): the small backpack the ao-universe shuttleport guide lists.",
     "Entries": [

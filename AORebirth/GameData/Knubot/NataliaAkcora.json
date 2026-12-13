@@ -1,0 +1,51 @@
+{
+  "Npcs": ["PEAK"],
+  "Openers": [
+    { "If": ["quest NHBQ active"], "Say": "return" },
+    { "If": ["quest NHBQ done"], "Say": "safe" },
+    {
+      "Requirements": [{ "Stat": "Level", "Operator": "GreaterThan", "Value": 25 }],
+      "Vicinity": "I don't think you can help me..."
+    },
+    { "Say": "help" }
+  ],
+  "Replies": {
+    "ask": { "Text": "What do you want me to help you with?", "Goto": "theft" },
+    "accept": {
+      "Text": "I'll help you out.",
+      "If": ["!quest NHBQ active", "!quest NHBQ done"],
+      "Requirements": [{ "Stat": "Level", "Operator": "LessThan", "Value": 26 }],
+      "Goto": "accepted"
+    },
+    "found": {
+      "Text": "I found your handbag.",
+      "If": ["quest NHBQ active", "has SHBG"],
+      "Goto": "give"
+    },
+    "glad": { "Text": "I'm glad I could help.", "Goto": "safe" }
+  },
+  "Lines": {
+    "help": { "Text": "You have to help me!", "Replies": ["ask"] },
+    "theft": {
+      "Text": "My handbag! A thief grabbed it and ran into the Subway. Please hurry!",
+      "Replies": ["accept"]
+    },
+    "accepted": { "Text": "{givequest NHBQ}Thank you. He went through the entrance right over there." },
+    "return": { "Text": "Did you find the thief?", "Replies": ["found"] },
+    "give": { "Text": "Please, let me see if everything is still there.{opentrade}" },
+    "refused": { "Text": "I only need my handbag back." },
+    "thanks": {
+      "Text": "{completequest NHBQ}Thank you so much. You are very kind.",
+      "Replies": ["glad"]
+    },
+    "safe": { "Text": "My key card, credit card, lipstick... It's all here. Thanks again!" }
+  },
+  "Trades": {
+    "handbag": {
+      "If": ["quest NHBQ active"],
+      "Items": [{ "Hash": "SHBG", "Count": 1 }],
+      "Goto": "thanks"
+    }
+  },
+  "TradeRefused": "refused"
+}
