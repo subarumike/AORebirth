@@ -140,7 +140,18 @@ namespace ZoneEngine_New.Core.Trade
                     machine.Stock.ConfigurationUnavailableReason));
                 return false;
             }
-            if (machine.Stock.IsConfiguredSnapshot)
+            if (owner?.MobTemplate?.FixedShop is { } fixedShop)
+            {
+                if (!CanUseFixedShop(player, machine, fixedShop, out int accessItem))
+                    return false;
+                if (!machine.Stock.TryLoadFixedStock(_gameData, _catalog, fixedShop.StockHash, accessItem))
+                {
+                    Tell(player, "This shop has unresolved stock data.");
+                    _logger.Warn($"Invalid fixed shop stock {fixedShop.StockHash} for template {templateId}");
+                    return false;
+                }
+            }
+            else if (machine.Stock.IsConfiguredSnapshot)
             {
                 // Configured stock belongs only to its exact live accepted vendor, never to
                 // a matching template, nearby actor, or stale replacement identity.
@@ -207,6 +218,41 @@ namespace ZoneEngine_New.Core.Trade
 
         /// <summary>Stock generation skips items the server has no template for: they could be neither priced nor delivered.</summary>
         bool HasTemplate(int lowId, int highId) => _catalog.TryGet(lowId, out _) && _catalog.TryGet(highId, out _);
+
+        bool CanUseFixedShop(Player player, VendingMachine machine, FixedShopDefinition rule, out int accessItem)
+        {
+            accessItem = 0;
+            var owner = machine.OwnerNpc;
+            var field = player.Playfield;
+            if (owner == null || owner.IsDead || !ReferenceEquals(owner.Shop, machine)
+                || field == null || field.IsDisposed || !ReferenceEquals(field, owner.Playfield)
+                || !ReferenceEquals(field, machine.Playfield) || player.IsDead || player.IsPersistenceQuarantined
+                || !player.Inventory.IsHydrated || player.GetEdgeDistanceTo(owner) > RangeCancelDistance
+                || !field.GetRequiredService<DynelRegistry>().TryGet(owner.Identity, out var current)
+                || !ReferenceEquals(owner, current) || machine.Stock.IsConfiguredSnapshot
+                || !rule.AllowedSides.Contains(player.Stats.Get(CharacterStat.Side))
+                || !machine.Template.MeetsActionRequirements(stat => player.Stats.Get(stat), ActionType.ToUse))
+                return false;
+
+            var lines = machine.Template.ShopInventory;
+            if (rule.TemplateId != machine.Template.Id || lines.Count != (rule.KeyHash == null ? 1 : 2)
+                || lines[0].Hash != rule.StockHash || lines[0].Amount != 1 || lines[0].Chance != 100
+                || lines[0].MinQl <= 0 || lines[0].MaxQl < lines[0].MinQl)
+                return false;
+
+            if (rule.KeyHash == null)
+                return !rule.RequireKey;
+            if (lines[1].Hash != rule.KeyHash || lines[1].MinQl != 0 || lines[1].MaxQl != 0
+                || !_gameData.TryGetHashInstance(rule.KeyHash, out var key) || key.TemplateIds is not [int id]
+                || !_catalog.TryGet(id, out _))
+                return false;
+
+            accessItem = id;
+            if (!rule.RequireKey || player.Inventory.EnumerateHeldItems().Any(item => item.LowId == id || item.HighId == id))
+                return true;
+            Tell(player, "You need the corresponding key to use this shop.");
+            return false;
+        }
 
         bool TryOpenPlayerTrade(Player initiator, Identity targetIdentity)
         {
@@ -1067,6 +1113,12 @@ namespace ZoneEngine_New.Core.Trade
             }
 
             VendingMachine machine = session.Machine!;
+            if (machine.OwnerNpc?.MobTemplate?.FixedShop is { } rule
+                && (!ReferenceEquals(player, session.Initiator) || !CanUseFixedShop(player, machine, rule, out _)))
+            {
+                Cancel(player, "vendor access changed");
+                return;
+            }
             if (machine.Stock.IsConfiguredSnapshot && (!ReferenceEquals(player, session.Initiator)
                 || session.AcceptedShopTransport == null || !IsCurrentAcceptedShop(player, machine, session.AcceptedShopTransport)))
             {

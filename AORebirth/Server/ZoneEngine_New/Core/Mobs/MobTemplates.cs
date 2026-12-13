@@ -60,6 +60,8 @@ namespace ZoneEngine_New.Core.Mobs
         /// <summary>Per-slot AOID lists from the template Equipment jagged array.</summary>
         public List<List<int>> Equipment { get; set; } = new();
 
+        public GameData.FixedShopDefinition? FixedShop { get; set; }
+
         /// <summary>SCFU texture overrides keyed by place. Empty omits the texture block.</summary>
         public Dictionary<int, int> Textures { get; set; } = new();
 

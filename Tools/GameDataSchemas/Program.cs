@@ -187,7 +187,21 @@ static JsonSerializerOptions LoaderOptions(Type loader, JsonNamingPolicy? naming
 {
     var source = loader.GetField("JsonOptions", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
         as JsonSerializerOptions ?? throw new InvalidOperationException(loader.Name + ".JsonOptions not found.");
-    var options = new JsonSerializerOptions(source) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+    var resolver = new DefaultJsonTypeInfoResolver();
+    // The exporter cannot serialize the optional constructor default of a default
+    // ImmutableArray. Model its JSON array without a constructor default, for schema only.
+    if (loader == typeof(NpcTemplateCatalog))
+        resolver.Modifiers.Add(info =>
+        {
+            if (info.Type != typeof(NpcIdentity))
+                return;
+            var ids = info.Properties.Single(p => p.Name == nameof(NpcIdentity.ObservedMonsterData));
+            var array = info.CreateJsonPropertyInfo(typeof(int[]), ids.Name);
+            array.Get = instance => ((NpcIdentity)instance).ObservedMonsterData.ToArray();
+            array.IsGetNullable = array.IsSetNullable = false;
+            info.Properties[info.Properties.IndexOf(ids)] = array;
+        });
+    var options = new JsonSerializerOptions(source) { TypeInfoResolver = resolver };
     if (naming != null)
         options.PropertyNamingPolicy = naming;
     return options;

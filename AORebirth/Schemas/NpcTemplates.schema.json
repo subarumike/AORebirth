@@ -60,6 +60,75 @@
                 }
               }
             },
+            "FixedShop": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "TemplateId": {
+                  "type": "integer"
+                },
+                "StockHash": {
+                  "type": "string"
+                },
+                "AllowedSides": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "KeyHash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "RequireKey": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "TemplateId",
+                "StockHash",
+                "AllowedSides",
+                "RequireKey"
+              ],
+              "additionalProperties": false
+            },
+            "Textures": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "Meshes": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "Position": {
+                    "type": "integer"
+                  },
+                  "OverrideTextureId": {
+                    "type": "integer"
+                  },
+                  "Id": {
+                    "type": "integer"
+                  },
+                  "Layer": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
             "TextureOverrides": {
               "type": "array",
               "items": {
@@ -165,6 +234,70 @@
           },
           "additionalProperties": false
         }
+      },
+      "IdentityOnly": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "MonsterData": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "Provenance": {
+            "type": "string"
+          },
+          "Appearance": {
+            "enum": [
+              "Unknown",
+              "Partial",
+              "Complete"
+            ],
+            "default": "Unknown"
+          },
+          "Stats": {
+            "enum": [
+              "Unknown",
+              "Partial",
+              "Complete"
+            ],
+            "default": "Unknown"
+          },
+          "Behavior": {
+            "enum": [
+              "Unknown",
+              "Partial",
+              "Complete"
+            ],
+            "default": "Unknown"
+          },
+          "Loot": {
+            "enum": [
+              "Unknown",
+              "Partial",
+              "Complete"
+            ],
+            "default": "Unknown"
+          },
+          "ObservedMonsterData": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "Name",
+          "MonsterData",
+          "Provenance"
+        ],
+        "additionalProperties": false
       },
       "SpawnAll": {
         "type": "boolean"
