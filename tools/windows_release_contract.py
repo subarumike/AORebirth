@@ -4147,7 +4147,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-tool")
     parser.add_argument("--runtime-request", type=Path)
-    parser.add_argument("mode", choices=("build-projection", "activate-projection", "restore-projection", "prepare-build", "reconcile-content", "run-build", "reuse-data-only",
+    parser.add_argument("mode", choices=("select-projection", "build-projection", "activate-projection", "restore-projection", "prepare-build", "reconcile-content", "run-build", "reuse-data-only",
         "run-feature-validation", "verify-build-token", "verify-startup-attempt", "record-startup", "accept-windows"))
     parser.add_argument("--repository-root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--profile", type=Path)
@@ -4180,10 +4180,10 @@ def main(argv=None):
     args, child = parser.parse_known_args(argv)
     try:
         root = args.repository_root.resolve(strict=True)
-        if args.mode in ("build-projection", "activate-projection", "restore-projection"):
-            building = args.mode == "build-projection"
+        if args.mode in ("select-projection", "build-projection", "activate-projection", "restore-projection"):
+            building = args.mode in ("select-projection", "build-projection")
             allowed = {"mode", "repository_root", "approved_plan_sha256"} | (
-                {"runtime_request", "runtime_tool", "scoped_state_bundle"} if building else {"build_attempt"})
+                {"runtime_request", "runtime_tool"} | ({"scoped_state_bundle"} if args.mode == "build-projection" else set()) if building else {"build_attempt"})
             if (child or any(value for k, value in vars(args).items() if k not in allowed)
                     or not all(vars(args)[k] for k in allowed) or not patch_hash(args.approved_plan_sha256, 64)):
                 raise ValueError("Exact scoped release inputs required")

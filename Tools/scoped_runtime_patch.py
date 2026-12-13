@@ -347,9 +347,10 @@ def run(c, root, profile, args):
     start = c.now()
     source = c.canonical_content_source_worktree(root, Path(__file__).resolve().parents[1])
     state = Path(profile["STATE_ROOT"]).resolve()
-    bundle = args.scoped_state_bundle.resolve(strict=True)
-    require(bundle.parent == state and bundle.name.startswith("attempt-") and not any(bundle.iterdir()),
-            "Fresh monitored release directory required")
+    if args.mode == "build-projection":
+        bundle = args.scoped_state_bundle.resolve(strict=True)
+        require(bundle.parent == state and bundle.name.startswith("attempt-") and not any(bundle.iterdir()),
+                "Fresh monitored release directory required")
     request_path = c.ignored_content_evidence(root, args.runtime_request)
     request = bound(c, request_path, args.approved_plan_sha256)
     build = Path(request["BUILD_ROOT"]).resolve(strict=True)
@@ -369,8 +370,15 @@ def run(c, root, profile, args):
     projection = project(c, source, prior["PUBLIC_MASTER_SHA"], public, fixture)
     require(not git(build, "status", "--porcelain") and rev(build, "HEAD") in
             (request["BEFORE_HEAD"], projection["SOURCE"]), "Build worktree is in use or has changed")
-    if rev(build, "HEAD") != projection["SOURCE"]:
-        git(build, "switch", "--detach", projection["SOURCE"])
+    # The monitored compiler snapshots project/restore inputs when its Job opens.
+    # Select the tree in a separate operation before acquiring that snapshot.
+    if args.mode == "select-projection":
+        if rev(build, "HEAD") != projection["SOURCE"]:
+            git(build, "switch", "--detach", projection["SOURCE"])
+        c.source_exact(build, projection["SOURCE"], (), projection["BASE"])
+        print("LOCAL_WINDOWS_SOURCE_SHA=" + projection["SOURCE"])
+        return
+    require(rev(build, "HEAD") == projection["SOURCE"], "Run select-projection before the monitored build")
     c.source_exact(build, projection["SOURCE"], (), projection["BASE"])
     times = {"SCOPE_SECONDS": round(time.monotonic() - t, 3)}
     t = time.monotonic()
