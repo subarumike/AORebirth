@@ -18,9 +18,11 @@ using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
+using ZoneEngine_New.Core.Network;
+using ZoneEngine_New.Core.Teams;
 
 [TestClass]
-public sealed class AdonisCombatProgressionTests
+public sealed partial class AdonisCombatProgressionTests
 {
     static readonly Lazy<GameDataStore> Canonical = new(() => new GameDataStore(new StubLogger(), null, DataRoot()));
 
@@ -129,50 +131,67 @@ public sealed class AdonisCombatProgressionTests
         readonly ServiceProvider services;
         readonly Playfield field = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
         readonly DynelRegistry registry = new();
+        internal TeamService? Teams { get; }
 
-        internal CombatWorld(IGameData data)
+        internal CombatWorld(IGameData data, bool configured = false, int playfield = 4872)
         {
             this.data = data;
-            var rules = new GameplaySettings { Xp = new() { GlobalModifier = 1, ShadowlandsModifier = 1, SideBonusPercent = 0 } };
-            services = new ServiceCollection().AddSingleton(data).AddSingleton(rules)
+            var rules = configured ? GameplaySettings.Load(GameplaySettings.ResolvePath(data.RootPath))
+                : new GameplaySettings { Xp = new() { GlobalModifier = 1, ShadowlandsModifier = 1, SideBonusPercent = 0 } };
+            var registrations = new ServiceCollection().AddSingleton(data).AddSingleton(rules)
                 .AddSingleton(new InventoryMoveService(new StubLogger(),
                     (InventoryFlushService)RuntimeHelpers.GetUninitializedObject(typeof(InventoryFlushService)),
                     (InventoryActionService)RuntimeHelpers.GetUninitializedObject(typeof(InventoryActionService))))
-                .AddSingleton(registry).AddSingleton(new PlayfieldLocality(4872, null)).BuildServiceProvider();
+                .AddSingleton(registry).AddSingleton(new PlayfieldLocality(playfield, null));
+            if (configured)
+            {
+                Teams = new TeamService(dispatchOnOwner: (_, action) => action());
+                registrations.AddSingleton(Teams).AddSingleton(new NoKillXpFamilyCatalog(data, rules, new StubLogger()));
+            }
+            services = registrations.BuildServiceProvider();
             Set("_serviceProvider", services);
             Set("_lifecycleSync", new Lock());
             Set("_tickSync", new Lock());
             Set("_pendingStatRebases", new ConcurrentDictionary<Character, byte>());
-            Set("<MetaData>k__BackingField", data.GetPlayfieldMetaData(4872)!);
-            Set("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = 4872 });
-            Set("<ResourceId>k__BackingField", 4872);
+            Set("<MetaData>k__BackingField", data.GetPlayfieldMetaData(playfield)!);
+            Set("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = playfield });
+            Set("<ResourceId>k__BackingField", playfield);
             Set("<FightModes>k__BackingField", DistrictFightModes.None);
-            Assert.AreEqual(1, PlayfieldEntryFlags.ExpansionPlayfield(field.MetaData));
+            if (playfield is 4872 or 4873)
+                Assert.AreEqual(1, PlayfieldEntryFlags.ExpansionPlayfield(field.MetaData));
         }
 
         void Set(string name, object value) => typeof(Playfield).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(field, value);
 
-        internal Player Player(int level, int options, int share, int faction)
+        internal Player Player(int level, int options, int share, int faction, int instance = 123,
+            int side = 1, int profession = 6, int expansion = 2, int goal = 2020, bool emptyCatalog = false)
         {
             var items = new StubItemBuilder();
-            var player = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = 123 }, new StubLogger(), items)
-            { ResearchCatalog = ResearchCatalog.Load(data.RootPath) };
-            player.Inventory.Apply(new ZoneEngine_New.Core.Characters.CharacterHydrationResult(), 123, items);
+            var player = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = instance }, new StubLogger(), items)
+            { FirstName = "Adonis" + instance, ResearchCatalog = emptyCatalog ? ResearchCatalog.Empty : ResearchCatalog.Load(data.RootPath) };
+            player.Inventory.Apply(new ZoneEngine_New.Core.Characters.CharacterHydrationResult(), instance, items);
             player.Playfield = field;
             player.Stats.Set(CharacterStat.Level, level);
-            player.Stats.Set(CharacterStat.Expansion, 2);
-            player.Stats.Set(CharacterStat.Profession, 6);
-            player.Stats.Set(CharacterStat.Side, 1);
-            player.Stats.Set(CharacterStat.ClanRedeemed, faction);
+            player.Stats.Set(CharacterStat.Expansion, expansion);
+            player.Stats.Set(CharacterStat.Profession, profession);
+            player.Stats.Set(CharacterStat.Side, side);
+            player.Stats.Set(side == 0 ? CharacterStat.GOS : side == 2 ? CharacterStat.OTUnredeemed : CharacterStat.ClanRedeemed, faction);
             player.Stats.Set(CharacterStat.XP, data.Progression.Levels[level].FloorXp);
             if (level >= 200) player.Stats.Set(CharacterStat.SK, data.Progression.ShadowFloor(level));
             player.Stats.Set(CharacterStat.PercentRemainingHealth, 100);
             player.Stats.Set(CharacterStat.PercentRemainingNano, 100);
             player.Rebase();
             player.SetXpGainOptions(options);
-            Assert.IsTrue(player.TrySelectPersonalResearch(2020));
+            Assert.IsTrue(player.TrySelectPersonalResearch(goal));
             player.SetPersonalResearchShare(share);
             registry.Register(player);
+            if (Teams != null)
+            {
+                var session = new RecordingZoneSession { State = SessionState.InPlay };
+                session.BindPlayer(player);
+                player.Session = session;
+                Teams.AttachPlayer(player);
+            }
             return player;
         }
 
@@ -188,7 +207,7 @@ public sealed class AdonisCombatProgressionTests
             return npc;
         }
 
-        internal WorldKillXpPlan CaptureActualKillPlan(Player player, string hash)
+        internal WorldKillXpPlan CaptureActualKillPlan(Player player, string hash, Player? attacker = null)
         {
             NpcCharacter npc = Heckler(hash);
             WorldKillXpPlan? plan = null;
@@ -197,11 +216,11 @@ public sealed class AdonisCombatProgressionTests
             npc.CommitSpawnTermination = (combatDeath, complete) =>
             {
                 Assert.IsTrue(combatDeath);
-                plan = npc.CaptureKillXpAttribution(field).Plan(_ => null).Awards.Single().Plan;
+                plan = npc.CaptureKillXpAttribution(field).Plan(_ => null).Awards.Single(a => ReferenceEquals(a.Player, player)).Plan;
                 npc.WorldKillXpCaptured = true;
                 complete();
             };
-            Assert.IsTrue(npc.ApplyDamage(player, int.MaxValue / 2, HitType.Normal));
+            Assert.IsTrue(npc.ApplyDamage(attacker ?? player, int.MaxValue / 2, HitType.Normal));
             Assert.IsNotNull(plan);
             return plan;
         }
