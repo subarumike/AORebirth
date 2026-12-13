@@ -34,19 +34,27 @@ public sealed partial class AdonisCorpseLootTests
         try
         {
             string water = GameDataPaths.PlayfieldWaterRelativePath(4873);
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, water))!);
-            File.Copy(Path.Combine(Before.Value.RootPath, water), Path.Combine(root, water));
-            File.Copy(AdonisWaterExitTests.SourcePolicy(), Path.Combine(root, "WaterExits.json"));
-            var data = DispatchProxy.Create<IGameData, WaterPolicyRoot>();
-            ((WaterPolicyRoot)data).Source = Before.Value;
-            ((WaterPolicyRoot)data).Root = root;
+            IGameData WaterInput(string folder, bool withPolicy)
+            {
+                string selected = Path.Combine(root, folder);
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(selected, water))!);
+                File.Copy(Path.Combine(Before.Value.RootPath, water), Path.Combine(selected, water));
+                if (withPolicy)
+                    File.Copy(AdonisWaterExitTests.SourcePolicy(), Path.Combine(selected, "WaterExits.json"));
+                var data = DispatchProxy.Create<IGameData, WaterPolicyRoot>();
+                ((WaterPolicyRoot)data).Source = Before.Value;
+                ((WaterPolicyRoot)data).Root = selected;
+                return data;
+            }
+            // The installed catalog already contains the correction. Reproduce the old unlisted
+            // fallback explicitly and compare it with the source policy using the same mesh.
             var destinations = new DestinationsCatalog();
             destinations.ConfigureRoot(Before.Value.RootPath);
             var geometry = Before.Value.GetPlayfieldGeometry(4873);
             using var before = PlayfieldWorldSimulation.Create(4873, geometry, Before.Value.GetPlayfieldMetaData(4873),
-                destinations, Before.Value, new StubLogger(), Items.Value);
+                destinations, WaterInput("unlisted", false), new StubLogger(), Items.Value);
             using var after = PlayfieldWorldSimulation.Create(4873, geometry, Before.Value.GetPlayfieldMetaData(4873),
-                destinations, data, new StubLogger(), Items.Value);
+                destinations, WaterInput("listed", true), new StubLogger(), Items.Value);
             Assert.IsTrue(after.HardStaticCount > 0, "Use the actual terrain and collision bake.");
             Assert.AreEqual(11, before.WaterExitTriggerCount);
             Assert.AreEqual(0, after.WaterExitTriggerCount);
@@ -130,11 +138,11 @@ public sealed partial class AdonisCorpseLootTests
         // Terminal 226070 lands at (1860, 15, 93). Follow the collision surface north and
         // across the western span over the terrain gap. The sea's highest vertex is at 26.15.
         var path = new List<AoVector3> { new(1860, 15, 93) };
-        for (float z = 93.25f; z <= 234; z += .25f)
+        for (float z = 93.25f; z <= 246; z += .25f)
         {
             float x = 1860f - Math.Clamp((z - 144) * 42 / 48, 0, 42);
-            Assert.IsTrue(sim.TryRaycastDown(new AoVector3(x, 35, z), 36, out var feet), $"No floor at {x},{z}");
-            Assert.IsTrue(feet.y > 13 && feet.y < 35, $"Unexpected floor at {x},{z}: {feet.y}");
+            Assert.IsTrue(sim.TryRaycastDown(new AoVector3(x, 41, z), 42, out var feet), $"No floor at {x},{z}");
+            Assert.IsTrue(feet.y > 13 && feet.y < 41, $"Unexpected floor at {x},{z}: {feet.y}");
             if (z == 190)
                 Assert.IsTrue(feet.y > 22 && feet.y < 24);
             path.Add(feet);
@@ -253,5 +261,57 @@ public sealed partial class AdonisCorpseLootTests
         for (int i = 0; i < 10; i++)
             motor.Tick(.05);
         Assert.IsTrue(player.Position.y < 100 && player.Position.y > 80);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    [DataRow(4320, 610)]
+    [DataRow(4321, 605)]
+    public void SlopingPenumbraWaterTestsEachTriangleAtItsOwnElevation(int playfield, int destination)
+    {
+        using var sim = RouteSimulation(playfield);
+        var file = Path.Combine(Before.Value.RootPath, GameDataPaths.PlayfieldWaterRelativePath(playfield));
+        var water = PlayfieldWaterDat.Parse(File.ReadAllBytes(file), out int id);
+        Assert.AreEqual(playfield, id);
+        Assert.IsTrue(WaterExitCatalog.For(Before.Value.RootPath).TryGet(id, out var policy));
+        var catalog = typeof(PlayfieldWorldSimulation).GetField("_triggers", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
+        var exits = ((List<ZoneTriggerVolume>)catalog.GetType().GetField("_all", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(catalog)!).Where(t => t.Kind == ZoneTriggerKind.WaterExit).ToArray();
+        var meshes = water.Where(m => (m.Flags & policy.WaterFlags) != 0).ToArray();
+        Assert.AreEqual(meshes.Length, exits.Length);
+        int checkedMeshes = 0;
+        for (int index = 0; index < meshes.Length; index++)
+        {
+            var v = meshes[index].Vertices;
+            var t = meshes[index].Triangles;
+            float top = t.Max(i => v[i * 3 + 1]);
+            bool sloped = false;
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                float Center(int axis) => (v[t[i] * 3 + axis] + v[t[i + 1] * 3 + axis] + v[t[i + 2] * 3 + axis]) / 3;
+                float x = Center(0), y = Center(1), z = Center(2);
+                if (top - y < 1)
+                    continue;
+
+                // A higher, overlapping exit can legitimately fire over a lower sheet in Penumbra Forest.
+                // Check the selected mesh in isolation and then the real landing below its surface.
+                Assert.IsFalse(exits[index].Water!.Contains(x, y + .25f, z));
+                Assert.IsTrue(exits[index].Water!.Contains(x, y - .25f, z));
+                Assert.IsTrue(sim.TryResolveZoneCrossing(x, z, new(x, y - .25, z), [], default, out var hit));
+                Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
+                Assert.AreEqual(destination, hit.DestPlayfieldId);
+                sloped = true;
+            }
+            if (sloped)
+                checkedMeshes++;
+        }
+        if (playfield == 4320)
+        {
+            // Y=20 is above mesh 5 (16.75), but below mesh 3 (32.70).
+            Assert.IsTrue(sim.TryResolveZoneCrossing(139, 1247, new(139, 20, 1247), [], default, out var overlap));
+            Assert.AreEqual(32.7f, overlap.Trigger.MaxY, .01f);
+            Assert.AreEqual(destination, overlap.DestPlayfieldId);
+        }
+        Assert.AreEqual(playfield == 4320 ? 3 : 2, checkedMeshes);
     }
 }
