@@ -302,6 +302,12 @@
     <ProjectReference Remove="@(ProjectReference)" />
     <ProjectReference Include="..\ZoneEngine_New\ZoneEngine_New.csproj" />
     <Compile Remove="@(Compile)" />
-    <Compile Include="TestDoubles.cs;WorldKillXpPlanTests.cs;ShadowKnowledgeProgressionTests.cs;DirectXpRewardPlanTests.cs;CharacterCheckpointTests.cs" />
+    <Compile Include="TestDoubles.cs;WorldKillXpPlanTests.cs;ShadowKnowledgeProgressionTests.cs;AdonisCombatProgressionTests.cs;AdonisResearchStateTests.cs;DirectXpRewardPlanTests.cs;CharacterCheckpointTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AdonisEnvironmentFocusedTests)' == 'true'">
+    <ProjectReference Remove="@(ProjectReference)" />
+    <ProjectReference Include="..\ZoneEngine_New\ZoneEngine_New.csproj" />
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs;AdonisWaterExitTests.cs;InventoryActionTests.cs;AdonisCorpseLootTests.cs;AdonisAppearanceWireTests.cs;AdonisSpawnLifecycleTests.cs;AdonisContinuousTraversalTests.cs" />
   </ItemGroup>
 </Project>
