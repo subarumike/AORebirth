@@ -171,4 +171,87 @@ public sealed partial class AdonisCorpseLootTests
             triggers.ClearOverlapOutside(1860, 12.1f, 190, active);
         }
     }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void CityNorthJumpAndSwimStayAboveTheAdonisFallExit()
+    {
+        using var sim = RouteSimulation(4872);
+        using var world = new World(Before.Value, Items.Value, 4872);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        player.Stats.Set(CharacterStat.GmLevel, 0);
+        var motor = player.Motor;
+        var overlap = new HashSet<int>();
+        void NoExit(AoVector3 previous)
+        {
+            var p = player.Position;
+            Assert.IsFalse(sim.TryResolveZoneCrossing(previous.xf, previous.zf, p, overlap,
+                default, out _), $"Unexpected exit at ({p.x}, {p.y}, {p.z})");
+        }
+        void Move(MovementAction action, AoVector3 point)
+        {
+            var previous = player.Position;
+            Assert.IsTrue(motor.Consume(new CharDCMoveMessage
+            {
+                Identity = player.Identity, MoveType = (byte)action,
+                Heading = new() { Y = 0.38268343f, W = 0.92387953f }, Coordinates = new(point.xf, point.yf, point.zf)
+            }), action.ToString());
+            NoExit(previous);
+        }
+
+        // Dalja garden PYTR / 244984. Drive the client jump and splashdown with ordinary move messages.
+        var landing = new AoVector3(1591, 132, 1484);
+        motor.Warp(landing);
+        Move(MovementAction.JumpStart, landing);
+        for (int i = 1; i <= 100; i++)
+        {
+            double t = i / 100.0;
+            Move(MovementAction.Update, new(1591 + 19 * t, 132 + 8 * t - 61 * t * t, 1484 + 16 * t));
+        }
+        Move(MovementAction.SwitchToSwim, new(1610, 79, 1500));
+        Move(MovementAction.ForwardStart, player.Position);
+        Assert.AreEqual(MovementState.Swim, motor.State);
+        // No coordinate corrections while holding forward. Gravity used to trip the sea at Y=1.
+        for (int tick = 0; tick < 100; tick++)
+        {
+            var previous = player.Position;
+            motor.Tick(.05);
+            NoExit(previous);
+        }
+        Assert.IsTrue(player.Position.x > 1611 && player.Position.z > 1501, player.Position.ToString());
+        Assert.AreEqual(79.0, player.Position.y, .1);
+        Move(MovementAction.ForwardStop, player.Position);
+        var start = player.Position;
+        foreach (int direction in new[] { 1, -1 })
+        for (int i = 1; i <= 600; i++)
+        {
+            int step = direction > 0 ? i : 600 - i;
+            Move(MovementAction.Update, new(start.x + step * .15, 79, start.z + step * .15));
+        }
+        Assert.IsTrue(sim.TryResolveZoneCrossing(1610, 1500, new(1610, .5, 1500), [], default, out var hit));
+        Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
+        Assert.AreEqual(551, hit.DestPlayfieldId);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void SwimStateAboveTheNativeWaterDoesNotSuspendGravity()
+    {
+        using var sim = RouteSimulation(4872);
+        using var world = new World(Before.Value, Items.Value, 4872);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        var motor = player.Motor;
+        motor.Warp(new(1610, 100, 1500));
+        foreach (var action in new[] { MovementAction.SwitchToSwim, MovementAction.ForwardStart })
+            Assert.IsTrue(motor.Consume(new CharDCMoveMessage
+            {
+                Identity = player.Identity, MoveType = (byte)action,
+                Heading = new() { W = 1 }, Coordinates = new(1610, 100, 1500)
+            }));
+        for (int i = 0; i < 10; i++)
+            motor.Tick(.05);
+        Assert.IsTrue(player.Position.y < 100 && player.Position.y > 80);
+    }
 }

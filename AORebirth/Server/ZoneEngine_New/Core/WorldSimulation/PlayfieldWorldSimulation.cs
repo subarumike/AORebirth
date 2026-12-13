@@ -41,6 +41,7 @@
     public sealed class PlayfieldWorldSimulation : IDisposable
     {
         readonly TriggerVolumeCatalog _triggers = new();
+        readonly List<WaterSurface> _swimmingWater = new();
 
         /// <summary>Per-tick player snapshot for <see cref="TickSoftTriggers"/>; a transfer may remove the player mid-pass.</summary>
         readonly List<Player> _tickPlayers = new();
@@ -1032,10 +1033,14 @@
             }
         }
 
-        /// <summary>
-        /// The playfield's zoning water (WaterExits.json): each Water.dat plane carrying the configured flags becomes a
-        /// trigger for anyone under its surface. Playfields without an entry, or without Water.dat, get none.
-        /// </summary>
+        internal bool IsInSwimmingWater(Vec3 feet)
+        {
+            foreach (var water in _swimmingWater)
+                if (water.Contains(feet.X, feet.Y, feet.Z))
+                    return true;
+            return false;
+        }
+
         /// <summary>
         /// Zoning water: the WaterExits.json entry for this playfield, or with none, the save point. Water flagged to zone
         /// (Water.dat 0x10) always takes the character somewhere, so nobody is left stuck in it.
@@ -1061,7 +1066,7 @@
             var landing = new AoVector3(exit.X, exit.Y, exit.Z);
             foreach (PlayfieldWaterEntry water in waters)
             {
-                if ((water.Flags & exit.WaterFlags) == 0 || water.Vertices == null || water.Triangles == null)
+                if (water.Vertices == null || water.Triangles == null)
                     continue;
 
                 float[] v = water.Vertices;
@@ -1090,6 +1095,13 @@
                 if (vertices.Count < 3)
                     continue;
 
+                var mesh = new WaterSurface(minX, maxX, minZ, maxZ, surface, vertices.ToArray());
+                if ((water.Flags & exit.WaterFlags) == 0)
+                {
+                    _swimmingWater.Add(mesh);
+                    continue;
+                }
+
                 _triggers.Add(
                     new ZoneTriggerVolume
                     {
@@ -1102,7 +1114,7 @@
                         MaxY = surface,
                         DestPlayfieldId = exit.DestinationPlayfield,
                         Landing = landing,
-                        Water = new WaterSurface(minX, maxX, minZ, maxZ, surface, vertices.ToArray())
+                        Water = mesh
                     });
             }
         }
