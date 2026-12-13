@@ -338,8 +338,8 @@ if ($ValidateSchemaOnly) {
     return
 }
 
-if ($null -ne $releaseAttemptInfo -and $null -ne $releaseAttemptInfo.WINDOWS_SCOPED_DATA_ONLY) {
-    Write-Host "[SCOPED_DATA_ONLY] Preserving other checkouts' engines; conflicting ownership fails the normal pre-start check."
+if ($null -ne $releaseAttemptInfo -and ($null -ne $releaseAttemptInfo.WINDOWS_SCOPED_DATA_ONLY -or $null -ne $releaseAttemptInfo.WINDOWS_RUNTIME_PROJECTION)) {
+    Write-Host "[SCOPED] Preserving other checkouts' engines; conflicting ownership fails the normal pre-start check."
 } else {
     Write-Host "[ACTIVE_CHECKOUT_WINS] Removing positively identified AORebirth core engines from stale checkouts before startup..."
     & (Join-Path $root "stop-engines.ps1") -CoreOnly -StaleCheckoutsOnly

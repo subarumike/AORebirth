@@ -620,11 +620,29 @@ def verify_patch_source(root, profile, authority, selection_path, selection_sha,
     return selection
 
 
-def fresh_sources(root, profile, patch=None, *, content_overlay=None):
+def runtime_patch():
+    path = Path(__file__).resolve().parents[1] / "Tools/scoped_runtime_patch.py"
+    spec = importlib.util.spec_from_file_location("scoped_runtime_patch", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def release_api():
+    # Some receipt readers load this file directly without registering a module.
+    return argparse.Namespace(**globals())
+
+
+def fresh_sources(root, profile, patch=None, *, content_overlay=None, runtime_tool=None):
     authority = fresh_public(root, profile)
     public_fetch = {"ROLE": "PUBLIC_PRODUCT", "METHOD": "GIT_FETCH", "RESULT": "SUCCESS",
                     "TIP_SHA": authority, "FETCHED_AT_UTC": now()}
-    if content_overlay is not None:
+    if runtime_tool:
+        if patch or content_overlay:
+            raise ValueError("Runtime tool selection cannot stack conflicting selectors")
+        public_sha = authority
+        runtime_patch().verify_tools(release_api(), root, authority, runtime_tool)
+    elif content_overlay is not None:
         public_sha, tooling_sha = content_overlay
         if public_sha == authority:
             raise ValueError("Current-tip content reconciliation does not need a selected tooling overlay")
@@ -3197,13 +3215,58 @@ def reuse_windows_inputs(root, bundle, prior, baseline_path):
     }
 
 
+def compiler_capability(bundle, attempt, states, directories, source_sha, tool_sha):
+    token = uuid.uuid4().hex + uuid.uuid4().hex
+    active = bundle / "active.json"
+    capability = {"TOKEN_SHA256": digest(token.encode()), "OWNER_PID": os.getpid(),
+                  "PUBLIC_MASTER_SHA": source_sha, "FILE_STATES": states,
+                  "DIRECTORY_STATES": directories, "CREATED_UTC": now()}
+    if tool_sha:
+        capability["WINDOWS_PATCH_TOOL_SOURCE_SHA"] = tool_sha
+    write_json(active, capability, exclusive=True)
+    env = dict(os.environ, AO_REBIRTH_BUILD_STATE=str(active), AO_REBIRTH_BUILD_TOKEN=token,
+               AO_REBIRTH_BUILD_CHILD="1")
+    attempt["BUILD_STARTED_UTC"] = now()
+    return active, env
+
+
+def zone_command():
+    dotnet = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "dotnet/dotnet.exe"
+    return [str(dotnet), "build", PATCH_ENTRYPOINT, "-c", "Debug", "--no-incremental", "--nologo", "/m:1", "/nr:false"]
+
+
+def compile_projection(root, profile, bundle, attempt, states, tool_sha):
+    current, directories = content_states(profile["CANONICAL_GAMEDATA_ROOT"])
+    if current != states:
+        raise ValueError("Canonical files changed before compilation")
+    source = attempt["LOCAL_WINDOWS_SOURCE_SHA"]
+    source_exact(root, source, (), tool_sha)
+    active, env = compiler_capability(bundle, attempt, states, directories, source, tool_sha)
+    try:
+        result = subprocess.run(zone_command(), cwd=root, env=env, timeout=300, check=False)
+        attempt["WINDOWS_BUILD_EXIT_CODE"] = result.returncode
+        attempt["BUILD_FINISHED_UTC"] = now()
+        attempt["PHASE_TIMINGS"]["WINDOWS_COMPILATION_SECONDS"] = round(
+            (timestamp(attempt["BUILD_FINISHED_UTC"]) - timestamp(attempt["BUILD_STARTED_UTC"])).total_seconds(), 3)
+        if result.returncode:
+            raise ValueError("ZoneEngine patch compilation failed")
+        observed = collect_build_observations(active)
+        products = set(observed["PRODUCT_HOOKS"])
+        if observed["WRAPPER_ENTERED"] or "ZoneEngine_New" not in products or products & PATCH_ENGINE_PRODUCTS:
+            raise ValueError("Scoped build must compile only ZoneEngine and dependencies")
+        source_exact(root, source, (), tool_sha)
+        attempt.update(PRODUCT_COMPILER_HOOKS=observed["PRODUCT_HOOKS"], APPROVED_BUILD_ENTRYPOINT=PATCH_ENTRYPOINT,
+                       WINDOWS_BUILD="PASS")
+    finally:
+        active.unlink(missing_ok=True)
+
+
 def run_build(root, profile, child, patch=None, reuse=None):
     if patch is None:
         approved = [os.environ.get("ComSpec", r"C:\Windows\System32\cmd.exe"), "/d", "/c",
                     str(Path(root) / "NewZoneEngineBuild/build.cmd")]
     else:
-        dotnet = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "dotnet/dotnet.exe"
-        approved = [str(dotnet), "build", PATCH_ENTRYPOINT, "-c", "Debug", "--no-incremental", "--nologo", "/m:1", "/nr:false"]
+        approved = zone_command()
     if len(child) != len(approved) or any(os.path.normcase(os.path.normpath(actual)) != os.path.normcase(os.path.normpath(expected))
                                         for actual, expected in zip(child, approved)):
         raise ValueError("run-build may invoke only the tracked approved build entrypoint without overrides")
@@ -3227,17 +3290,8 @@ def run_build(root, profile, child, patch=None, reuse=None):
         if reuse_evidence["ACCEPTANCE"]["SHA256"] != reuse[1]:
             raise ValueError("Approved Windows reuse baseline changed before compilation")
         attempt["WINDOWS_REUSED_OUTPUTS"] = reuse_evidence
-    token = uuid.uuid4().hex + uuid.uuid4().hex
-    active = bundle / "active.json"
-    capability = {"TOKEN_SHA256": digest(token.encode()), "OWNER_PID": os.getpid(),
-                  "PUBLIC_MASTER_SHA": attempt["PUBLIC_MASTER_SHA"], "FILE_STATES": states,
-                  "DIRECTORY_STATES": directories, "CREATED_UTC": now()}
-    if patch is not None:
-        capability["WINDOWS_PATCH_TOOL_SOURCE_SHA"] = patch[2]
-    write_json(active, capability, exclusive=True)
-    env = dict(os.environ, AO_REBIRTH_BUILD_STATE=str(active), AO_REBIRTH_BUILD_TOKEN=token,
-               AO_REBIRTH_BUILD_CHILD="1")
-    attempt["BUILD_STARTED_UTC"] = now()
+    active, env = compiler_capability(bundle, attempt, states, directories, attempt["PUBLIC_MASTER_SHA"],
+                                      patch[2] if patch else None)
     try:
         result = subprocess.run(child, cwd=root, env=env, check=False)
         attempt["WINDOWS_BUILD_EXIT_CODE"] = result.returncode
@@ -3608,11 +3662,13 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
         raise ValueError("Feature validation is not a production build or Windows acceptance")
     method = attempt.get("WINDOWS_BUILD_METHOD")
     data_only = method == DATA_ONLY_BUILD_METHOD
+    projected = "WINDOWS_RUNTIME_PROJECTION" in attempt
     if (method not in (None, DATA_ONLY_BUILD_METHOD) or data_only != ("WINDOWS_DATA_ONLY_REUSE" in attempt)
             or attempt.get("FORMAT_VERSION") != 1 or attempt.get("WINDOWS_BUILD") != "PASS"
             or (not data_only and attempt.get("WINDOWS_BUILD_EXIT_CODE") != 0) or not attempt.get("BUILD_FINISHED_UTC")
             or not attempt.get("BUILD_STARTED_UTC") or timestamp(attempt["BUILD_STARTED_UTC"]) > timestamp(attempt["BUILD_FINISHED_UTC"])
-            or attempt.get("LOCAL_WINDOWS_SOURCE_SHA") != attempt.get("PUBLIC_MASTER_SHA")):
+            or not patch_hash(attempt.get("LOCAL_WINDOWS_SOURCE_SHA"), 40)
+            or (not projected and attempt.get("LOCAL_WINDOWS_SOURCE_SHA") != attempt.get("PUBLIC_MASTER_SHA"))):
         raise ValueError("Prepared, failed or unfinished Windows build cannot be accepted")
     selection = attempt_patch_selection(bundle, attempt)
     products = set(attempt.get("PRODUCT_COMPILER_HOOKS", []))
@@ -3622,7 +3678,7 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
                        and attempt.get("WINDOWS_USER_ACCEPTED") == attempt.get("DEPLOYABLE") == "NO"
                        and "WINDOWS_BUILD_EXIT_CODE" not in attempt
                        and attempt.get("PHASE_TIMINGS", {}).get("WINDOWS_COMPILATION_SECONDS") == 0)
-    elif selection is None:
+    elif selection is None and not projected:
         entrypoint = "NewZoneEngineBuild/build.cmd"
         hooks_match = {"ChatEngine.WinNet10", "LoginEngine.WinNet10", "WorldEngine", "ZoneEngine_New"} <= products
     else:
@@ -3678,6 +3734,8 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
     combined = selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
     rows = validate_reconciliation_summary(bundle, reconciliation,
                                           selected_patch=not combined and (selection is not None or selected_checkpoint))
+    if projected:
+        runtime_patch().validate(release_api(), bundle, attempt, rows, reconciliation)
     if combined:
         checkpoint = reconciliation.get("PRIOR_CHECKPOINT", {})
         if (reconciliation["CANONICAL_BEFORE_MANIFEST"] != selection["INSTALLED_GAMEDATA_MANIFEST"]
@@ -3723,7 +3781,19 @@ def current_matches(root, profile, bundle, attempt):
         raise ValueError("Current Windows startup requires runtime catalog validation")
     selection = attempt.get("WINDOWS_PATCH_SELECTION")
     scoped = "WINDOWS_SCOPED_DATA_ONLY" in attempt
-    if scoped:
+    projected = "WINDOWS_RUNTIME_PROJECTION" in attempt
+    if projected:
+        module = runtime_patch()
+        build = module.source_check(release_api(), root, profile, bundle, attempt)
+        projection = attempt["WINDOWS_RUNTIME_PROJECTION"]
+        if module.output_files(release_api(), root) != projection["ZONE_OUTPUTS"]:
+            raise ValueError("Activated dependency closure changed")
+        state = read_json(Path(profile["STATE_ROOT"]) / "canonical-state.json")
+        if (any(state[key] != attempt[key] for key in TUPLE)
+                or Path(state["APPLIED_RECONCILIATION_BUNDLE"]) != bundle or
+                state["APPLIED_RECONCILIATION_SHA256"] != projection["PLAN"]["SHA256"]):
+            raise ValueError("Activated checkpoint changed")
+    elif scoped:
         source = canonical_content_source_worktree(root, attempt["CONTENT_SOURCE_WORKTREE"])
         authority = fresh_public(source, profile)
         proof = read_json(load_descriptor(bundle, attempt["RECONCILIATION"]))["SCOPED_DATA_ONLY"]
@@ -3738,11 +3808,15 @@ def current_matches(root, profile, bundle, attempt):
         verify_patch_source(root, profile, authority, load_descriptor(bundle, selection), selection["SHA256"],
                             attempt["WINDOWS_PATCH_TOOL_SOURCE_SHA"])
     required_catalogs = (tuple(row["path"] for row in read_json(load_descriptor(bundle, proof["BASELINE"]["BUILD_ATTEMPT"]))["WINDOWS_RUNTIME_CATALOG_VALIDATION"])
-                         if scoped else release_catalog_contract().required_catalog_paths(root))
+                         if scoped else release_catalog_contract().required_catalog_paths(build if projected else root))
     measured_catalogs = tuple(row["path"] for row in attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"])
     if measured_catalogs != required_catalogs:
         raise ValueError("Windows runtime catalog validation scope differs from the current source")
-    if scoped:
+    if projected:
+        module.check_content(release_api(), Path(profile["CANONICAL_GAMEDATA_ROOT"]),
+                             read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"])),
+                             read_json(load_descriptor(bundle, projection["STATES"])))
+    elif scoped:
         rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
         expected = read_json(load_descriptor(bundle, attempt["SCOPED_CANONICAL_FILE_STATES"]))
         actual, _ = content_states(profile["CANONICAL_GAMEDATA_ROOT"])
@@ -3765,7 +3839,8 @@ def current_matches(root, profile, bundle, attempt):
 
 def validate_startup(bundle, windows, attempt):
     if (windows.get("WINDOWS_BUILD") != "PASS" or windows.get("WINDOWS_STARTUP") != "PASS"
-            or windows.get("WINDOWS_PRODUCT_SOURCE_SHA") != attempt["PUBLIC_MASTER_SHA"]
+            or windows.get("WINDOWS_PRODUCT_SOURCE_SHA") != attempt["LOCAL_WINDOWS_SOURCE_SHA"]
+            or windows.get("WINDOWS_RUNTIME_PROJECTION") != attempt.get("WINDOWS_RUNTIME_PROJECTION")
             or windows.get("WINDOWS_RUNTIME_DIFFS") != 0
             or any(windows.get(key) != attempt[key] for key in TUPLE)
             or windows.get("WINDOWS_PATCH_SELECTION") != attempt.get("WINDOWS_PATCH_SELECTION")
@@ -3962,6 +4037,8 @@ def record_startup(root, profile, attempt_path, raw_receipt_path):
     windows["BUILD_ATTEMPT_RECEIPT"] = descriptor(bundle, attempt_path)
     windows["RAW_WINDOWS_RECEIPT"] = stash(bundle, "raw-windows-receipt.json", raw.read_bytes())
     windows["WINDOWS_USER_ACCEPTED"] = "NO"
+    if "WINDOWS_RUNTIME_PROJECTION" in attempt:
+        windows["WINDOWS_RUNTIME_PROJECTION"] = attempt["WINDOWS_RUNTIME_PROJECTION"]
     if "WINDOWS_BUILD_METHOD" in attempt:
         windows["WINDOWS_BUILD_METHOD"] = attempt["WINDOWS_BUILD_METHOD"]
     if "WINDOWS_PATCH_SELECTION" in attempt:
@@ -4068,7 +4145,9 @@ def load_accepted_release(repository_root, acceptance_path, *, selected_checkpoi
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("prepare-build", "reconcile-content", "run-build", "reuse-data-only",
+    parser.add_argument("--runtime-tool")
+    parser.add_argument("--runtime-request", type=Path)
+    parser.add_argument("mode", choices=("select-projection", "build-projection", "activate-projection", "restore-projection", "prepare-build", "reconcile-content", "run-build", "reuse-data-only",
         "run-feature-validation", "verify-build-token", "verify-startup-attempt", "record-startup", "accept-windows"))
     parser.add_argument("--repository-root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--profile", type=Path)
@@ -4101,6 +4180,21 @@ def main(argv=None):
     args, child = parser.parse_known_args(argv)
     try:
         root = args.repository_root.resolve(strict=True)
+        if args.mode in ("select-projection", "build-projection", "activate-projection", "restore-projection"):
+            building = args.mode in ("select-projection", "build-projection")
+            allowed = {"mode", "repository_root", "approved_plan_sha256"} | (
+                {"runtime_request", "runtime_tool"} | ({"scoped_state_bundle"} if args.mode == "build-projection" else set()) if building else {"build_attempt"})
+            if (child or any(value for k, value in vars(args).items() if k not in allowed)
+                    or not all(vars(args)[k] for k in allowed) or not patch_hash(args.approved_plan_sha256, 64)):
+                raise ValueError("Exact scoped release inputs required")
+            api, module, profile = release_api(), runtime_patch(), profile_for(root)
+            if building:
+                module.run(api, root, profile, args)
+            else:
+                module.activate(api, root, profile, args, undo=args.mode == "restore-projection")
+            return 0
+        if args.runtime_tool or args.runtime_request:
+            raise ValueError("Runtime projection input outside its governed operation")
         content_overlay = None
         if args.content_public_sha:
             if (args.mode not in ("prepare-build", "reconcile-content")
