@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Tests;
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -12,6 +13,7 @@ using AORebirth.Interfaces.Persistence.Characters;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Configuration;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
@@ -123,6 +125,109 @@ public sealed partial class AdonisCombatProgressionTests
                 Assert.AreEqual(level, Canonical.Value.ComposeNpcStats(template, level)[(int)CharacterStat.Level]);
             }
         }
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsCombatBar")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void HecklerKillCrossingTwoHundredPublishesTheSameShadowBarAsLogin(bool explicitZero)
+    {
+        using var world = new CombatWorld(Canonical.Value, configured: true);
+        var player = world.Player(199, 0, 0, 0, side: 2);
+        int threshold = Canonical.Value.Progression.Levels[200].FloorXp;
+        player.Stats.Set(CharacterStat.XP, threshold - 1);
+        player.Stats.Set(CharacterStat.LastXP, Canonical.Value.Progression.Levels[199].FloorXp);
+        player.Stats.Set(CharacterStat.NextXP, threshold);
+        player.Stats.Set(CharacterStat.PlayerOptions, 0x80);
+        if (explicitZero)
+            player.Stats.Set(CharacterStat.SK, 0);
+        player.Stats.DrainDirty();
+        var session = (RecordingZoneSession)player.Session!;
+        session.Sent.Clear();
+
+        Assert.IsTrue(world.Heckler("MSOR").ApplyDamage(player, int.MaxValue / 2, HitType.Normal));
+        Assert.AreEqual(200, player.Stats.GetOrOne(CharacterStat.Level));
+        var level = session.Sent.OfType<NewLevelMessage>().Single();
+        Assert.AreEqual(200, level.Level);
+        Assert.IsTrue(level.Xp >= threshold);
+        Assert.AreEqual(80000, level.NextLevelXp);
+        Assert.AreEqual(0, level.LastSaveXp);
+        Assert.IsFalse(session.Sent.OfType<ShadowLevelMessage>().Any());
+        var update = session.Sent.OfType<StatMessage>().Single(m => m.Stats.Any(s => s.Value1 == CharacterStat.Level));
+        Assert.IsTrue(session.Sent.IndexOf(level) < session.Sent.IndexOf(update));
+        var wire = update.Stats.ToDictionary(s => s.Value1, s => unchecked((int)s.Value2));
+        var login = player.BuildFullCharacterMessage();
+        var full = login.Stats1.Concat(login.Stats2).GroupBy(s => (CharacterStat)s.Value1)
+            .ToDictionary(g => g.Key, g => unchecked((int)g.Last().Value2));
+        Console.WriteLine($"TRANSITION xp={level.Xp} gain={level.LastXp} sk={wire.GetValueOrDefault(CharacterStat.SK, (int)CharacterStat.Unset)} next={level.NextLevelXp} login={full[CharacterStat.SK]} options={wire.GetValueOrDefault(CharacterStat.PlayerOptions, -1)}");
+        Assert.AreEqual(0, full[CharacterStat.SK]);
+        Assert.AreEqual(0, wire.GetValueOrDefault(CharacterStat.SK, (int)CharacterStat.Unset));
+        Assert.AreEqual(0x81, wire[CharacterStat.PlayerOptions]);
+        Assert.AreEqual(0x80, player.Stats.GetOrZero(CharacterStat.PlayerOptions));
+        foreach (var stat in new[] { CharacterStat.SK, CharacterStat.PlayerOptions, CharacterStat.LastXP,
+            CharacterStat.NextXP, CharacterStat.SavedXP, CharacterStat.UnsavedXP })
+            Assert.AreEqual(full[stat], wire[stat], stat.ToString());
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsCombatBar")]
+    [DataRow(0, 0)]
+    [DataRow(0, 16)]
+    [DataRow(1, 0)]
+    [DataRow(1, 16)]
+    [DataRow(2, 0)]
+    [DataRow(2, 16)]
+    public void ShadowlandsHecklerUsesOpeningStandingForThePlayersSide(int side, int options)
+    {
+        using var world = new CombatWorld(Canonical.Value, configured: true);
+        var player = world.Player(200, options, 50, 0, side: side);
+        player.Stats.Set(CharacterStat.GOS, 26811);
+        var victim = world.Heckler("MSOR");
+        Assert.AreEqual("Heckler of Harmony", victim.Name);
+        Assert.IsTrue(victim.ApplyDamage(player, int.MaxValue / 2, HitType.Normal));
+        Assert.IsTrue(victim.IsDead);
+        int sk = player.Stats.GetOrZero(CharacterStat.SK);
+        int pool = player.Stats.GetOrZero(CharacterStat.DeathSkPool);
+        int research = player.Research.TryGetRemaining(2020, out int remaining) ? 50000 - remaining : 0;
+        Console.WriteLine($"STANDING side={side} options={options} sk={sk} pool={pool} research={research} gos={player.Stats.GetOrZero(CharacterStat.GOS)}");
+        Assert.AreEqual(200, player.Stats.GetOrOne(CharacterStat.Level));
+        Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.OTUnredeemed));
+        Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.ClanRedeemed));
+        Assert.AreEqual(side == 0 && options == 0, sk > 0);
+        Assert.AreEqual(side == 0 && options != 0, pool > 0);
+        Assert.AreEqual(side == 0 ? 5000 : 0, research);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsCombatBar")]
+    [DataRow(0)]
+    [DataRow(16)]
+    public void OmniEarnsUnredeemedBeforeHecklerResearchAndShadowKnowledge(int options)
+    {
+        using var world = new CombatWorld(Canonical.Value, configured: true);
+        var player = world.Player(200, options, 0, 0, side: 2);
+        player.Stats.Set(CharacterStat.GOS, 26811);
+        int kills = 0;
+        while (player.Stats.GetOrZero(CharacterStat.OTUnredeemed) < 1000 && kills < 48)
+        {
+            Assert.IsTrue(world.Heckler("REGI", 170).ApplyDamage(player, int.MaxValue / 2, HitType.Normal));
+            kills++;
+        }
+        int standing = player.Stats.GetOrZero(CharacterStat.OTUnredeemed);
+        Assert.IsTrue(standing >= 1000);
+        player.SetPersonalResearchShare(50);
+        int beforeSk = player.Stats.GetOrZero(CharacterStat.SK);
+        int beforePool = player.Stats.GetOrZero(CharacterStat.DeathSkPool);
+        Assert.IsTrue(world.Heckler("MSOR").ApplyDamage(player, int.MaxValue / 2, HitType.Normal));
+        int sk = player.Stats.GetOrZero(CharacterStat.SK) - beforeSk;
+        int pool = player.Stats.GetOrZero(CharacterStat.DeathSkPool) - beforePool;
+        Assert.IsTrue(player.Research.TryGetRemaining(2020, out int remaining));
+        Console.WriteLine($"EARNED kills={kills} faction={standing} options={options} sk={sk} pool={pool} research={50000 - remaining}");
+        Assert.IsTrue(remaining < 50000);
+        Assert.AreEqual(options == 0, sk > 0);
+        Assert.AreEqual(options != 0, pool > 0);
+        Assert.AreEqual(standing, player.Stats.GetOrZero(CharacterStat.OTUnredeemed));
     }
 
     sealed class CombatWorld : IDisposable
