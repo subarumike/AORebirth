@@ -264,4 +264,118 @@ public sealed partial class AdonisCombatProgressionTests
         Assert.AreEqual(0,player.Stats.GetOrZero(CharacterStat.OTUnredeemed));
         Assert.AreEqual(-5,player.Stats.GetOrZero(CharacterStat.ClanRedeemed));
     }
+
+    [TestMethod]
+    [TestCategory("FactionCoverage")]
+    public void ExpandedPolicyResolvesEveryLevelToTheExactNativeLeaf()
+    {
+        var data = FactionData();
+        var policy = data.Factions;
+        int checkedLevels = 0;
+        foreach (var binding in policy.Kills)
+        {
+            for (int level = binding.MinimumLevel; level <= binding.MaximumLevel; level++)
+            {
+                Assert.IsTrue(data.TryResolveMobTemplate(binding.Hash, level, out var npc));
+                Assert.AreEqual(binding.Hash, npc.Hash);
+                Assert.AreEqual(level, npc.Stats[(int)CharacterStat.Level], binding.Hash);
+                Assert.AreEqual(binding.MonsterData, npc.Stats[(int)CharacterStat.MonsterData]);
+                Assert.AreSame(binding, policy.Find(npc.Hash, level, binding.MonsterData, policy.Expansion));
+                Assert.IsNull(policy.Find(npc.Hash, level, binding.MonsterData, 0));
+                Assert.IsNull(policy.Find(npc.Hash, level, 0, policy.Expansion));
+                checkedLevels++;
+            }
+        }
+        Console.WriteLine($"Checked {checkedLevels} distinct faction levels.");
+        Assert.IsTrue(checkedLevels > 0);
+    }
+
+    [TestMethod]
+    [TestCategory("FactionCoverage")]
+    [DataRow(4310)] [DataRow(4311)] [DataRow(4542)] [DataRow(4544)]
+    [DataRow(4880)] [DataRow(4872)] [DataRow(4321)] [DataRow(4005)] [DataRow(4605)] [DataRow(4328)]
+    public void RegionalNpcDeathsApplyEachSignedProfileOnce(int playfield)
+    {
+        var data = FactionData();
+        var catalog = data.Factions;
+        var seen = new HashSet<string>();
+        var bindings = catalog.Kills.ToLookup(k => k.Hash);
+        foreach (var point in data.GetPlayfieldSpawns(playfield).Spawns)
+        {
+            foreach (var binding in bindings[point.HashText])
+            {
+                int level = Math.Max(point.MinLevel, binding.MinimumLevel);
+                if (level > Math.Min(point.MaxLevel, binding.MaximumLevel))
+                    continue;
+                if (!seen.Add(binding.Hash))
+                    continue;
+
+                using var world = new CombatWorld(data, configured: true, playfield: playfield);
+                var player = world.Player(220, 16, 0, 0, goal: 0);
+                var plan = world.CaptureActualKillPlan(player, binding.Hash, level: level);
+                foreach (var counter in catalog.Counters.Keys)
+                {
+                    var change = binding.Rewards.SingleOrDefault(r => r.Counter == counter);
+                    int expected = change == null ? 0 : catalog.Apply(change, 0);
+                    Assert.AreEqual(expected, plan.Stats.GetValueOrDefault(counter), $"{binding.Hash}/{level}/{counter}");
+                    Assert.AreEqual(0, player.Stats.GetOrZero(counter));
+                }
+                player.PublishWorldKillXp(plan);
+                foreach (var change in binding.Rewards)
+                {
+                    int value = player.Stats.GetOrZero(change.Counter);
+                    Assert.AreEqual(change.Direction, Math.Sign(value));
+                    Assert.AreEqual(plan.Stats[change.Counter], value);
+                }
+            }
+        }
+        Assert.IsTrue(seen.Count > 0, $"No supported point-spawn combat profile in {playfield}.");
+        Console.WriteLine($"PF {playfield} tested {seen.Count} NPC hashes.");
+    }
+
+    [TestMethod]
+    [TestCategory("FactionCoverage")]
+    public void SameKillUsesOpeningStandingAndNextKillReadsUnpublishedGain()
+    {
+        var data = FactionData();
+        using var world = new CombatWorld(data, configured: true);
+        const int opening = 10000;
+        var player = world.Player(219, 0, 0, opening, side: 0, goal: 0);
+        int start = player.Stats.GetOrZero(CharacterStat.SK);
+        var first = world.CaptureActualKillPlan(player, "MSOR");
+        int earned = first.Stats[CharacterStat.GOS];
+        var second = world.CaptureActualKillPlan(player, "MSOR", previous: first);
+
+        // Keep the same real NPC, level and settings. Remove faction changes only in the two controls.
+        int ControlGain(int standing)
+        {
+            var controls = FactionAcquisitionTests.DataProxy.Wrap(Canonical.Value, FactionAcquisitionTests.Policy());
+            using var control = new CombatWorld(controls, configured: true);
+            var recipient = control.Player(219, 0, 0, standing, side: 0, goal: 0);
+            return control.CaptureActualKillPlan(recipient, "MSOR").Stats[CharacterStat.SK] - start;
+        }
+        int before = ControlGain(opening);
+        int after = ControlGain(earned);
+        Assert.IsTrue(earned > opening && after > before, "The two orderings must yield different SK.");
+        Assert.AreEqual(before, first.Stats[CharacterStat.SK] - start);
+        Assert.AreEqual(after, second.Stats[CharacterStat.SK] - first.Stats[CharacterStat.SK]);
+        Assert.AreEqual(opening, player.Stats.GetOrZero(CharacterStat.GOS));
+        Assert.AreEqual(start, player.Stats.GetOrZero(CharacterStat.SK));
+        Console.WriteLine($"Opening {opening}, next {earned}, first SK {before}, next SK {after}.");
+    }
+
+    [TestMethod]
+    [TestCategory("FactionCoverage")]
+    public void RaidIsExcludedByTheReviewedPolicyEvenWhenNormalTeamWouldQualify()
+    {
+        using var world = new CombatWorld(FactionData(), configured: true);
+        var leader = world.Player(220, 16, 0, 0, side: 0, goal: 0);
+        var peer = world.Player(220, 16, 0, 0, instance: 124, side: 0, goal: 0);
+        Join(world.Teams!, leader, peer);
+        Assert.IsTrue(world.Teams!.ConvertToRaid(leader));
+        Assert.IsTrue(world.Heckler("MSOR").ApplyDamage(leader, int.MaxValue / 2, HitType.Normal));
+        Assert.AreEqual(0, leader.Stats.GetOrZero(CharacterStat.GOS));
+        Assert.AreEqual(0, peer.Stats.GetOrZero(CharacterStat.GOS));
+    }
+
 }

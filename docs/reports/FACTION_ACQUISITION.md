@@ -68,3 +68,32 @@ remain distinct. No legitimate player or production database was modified.
 Windows acceptance of Adonis and a future faction CODE_PATCH release remain
 separate gates. Faction.json must travel with its reviewed runtime; it is not
 part of the five-path Adonis DATA_ONLY selection.
+
+## Shadowlands coverage review, 2026-12-13
+
+The five bindings above describe the initial policy. This follow-up expands
+the private catalog using the same schema. It changes only tests and this
+report in the public tree. No runtime, SQL, client, or release inputs change
+in this review step. The private audit records per-level identity, coverage
+and the distinction between measured changes and provisional balancing.
+
+**Verified in the headless runtime.** All 16 final cases passed with the
+expanded input. Every bound level resolved through the real NPC catalog,
+including rejection of the wrong body or expansion. Ten playfields covered
+actual damage, death, frozen plans and publication for distinct matching
+point-spawn hashes. This does not exercise every district spawn in combat.
+The normal-team policy was exercised in the earlier 23-case run. The final
+raid control excluded both members after conversion to a raid.
+
+At level 219, a neutral character killed the same Heckler twice. Control
+kills at the opening and increased standings produced different SK amounts.
+The first kill matched the opening control. The second matched the increased
+control even before publication of the first award. This directly tests
+predecessor projection and same-kill ordering. Paired retail observations
+also favor opening standing, though retail's internal order remains inferred.
+
+The three zero-standing level-220 research journeys reproduced all 99
+previously checked mutations exactly. Only the policy digest differed in
+the serialized journey inputs. The prior persistence and recovery results
+therefore apply to these journeys. No new database or original-client run
+is claimed. The deployment boundary above is unchanged.
