@@ -41,6 +41,7 @@ public sealed partial class AdonisCorpseLootTests
     }
 
     [TestMethod]
+    [TestCategory("AdonisHecklerAssignments")]
     public void ActualHecklerLootCatalogSeparatesMissingPoolsFromQualityEligibility()
     {
         foreach (var data in new[] { Before.Value, After.Value })
@@ -49,7 +50,8 @@ public sealed partial class AdonisCorpseLootTests
             foreach (string hash in new[] { "MSOR", "MLOE", "MSOD" })
             {
                 Assert.IsTrue(data.TryResolveMobTemplate(hash, 210, out var template));
-                Assert.AreEqual(hash == "MSOD" ? 5 : 0, template.ItemTable.Count);
+                int expected = hash == "MSOD" ? 5 : ReferenceEquals(data, Before.Value) ? 0 : hash == "MSOR" ? 4 : 2;
+                Assert.AreEqual(expected, template.ItemTable.Count);
                 foreach (var row in template.ItemTable)
                 {
                     var leaves = new List<HashInstance>();

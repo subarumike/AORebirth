@@ -67,3 +67,30 @@ pair where relevant. A name alone cannot select among the reproductions above.
 This document does not authorize a production database read or correction.
 The diagnostic fixtures are independently mergeable and do not block the
 verified content repairs.
+
+## Subsequent authorized read-only diagnosis
+
+The owner later authorized inspection of the affected production recipient.
+The earlier no-production-access statement describes the initial phase only.
+No production character or database was modified in either phase.
+
+The observed recipient has an eligible unfinished research selection, positive
+allocation, expansion entitlement and enabled XP. Its alignment's SK faction
+counter is absent and therefore reads zero. No pending kill delivery is present.
+The live progression and research catalogs match the canonical inputs used by
+the fixtures. The calculator converts earned XP using that faction before
+allocating research; zero faction consequently supplies zero research XP.
+
+`AdonisObservedStateTests.cs` reconstructs the private snapshot in disposable
+characters and uses actual teammate combat kills against all three Hecklers.
+The observed state grants no research; changing only the matching faction in
+the disposable control restores research while preserving level220 and SK.
+Additional controls rebuild worn equipment, trained perks and valid persisted
+buffs through the actual item catalog and passive-stat machinery. Their positive
+effective XP modifier does not remove the zero-faction gate.
+
+This establishes a sufficient cause in the inspected stored state, rather than
+an error in normal-team sharing or the level220 cap. Why the historical faction
+was never populated is not established. No faction value is invented, no
+progression formula is changed and no historical character correction is applied.
+Private rows, character balances and connection details remain outside public Git.
