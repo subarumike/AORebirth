@@ -1654,7 +1654,10 @@ def validate_supplemental_content(bundle, value, actual, portable=False, *, hist
                 raise ValueError("Local generated receipt/projection identity differs")
         else:
             prior = value.get("PRIOR_LOCAL_RECONCILIATION")
-            if not prior or read_json(load_descriptor(Path(prior["STATE_ROOT"]), prior["RECONCILIATION"])).get("GENERATED_ITEMS_PROVENANCE") != proof:
+            inherited = (read_json(load_descriptor(bundle, value["SCOPED_DATA_ONLY"]["BASELINE_RECONCILIATION"]))
+                         if "SCOPED_DATA_ONLY" in value else
+                         read_json(load_descriptor(Path(prior["STATE_ROOT"]), prior["RECONCILIATION"])) if prior else {})
+            if inherited.get("GENERATED_ITEMS_PROVENANCE") != proof:
                 raise ValueError("Generated provenance lacks the validated applied local receipt")
     if adoption:
         if set(adoption) != {"CANONICAL_BEFORE", "CANONICAL_AFTER"}:
@@ -1788,7 +1791,8 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
     for authority, base_sha, target_sha in (
             ("PRIVATE_CONTENT_UPSTREAM", baseline["CONTENT_DUMP_SHA"], dump_sha),
             ("PUBLIC_PRODUCT_DATA", baseline["PUBLIC_MASTER_SHA"], public_sha)):
-        old = tree_files(root, profile, authority, base_sha)
+        old = (prior["SOURCE_SNAPSHOTS"][authority]["AFTER"] if prior is not None and "SCOPED_DATA_ONLY" in prior
+               else tree_files(root, profile, authority, base_sha))
         if (authority == "PRIVATE_CONTENT_UPSTREAM" and prior is not None
                 and old != prior["SOURCE_SNAPSHOTS"][authority]["AFTER"]):
             raise ValueError("Configured private content baseline projection differs from the applied checkpoint")
@@ -1994,6 +1998,9 @@ def reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, before
 
 
 def validate_reconciliation(bundle, reconciliation, *, historical_checkpoint=False, selected_patch=False):
+    if "SCOPED_DATA_ONLY" in reconciliation:
+        validate_scoped_data_only(bundle, reconciliation)
+        return validate_reconciliation_checkpoint(bundle, reconciliation, None)
     # Walk links without retaining recursive verifier frames while large catalogs
     # are decoded. Every checkpoint and payload is still replayed oldest first.
     chain, seen = [], set()
@@ -2014,6 +2021,8 @@ def validate_reconciliation(bundle, reconciliation, *, historical_checkpoint=Fal
         historical_checkpoint = True
     prior, after = None, None
     for checkpoint, value, historical in reversed(chain):
+        if "SCOPED_DATA_ONLY" in value:
+            validate_scoped_data_only(checkpoint, value)
         after = validate_reconciliation_checkpoint(checkpoint, value, prior,
             historical_checkpoint=historical, selected_patch=selected_patch if checkpoint == chain[0][0] else False)
         prior = value
@@ -2626,6 +2635,485 @@ def validate_runtime_catalogs(root, profile, bundle, attempt, plan):
     return result
 
 
+def scoped_data_only_request(root, path):
+    request = read_json(ignored_content_evidence(root, path))
+    required = {"FORMAT_VERSION", "BASELINE_ACCEPTANCE", "RECOVERY_PUBLIC_ADDITIONS", "CONTENT_PATHS", "CONTENT_EXPECTATIONS",
+                "CONSUMER_PATHS", "APPROVAL"}
+    if (not isinstance(request, dict) or not required <= set(request)
+            or set(request) - required - {"PRIVATE_CONTENT_CACHE"} or request["FORMAT_VERSION"] != 1
+            or set(request["CONTENT_PATHS"]) != {"PUBLIC_PRODUCT_DATA", "PRIVATE_CONTENT_UPSTREAM"}):
+        raise ValueError("Scoped DATA_ONLY selection schema differs")
+    selected = []
+    for authority, paths in request["CONTENT_PATHS"].items():
+        if not isinstance(paths, list) or paths != sorted(set(paths)):
+            raise ValueError("Scoped content paths must be unique and ordered")
+        for name in paths:
+            relative(name)
+            if not runtime_content_path(name):
+                raise ValueError("Scoped content must be admitted runtime data")
+            selected.append((authority, name))
+    if not selected or len({name.casefold() for _, name in selected}) != len(selected):
+        raise ValueError("Scoped content ownership must be explicit and unambiguous")
+    additions = request["RECOVERY_PUBLIC_ADDITIONS"]
+    consumers = request["CONSUMER_PATHS"]
+    if (not isinstance(additions, list) or additions != sorted(set(additions))
+            or not isinstance(consumers, list) or not consumers or consumers != sorted(set(consumers))):
+        raise ValueError("Ordered recovery paths and reviewed consumer closure required")
+    approval = request["APPROVAL"]
+    if (set(approval) != {"BY", "INSTRUCTION_PATH", "INSTRUCTION_SHA256", "TEXT"}
+            or approval["BY"] != "Mike" or not isinstance(approval["TEXT"], str)):
+        raise ValueError("Actual owner instruction required for the scoped content selection")
+    instruction = ignored_content_evidence(root, approval["INSTRUCTION_PATH"]).read_bytes()
+    if (digest(instruction) != approval["INSTRUCTION_SHA256"]
+            or approval["TEXT"].replace("\r\n", "\n") not in instruction.decode("utf-8-sig").replace("\r\n", "\n")
+            or "DATA_ONLY" not in approval["TEXT"] or any(name not in approval["TEXT"] for _, name in selected)):
+        raise ValueError("Scoped selection differs from the actual owner instruction")
+    for name in additions:
+        relative(name)
+        if not runtime_content_path(name):
+            raise ValueError("Recovery additions must be admitted public runtime content")
+    for name in consumers:
+        relative(name)
+        if not name.startswith("AORebirth/") or not name.endswith(".cs"):
+            raise ValueError("Reviewed runtime consumer source paths required")
+    return request, instruction
+
+
+def scoped_baseline_evidence(bundle, prior, acceptance_path):
+    paths = prior["descriptors"]
+    accepted = prior["acceptance"]
+    values = {"ACCEPTANCE": Path(acceptance_path), "BUILD_ATTEMPT": paths["attempt_path"],
+              "STARTUP_RECEIPT": paths["windows_path"],
+              "ACCEPTANCE_EVIDENCE": load_descriptor(Path(acceptance_path).parent, accepted["EXPLICIT_ACCEPTANCE_EVIDENCE"])}
+    return {key: stash(bundle, "scoped-baseline/" + key.lower() + ".json", path.read_bytes())
+            for key, path in values.items()}
+
+
+def scoped_before_image(bundle, name, old_bundle, old_plan, path, data):
+    """Reuse an immutable receipt payload; never hardlink mutable canonical data."""
+    for row in old_plan.get("CHANGES", []):
+        if row["PATH"] != path:
+            continue
+        for field in ("CANONICAL_BEFORE", "CANONICAL_AFTER"):
+            if row.get(field) and load_optional(old_bundle, row[field]) == data:
+                source = load_descriptor(old_bundle, row[field])
+                target = checked(bundle, name, exists=False)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    os.link(source, target)
+                except OSError:
+                    return stash(bundle, name, data)
+                return descriptor(bundle, target)
+    return stash(bundle, name, data)
+
+
+def validate_scoped_data_only(bundle, plan, *, portable=False):
+    proof = plan.get("SCOPED_DATA_ONLY")
+    if proof is None:
+        return
+    expected = {"FORMAT_VERSION", "AUTHORITY_PUBLIC_SHA", "RUNTIME_PUBLIC_SHA", "AUTHORITY_CONTENT_SHA",
+                "SOURCE_AUTHORITY_SNAPSHOTS", "REQUEST", "INSTRUCTION", "BASELINE", "BASELINE_MANIFEST",
+                "BASELINE_RECONCILIATION", "RECORDED_STATE", "RECORDED_RECONCILIATION", "RECORDED_MANIFEST",
+                "RECOVERY_ADDITIONS", "DRIFT_BEFORE_IMAGES", "BEFORE_FILE_STATES", "CONSUMERS", "DEFERRED_SOURCE_CHANGES"}
+    if not isinstance(proof, dict) or set(proof) != expected or proof["FORMAT_VERSION"] != 1:
+        raise ValueError("Scoped DATA_ONLY proof schema differs")
+    if "PRIOR_LOCAL_RECONCILIATION" in plan:
+        raise ValueError("Scoped recovery must anchor its exact accepted checkpoint without replaying history")
+    request = read_json(load_descriptor(bundle, proof["REQUEST"]))
+    instruction = load_descriptor(bundle, proof["INSTRUCTION"]).read_bytes()
+    approval = request["APPROVAL"]
+    if (approval["BY"] != "Mike" or digest(instruction) != approval["INSTRUCTION_SHA256"]
+            or approval["TEXT"].replace("\r\n", "\n") not in instruction.decode("utf-8-sig").replace("\r\n", "\n")):
+        raise ValueError("Scoped DATA_ONLY owner evidence changed")
+    baseline = proof["BASELINE"]
+    accepted = read_json(load_descriptor(bundle, baseline["ACCEPTANCE"]))
+    original = read_json(load_descriptor(bundle, proof["BASELINE_RECONCILIATION"]))
+    baseline_rows = read_json(load_descriptor(bundle, proof["BASELINE_MANIFEST"]))
+    if (request["BASELINE_ACCEPTANCE"]["SHA256"] != baseline["ACCEPTANCE"]["SHA256"]
+            or original["WINDOWS_GAMEDATA_MANIFEST"] != accepted["WINDOWS_GAMEDATA_MANIFEST"]
+            or validate_manifest(baseline_rows) != accepted["WINDOWS_GAMEDATA_MANIFEST"]
+            or proof["RUNTIME_PUBLIC_SHA"] != accepted["PUBLIC_MASTER_SHA"]
+            or plan["PUBLIC_MASTER_SHA"] != proof["RUNTIME_PUBLIC_SHA"]
+            or plan["CONTENT_DUMP_SHA"] != proof["AUTHORITY_CONTENT_SHA"]):
+        raise ValueError("Scoped DATA_ONLY accepted runtime/content baseline differs")
+    baseline_attempt = read_json(load_descriptor(bundle, baseline["BUILD_ATTEMPT"]))
+    if (baseline_attempt["RECONCILIATION"]["SHA256"] != proof["BASELINE_RECONCILIATION"]["SHA256"]
+            or baseline_attempt["CANONICAL_MANIFEST"]["SHA256"] != proof["BASELINE_MANIFEST"]["SHA256"]):
+        raise ValueError("Scoped DATA_ONLY baseline descriptors changed")
+    # Reuse the established exact acceptance/startup/authorization checks. This context
+    # is only verifier input; it is never written or represented as a new receipt.
+    validate_data_only_reuse(Path(__file__).resolve().parents[1], bundle, {
+        "WINDOWS_DATA_ONLY_REUSE": {**baseline, "PUBLIC_NON_RUNTIME_CHANGES": []},
+        "PUBLIC_MASTER_SHA": proof["RUNTIME_PUBLIC_SHA"],
+        "WINDOWS_GAMEDATA_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"],
+        "BUILD_STARTED_UTC": now(), "BINARIES": baseline_attempt["BINARIES"]})
+    current = {row["path"]: row for row in baseline_rows}
+    source_before = {role: dict(snapshot["AFTER"]) for role, snapshot in original["SOURCE_SNAPSHOTS"].items()}
+    authority = proof["SOURCE_AUTHORITY_SNAPSHOTS"]
+    if set(authority) != {"PUBLIC_PRODUCT_DATA", "PRIVATE_CONTENT_UPSTREAM"}:
+        raise ValueError("Both current content authorities required")
+    additions = proof["RECOVERY_ADDITIONS"]
+    if [row["path"] for row in additions] != request["RECOVERY_PUBLIC_ADDITIONS"]:
+        raise ValueError("Checkpoint recovery addition selection differs")
+    for row in additions:
+        validate_manifest([row])
+        path = row["path"]
+        if (path in current or not runtime_content_path(path)
+                or authority["PUBLIC_PRODUCT_DATA"].get(path) != {key: row[key] for key in ("blob", "size")}):
+            raise ValueError("Checkpoint recovery is not an exact current public addition")
+        current[path] = row
+        source_before["PUBLIC_PRODUCT_DATA"][path] = {key: row[key] for key in ("blob", "size")}
+    before = read_json(load_descriptor(bundle, plan["BEFORE_MANIFEST"]))
+    file_states = read_json(load_descriptor(bundle, proof["BEFORE_FILE_STATES"]))
+    if (set(file_states) != {row["path"] for row in before}
+            or any(not isinstance(file_states[row["path"]], list) or len(file_states[row["path"]]) != 5
+                   or file_states[row["path"]][2] != row["size"] for row in before)):
+        raise ValueError("Recovered canonical file-state evidence differs from its complete manifest")
+    if sorted(current.values(), key=lambda row: row["path"]) != before:
+        raise ValueError("Canonical drift is not covered by accepted bytes and current public additions")
+    recorded = read_json(load_descriptor(bundle, proof["RECORDED_STATE"]))
+    old_plan = read_json(load_descriptor(bundle, proof["RECORDED_RECONCILIATION"]))
+    recorded_rows = read_json(load_descriptor(bundle, proof["RECORDED_MANIFEST"]))
+    if (recorded["APPLIED_RECONCILIATION_SHA256"] != proof["RECORDED_RECONCILIATION"]["SHA256"]
+            or old_plan["CANONICAL_MANIFEST"]["SHA256"] != proof["RECORDED_MANIFEST"]["SHA256"]
+            or any(recorded[key] != old_plan[key] for key in TUPLE)
+            or validate_manifest(recorded_rows) != recorded["WINDOWS_GAMEDATA_MANIFEST"]):
+        raise ValueError("Recorded checkpoint identity changed during recovery")
+    old = {row["path"]: row for row in recorded_rows}
+    drift = sorted(path for path in old.keys() | current.keys() if old.get(path) != current.get(path))
+    if [row["PATH"] for row in proof["DRIFT_BEFORE_IMAGES"]] != drift:
+        raise ValueError("Checkpoint recovery omits an actual before-image")
+    for row in proof["DRIFT_BEFORE_IMAGES"]:
+        actual = row["IDENTITY"] if portable else content_identity(load_optional(bundle, row["CONTENT"]), row["PATH"])
+        if actual != current.get(row["PATH"]) or row["IDENTITY"] != actual:
+            raise ValueError("Checkpoint recovery before-image differs from observed canonical bytes")
+        if portable and row["CONTENT"] != (None if actual is None else {key: actual[key] for key in ("size", "sha256", "blob")}):
+            raise ValueError("Portable checkpoint before-image identity differs")
+    selected = request["CONTENT_PATHS"]
+    if set(selected) != set(source_before):
+        raise ValueError("Scoped source ownership differs")
+    deferred = {}
+    for role, before_source in source_before.items():
+        after_source = dict(before_source)
+        paths = selected[role]
+        if paths != sorted(set(paths)):
+            raise ValueError("Scoped source paths are duplicated")
+        if (set(request["CONTENT_EXPECTATIONS"][role]) != set(paths)
+                or any(request["CONTENT_EXPECTATIONS"][role][path] != authority[role].get(path) for path in paths)):
+            raise ValueError("Validated selected content identities changed")
+        for path in paths:
+            if not runtime_content_path(path) or path not in approval["TEXT"]:
+                raise ValueError("Unapproved scoped runtime path")
+            if path in authority[role]:
+                after_source[path] = authority[role][path]
+            else:
+                after_source.pop(path, None)
+        snapshot = plan["SOURCE_SNAPSHOTS"][role]
+        if snapshot["BEFORE"] != before_source or snapshot["AFTER"] != after_source:
+            raise ValueError("Selected content closure differs from current authenticated authority")
+        deferred[role] = [{"PATH": path, "STATUS": action} for path, action in changes(after_source, authority[role])]
+    if proof["DEFERRED_SOURCE_CHANGES"] != deferred:
+        raise ValueError("Scoped selection hides a deferred authority change")
+    consumers = proof["CONSUMERS"]
+    if ([row["PATH"] for row in consumers] != request["CONSUMER_PATHS"] or not consumers
+            or any(not patch_hash(row["RUNTIME_BLOB"], 40) or row["RUNTIME_BLOB"] != row["AUTHORITY_BLOB"] for row in consumers)):
+        raise ValueError("Selected runtime consumer compatibility changed")
+    source = Path(__file__).resolve().parents[1]
+    public_ancestor(source, proof["RUNTIME_PUBLIC_SHA"], proof["AUTHORITY_PUBLIC_SHA"])
+    for row in consumers:
+        for revision, field in ((proof["RUNTIME_PUBLIC_SHA"], "RUNTIME_BLOB"), (proof["AUTHORITY_PUBLIC_SHA"], "AUTHORITY_BLOB")):
+            if git(source, "rev-parse", revision + ":" + row["PATH"]).decode().strip() != row[field]:
+                raise ValueError("Scoped consumer evidence differs from authoritative Git history")
+    selected_paths = {path for paths in selected.values() for path in paths}
+    after = read_json(load_descriptor(bundle, plan["CANONICAL_MANIFEST"]))
+    actual_delta = {path for path, _ in changes({row['path']: row for row in before}, {row['path']: row for row in after})}
+    if actual_delta != selected_paths:
+        raise ValueError("Physical DATA_ONLY delta must equal the complete approved path selection")
+
+
+def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, source_root=None):
+    request_path = ignored_content_evidence(root, request_path)
+    source = source_root or root
+    request, instruction = scoped_data_only_request(root, request_path)
+    baseline_path = ignored_content_evidence(root, request["BASELINE_ACCEPTANCE"]["PATH"])
+    if digest(baseline_path.read_bytes()) != request["BASELINE_ACCEPTANCE"]["SHA256"]:
+        raise ValueError("Scoped DATA_ONLY baseline acceptance changed")
+    prior = load_accepted_release(root, baseline_path, selected_checkpoint=True)
+    public, dump, public_fetch, dump_fetch = fresh_sources(source, profile)
+    runtime = prior["acceptance"]["PUBLIC_MASTER_SHA"]
+    public_ancestor(source, runtime, public)
+    authority = {role: tree_files(source, profile, role, sha) for role, sha in
+                 (("PUBLIC_PRODUCT_DATA", public), ("PRIVATE_CONTENT_UPSTREAM", dump))}
+    if (set(request["CONTENT_EXPECTATIONS"]) != set(authority)
+            or any(set(request["CONTENT_EXPECTATIONS"][role]) != set(paths)
+                   or any(request["CONTENT_EXPECTATIONS"][role][path] != authority[role].get(path) for path in paths)
+                   for role, paths in request["CONTENT_PATHS"].items())):
+        raise ValueError("Validated selected content identities changed")
+    canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"])
+    rows, states = inventory(canonical)
+    by_path = {row["path"]: row for row in rows}
+    bundle = Path(profile["STATE_ROOT"]) / ("attempt-" + uuid.uuid4().hex)
+    bundle.mkdir()
+    write_json(bundle / "before-manifest.json", rows)
+    write_json(bundle / "before-file-states.json", states)
+    recorded_path = Path(profile["STATE_ROOT"]) / "canonical-state.json"
+    recorded = read_json(recorded_path)
+    old_bundle = Path(recorded["APPLIED_RECONCILIATION_BUNDLE"]).resolve(strict=True)
+    if not old_bundle.is_relative_to(Path(profile["STATE_ROOT"]).resolve()):
+        raise ValueError("Recorded checkpoint escaped release state")
+    old_plan_path = old_bundle / "reconciliation.json"
+    old_plan = read_json(old_plan_path)
+    proof = {"FORMAT_VERSION": 1, "AUTHORITY_PUBLIC_SHA": public, "RUNTIME_PUBLIC_SHA": runtime,
+        "AUTHORITY_CONTENT_SHA": dump, "SOURCE_AUTHORITY_SNAPSHOTS": authority,
+        "REQUEST": stash(bundle, "scope/request.json", Path(request_path).read_bytes()),
+        "INSTRUCTION": stash(bundle, "scope/owner-instruction.txt", instruction),
+        "BASELINE": scoped_baseline_evidence(bundle, prior, baseline_path),
+        "BASELINE_MANIFEST": stash(bundle, "scope/accepted-manifest.json", load_descriptor(prior["descriptors"]["bundle"], prior["build_attempt"]["CANONICAL_MANIFEST"]).read_bytes()),
+        "BASELINE_RECONCILIATION": stash(bundle, "scope/accepted-reconciliation.json", load_descriptor(prior["descriptors"]["bundle"], prior["build_attempt"]["RECONCILIATION"]).read_bytes()),
+        "RECORDED_STATE": stash(bundle, "scope/recorded-state.json", recorded_path.read_bytes()),
+        "RECORDED_RECONCILIATION": stash(bundle, "scope/recorded-reconciliation.json", old_plan_path.read_bytes()),
+        "RECORDED_MANIFEST": stash(bundle, "scope/recorded-manifest.json", load_descriptor(old_bundle, old_plan["CANONICAL_MANIFEST"]).read_bytes()),
+        "BEFORE_FILE_STATES": descriptor(bundle, bundle / "before-file-states.json"),
+        "RECOVERY_ADDITIONS": [by_path[path] for path in request["RECOVERY_PUBLIC_ADDITIONS"]],
+        "DRIFT_BEFORE_IMAGES": [], "CONSUMERS": [], "DEFERRED_SOURCE_CHANGES": {}}
+    old_rows = {row["path"]: row for row in read_json(load_descriptor(bundle, proof["RECORDED_MANIFEST"]))}
+    for path in sorted(old_rows.keys() | by_path.keys()):
+        if old_rows.get(path) != by_path.get(path):
+            payload = checked(canonical, path, exists=False)
+            proof["DRIFT_BEFORE_IMAGES"].append({"PATH": path, "IDENTITY": by_path.get(path),
+                "CONTENT": scoped_before_image(bundle, "recovery-before/" + str(len(proof["DRIFT_BEFORE_IMAGES"])),
+                    old_bundle, old_plan, path, payload.read_bytes() if payload.is_file() else None)})
+    for path in request["CONSUMER_PATHS"]:
+        proof["CONSUMERS"].append({"PATH": path,
+            "RUNTIME_BLOB": git(source, "rev-parse", runtime + ":" + path).decode().strip(),
+            "AUTHORITY_BLOB": git(source, "rev-parse", public + ":" + path).decode().strip()})
+    snapshots = {role: {"BASE_SHA": row["CURRENT_SHA"], "CURRENT_SHA": dump if role == "PRIVATE_CONTENT_UPSTREAM" else runtime,
+                       "BEFORE": dict(row["AFTER"]), "AFTER": dict(row["AFTER"])}
+                 for role, row in prior["reconciliation"]["SOURCE_SNAPSHOTS"].items()}
+    for row in proof["RECOVERY_ADDITIONS"]:
+        for phase in ("BEFORE", "AFTER"):
+            snapshots["PUBLIC_PRODUCT_DATA"][phase][row["path"]] = {key: row[key] for key in ("blob", "size")}
+    cache = request.get("PRIVATE_CONTENT_CACHE")
+    if cache:
+        cache = Path(cache).resolve(strict=True)
+        remote = git(cache, "remote", "get-url", "origin").decode().strip().removesuffix(".git")
+        if remote not in ("https://github.com/" + profile["PRIVATE_CONTENT_REPOSITORY"], "git@github.com:" + profile["PRIVATE_CONTENT_REPOSITORY"]):
+            raise ValueError("Private content cache belongs to another authority")
+    def payload(role, row):
+        if row is None:
+            return None
+        if role == "PRIVATE_CONTENT_UPSTREAM" and cache:
+            value = git(cache, "cat-file", "blob", row["blob"])
+            if len(value) != row["size"] or blob(value) != row["blob"] or value.startswith(b"version https://git-lfs"):
+                raise ValueError("Private content cache bytes differ from freshly authenticated authority")
+            return value
+        return source_blob(source, profile, role, row["blob"])
+    projected, records = {}, []
+    target_rows = dict(by_path)
+    for role, paths in request["CONTENT_PATHS"].items():
+        snapshot = snapshots[role]
+        for path in paths:
+            base_row, target_row = snapshot["BEFORE"].get(path), authority[role].get(path)
+            base, incoming = payload(role, base_row), payload(role, target_row)
+            private = checked(canonical, path, exists=False)
+            private = private.read_bytes() if private.is_file() else None
+            resolved = (resolutions or {}).get(role + ":" + path, {})
+            result = merge_bytes(base, incoming, private, resolved)
+            if path in profile.get("PROTECTED_GENERATED_FILES", ()) and private != result:
+                raise ValueError("Scoped selection changes protected generated content")
+            if target_row is None:
+                snapshot["AFTER"].pop(path, None)
+            else:
+                snapshot["AFTER"][path] = target_row
+            prefix = "scoped-payload/" + str(len(records)) + "/"
+            records.append({"AUTHORITY": role, "PATH": path, "STATUS": "A" if base is None else "D" if incoming is None else "M",
+                **{key: stash(bundle, prefix + key.lower(), value) for key, value in
+                   (("UPSTREAM_BEFORE", base), ("UPSTREAM_AFTER", incoming), ("CANONICAL_BEFORE", private), ("CANONICAL_AFTER", result))},
+                "RESOLUTIONS": resolved})
+            projected[path] = result
+            if result is None:
+                target_rows.pop(path, None)
+            else:
+                target_rows[path] = content_identity(result, path)
+        proof["DEFERRED_SOURCE_CHANGES"][role] = [{"PATH": path, "STATUS": action} for path, action in changes(snapshot["AFTER"], authority[role])]
+    target_rows = sorted(target_rows.values(), key=lambda row: row["path"])
+    write_json(bundle / "manifest.json", target_rows)
+    plan = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": runtime, "CONTENT_DUMP_SHA": dump,
+        "CANONICAL_BEFORE_MANIFEST": validate_manifest(rows), "WINDOWS_GAMEDATA_MANIFEST": validate_manifest(target_rows),
+        "SOURCE_SNAPSHOTS": snapshots, "CHANGES": records, "PROTECTED_GENERATED_FILES": profile.get("PROTECTED_GENERATED_FILES", []),
+        "BEFORE_MANIFEST": descriptor(bundle, bundle / "before-manifest.json"),
+        "CANONICAL_MANIFEST": descriptor(bundle, bundle / "manifest.json"), "SCOPED_DATA_ONLY": proof}
+    if "GENERATED_ITEMS_PROVENANCE" in prior["reconciliation"]:
+        plan["GENERATED_ITEMS_PROVENANCE"] = prior["reconciliation"]["GENERATED_ITEMS_PROVENANCE"]
+    validate_reconciliation(bundle, plan)
+    write_json(bundle / "reconciliation.json", plan)
+    started = now()
+    attempt_id = uuid.uuid4().hex
+    for fetch in (public_fetch, dump_fetch):
+        fetch["ATTEMPT_ID"] = attempt_id
+    public_fetch["SELECTED_SHA"] = runtime
+    attempt = {"FORMAT_VERSION": 1, **{key: plan[key] for key in TUPLE}, "LOCAL_WINDOWS_SOURCE_SHA": runtime,
+        "ATTEMPT_ID": attempt_id, "ATTEMPT_STARTED_UTC": min(public_fetch["FETCHED_AT_UTC"], dump_fetch["FETCHED_AT_UTC"]),
+        "PUBLIC_FETCH": public_fetch, "CONTENT_DUMP_FETCH": dump_fetch, "CREATED_UTC": started,
+        "WINDOWS_BUILD": "NOT_RUN", "WINDOWS_USER_ACCEPTED": "NO", "CONTENT_SOURCE_WORKTREE": str(source),
+        "RECONCILIATION": descriptor(bundle, bundle / "reconciliation.json"), "CANONICAL_MANIFEST": plan["CANONICAL_MANIFEST"],
+        "LAUNCHER_SHA256": digest((source / "start-engines.ps1").read_bytes()), "PHASE_TIMINGS": {},
+        "WINDOWS_SCOPED_DATA_ONLY": content_identity(encoded(proof))}
+    write_json(bundle / "prepared.json", attempt)
+    write_json(Path(profile["STATE_ROOT"]) / "latest-plan.json", {"BUNDLE": str(bundle), "PLAN_SHA256": digest(encoded(plan))})
+    return bundle, attempt, plan, projected, states
+
+
+def apply_scoped_data_only(root, profile, request_path, approved, *, source_root=None):
+    request_path = ignored_content_evidence(root, request_path)
+    latest = read_json(Path(profile["STATE_ROOT"]) / "latest-plan.json")
+    bundle = Path(latest["BUNDLE"]).resolve(strict=True)
+    if not bundle.is_relative_to(Path(profile["STATE_ROOT"]).resolve()):
+        raise ValueError("Scoped plan escaped release state")
+    plan = read_json(bundle / "reconciliation.json")
+    if digest(encoded(plan)) != approved or latest["PLAN_SHA256"] != approved:
+        raise ValueError("Fresh scoped plan differs from the approved plan")
+    proof = plan.get("SCOPED_DATA_ONLY", {})
+    request, _ = scoped_data_only_request(root, request_path)
+    if digest(Path(request_path).read_bytes()) != proof["REQUEST"]["SHA256"]:
+        raise ValueError("Approved scoped selection changed")
+    source = source_root or root
+    public, dump, _, _ = fresh_sources(source, profile)
+    if (public, dump) != (proof["AUTHORITY_PUBLIC_SHA"], proof["AUTHORITY_CONTENT_SHA"]):
+        raise ValueError("Scoped content authority changed before activation")
+    if digest((Path(profile["STATE_ROOT"]) / "canonical-state.json").read_bytes()) != proof["RECORDED_STATE"]["SHA256"]:
+        raise ValueError("Recorded canonical checkpoint changed before recovery")
+    validate_reconciliation(bundle, plan)
+    canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"])
+    states = read_json(load_descriptor(bundle, proof["BEFORE_FILE_STATES"]))
+    current, _ = content_states(canonical)
+    if {key: list(value) for key, value in current.items()} != states:
+        raise ValueError("Canonical file identities changed before scoped reconciliation")
+    applied = []
+    temporary = None
+    try:
+        for row in plan["CHANGES"]:
+            path = row["PATH"]
+            target = checked(canonical, path, exists=False)
+            data = load_optional(bundle, row["CANONICAL_AFTER"])
+            applied.append(row)
+            if data is None:
+                target.unlink()
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temporary = target.with_name(target.name + ".release-contract-tmp")
+                if temporary.exists():
+                    raise ValueError("Canonical temporary path already exists")
+                temporary.write_bytes(data)
+                os.replace(temporary, target)
+                temporary = None
+        target_rows = read_json(bundle / "manifest.json")
+        after_states, _ = content_states(canonical)
+        if set(after_states) != {row["path"] for row in target_rows}:
+            raise ValueError("Scoped reconciliation file set differs")
+        changed = {row["PATH"] for row in plan["CHANGES"]}
+        for row in target_rows:
+            path = row["path"]
+            if path not in changed:
+                if list(after_states[path]) != states[path]:
+                    raise ValueError("Unchanged canonical file identity drifted: " + path)
+            elif content_identity(checked(canonical, path).read_bytes(), path) != row:
+                raise ValueError("Activated scoped content differs: " + path)
+        write_json(bundle / "applied-file-states.json", after_states)
+        summary = summarize_reconciliation(bundle, plan)
+        write_json(bundle / "reconciliation-summary.json", summary)
+        checkpoint_path = Path(profile["STATE_ROOT"]) / "canonical-state.json"
+        checkpoint_tmp = bundle / "next-canonical-state.json"
+        write_json(checkpoint_tmp, {
+            **{key: plan[key] for key in TUPLE}, "APPLIED_RECONCILIATION_BUNDLE": str(bundle),
+            "APPLIED_RECONCILIATION_SHA256": digest((bundle / "reconciliation.json").read_bytes())})
+        os.replace(checkpoint_tmp, checkpoint_path)
+    except Exception:
+        if temporary is not None and temporary.is_file():
+            temporary.unlink()
+        for row in reversed(applied):
+            target = checked(canonical, row["PATH"], exists=False)
+            data = load_optional(bundle, row["CANONICAL_BEFORE"])
+            if data is None:
+                target.unlink(missing_ok=True)
+            else:
+                target.write_bytes(data)
+        raise
+    print("CANONICAL_GAMEDATA_RECONCILED=YES")
+    print("WINDOWS_GAMEDATA_MANIFEST=" + plan["WINDOWS_GAMEDATA_MANIFEST"])
+    print("SCOPED_RUNTIME_PATHS=" + str(len(plan["CHANGES"])))
+    return bundle
+
+
+def reuse_scoped_data_only(root, profile, baseline_path, expected_sha256, request_path, *, source_root=None):
+    request_path = ignored_content_evidence(root, request_path)
+    baseline_path = ignored_content_evidence(root, baseline_path)
+    request, _ = scoped_data_only_request(root, request_path)
+    if (digest(Path(baseline_path).read_bytes()) != expected_sha256
+            or request["BASELINE_ACCEPTANCE"]["SHA256"] != expected_sha256):
+        raise ValueError("Scoped Windows reuse baseline changed")
+    checkpoint = read_json(Path(profile["STATE_ROOT"]) / "canonical-state.json")
+    bundle = Path(checkpoint["APPLIED_RECONCILIATION_BUNDLE"]).resolve(strict=True)
+    if not bundle.is_relative_to(Path(profile["STATE_ROOT"]).resolve()):
+        raise ValueError("Scoped checkpoint escaped release state")
+    if digest((bundle / "reconciliation.json").read_bytes()) != checkpoint["APPLIED_RECONCILIATION_SHA256"]:
+        raise ValueError("Applied scoped checkpoint changed")
+    plan = read_json(bundle / "reconciliation-summary.json")
+    validate_reconciliation_summary(bundle, plan)
+    proof = plan["SCOPED_DATA_ONLY"]
+    if digest(Path(request_path).read_bytes()) != proof["REQUEST"]["SHA256"]:
+        raise ValueError("Applied scoped selection changed")
+    source = source_root or root
+    public, dump, public_fetch, dump_fetch = fresh_sources(source, profile)
+    if (public, dump) != (proof["AUTHORITY_PUBLIC_SHA"], proof["AUTHORITY_CONTENT_SHA"]):
+        raise ValueError("Scoped authority changed before Windows reuse")
+    expected_states = read_json(load_descriptor(bundle, proof["BEFORE_FILE_STATES"]))
+    actual_states, _ = content_states(profile["CANONICAL_GAMEDATA_ROOT"])
+    rows = read_json(bundle / "manifest.json")
+    changed = {row["PATH"] for row in plan["CHANGES"]}
+    if set(actual_states) != {row["path"] for row in rows}:
+        raise ValueError("Applied scoped canonical file set changed")
+    for row in rows:
+        path = row["path"]
+        if path in changed or list(actual_states[path]) != expected_states.get(path):
+            if content_identity(checked(Path(profile["CANONICAL_GAMEDATA_ROOT"]), path).read_bytes(), path) != row:
+                raise ValueError("Applied scoped canonical bytes changed: " + path)
+    attempt = read_json(bundle / "prepared.json")
+    attempt["WINDOWS_SCOPED_DATA_ONLY"] = content_identity(encoded(proof))
+    started = now()
+    for fetch in (public_fetch, dump_fetch):
+        fetch["ATTEMPT_ID"] = attempt["ATTEMPT_ID"]
+    public_fetch["SELECTED_SHA"] = proof["RUNTIME_PUBLIC_SHA"]
+    attempt.update(PUBLIC_FETCH=public_fetch, CONTENT_DUMP_FETCH=dump_fetch)
+    baseline = proof["BASELINE"]
+    prior_build = read_json(load_descriptor(bundle, baseline["BUILD_ATTEMPT"]))
+    prior_startup = read_json(load_descriptor(bundle, baseline["STARTUP_RECEIPT"]))
+    required = tuple(row["path"] for row in prior_build["WINDOWS_RUNTIME_CATALOG_VALIDATION"])
+    attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"] = catalog_manifest_validation(required, rows, plan)
+    if attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"] != prior_build["WINDOWS_RUNTIME_CATALOG_VALIDATION"]:
+        raise ValueError("Scoped selection changed a required catalog without new reader validation")
+    attempt["BINARIES"] = measured_binaries(root, OUTPUTS)
+    write_json(bundle / "verified-canonical-file-states.json", actual_states)
+    attempt["SCOPED_CANONICAL_FILE_STATES"] = descriptor(bundle, bundle / "verified-canonical-file-states.json")
+    data_only_binary_match(attempt, prior_build, prior_startup)
+    finished = now()
+    attempt.update(WINDOWS_BUILD="PASS", WINDOWS_BUILD_METHOD=DATA_ONLY_BUILD_METHOD,
+        WINDOWS_DATA_ONLY_REUSE={**baseline, "PUBLIC_NON_RUNTIME_CHANGES": []}, PRODUCT_COMPILER_HOOKS=[],
+        APPROVED_BUILD_ENTRYPOINT="reuse-data-only", BUILD_STARTED_UTC=started, BUILD_FINISHED_UTC=finished,
+        DEPLOYABLE="NO", RECONCILIATION=descriptor(bundle, bundle / "reconciliation-summary.json"))
+    attempt["PHASE_TIMINGS"].update(WINDOWS_COMPILATION_SECONDS=0,
+        WINDOWS_BINARY_REUSE_VERIFICATION_SECONDS=round((timestamp(finished) - timestamp(started)).total_seconds(), 3))
+    attempt["WINDOWS_CONTENT_VALIDATION"] = {"METHOD": "LOCAL_GUARDED_REPLAY_AND_WHOLE_TREE_MEASUREMENT",
+        "SUMMARY_SHA256": attempt["RECONCILIATION"]["SHA256"], "LOCAL_REPLAY_SHA256": plan["LOCAL_REPLAY_SHA256"],
+        "CANONICAL_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"], "VALIDATED_AT_UTC": finished}
+    require_successful_attempt(bundle, attempt, repository_root=source)
+    write_json(bundle / "build-attempt.json", attempt, exclusive=True)
+    print("BUILD_ATTEMPT_RECEIPT=" + (bundle / "build-attempt.json").relative_to(root).as_posix())
+    print("WINDOWS_BUILD_METHOD=" + DATA_ONLY_BUILD_METHOD)
+    print("WINDOWS_USER_ACCEPTED=NO")
+    return bundle
+
+
 def reuse_data_only_windows(root, profile, baseline_path, expected_sha256):
     baseline_path = Path(baseline_path).resolve(strict=True)
     raw = baseline_path.read_bytes()
@@ -2832,9 +3320,14 @@ def summarize_reconciliation(bundle, reconciliation, *, selected_patch=False):
                 "SOURCE_SNAPSHOTS", "PROTECTED_GENERATED_FILES", "BEFORE_MANIFEST", "CANONICAL_MANIFEST")}
     summary.update(PROOF_KIND="PORTABLE_MEASURED_RECONCILIATION_V1", CHANGES=records,
                    LOCAL_REPLAY_SHA256=digest(encoded(reconciliation)))
-    for key in ("REQUIRED_CURRENT_CATALOGS", "GENERATED_ITEMS_PROVENANCE", "GENERATED_SURFACES_PROVENANCE"):
+    for key in ("REQUIRED_CURRENT_CATALOGS", "GENERATED_ITEMS_PROVENANCE", "GENERATED_SURFACES_PROVENANCE", "SCOPED_DATA_ONLY"):
         if key in reconciliation:
             summary[key] = reconciliation[key]
+    if "SCOPED_DATA_ONLY" in summary:
+        proof = dict(summary["SCOPED_DATA_ONLY"])
+        proof["DRIFT_BEFORE_IMAGES"] = [{**row, "CONTENT": None if row["IDENTITY"] is None else
+            {key: row["IDENTITY"][key] for key in ("size", "sha256", "blob")}} for row in proof["DRIFT_BEFORE_IMAGES"]]
+        summary["SCOPED_DATA_ONLY"] = proof
     if "CATALOG_RESTORATIONS" in reconciliation:
         summary["CATALOG_RESTORATIONS"] = []
         for row in reconciliation["CATALOG_RESTORATIONS"]:
@@ -2883,7 +3376,7 @@ def validate_reconciliation_summary(bundle, summary, *, selected_patch=False):
     required = {"FORMAT_VERSION", *TUPLE, "CANONICAL_BEFORE_MANIFEST", "SOURCE_SNAPSHOTS",
                 "PROTECTED_GENERATED_FILES", "BEFORE_MANIFEST", "CANONICAL_MANIFEST", "PROOF_KIND",
                 "CHANGES", "LOCAL_REPLAY_SHA256"}
-    optional = {"PRIOR_CHECKPOINT", "REQUIRED_CURRENT_CATALOGS", "CATALOG_RESTORATIONS", "GENERATED_ITEMS_PROVENANCE", "GENERATED_ITEMS_ADOPTION", "GENERATED_SURFACES_PROVENANCE", "GENERATED_SURFACES_ADOPTIONS", "PRIVATE_CATALOG_ADOPTIONS", "RUNTIME_EXCLUSIONS", "ALREADY_PRESENT_CONTENT"}
+    optional = {"PRIOR_CHECKPOINT", "REQUIRED_CURRENT_CATALOGS", "CATALOG_RESTORATIONS", "GENERATED_ITEMS_PROVENANCE", "GENERATED_ITEMS_ADOPTION", "GENERATED_SURFACES_PROVENANCE", "GENERATED_SURFACES_ADOPTIONS", "PRIVATE_CATALOG_ADOPTIONS", "RUNTIME_EXCLUSIONS", "ALREADY_PRESENT_CONTENT", "SCOPED_DATA_ONLY"}
     if (not required <= set(summary) or set(summary) - required - optional or summary["FORMAT_VERSION"] != 1
             or summary["PROOF_KIND"] != "PORTABLE_MEASURED_RECONCILIATION_V1"
             or not re.fullmatch("[0-9a-f]{64}", summary["LOCAL_REPLAY_SHA256"])):
@@ -2972,6 +3465,7 @@ def validate_reconciliation_summary(bundle, summary, *, selected_patch=False):
     verify_already_present_checkpoint(bundle, summary, before, after,
         summary.get("PRIOR_CHECKPOINT", {}).get("WINDOWS_GAMEDATA_MANIFEST"),
         portable=True, selected_patch=selected_patch)
+    validate_scoped_data_only(bundle, summary, portable=True)
     return after
 
 
@@ -3137,11 +3631,11 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
         fetch = attempt.get(key, {})
         expected_role, expected_method = (("PUBLIC_PRODUCT", "GIT_FETCH") if key == "PUBLIC_FETCH"
                                          else ("PRIVATE_CONTENT_UPSTREAM", "AUTHENTICATED_GITHUB_API"))
-        selected_fetch = key == "PUBLIC_FETCH" and selection is not None
+        selected_fetch = key == "PUBLIC_FETCH" and (selection is not None or "WINDOWS_SCOPED_DATA_ONLY" in attempt)
         identity_matches = (patch_hash(fetch.get("TIP_SHA"), 40) and fetch.get("SELECTED_SHA") == attempt[field]
                             if selected_fetch else fetch.get("TIP_SHA") == attempt[field] and "SELECTED_SHA" not in fetch)
         overlay = fetch.get("RELEASE_TOOLING_OVERLAY")
-        if selected_fetch and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and fetch.get("TIP_SHA") != attempt[field]:
+        if selected_fetch and selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and fetch.get("TIP_SHA") != attempt[field]:
             validate_release_tooling_overlay(overlay, attempt[field], fetch.get("TIP_SHA"))
         elif overlay is not None:
             raise ValueError("Unexpected public release-tooling overlay")
@@ -3160,6 +3654,21 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
         validate_data_only_reuse(repository_root, bundle, attempt)
     prior_build = validate_windows_reuse(bundle, attempt, selection) if selection is not None else None
     reconciliation = read_json(load_descriptor(bundle, attempt["RECONCILIATION"]))
+    scoped = reconciliation.get("SCOPED_DATA_ONLY")
+    if ("WINDOWS_SCOPED_DATA_ONLY" in attempt) != (scoped is not None):
+        raise ValueError("Scoped DATA_ONLY declaration and reconciliation differ")
+    if scoped is not None and (not data_only
+            or content_identity(encoded(scoped)) != attempt["WINDOWS_SCOPED_DATA_ONLY"]
+            or attempt["PUBLIC_FETCH"]["TIP_SHA"] != scoped["AUTHORITY_PUBLIC_SHA"]
+            or attempt["CONTENT_DUMP_FETCH"]["TIP_SHA"] != scoped["AUTHORITY_CONTENT_SHA"]):
+        raise ValueError("Scoped DATA_ONLY frozen authority/runtime selection differs")
+    if scoped is not None:
+        states = read_json(load_descriptor(bundle, attempt["SCOPED_CANONICAL_FILE_STATES"]))
+        expected_rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
+        if (set(states) != {row["path"] for row in expected_rows}
+                or any(not isinstance(states[row["path"]], list) or len(states[row["path"]]) != 5
+                       or states[row["path"]][2] != row["size"] for row in expected_rows)):
+            raise ValueError("Scoped canonical state cache differs from the complete target manifest")
     combined = selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
     rows = validate_reconciliation_summary(bundle, reconciliation,
                                           selected_patch=not combined and (selection is not None or selected_checkpoint))
@@ -3207,19 +3716,41 @@ def current_matches(root, profile, bundle, attempt):
     if "WINDOWS_RUNTIME_CATALOG_VALIDATION" not in attempt:
         raise ValueError("Current Windows startup requires runtime catalog validation")
     selection = attempt.get("WINDOWS_PATCH_SELECTION")
-    if selection is None:
+    scoped = "WINDOWS_SCOPED_DATA_ONLY" in attempt
+    if scoped:
+        source = canonical_content_source_worktree(root, attempt["CONTENT_SOURCE_WORKTREE"])
+        authority = fresh_public(source, profile)
+        proof = read_json(load_descriptor(bundle, attempt["RECONCILIATION"]))["SCOPED_DATA_ONLY"]
+        if authority != proof["AUTHORITY_PUBLIC_SHA"]:
+            raise ValueError("Scoped startup authority changed")
+        source_exact(source, authority, profile.get("LOCAL_CONFIG_OVERRIDES", ()))
+        public_ancestor(source, attempt["PUBLIC_MASTER_SHA"], authority)
+    elif selection is None:
         source_exact(root, attempt["PUBLIC_MASTER_SHA"], profile.get("LOCAL_CONFIG_OVERRIDES", ()))
     else:
         authority = fresh_public(root, profile)
         verify_patch_source(root, profile, authority, load_descriptor(bundle, selection), selection["SHA256"],
                             attempt["WINDOWS_PATCH_TOOL_SOURCE_SHA"])
-    required_catalogs = release_catalog_contract().required_catalog_paths(root)
+    required_catalogs = (tuple(row["path"] for row in read_json(load_descriptor(bundle, proof["BASELINE"]["BUILD_ATTEMPT"]))["WINDOWS_RUNTIME_CATALOG_VALIDATION"])
+                         if scoped else release_catalog_contract().required_catalog_paths(root))
     measured_catalogs = tuple(row["path"] for row in attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"])
     if measured_catalogs != required_catalogs:
         raise ValueError("Windows runtime catalog validation scope differs from the current source")
-    rows, _ = inventory(profile["CANONICAL_GAMEDATA_ROOT"])
-    if validate_manifest(rows) != attempt["WINDOWS_GAMEDATA_MANIFEST"]:
-        raise ValueError("Current Windows GameData differs from the build handed to Mike")
+    if scoped:
+        rows = read_json(load_descriptor(bundle, attempt["CANONICAL_MANIFEST"]))
+        expected = read_json(load_descriptor(bundle, attempt["SCOPED_CANONICAL_FILE_STATES"]))
+        actual, _ = content_states(profile["CANONICAL_GAMEDATA_ROOT"])
+        if set(actual) != {row["path"] for row in rows}:
+            raise ValueError("Current Windows GameData file set differs from the scoped release")
+        for row in rows:
+            path = row["path"]
+            if list(actual[path]) != expected.get(path) and content_identity(
+                    checked(Path(profile["CANONICAL_GAMEDATA_ROOT"]), path).read_bytes(), path) != row:
+                raise ValueError("Current Windows GameData bytes differ from the scoped release: " + path)
+    else:
+        rows, _ = inventory(profile["CANONICAL_GAMEDATA_ROOT"])
+        if validate_manifest(rows) != attempt["WINDOWS_GAMEDATA_MANIFEST"]:
+            raise ValueError("Current Windows GameData differs from the build handed to Mike")
     for row in attempt["BINARIES"]:
         path = checked(root, row["path"])
         if path.stat().st_size != row["bytes"] or digest(path.read_bytes()) != row["sha256"]:
@@ -3547,6 +4078,8 @@ def main(argv=None):
     parser.add_argument("--resolutions", type=Path)
     parser.add_argument("--already-present-content", type=Path)
     parser.add_argument("--content-source-worktree", type=Path)
+    parser.add_argument("--scoped-data-only", type=Path,
+                        help="Owner-authorized content closure retaining an exact accepted runtime")
     parser.add_argument("--generated-items-receipt", type=Path)
     parser.add_argument("--generated-surfaces-receipt", type=Path)
     parser.add_argument("--build-attempt")
@@ -3584,14 +4117,18 @@ def main(argv=None):
             release_arguments = (args.profile, args.approved_plan_sha256, args.resolutions,
                                  args.generated_items_receipt, args.generated_surfaces_receipt, args.build_attempt, args.windows_receipt,
                                  args.acceptance_evidence, args.publishing, child, patch, reuse,
-                                 args.already_present_content, args.content_source_worktree, content_overlay, any(data_only))
+                                 args.already_present_content, args.content_source_worktree, args.scoped_data_only, content_overlay, any(data_only))
             if args.mode != "verify-build-token" or any(release_arguments):
                 raise ValueError("Developer compilation cannot replace a governed build, publishing or release validation")
             print("WINDOWS_BUILD_SCOPE=DEVELOPER; PRIVATE_RELEASE_PROFILE=NOT_REQUIRED")
             print("DEPLOYABLE=NO; WINDOWS_USER_ACCEPTED=NO")
             return 0
+        if args.scoped_data_only and (patch or content_overlay or args.already_present_content
+                or args.generated_items_receipt or args.generated_surfaces_receipt
+                or args.mode not in ("prepare-build", "reconcile-content", "reuse-data-only")):
+            raise ValueError("Scoped DATA_ONLY is limited to governed preparation, reconciliation and binary reuse")
         if (args.already_present_content or args.content_source_worktree) and (
-                patch or args.mode not in ("prepare-build", "reconcile-content")):
+                patch or args.mode not in ("prepare-build", "reconcile-content") and not args.scoped_data_only):
             raise ValueError("Already-present content and alternate source views are limited to canonical preparation/reconciliation")
         profile = profile_for(root, args.profile)
         source_root = canonical_content_source_worktree(root, args.content_source_worktree) if args.content_source_worktree else None
@@ -3619,17 +4156,27 @@ def main(argv=None):
             if any((args.approved_plan_sha256, args.resolutions, args.acceptance_evidence, args.build_attempt,
                     args.windows_receipt, args.entrypoint, args.product, args.publishing)):
                 raise ValueError("DATA_ONLY reuse only verifies already-reconciled GameData and retained binaries")
-            reuse_data_only_windows(root, profile, *data_only)
+            if args.scoped_data_only:
+                reuse_scoped_data_only(root, profile, *data_only, args.scoped_data_only, source_root=source_root)
+            else:
+                reuse_data_only_windows(root, profile, *data_only)
         elif args.mode == "reconcile-content":
             if not args.approved_plan_sha256:
                 raise ValueError("Explicit hash-bound safe content-plan approval required")
-            apply_content(root, profile, args.approved_plan_sha256, read_json(args.resolutions) if args.resolutions else None,
-                          args.generated_items_receipt, args.generated_surfaces_receipt,
-                          already_present=args.already_present_content, source_root=source_root,
-                          content_overlay=content_overlay)
+            if args.scoped_data_only:
+                apply_scoped_data_only(root, profile, args.scoped_data_only, args.approved_plan_sha256, source_root=source_root)
+            else:
+                apply_content(root, profile, args.approved_plan_sha256, read_json(args.resolutions) if args.resolutions else None,
+                              args.generated_items_receipt, args.generated_surfaces_receipt,
+                              already_present=args.already_present_content, source_root=source_root,
+                              content_overlay=content_overlay)
         elif args.mode == "prepare-build":
             prior = load_windows_patch_baseline(read_patch_selection(patch[0], patch[1]), *reuse) if patch and reuse else None
-            bundle, attempt, plan, _, _ = intake(root, profile, read_json(args.resolutions) if args.resolutions else None,
+            if args.scoped_data_only:
+                bundle, attempt, plan, _, _ = prepare_scoped_data_only(root, profile, args.scoped_data_only,
+                    read_json(args.resolutions) if args.resolutions else None, source_root=source_root)
+            else:
+                bundle, attempt, plan, _, _ = intake(root, profile, read_json(args.resolutions) if args.resolutions else None,
                                                 args.generated_items_receipt, args.generated_surfaces_receipt,
                                                 patch=patch, reused_context=prior,
                                                 already_present=args.already_present_content, source_root=source_root,
