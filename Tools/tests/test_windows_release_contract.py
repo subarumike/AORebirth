@@ -2155,6 +2155,8 @@ class ScopedDataOnlyTests(unittest.TestCase):
         self.assertIn('$commonSource -ne $commonRuntime', source)
         self.assertIn('Join-Path $sourceRoot "tools\\windows_release_contract.cmd"', source)
         self.assertIn('%ENGINE_REPOSITORY_ROOT%\\preflight-database.cmd', wrapper)
+        self.assertIn('$null -ne $releaseAttemptInfo.WINDOWS_SCOPED_DATA_ONLY', source)
+        self.assertIn("Preserving other checkouts' engines", source)
 
     def test_scoped_deferred_catalog_is_visible_to_the_next_ordinary_reconciliation(self):
         _, _, plan, _, _ = self.prepare()
@@ -2184,6 +2186,18 @@ class ScopedDataOnlyTests(unittest.TestCase):
             {'CHANGES': [{'PATH': 'Tradeskills.json', 'CANONICAL_BEFORE': image}]}, 'Tradeskills.json', data)
         self.assertEqual(gate.load_optional(target_bundle, result), data)
         self.assertEqual(gate.load_descriptor(target_bundle, result).stat().st_ino, gate.load_descriptor(source_bundle, image).stat().st_ino)
+
+    def test_scoped_preparation_uses_only_a_fresh_monitored_output_in_release_state(self):
+        output = self.state / ('attempt-' + 'e' * 32)
+        output.mkdir()
+        bundle, *_ = gate.prepare_scoped_data_only(self.root, self.profile, self.request_path, bundle_path=output)
+        self.assertEqual(bundle, output)
+        with self.assertRaisesRegex(ValueError, 'fresh empty monitored bundle'):
+            gate.prepare_scoped_data_only(self.root, self.profile, self.request_path, bundle_path=output)
+        outside = self.root / ('attempt-' + 'f' * 32)
+        outside.mkdir()
+        with self.assertRaisesRegex(ValueError, 'fresh empty monitored bundle'):
+            gate.prepare_scoped_data_only(self.root, self.profile, self.request_path, bundle_path=outside)
 
 
 class PatchSourceSelectionTests(unittest.TestCase):

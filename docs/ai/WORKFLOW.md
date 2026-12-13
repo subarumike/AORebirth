@@ -47,6 +47,11 @@ approved public additions already present in canonical data, and the actual
 owner instruction. An optional verified private Git object cache supplies bytes
 only after fresh authenticated upstream tree lookup. It cannot replace authority.
 The helper generates all reconciliation, recovery and binary reuse receipts.
+The existing monitored runner may allocate a fresh empty `attempt-<uuid>` output
+inside release state and pass `--scoped-state-bundle` to `prepare-build`. Keep
+that reservation through preparation and activation, and promote the output
+after its applied canonical checkpoint has been verified. This does not move
+historical release evidence into disposable ownership.
 
 Recovery verifies the complete observed dataset against the accepted manifest
 plus exact current public additions. It retains the recorded checkpoint and

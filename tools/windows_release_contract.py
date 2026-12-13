@@ -2831,7 +2831,7 @@ def validate_scoped_data_only(bundle, plan, *, portable=False):
         raise ValueError("Physical DATA_ONLY delta must equal the complete approved path selection")
 
 
-def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, source_root=None):
+def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, source_root=None, bundle_path=None):
     request_path = ignored_content_evidence(root, request_path)
     source = source_root or root
     request, instruction = scoped_data_only_request(root, request_path)
@@ -2852,8 +2852,14 @@ def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, s
     canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"])
     rows, states = inventory(canonical)
     by_path = {row["path"]: row for row in rows}
-    bundle = Path(profile["STATE_ROOT"]) / ("attempt-" + uuid.uuid4().hex)
-    bundle.mkdir()
+    if bundle_path is None:
+        bundle = Path(profile["STATE_ROOT"]) / ("attempt-" + uuid.uuid4().hex)
+        bundle.mkdir()
+    else:
+        bundle = Path(bundle_path).resolve(strict=True)
+        if (bundle.parent != Path(profile["STATE_ROOT"]).resolve()
+                or not re.fullmatch(r"attempt-[0-9a-f]{32}", bundle.name) or not bundle.is_dir() or any(bundle.iterdir())):
+            raise ValueError("Scoped output must be a fresh empty monitored bundle within release state")
     write_json(bundle / "before-manifest.json", rows)
     write_json(bundle / "before-file-states.json", states)
     recorded_path = Path(profile["STATE_ROOT"]) / "canonical-state.json"
@@ -4080,6 +4086,8 @@ def main(argv=None):
     parser.add_argument("--content-source-worktree", type=Path)
     parser.add_argument("--scoped-data-only", type=Path,
                         help="Owner-authorized content closure retaining an exact accepted runtime")
+    parser.add_argument("--scoped-state-bundle", type=Path,
+                        help="Fresh empty release-state output directory allocated by the monitored runner")
     parser.add_argument("--generated-items-receipt", type=Path)
     parser.add_argument("--generated-surfaces-receipt", type=Path)
     parser.add_argument("--build-attempt")
@@ -4117,7 +4125,7 @@ def main(argv=None):
             release_arguments = (args.profile, args.approved_plan_sha256, args.resolutions,
                                  args.generated_items_receipt, args.generated_surfaces_receipt, args.build_attempt, args.windows_receipt,
                                  args.acceptance_evidence, args.publishing, child, patch, reuse,
-                                 args.already_present_content, args.content_source_worktree, args.scoped_data_only, content_overlay, any(data_only))
+                                 args.already_present_content, args.content_source_worktree, args.scoped_data_only, args.scoped_state_bundle, content_overlay, any(data_only))
             if args.mode != "verify-build-token" or any(release_arguments):
                 raise ValueError("Developer compilation cannot replace a governed build, publishing or release validation")
             print("WINDOWS_BUILD_SCOPE=DEVELOPER; PRIVATE_RELEASE_PROFILE=NOT_REQUIRED")
@@ -4127,6 +4135,8 @@ def main(argv=None):
                 or args.generated_items_receipt or args.generated_surfaces_receipt
                 or args.mode not in ("prepare-build", "reconcile-content", "reuse-data-only")):
             raise ValueError("Scoped DATA_ONLY is limited to governed preparation, reconciliation and binary reuse")
+        if args.scoped_state_bundle and (not args.scoped_data_only or args.mode != "prepare-build"):
+            raise ValueError("A monitored scoped bundle is limited to scoped content preparation")
         if (args.already_present_content or args.content_source_worktree) and (
                 patch or args.mode not in ("prepare-build", "reconcile-content") and not args.scoped_data_only):
             raise ValueError("Already-present content and alternate source views are limited to canonical preparation/reconciliation")
@@ -4174,7 +4184,7 @@ def main(argv=None):
             prior = load_windows_patch_baseline(read_patch_selection(patch[0], patch[1]), *reuse) if patch and reuse else None
             if args.scoped_data_only:
                 bundle, attempt, plan, _, _ = prepare_scoped_data_only(root, profile, args.scoped_data_only,
-                    read_json(args.resolutions) if args.resolutions else None, source_root=source_root)
+                    read_json(args.resolutions) if args.resolutions else None, source_root=source_root, bundle_path=args.scoped_state_bundle)
             else:
                 bundle, attempt, plan, _, _ = intake(root, profile, read_json(args.resolutions) if args.resolutions else None,
                                                 args.generated_items_receipt, args.generated_surfaces_receipt,
