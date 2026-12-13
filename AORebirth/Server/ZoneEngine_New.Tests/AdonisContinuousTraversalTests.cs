@@ -106,4 +106,69 @@ public sealed partial class AdonisCorpseLootTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    static PlayfieldWorldSimulation RouteSimulation(int playfield)
+    {
+        var data = Before.Value;
+        var destinations = new DestinationsCatalog();
+        destinations.ConfigureRoot(data.RootPath);
+        return PlayfieldWorldSimulation.Create(playfield, data.GetPlayfieldGeometry(playfield),
+            data.GetPlayfieldMetaData(playfield), destinations, data, new StubLogger(), Items.Value);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void PenumbraBridgeUsesLocalWaterHeightOnEntryExitAndReentry()
+    {
+        const int valley = 4321;
+        using var sim = RouteSimulation(valley);
+        using var world = new World(Before.Value, Items.Value, valley);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        player.Stats.Set(CharacterStat.GmLevel, 0);
+        Assert.AreEqual(4, sim.WaterExitTriggerCount);
+        // Terminal 226070 lands at (1860, 15, 93). Follow the collision surface north and
+        // across the western span over the terrain gap. The sea's highest vertex is at 26.15.
+        var path = new List<AoVector3> { new(1860, 15, 93) };
+        for (float z = 93.25f; z <= 234; z += .25f)
+        {
+            float x = 1860f - Math.Clamp((z - 144) * 42 / 48, 0, 42);
+            Assert.IsTrue(sim.TryRaycastDown(new AoVector3(x, 35, z), 36, out var feet), $"No floor at {x},{z}");
+            Assert.IsTrue(feet.y > 13 && feet.y < 35, $"Unexpected floor at {x},{z}: {feet.y}");
+            if (z == 190)
+                Assert.IsTrue(feet.y > 22 && feet.y < 24);
+            path.Add(feet);
+        }
+
+        foreach (var route in new[] { path.ToArray(), path.AsEnumerable().Reverse().ToArray() })
+        {
+            player.Motor.Warp(route[0]);
+            var overlap = new HashSet<int>();
+            foreach (var point in route.Skip(1))
+            {
+                var previous = player.Position;
+                Assert.IsTrue(player.Motor.Consume(new CharDCMoveMessage
+                {
+                    Identity = player.Identity, MoveType = (byte)MovementAction.Update,
+                    Heading = new() { W = 1 }, Coordinates = new(point.xf, point.yf, point.zf)
+                }));
+                Assert.IsFalse(sim.TryResolveZoneCrossing(previous.xf, previous.zf, player.Position,
+                    overlap, default, out _), $"Unexpected crossing at {point.x},{point.y},{point.z}");
+            }
+        }
+
+        // At this X/Z the triangle is Y=12.064. A real fall through it must still zone.
+        var triggers = (TriggerVolumeCatalog)typeof(PlayfieldWorldSimulation)
+            .GetField("_triggers", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
+        var active = new HashSet<int>();
+        triggers.CollectOverlapping(1860, 12.1f, 190, active);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            Assert.IsTrue(sim.TryResolveZoneCrossing(1860, 190, new(1860, 12, 190), active, default, out var hit));
+            Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
+            Assert.AreEqual(605, hit.DestPlayfieldId);
+            Assert.IsFalse(sim.TryResolveZoneCrossing(1860, 190, new(1860, 12, 190), active, default, out _));
+            triggers.ClearOverlapOutside(1860, 12.1f, 190, active);
+        }
+    }
 }
