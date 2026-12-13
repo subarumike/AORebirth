@@ -28,6 +28,7 @@ namespace ZoneEngine_New.Core.Playfield
         private int _nextVendingMachineInstance = FirstVendingMachineInstance - 1;
         private int _nextTempBagInstance = FirstTempBagInstance - 1;
         private int _nextStaticDynelInstance = FirstStaticDynelInstance - 1;
+        private int _nextGfxEffectInstance;
 
         /// <summary>Last NPC instance id this engine may hand out; another zone instance owns the next block.</summary>
         private static int _lastNpcInstance = int.MaxValue;
@@ -61,6 +62,12 @@ namespace ZoneEngine_New.Core.Playfield
                 Instance = instance
             };
         }
+
+        internal Identity AllocateGfxEffectIdentity() => new Identity
+        {
+            Type = IdentityType.GfxEffect,
+            Instance = Interlocked.Increment(ref _nextGfxEffectInstance)
+        };
 
         public Identity AllocateCorpseIdentity()
         {
