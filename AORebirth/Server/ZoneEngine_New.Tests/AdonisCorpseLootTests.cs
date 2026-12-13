@@ -18,6 +18,7 @@ using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Missions;
+using ZoneEngine_New.Core.Mobs;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
 using ZoneEngine_New.Core.Trade;
@@ -25,7 +26,7 @@ using ZoneEngine_New.Core.WorldSimulation;
 using Vector3 = AORebirth.Core.Vector.Vector3;
 
 [TestClass]
-public sealed class AdonisCorpseLootTests
+public sealed partial class AdonisCorpseLootTests
 {
     static readonly Lazy<GameDataStore> Before = new(() => Load("AO_REBIRTH_ADONIS_ACCEPTANCE_GAMEDATA"));
     static readonly Lazy<GameDataStore> After = new(() => Load("AO_REBIRTH_ADONIS_CANDIDATE_GAMEDATA"));
@@ -146,10 +147,13 @@ public sealed class AdonisCorpseLootTests
             Playfield field = Player.Playfield!;
             var items = new ItemBuilder(catalog, Inventory.Ids, new StubLogger());
             var minter = new HashItemMinter(data, catalog, items);
-            services = new ServiceCollection().AddSingleton(registry).AddSingleton<IGameData>(data)
+            services = new ServiceCollection().AddSingleton(field).AddSingleton(registry).AddSingleton<IGameData>(data)
+                .AddSingleton<IItemBuilder>(items).AddSingleton<IItemTemplateCatalog>(catalog)
                 .AddSingleton<IInventoryRepository>(new StubInventoryRepository())
+                .AddSingleton(new InventoryMoveService(new StubLogger(), Inventory.Flush, Inventory.Actions))
                 .AddSingleton(Blank<QuestPropService>()).AddSingleton(new WorldSimulationAccess())
                 .AddSingleton(new PlayfieldLocality(playfield, Before.Value.GetPlayfieldMetaData(playfield)))
+                .AddSingleton<NpcContentActivationService>()
                 .AddSingleton(Inventory.Flush).BuildServiceProvider();
             void Set(string name, object value) => typeof(Playfield).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(field, value);
             Set("_serviceProvider", services);
@@ -179,6 +183,19 @@ public sealed class AdonisCorpseLootTests
             corpse.Loot.Add(1, TestWorld.CreateItem(instanceId: 902, persisted: false));
             registry.Register(corpse);
             return corpse;
+        }
+
+        public NpcCharacter Spawn(string hash, int level, bool brain = false)
+        {
+            Assert.IsTrue(data.TryResolveMobTemplate(hash, level, out var template), hash);
+            return spawns.SpawnMob(template, new(1000, 0, 1000), level: level, attachDefaultBrain: brain);
+        }
+
+        public HashSpawnSystem HashSpawns()
+        {
+            var system = new HashSpawnSystem(Player.Playfield!, spawns, data, new StubLogger());
+            system.Initialize(services.GetRequiredService<PlayfieldLocality>());
+            return system;
         }
 
         public void Take(Player player, Corpse corpse, int slot)

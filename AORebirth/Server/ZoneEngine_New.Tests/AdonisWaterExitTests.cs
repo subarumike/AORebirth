@@ -105,7 +105,7 @@ public sealed class AdonisWaterExitTests
         => (TriggerVolumeCatalog)typeof(PlayfieldWorldSimulation).GetField("_triggers", BindingFlags.Instance | BindingFlags.NonPublic)!
             .GetValue(world)!;
 
-    static string SourcePolicy()
+    internal static string SourcePolicy()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
