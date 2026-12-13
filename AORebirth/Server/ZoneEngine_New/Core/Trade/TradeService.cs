@@ -20,6 +20,7 @@ namespace ZoneEngine_New.Core.Trade
     using ZoneEngine_New.Core.Modules;
     using ZoneEngine_New.Core.Nanos;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.Quests;
 
     /// <summary>
     /// Owns every live trade window. One session per player at a time; a vending machine may back
@@ -930,7 +931,8 @@ namespace ZoneEngine_New.Core.Trade
 
         void PersistPlan(Player first, int firstCash, Player? second, int secondCash,
             List<Delivery> deliveries, IReadOnlyList<Item> retired, Identity graveyard,
-            CharacterStat firstCurrency = CharacterStat.Cash, int firstCurrencyValue = 0)
+            CharacterStat firstCurrency = CharacterStat.Cash, int firstCurrencyValue = 0,
+            (CharacterStat Stat, int Value)? missionFlags = null)
         {
             var players = second == null ? new[] { first } : new[] { first, second };
             var pending = players.Select(p => p.Inventory.TakeDirty()).ToArray();
@@ -990,7 +992,7 @@ namespace ZoneEngine_New.Core.Trade
                 {
                     firstCurrency != CharacterStat.Cash
                         ? new(first.Identity.Instance, firstCash, nanos[0], (int)firstCurrency, firstCurrencyValue)
-                        : new(first.Identity.Instance, firstCash, nanos[0])
+                        : new(first.Identity.Instance, firstCash, nanos[0], MissionFlags: missionFlags)
                 };
                 if (second != null) characters.Add(new(second.Identity.Instance, secondCash, nanos[1]));
                 PersistPlan(new TradePersistenceBatch(inserts.Values.ToArray(), updates.Values.ToArray(), characters));
@@ -1636,7 +1638,7 @@ namespace ZoneEngine_New.Core.Trade
         /// off its own Cash when it accepted. Returns false when nothing changed hands; the caller then ends the
         /// window with <see cref="EndKnubot(Player, NpcCharacter, int, string)"/>.
         /// </summary>
-        public bool TryCommitKnubot(Player player, NpcCharacter npc, int credits)
+        public bool TryCommitKnubot(Player player, NpcCharacter npc, int credits, int? grantMissionBit = null, Func<Item[], bool>? earnQuest = null)
         {
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(npc);
@@ -1645,8 +1647,19 @@ namespace ZoneEngine_New.Core.Trade
                 || player.Stats.GetOrZero(CharacterStat.Cash) < credits)
                 return false;
 
+            (CharacterStat Stat, int Value)? missionFlags = null;
+            if (grantMissionBit is int bit)
+            {
+                if (!MissionBits.IsValid(bit) || credits <= 0 || MissionBits.Has(player.Stats, bit))
+                    return false;
+                var (stat, mask) = MissionBits.Locate(bit);
+                missionFlags = (stat, player.Stats.GetOrZero(stat, StatDetail.Base) | mask);
+            }
+
             TradeOffer offer = session.InitiatorOffer;
             Item[] given = offer.Items.OrderBy(x => x.Key).Select(x => x.Value).ToArray();
+            if (earnQuest != null && (credits != 0 || grantMissionBit.HasValue || given.Length == 0))
+                return false;
             int finalCash = player.Stats.GetOrZero(CharacterStat.Cash) - credits;
 
             session.Committing = true;
@@ -1655,15 +1668,28 @@ namespace ZoneEngine_New.Core.Trade
             {
                 _flush.WithExclusivePlayers(player, null, () =>
                 {
-                    PersistPlan(player, finalCash, null, 0, [], given, npc.Identity);
+                    if (earnQuest == null)
+                        PersistPlan(player, finalCash, null, 0, [], given, npc.Identity, missionFlags: missionFlags);
+                    else if (!earnQuest(given))
+                        return;
                     durable = true;
                     offer.DrainAll();
                     SetCash(player, finalCash);
+                    if (missionFlags is { } flags)
+                        player.Stats.Set(flags.Stat, flags.Value, StatDetail.Base, dirty: true);
                 });
             }
             catch (Exception exception)
             {
                 FailedCommit(session, exception, durable);
+                return false;
+            }
+
+            if (!durable)
+            {
+                session.Committing = false;
+                if (player.IsPersistenceQuarantined)
+                    Unregister(player);
                 return false;
             }
 

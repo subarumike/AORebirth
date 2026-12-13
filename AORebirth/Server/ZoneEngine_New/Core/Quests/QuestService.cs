@@ -245,7 +245,8 @@ namespace ZoneEngine_New.Core.Quests
             }
 
             QuestLog log = GetLog(player);
-            if (log.Quests.TryGetValue(template.Hash, out PlayerQuest? held) && held.IsActive)
+            if (log.Quests.TryGetValue(template.Hash, out PlayerQuest? held)
+                && (held.IsActive || (!template.Repeatable && held.State == QuestState.Completed)))
             {
                 result = string.Format(CultureInfo.InvariantCulture, "{0} already has quest {1} ({2}).", player.Name, template.Hash, template.Name);
                 return false;
@@ -417,7 +418,7 @@ namespace ZoneEngine_New.Core.Quests
                         _missionObjectives.AdvanceKill(player, quest, npc);
                         continue;
                     }
-                    if (!quest.IsActive || !quest.Template.IsKill || !Matches(npc, quest.Template.Objective.Npc))
+                    if (!quest.IsActive || !quest.Template.IsKill || !MatchesKill(npc, quest.Template.Objective))
                         continue;
                     if (frozen != null && quest.Source == QuestSource.Template)
                     {
@@ -523,6 +524,19 @@ namespace ZoneEngine_New.Core.Quests
         {
             for (int i = 0; i < quests.Count; i++)
                 Complete(player, quests[i]);
+        }
+
+        static bool MatchesKill(NpcCharacter npc, QuestObjective objective)
+        {
+            if (Matches(npc, objective.Npc))
+                return true;
+
+            // A spawn and its resolved template may both match. Advance this quest only once.
+            if (objective.KillNpcAlternatives is { } alternatives)
+                foreach (string hash in alternatives)
+                    if (Matches(npc, hash))
+                        return true;
+            return false;
         }
 
         static bool Matches(NpcCharacter npc, string? objectiveNpc)

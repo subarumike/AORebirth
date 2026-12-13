@@ -16,6 +16,25 @@ namespace ZoneEngine_New.Core.Data
         }
         public void Persist(TradePersistenceBatch batch)
         {
+            if (batch.Characters.Any(c => c.MissionFlags.HasValue))
+            {
+                if (batch.Characters.Count != 1 || batch.Characters[0] is not { MissionFlags: { } flags, CurrencyStat: 0, ActiveNanos: null } payer
+                    || payer.Cash < 0)
+                    throw new ArgumentException("A paid mission permission needs a single payer.", nameof(batch));
+                // A mission-bit register can use its sign bit. Persist the base stat as a bitfield, not a currency.
+                Run(() => _persistence.CommitInventoryMutation(new CharacterInventoryMutationData
+                {
+                    CharacterId = payer.CharacterId,
+                    Inserts = batch.Inserts.Select(Map).ToArray(),
+                    Locations = batch.Updates.Select(Map).ToArray(),
+                    UploadedNanoIds = payer.UploadedNanoIds.ToArray(),
+                    FinalStats = [
+                        new CharacterStatData { StatId = (int)CharacterStat.Cash, StatValue = payer.Cash },
+                        new CharacterStatData { StatId = (int)flags.Stat, StatValue = flags.Value }
+                    ]
+                }));
+                return;
+            }
             if (batch.Characters.Any(c => c.ActiveNanos != null))
             {
                 PersistCreditsForBuff(batch);

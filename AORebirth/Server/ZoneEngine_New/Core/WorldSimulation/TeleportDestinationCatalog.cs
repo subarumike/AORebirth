@@ -14,6 +14,15 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
     using Vector3 = AORebirth.Core.Vector.Vector3;
 
+    /// <summary>The exact native Teleport row a placed object's direct use is allowed to redirect.</summary>
+    public sealed record OnUseTeleportMatch(int TemplateId, int Playfield, int X, int Y, int Z, int RequireMissionBit)
+    {
+        public bool Matches(int templateId, int playfield, int x, int y, int z) =>
+            templateId == TemplateId && playfield == Playfield && x == X && y == Y && z == Z;
+    }
+
+    public sealed record PlacedUseTeleport(OnUseTeleportMatch Original, int Playfield, float X, float Y, float Z);
+
     /// <summary>One TeleportRoutes.json route: a placed statel and where using it sends the character.</summary>
     public sealed class TeleportRoute
     {
@@ -33,6 +42,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
         /// <summary>A landing route that also makes the landing the character's save point.</summary>
         public bool SetsSavePoint { get; set; }
+        public OnUseTeleportMatch? OnUseTeleport { get; set; }
     }
 
     /// <summary>
@@ -57,6 +67,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
         readonly Dictionary<(int Playfield, int Type, uint Instance), (int Playfield, int Type, uint Instance)> _routes = new();
         readonly Dictionary<(int Playfield, int Type, uint Instance), (int Playfield, float X, float Y, float Z, bool SetsSavePoint)> _landings = new();
+        readonly Dictionary<(int Playfield, int Type, uint Instance), PlacedUseTeleport> _directUses = new();
         readonly Action<string>? _warn;
 
         public TeleportDestinationCatalog(IEnumerable<TeleportRoute> rows, Action<string>? warn = null)
@@ -66,6 +77,20 @@ namespace ZoneEngine_New.Core.WorldSimulation
             foreach (TeleportRoute row in rows)
             {
                 var key = (row.Playfield, row.StatelType, row.StatelInstance);
+                if (row.OnUseTeleport is { } match)
+                {
+                    if (match.TemplateId <= 0 || match.Playfield < 0 || !Quests.MissionBits.IsValid(match.RequireMissionBit)
+                        || row.DestinationPlayfield <= 0 || row.SetsSavePoint
+                        || row.DestinationX is not float dx || !float.IsFinite(dx)
+                        || row.DestinationY is not float dy || !float.IsFinite(dy)
+                        || row.DestinationZ is not float dz || !float.IsFinite(dz))
+                        throw new InvalidDataException($"Invalid direct-use teleport for {key}.");
+                    var direct = new PlacedUseTeleport(match, row.DestinationPlayfield, dx, dy, dz);
+                    if (_directUses.TryGetValue(key, out var existingUse) && existingUse != direct)
+                        throw new InvalidDataException($"Conflicting direct-use teleports for {key}.");
+                    _directUses[key] = direct;
+                    continue;
+                }
                 if (row.DestinationX is float x && row.DestinationY is float y && row.DestinationZ is float z)
                 {
                     var landing = (row.DestinationPlayfield, x, y, z, row.SetsSavePoint);
@@ -82,7 +107,10 @@ namespace ZoneEngine_New.Core.WorldSimulation
             }
         }
 
-        public int Count => _routes.Count + _landings.Count;
+        public int Count => _routes.Count + _landings.Count + _directUses.Count;
+
+        public PlacedUseTeleport? GetDirectUse(int playfield, int statelType, uint statelInstance)
+            => _directUses.GetValueOrDefault((playfield, statelType, statelInstance));
 
         /// <summary>
         /// Reads TeleportRoutes.json through the GameData override folder. A missing file routes nothing; a malformed
@@ -129,11 +157,18 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
                 if (entry.TryGetProperty("Disabled", out JsonElement disabled) && disabled.GetBoolean())
                 {
+                    if (entry.TryGetProperty("OnUseTeleport", out _))
+                        throw new FormatException(at + "a disabled route cannot redirect direct use");
                     routes.Add(route);
                     continue;
                 }
 
                 route.DestinationPlayfield = entry.GetProperty("DestinationPlayfield").GetInt32();
+                if (entry.TryGetProperty("OnUseTeleport", out JsonElement original))
+                    route.OnUseTeleport = new OnUseTeleportMatch(original.GetProperty("TemplateId").GetInt32(),
+                        original.GetProperty("Playfield").GetInt32(), original.GetProperty("X").GetInt32(),
+                        original.GetProperty("Y").GetInt32(), original.GetProperty("Z").GetInt32(),
+                        original.GetProperty("RequireMissionBit").GetInt32());
                 if (entry.TryGetProperty("X", out JsonElement x))
                 {
                     route.DestinationX = x.GetSingle();

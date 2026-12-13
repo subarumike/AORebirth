@@ -40,12 +40,12 @@ namespace ZoneEngine_New.Tests
         public RecordingZoneSession SecondSession => (RecordingZoneSession)Second.Session!;
 
         public TriggerTestWorld(StaticObjectStateMachineCatalog? catalog = null, TeamService? teams = null,
-            IItemBuilder? items = null, bool trackPlayers = false)
+            IItemBuilder? items = null, bool trackPlayers = false, TeleportDestinationCatalog? directUseRoutes = null)
         {
             Playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             Locality = new PlayfieldLocality(1, null);
             // The real constructor initializes door ownership/LOS. No geometry, database or native collision is needed.
-            var gameData = new StubGameData(HashItemCatalog.Parse(null), mobs: new Dictionary<string, MobTemplate>());
+            var gameData = new StubGameData(HashItemCatalog.Parse(null), mobs: new Dictionary<string, MobTemplate>()) { DirectUseRoutes = directUseRoutes };
             World = (PlayfieldWorldSimulation)Activator.CreateInstance(typeof(PlayfieldWorldSimulation),
                 BindingFlags.Instance | BindingFlags.NonPublic, binder: null,
                 args: new object?[] { 1, null, null, null, gameData, new StubLogger() }, culture: null)!;

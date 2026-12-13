@@ -66,6 +66,19 @@ namespace ZoneEngine_New.Core.Inventory
             bool addDamage = !isTick;
             switch ((FunctionType)spell.FunctionType)
             {
+                case FunctionType.SpawnQuest:
+                    if (target is not Player questPlayer || !ReferenceEquals(source, questPlayer)
+                        || criteria?.Subject is not { } starter || starter.LowId != templateId || templateId <= 0
+                        || !spell.TryReadString(0, out var questHash)
+                        || questPlayer.Playfield?.GetService<Quests.QuestService>() is not { } quests)
+                        return false;
+                    lock (questPlayer.PersistenceGate)
+                    {
+                        return questPlayer.Inventory.TryGetUseItem(criteria.SubjectSlot, out var held)
+                            && ReferenceEquals(held, starter)
+                            && quests.Catalog.TryGet(questHash, out var quest) && quest.StarterItemId == templateId
+                            && quests.TryAssignTemplate(questPlayer, questHash, out _);
+                    }
                 case FunctionType.OpenBank:
                     return target is Player bankPlayer
                         && OpenBank(bankPlayer, inventoryRepository, items);
@@ -118,7 +131,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.CastOnPets:
                     return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository);
                 case FunctionType.Teleport:
-                    return target is Player teleportPlayer && Teleport(teleportPlayer, spell);
+                    return target is Player teleportPlayer && Teleport(teleportPlayer, spell, criteria?.DirectUseOwner);
                 case FunctionType.LineTeleport:
                     return target is Player linePlayer && LineTeleport(linePlayer, spell);
                 case FunctionType.TeleportProxy:
@@ -1018,7 +1031,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// (e.g. 258912 Entrance to Hangar), like LineTeleport's intrazone lift.
         /// One-way: it clears any stored proxy return door.
         /// </summary>
-        static bool Teleport(Player player, ItemSpell spell)
+        static bool Teleport(Player player, ItemSpell spell, StaticDynel? owner)
         {
             if (player.Session == null || player.Playfield == null)
                 return false;
@@ -1030,6 +1043,18 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             Playfield source = player.Playfield;
+            var requestedLanding = new Vector3(x, y, z);
+            if (owner != null && ReferenceEquals(owner.Playfield, source)
+                && source.GetService<IGameData>()?.GetDirectUseTeleport(source.ResourceId, (int)owner.Identity.Type,
+                    unchecked((uint)owner.Identity.Instance)) is { } route
+                && route.Original.Matches(owner.Template.Id, playfieldId, x, y, z))
+            {
+                // ItemTemplate has evaluated the original spell requirements. Also verify the authored exit permission.
+                if (!Quests.MissionBits.Has(player.Stats, route.Original.RequireMissionBit))
+                    return false;
+                playfieldId = route.Playfield;
+                requestedLanding = new Vector3(route.X, route.Y, route.Z);
+            }
             bool samePlayfield = playfieldId == 0 || playfieldId == source.Identity.Instance;
             if (!samePlayfield)
             {
@@ -1050,7 +1075,7 @@ namespace ZoneEngine_New.Core.Inventory
 
             if (samePlayfield)
             {
-                Vector3 local = source.SnapFeetToFloor(new Vector3(x, y, z));
+                Vector3 local = source.SnapFeetToFloor(requestedLanding);
                 FinishSamePlayfieldMove(player, source, local, heading: null, source.Identity.Instance);
                 return true;
             }
@@ -1060,8 +1085,8 @@ namespace ZoneEngine_New.Core.Inventory
             {
                 if (!ReferenceEquals(player.Playfield, source) || player.Session is not { IsTransferring: false } session)
                     return;
-                session.TransferToPlayfield(destination, destination.SnapFeetToFloor(new Vector3(x, y, z)));
-            }, new ZoneEngine_New.Core.World.RemoteArrival(new Vector3(x, y, z), Kind: AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport));
+                session.TransferToPlayfield(destination, destination.SnapFeetToFloor(requestedLanding));
+            }, new ZoneEngine_New.Core.World.RemoteArrival(requestedLanding, Kind: AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport));
         }
 
         /// <summary>

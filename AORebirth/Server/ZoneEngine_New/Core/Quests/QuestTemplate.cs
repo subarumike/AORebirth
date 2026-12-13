@@ -58,6 +58,12 @@ namespace ZoneEngine_New.Core.Quests
 
         public int QasInstance { get; set; }
 
+        /// <summary>Template ID of the held item allowed to issue this quest through its native SpawnQuest action.</summary>
+        public int? StarterItemId { get; set; }
+
+        /// <summary>Whether a completed template quest can be assigned again.</summary>
+        public bool Repeatable { get; set; } = true;
+
         /// <summary>"Solo" or "Team".</summary>
         public string Scope { get; set; } = "Solo";
 
@@ -143,6 +149,10 @@ namespace ZoneEngine_New.Core.Quests
 
         /// <summary>NPC META (spawn) hash from the quest dump.</summary>
         public string? Npc { get; set; }
+
+        /// <summary>Other exact spawn or template hashes that count toward the same kill total.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? KillNpcAlternatives { get; set; }
 
         /// <summary>
         /// Percent chance that each counted kill finishes the step early (Find a Bio Analyzing Computer: live it was

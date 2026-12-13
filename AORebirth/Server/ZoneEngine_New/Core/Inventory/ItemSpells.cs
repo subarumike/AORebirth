@@ -161,6 +161,9 @@ namespace ZoneEngine_New.Core.Inventory
     /// </summary>
     public sealed class SpellCriteria
     {
+        /// <summary>Placed object explicitly used by the player. Vicinity and inventory events have no direct-use owner.</summary>
+        internal StaticDynel? DirectUseOwner { get; init; }
+
         /// <summary>Static event owner, source and accepted invocation, kept separate from the character recipient.</summary>
         public WorldSimulation.AreaTriggerContext? TriggerContext { get; init; }
 

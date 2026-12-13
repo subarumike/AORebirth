@@ -82,7 +82,13 @@ public enum ScriptOpCode : byte
     /// Re-posts the NPC: its home for leash and return becomes the point. A, B, D as <see cref="MoveTo"/>; D = 4 is
     /// the NPC's current position ("Here").
     /// </summary>
-    SetHome
+    SetHome,
+
+    /// <summary>A = gfx id value ref for a SpellList effect attached to the NPC.</summary>
+    SpellGfx,
+
+    /// <summary>A = exact spawn hash in the string table, B = search radius in meters.</summary>
+    EngageNearby
 }
 
 public enum GfxAnchor
@@ -111,7 +117,8 @@ public enum ScriptPredicate
     VarGreaterThan = 3,
     HealthBelow = 4,
     HasTarget = 5,
-    Chance = 6
+    Chance = 6,
+    InCombat = 7
 }
 
 /// <summary>
@@ -275,6 +282,8 @@ public sealed class ScriptPatrol
     public Vector3[] Waypoints { get; }
 
     public bool Run { get; }
+
+    public bool ResumeAfterEvade { get; init; }
 }
 
 public sealed class ScriptWander

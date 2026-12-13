@@ -413,6 +413,9 @@ namespace ZoneEngine_New.Core.GameData
                 : [];
         }
 
+        public WorldSimulation.PlacedUseTeleport? GetDirectUseTeleport(int playfield, int statelType, uint statelInstance)
+            => _teleportDestinations?.GetDirectUse(playfield, statelType, statelInstance);
+
         public bool TryGetTeleportLanding(
             int playfield,
             int statelType,

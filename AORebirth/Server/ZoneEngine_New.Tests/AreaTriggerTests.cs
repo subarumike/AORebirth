@@ -80,6 +80,36 @@ namespace ZoneEngine_New.Tests
             Assert.IsTrue(f.Triggers.IsUseEnabled(control));
         }
 
+        [DataTestMethod]
+        [DataRow(0)]
+        [DataRow(100)]
+        public void OnlyAnExplicitUseAppliesThePlacedTeleportPermissionToMixedEventRows(int delay)
+        {
+            var route = new TeleportRoute
+            {
+                Playfield = 0, StatelType = (int)IdentityType.Terminal, StatelInstance = 10,
+                DestinationPlayfield = 15, DestinationX = 60, DestinationY = 5, DestinationZ = 20,
+                OnUseTeleport = new(10, 0, 11, 1, 2, 8)
+            };
+            using var f = new TriggerTestWorld(directUseRoutes: new TeleportDestinationCatalog([route]));
+            var teleport = new ItemSpell
+            {
+                FunctionType = (int)FunctionType.Teleport, Target = 2, TickCount = 1,
+                TickInterval = (uint)delay, Arguments = [11, 1, 2, 0]
+            };
+            var owner = f.Add(10, 0, 0, 0, Area(0), teleport);
+            f.First.Position = new Vector3(0, 1, 0);
+            Assert.IsTrue(f.Triggers.BeginUse(owner, f.First));
+            Advance(f, 3);
+            Assert.AreEqual(0f, f.First.Position.xf, "The original destination bypassed the direct-use permission.");
+
+            // A separate signal can run the same object's OnUse rows. It must retain the native destination.
+            var signal = Context(f, owner) with { ExecutionTarget = f.First };
+            Assert.IsTrue(f.Triggers.TryExecute(Area(2, 3), signal));
+            Advance(f, 3);
+            Assert.AreEqual(11f, f.First.Position.xf);
+        }
+
         [TestMethod]
         public void AnotherPlayfieldCannotSupplyTriggerExecutionContext()
         {
