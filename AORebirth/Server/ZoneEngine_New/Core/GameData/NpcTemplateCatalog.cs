@@ -131,6 +131,9 @@ namespace ZoneEngine_New.Core.GameData
                 if (bands == null || bands.Length == 0)
                     continue;
 
+                foreach (NpcLevelBand band in bands)
+                    band?.FixedShop?.Validate(hash, band.Equipment);
+
                 if (bands.Any(band => band == null || band.Meshes?.Any(mesh => mesh == null) == true))
                     throw new JsonException("Invalid level band or mesh in NPC template " + hash);
                 Array.Sort(bands, static (left, right) => left.Level.CompareTo(right.Level));
@@ -475,6 +478,7 @@ namespace ZoneEngine_New.Core.GameData
                 MaxLevel = max,
                 UnresolvedPlaceholder = isFallback,
                 Equipment = CopyPairs(nearest.Equipment),
+                FixedShop = nearest.FixedShop,
                 Textures = CopyStats(nearest.Textures),
                 Meshes = (nearest.Meshes ?? []).Select(mesh => new Mesh
                 {
@@ -727,6 +731,8 @@ namespace ZoneEngine_New.Core.GameData
         public int KnuBotId { get; set; }
 
         public List<List<int>> Equipment { get; set; } = new();
+
+        public FixedShopDefinition? FixedShop { get; set; }
 
         public Dictionary<int, int>? Textures { get; set; }
 

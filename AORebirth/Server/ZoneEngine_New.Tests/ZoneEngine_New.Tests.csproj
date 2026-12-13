@@ -310,4 +310,10 @@
     <Compile Remove="@(Compile)" />
     <Compile Include="TestDoubles.cs;AdonisWaterExitTests.cs;InventoryActionTests.cs;AdonisCorpseLootTests.cs;AdonisAppearanceWireTests.cs;AdonisSpawnLifecycleTests.cs;AdonisContinuousTraversalTests.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(FixedShopFocusedTests)' == 'true'">
+    <ProjectReference Remove="@(ProjectReference)" />
+    <ProjectReference Include="..\ZoneEngine_New\ZoneEngine_New.csproj" />
+    <Compile Remove="@(Compile)" />
+    <Compile Include="TestDoubles.cs;FixedShopTests.cs" />
+  </ItemGroup>
 </Project>

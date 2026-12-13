@@ -252,6 +252,35 @@ namespace ZoneEngine_New.Core.Trade
             _idleSinceMs = Environment.TickCount64;
         }
 
+        // An explicitly exhaustive native category has one fixed QL per child.
+        // Never sample it, truncate it to the random stock limit or sell its access item.
+        internal bool TryLoadFixedStock(IGameData data, IItemTemplateCatalog catalog, string hash, int accessItem)
+        {
+            if (!data.TryGetHashTemplate(hash, out var children) || children.Count == 0)
+                return false;
+
+            var slots = new List<ShopStockSlot>(children.Count);
+            var seen = new HashSet<int>();
+            foreach (string child in children)
+            {
+                if (!data.TryGetHashInstance(child, out var family) || family.TemplateIds is not [int id]
+                    || id == accessItem || !seen.Add(id)
+                    || !catalog.TryGet(id, out var template) || template.Quality <= 0)
+                    return false;
+                slots.Add(new ShopStockSlot(id, id, template.Quality, child));
+            }
+
+            // Preserve indices for concurrent shoppers. Only replace after the last window closes.
+            if (_openTrades != 0)
+                return slots.Count == _slots.Count && _slots.All(slot => seen.Contains(slot.LowId));
+
+            _slots.Clear();
+            _slots.AddRange(slots);
+            IsGenerated = true;
+            _sorted = false;
+            return true;
+        }
+
         public bool IsIdleExpired()
         {
             if (_openTrades > 0)
