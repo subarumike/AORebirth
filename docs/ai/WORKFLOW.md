@@ -32,6 +32,45 @@ control.
 
 ## First Checks
 
+### Scoped DATA_ONLY preparation and checkpoint recovery
+
+Use `--scoped-data-only <ignored-selection.json>` with the existing
+`prepare-build`, `reconcile-content` and `reuse-data-only` commands when an
+explicitly approved content closure retains an older accepted runtime. Supply
+`--content-source-worktree <clean-linked-source-view>` when the canonical
+checkout contains another owner's active development. The running contract
+must belong to that clean view and the same Git common directory.
+
+The selection names its hash-bound prior Windows acceptance, exact content paths
+and expected upstream blob identities, reviewed unchanged consumer source paths,
+approved public additions already present in canonical data, and the actual
+owner instruction. An optional verified private Git object cache supplies bytes
+only after fresh authenticated upstream tree lookup. It cannot replace authority.
+The helper generates all reconciliation, recovery and binary reuse receipts.
+
+Recovery verifies the complete observed dataset against the accepted manifest
+plus exact current public additions. It retains the recorded checkpoint and
+actual drift before-images. No receipt is rewritten. Reconciliation changes only
+the selected paths, records every deferred authority change, preserves unrelated
+file identities, and restores changed files after failed activation. Later
+ordinary reconciliation still sees the deferred content, including catalogs
+awaiting their corresponding runtime release.
+
+The resulting `PUBLIC_MASTER_SHA` identifies the retained accepted runtime;
+`PUBLIC_FETCH.TIP_SHA` and the scoped content proof identify current repository
+authority. All retained binaries are measured. Changed runtime consumers,
+selected content drift, incomplete selection, unexplained canonical differences
+or changed authorization reject reuse. No compiler is invoked.
+
+For release startup from the clean source view, set the process-local
+`AO_REBIRTH_STARTUP_REPOSITORY_ROOT` to the canonical owning checkout and invoke
+that source view's existing `start-engines.cmd -ReleaseBuildAttempt <receipt>`.
+The launcher requires the governed attempt and a shared Git common directory,
+uses the owning checkout's database preflight and installed binaries, and calls
+the source view's matching contract verifier. This preserves other owners' work.
+Record the actual startup normally and stop for fresh owner acceptance; prior
+acceptance proves binary lineage and cannot accept the new content/startup.
+
 ### Manual Windows GameData-only acceptance
 
 After governed reconciliation, prepare a reuse attempt against a prior

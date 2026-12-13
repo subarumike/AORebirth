@@ -12,6 +12,20 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$sourceRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = $sourceRoot
+if (-not [string]::IsNullOrWhiteSpace($env:AO_REBIRTH_STARTUP_REPOSITORY_ROOT)) {
+    $root = [IO.Path]::GetFullPath($env:AO_REBIRTH_STARTUP_REPOSITORY_ROOT)
+    if ([string]::IsNullOrWhiteSpace($ReleaseBuildAttempt)) {
+        throw "An alternate engine repository root requires an exact governed release attempt."
+    }
+    $commonSource = & git -C $sourceRoot rev-parse --path-format=absolute --git-common-dir
+    if ($LASTEXITCODE -ne 0) { throw "Startup source is not a linked product checkout." }
+    $commonRuntime = & git -C $root rev-parse --path-format=absolute --git-common-dir
+    if ($LASTEXITCODE -ne 0 -or $commonSource -ne $commonRuntime) {
+        throw "Startup source and retained runtime must belong to the same product repository."
+    }
+}
 
 if ($LegacyZoneEngine) {
     throw "Legacy ZoneEngine has been retired. ZoneEngine_New is the only supported zone backend; no engine was started or stopped."
@@ -41,12 +55,11 @@ if (-not [string]::IsNullOrEmpty($processPath)) {
     [System.Environment]::SetEnvironmentVariable("Path", $processPath, "Process")
 }
 
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $releaseAttemptInfo = $null
 $releaseAttemptPath = $null
 $releaseAttemptHash = $null
 if (-not [string]::IsNullOrWhiteSpace($ReleaseBuildAttempt)) {
-    & (Join-Path $root "tools\windows_release_contract.cmd") verify-startup-attempt --repository-root $root --build-attempt $ReleaseBuildAttempt
+    & (Join-Path $sourceRoot "tools\windows_release_contract.cmd") verify-startup-attempt --repository-root $root --build-attempt $ReleaseBuildAttempt
     if ($LASTEXITCODE -ne 0) {
         throw "Release startup requires a successful current source/content/build attempt."
     }

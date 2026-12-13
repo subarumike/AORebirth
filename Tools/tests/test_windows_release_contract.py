@@ -75,13 +75,15 @@ def make_generated_fixture(root, data=b"new generated fixture"):
     return path, receipt, proof
 
 
-def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-01-01", catalog=b'{"upstream":1,"private":2}\n'):
+def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-01-01", catalog=b'{"upstream":1,"private":2}\n', additional_files=None):
     """Synthetic dataset and measured-looking fixture; never a real release."""
     root = Path(root)
     canonical = root / "canonical"
     canonical.mkdir(parents=True)
     (canonical / "catalog.json").write_bytes(catalog)
     (canonical / "items.dat").write_bytes(b"generated-fixture")
+    for name, data in (additional_files or {}).items():
+        (canonical / name).write_bytes(data)
     required = gate.release_catalog_contract().required_catalog_paths(ROOT) if catalogs else ()
     for path in required:
         target = canonical / path
@@ -96,7 +98,7 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-0
     snapshots = {authority: {"BASE_SHA": sha, "CURRENT_SHA": sha, "BEFORE": {}, "AFTER": {}}
                  for authority, sha in (("PRIVATE_CONTENT_UPSTREAM", DUMP), ("PUBLIC_PRODUCT_DATA", PUBLIC))}
     catalog_source = {row["path"]: {key: row[key] for key in ("blob", "size")}
-                      for row in rows if row["path"] in required}
+                      for row in rows if row["path"] in required or row["path"] in (additional_files or {})}
     snapshots["PRIVATE_CONTENT_UPSTREAM"].update(BEFORE=catalog_source, AFTER=catalog_source)
     reconciliation = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP,
                       "CANONICAL_BEFORE_MANIFEST": index, "WINDOWS_GAMEDATA_MANIFEST": index,
@@ -1966,6 +1968,222 @@ class ReleaseContractTests(unittest.TestCase):
         script = (ROOT / "NewZoneEngineBuild/build.cmd").read_text()
         self.assertLess(script.index("run-build"), script.index("call :RestorePackagesConfig"))
         self.assertLess(script.index("verify-build-token"), script.index("stop-engines.cmd"))
+
+
+class ScopedDataOnlyTests(unittest.TestCase):
+    """Synthetic offline receipts exercise governance; they never authorize a release."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.old, self.profile = make_portable_fixture(self.root, catalogs=True,
+            additional_files={"WaterExits.json": b'{"water":1}', "Tradeskills.json": b'{"legacy":true}'})
+        self.canonical = Path(self.profile["CANONICAL_GAMEDATA_ROOT"])
+        self.state = self.root / "state"
+        self.state.mkdir()
+        self.profile.update(STATE_ROOT=str(self.state), PROTECTED_GENERATED_FILES=["items.dat"])
+        self.baseline = self.old / "acceptance.json"
+        original = gate.read_json(self.old / "reconciliation-summary.json")
+        before = gate.read_json(self.old / "manifest.json")
+        recorded_rows = [gate.content_identity(b'{"modern":true}', row['path']) if row['path'] == 'Tradeskills.json' else row for row in before]
+        recorded = self.state / "recorded"
+        recorded.mkdir()
+        gate.write_json(recorded / "manifest.json", recorded_rows)
+        old_plan = {**original, "CANONICAL_MANIFEST": gate.descriptor(recorded, recorded / "manifest.json"),
+                    "WINDOWS_GAMEDATA_MANIFEST": gate.validate_manifest(recorded_rows)}
+        gate.write_json(recorded / "reconciliation.json", old_plan)
+        gate.write_json(self.state / "canonical-state.json", {**{k: old_plan[k] for k in gate.TUPLE},
+            "APPLIED_RECONCILIATION_BUNDLE": str(recorded),
+            "APPLIED_RECONCILIATION_SHA256": gate.digest((recorded / "reconciliation.json").read_bytes())})
+        self.travel = b'{"approvedPublicAddition":true}'
+        (self.canonical / "ShadowlandsTravel.json").write_bytes(self.travel)
+        self.instruction = self.root / "instruction.txt"
+        self.instruction.write_text("Implement scoped DATA_ONLY WaterExits.json with the accepted runtime; preserve legacy Tradeskills.json.", encoding="utf-8")
+        self.request = {"FORMAT_VERSION": 1, "BASELINE_ACCEPTANCE": {"PATH": str(self.baseline), "SHA256": gate.digest(self.baseline.read_bytes())},
+            "RECOVERY_PUBLIC_ADDITIONS": ["ShadowlandsTravel.json"],
+            "CONTENT_PATHS": {"PUBLIC_PRODUCT_DATA": [], "PRIVATE_CONTENT_UPSTREAM": ["WaterExits.json"]},
+            "CONSUMER_PATHS": ["AORebirth/Server/ZoneEngine_New/Core/WorldSimulation/WaterExitCatalog.cs"],
+            "APPROVAL": {"BY": "Mike", "INSTRUCTION_PATH": str(self.instruction),
+                "INSTRUCTION_SHA256": gate.digest(self.instruction.read_bytes()), "TEXT": self.instruction.read_text(encoding="utf-8")}}
+        self.request_path = self.root / "request.json"
+        gate.write_json(self.request_path, self.request)
+        self.blobs = {gate.blob(b'{"water":1}'): b'{"water":1}', gate.blob(b'{"water":2}'): b'{"water":2}'}
+        self.sources = {role: dict(row["AFTER"]) for role, row in original["SOURCE_SNAPSHOTS"].items()}
+        self.sources["PRIVATE_CONTENT_UPSTREAM"].update({"WaterExits.json": {"blob": gate.blob(b'{"water":2}'), "size": len(b'{"water":2}')},
+            "Tradeskills.json": {"blob": gate.blob(b'{"modern":true}'), "size": len(b'{"modern":true}')}})
+        self.sources["PUBLIC_PRODUCT_DATA"]["ShadowlandsTravel.json"] = {"blob": gate.blob(self.travel), "size": len(self.travel)}
+        self.request["CONTENT_EXPECTATIONS"] = {"PUBLIC_PRODUCT_DATA": {}, "PRIVATE_CONTENT_UPSTREAM": {
+            "WaterExits.json": self.sources["PRIVATE_CONTENT_UPSTREAM"]["WaterExits.json"]}}
+        gate.write_json(self.request_path, self.request)
+        (self.root / "start-engines.ps1").write_bytes(b"synthetic scoped launcher")
+        def fetch(*args, **kwargs):
+            stamp = gate.now()
+            return ("c" * 40, "d" * 40,
+                {"ROLE": "PUBLIC_PRODUCT", "METHOD": "GIT_FETCH", "RESULT": "SUCCESS", "TIP_SHA": "c" * 40, "FETCHED_AT_UTC": stamp},
+                {"ROLE": "PRIVATE_CONTENT_UPSTREAM", "METHOD": "AUTHENTICATED_GITHUB_API", "RESULT": "SUCCESS", "TIP_SHA": "d" * 40, "FETCHED_AT_UTC": stamp})
+        patches = [mock.patch.object(gate, "ignored_content_evidence", side_effect=lambda root, path: Path(path).resolve()),
+                   mock.patch.object(gate, "public_ancestor"), mock.patch.object(gate, "data_only_source_changes", return_value=[]),
+                   mock.patch.object(gate, "git", side_effect=lambda root, *args: ("f" * 40).encode() if args[0] == "rev-parse" else b""),
+                   mock.patch.object(gate, "fresh_sources", side_effect=fetch),
+                   mock.patch.object(gate, "tree_files", side_effect=lambda root, profile, role, sha: self.sources[role]),
+                   mock.patch.object(gate, "source_blob", side_effect=lambda root, profile, role, oid: self.blobs[oid])]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def prepare(self):
+        return gate.prepare_scoped_data_only(self.root, self.profile, self.request_path)
+
+    def test_scoped_recovery_preserves_legacy_and_unselected_identity(self):
+        legacy = self.canonical / "Tradeskills.json"
+        original_identity = gate.file_state(legacy)
+        bundle, attempt, plan, _, _ = self.prepare()
+        self.assertEqual([r['PATH'] for r in plan['SCOPED_DATA_ONLY']['DRIFT_BEFORE_IMAGES']], ['ShadowlandsTravel.json', 'Tradeskills.json'])
+        self.assertEqual(plan['SCOPED_DATA_ONLY']['DEFERRED_SOURCE_CHANGES']['PRIVATE_CONTENT_UPSTREAM'], [{'PATH': 'Tradeskills.json', 'STATUS': 'M'}])
+        gate.apply_scoped_data_only(self.root, self.profile, self.request_path, gate.digest(gate.encoded(plan)))
+        self.assertEqual(legacy.read_bytes(), b'{"legacy":true}')
+        self.assertEqual(gate.file_state(legacy), original_identity)
+        self.assertEqual((self.canonical / 'WaterExits.json').read_bytes(), b'{"water":2}')
+        with redirect_stdout(io.StringIO()):
+            gate.reuse_scoped_data_only(self.root, self.profile, self.baseline, gate.digest(self.baseline.read_bytes()), self.request_path)
+        built = gate.read_json(bundle / 'build-attempt.json')
+        self.assertEqual(built['PUBLIC_MASTER_SHA'], PUBLIC)
+        self.assertEqual(built['PUBLIC_FETCH']['TIP_SHA'], 'c' * 40)
+        self.assertEqual(built['PRODUCT_COMPILER_HOOKS'], [])
+        self.assertEqual(built['PHASE_TIMINGS']['WINDOWS_COMPILATION_SECONDS'], 0)
+        self.assertEqual(built['WINDOWS_USER_ACCEPTED'], 'NO')
+        gate.require_successful_attempt(bundle, built, repository_root=self.root)
+        bad_cache = copy.deepcopy(built)
+        bad_cache['SCOPED_CANONICAL_FILE_STATES']['SHA256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'Evidence digest mismatch'):
+            gate.require_successful_attempt(bundle, bad_cache, repository_root=self.root)
+        with (mock.patch.object(gate, 'canonical_content_source_worktree', return_value=self.root),
+              mock.patch.object(gate, 'fresh_public', return_value='c' * 40), mock.patch.object(gate, 'source_exact')):
+            gate.current_matches(self.root, self.profile, bundle, built)
+            (self.canonical / 'WaterExits.json').write_bytes(b'{"water":999}')
+            with self.assertRaisesRegex(ValueError, 'GameData bytes differ'):
+                gate.current_matches(self.root, self.profile, bundle, built)
+            (self.canonical / 'WaterExits.json').write_bytes(b'{"water":2}')
+            gate.current_matches(self.root, self.profile, bundle, built)
+        with self.assertRaises((ValueError, OSError)):
+            gate.load_accepted_release(self.root, bundle / 'acceptance.json')
+
+    def test_scoped_recovery_rejects_unexplained_drift(self):
+        (self.canonical / 'Tradeskills.json').write_bytes(b'{"notAccepted":true}')
+        with self.assertRaisesRegex(ValueError, 'drift is not covered'):
+            self.prepare()
+
+    def test_scoped_recovery_rejects_changed_before_image(self):
+        bundle, _, plan, _, _ = self.prepare()
+        row = plan['SCOPED_DATA_ONLY']['DRIFT_BEFORE_IMAGES'][1]
+        gate.checked(bundle, row['CONTENT']['PATH']).write_bytes(b'tampered')
+        with self.assertRaises(ValueError):
+            gate.validate_reconciliation(bundle, plan)
+
+    def test_scoped_apply_rejects_drift_after_preflight(self):
+        _, _, plan, _, _ = self.prepare()
+        (self.canonical / 'Tradeskills.json').write_bytes(b'{"drift":true}')
+        with self.assertRaisesRegex(ValueError, 'file identities changed'):
+            gate.apply_scoped_data_only(self.root, self.profile, self.request_path, gate.digest(gate.encoded(plan)))
+        self.assertEqual((self.canonical / 'WaterExits.json').read_bytes(), b'{"water":1}')
+
+    def test_scoped_apply_rolls_back_failed_activation(self):
+        _, _, plan, _, _ = self.prepare()
+        state = (self.state / 'canonical-state.json').read_bytes()
+        with mock.patch.object(gate.os, 'replace', side_effect=OSError('injected activation failure')):
+            with self.assertRaisesRegex(OSError, 'injected activation'):
+                gate.apply_scoped_data_only(self.root, self.profile, self.request_path, gate.digest(gate.encoded(plan)))
+        self.assertEqual((self.canonical / 'WaterExits.json').read_bytes(), b'{"water":1}')
+        self.assertEqual((self.state / 'canonical-state.json').read_bytes(), state)
+        self.assertFalse(list(self.canonical.glob('*.release-contract-tmp')))
+
+    def test_scoped_closure_rejects_missing_selected_change_and_forged_consumer(self):
+        bundle, _, plan, _, _ = self.prepare()
+        for mutate in ('closure', 'consumer'):
+            bad = copy.deepcopy(plan)
+            if mutate == 'closure':
+                bad['SOURCE_SNAPSHOTS']['PRIVATE_CONTENT_UPSTREAM']['AFTER']['Tradeskills.json'] = self.sources['PRIVATE_CONTENT_UPSTREAM']['Tradeskills.json']
+            else:
+                bad['SCOPED_DATA_ONLY']['CONSUMERS'][0].update(RUNTIME_BLOB='e' * 40, AUTHORITY_BLOB='e' * 40)
+            with self.assertRaises(ValueError):
+                gate.validate_reconciliation(bundle, bad)
+
+    def test_scoped_preflight_rejects_changed_validated_inputs_and_authority(self):
+        self.sources['PRIVATE_CONTENT_UPSTREAM']['WaterExits.json'] = {'blob': 'e' * 40, 'size': 7}
+        with self.assertRaisesRegex(ValueError, 'Validated selected content identities changed'):
+            self.prepare()
+
+    def test_scoped_file_removal_and_addition_preserve_complete_manifest(self):
+        self.sources['PRIVATE_CONTENT_UPSTREAM'].pop('WaterExits.json')
+        self.request['CONTENT_EXPECTATIONS']['PRIVATE_CONTENT_UPSTREAM']['WaterExits.json'] = None
+        self.request['CONTENT_EXPECTATIONS']['PRIVATE_CONTENT_UPSTREAM']['SpawnExclusions.json'] = {'blob': gate.blob(b'[]'), 'size': 2}
+        self.request['CONTENT_PATHS']['PRIVATE_CONTENT_UPSTREAM'] = ['SpawnExclusions.json', 'WaterExits.json']
+        self.sources['PRIVATE_CONTENT_UPSTREAM']['SpawnExclusions.json'] = {'blob': gate.blob(b'[]'), 'size': 2}
+        self.blobs[gate.blob(b'[]')] = b'[]'
+        text = self.instruction.read_text(encoding='utf-8') + ' Add SpawnExclusions.json.'
+        self.instruction.write_text(text, encoding='utf-8')
+        self.request['APPROVAL'].update(TEXT=text, INSTRUCTION_SHA256=gate.digest(self.instruction.read_bytes()))
+        gate.write_json(self.request_path, self.request)
+        _, _, plan, _, _ = self.prepare()
+        with redirect_stdout(io.StringIO()):
+            gate.apply_scoped_data_only(self.root, self.profile, self.request_path, gate.digest(gate.encoded(plan)))
+        self.assertFalse((self.canonical / 'WaterExits.json').exists())
+        self.assertEqual((self.canonical / 'SpawnExclusions.json').read_bytes(), b'[]')
+        actual, _ = gate.inventory(self.canonical)
+        self.assertEqual(gate.validate_manifest(actual), plan['WINDOWS_GAMEDATA_MANIFEST'])
+
+    def test_scoped_changed_binary_cannot_reuse_acceptance(self):
+        _, _, plan, _, _ = self.prepare()
+        with redirect_stdout(io.StringIO()):
+            gate.apply_scoped_data_only(self.root, self.profile, self.request_path, gate.digest(gate.encoded(plan)))
+        (self.root / gate.OUTPUTS[0]).write_bytes(b'changed binary')
+        with self.assertRaisesRegex(ValueError, 'binary bytes differ'):
+            gate.reuse_scoped_data_only(self.root, self.profile, self.baseline, gate.digest(self.baseline.read_bytes()), self.request_path)
+
+    def test_scoped_unknown_runtime_and_approval_tampering_fail_closed(self):
+        self.instruction.write_text('unrelated owner text', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'actual owner instruction'):
+            self.prepare()
+
+    def test_scoped_root_switch_requires_governed_shared_checkout(self):
+        source = (ROOT / 'start-engines.ps1').read_text(encoding='utf-8')
+        wrapper = (ROOT / 'start-engines.cmd').read_text(encoding='utf-8')
+        self.assertIn('alternate engine repository root requires an exact governed release attempt', source)
+        self.assertIn('$commonSource -ne $commonRuntime', source)
+        self.assertIn('Join-Path $sourceRoot "tools\\windows_release_contract.cmd"', source)
+        self.assertIn('%ENGINE_REPOSITORY_ROOT%\\preflight-database.cmd', wrapper)
+
+    def test_scoped_deferred_catalog_is_visible_to_the_next_ordinary_reconciliation(self):
+        _, _, plan, _, _ = self.prepare()
+        with redirect_stdout(io.StringIO()):
+            gate.apply_scoped_data_only(self.root, self.profile, self.request_path, gate.digest(gate.encoded(plan)))
+        checkpoint = gate.read_json(self.state / 'canonical-state.json')
+        bundle = self.state / 'next-ordinary'
+        bundle.mkdir()
+        rows, _ = gate.inventory(self.canonical)
+        gate.write_json(bundle / 'before-manifest.json', rows)
+        for data in (b'{"legacy":true}', b'{"modern":true}'):
+            self.blobs[gate.blob(data)] = data
+        next_plan, projected = gate.reconcile_plan(self.root, self.profile, bundle, 'c' * 40, 'd' * 40, checkpoint, rows)
+        # Ordinary intake also excludes the deliberately unclassified catalog.json fixture.
+        self.assertEqual(projected, {'Tradeskills.json': b'{"modern":true}', 'catalog.json': None})
+        self.assertEqual([r['PATH'] for r in next_plan['CHANGES']], ['Tradeskills.json'])
+        gate.validate_reconciliation(bundle, next_plan)
+
+    def test_scoped_before_image_reuses_receipt_payload_without_linking_canonical_data(self):
+        source_bundle = self.root / 'source-image'
+        source_bundle.mkdir()
+        data = b'previous immutable receipt bytes'
+        image = gate.stash(source_bundle, 'old', data)
+        target_bundle = self.root / 'target-image'
+        target_bundle.mkdir()
+        result = gate.scoped_before_image(target_bundle, 'before', source_bundle,
+            {'CHANGES': [{'PATH': 'Tradeskills.json', 'CANONICAL_BEFORE': image}]}, 'Tradeskills.json', data)
+        self.assertEqual(gate.load_optional(target_bundle, result), data)
+        self.assertEqual(gate.load_descriptor(target_bundle, result).stat().st_ino, gate.load_descriptor(source_bundle, image).stat().st_ino)
 
 
 class PatchSourceSelectionTests(unittest.TestCase):
