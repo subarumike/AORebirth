@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Native faction acquisition policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["Version", "Expansion", "Counters", "NativeSetValues", "Kills"],
+  "properties": {
+    "Version": {"const": 1},
+    "Expansion": {"type": "integer", "minimum": 0},
+    "Counters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["OTArmedForces", "ClanSentinels", "OTMed", "ClanGaia", "OTTrans", "ClanVanguards", "GOS", "OTFollowers", "OTOperator", "OTUnredeemed", "ClanDevoted", "ClanConserver", "ClanRedeemed"],
+      "properties": {
+        "OTArmedForces": {"$ref": "#/$defs/counter"},
+        "ClanSentinels": {"$ref": "#/$defs/counter"},
+        "OTMed": {"$ref": "#/$defs/counter"},
+        "ClanGaia": {"$ref": "#/$defs/counter"},
+        "OTTrans": {"$ref": "#/$defs/counter"},
+        "ClanVanguards": {"$ref": "#/$defs/counter"},
+        "GOS": {"$ref": "#/$defs/counter"},
+        "OTFollowers": {"$ref": "#/$defs/counter"},
+        "OTOperator": {"$ref": "#/$defs/counter"},
+        "OTUnredeemed": {"$ref": "#/$defs/counter"},
+        "ClanDevoted": {"$ref": "#/$defs/counter"},
+        "ClanConserver": {"$ref": "#/$defs/counter"},
+        "ClanRedeemed": {"$ref": "#/$defs/counter"}
+      }
+    },
+    "NativeSetValues": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer"}},
+    "Kills": {"type": "array", "items": {"$ref": "#/$defs/kill"}}
+  },
+  "$defs": {
+    "counter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["Initial", "Minimum", "Maximum"],
+      "properties": {"Initial": {"const": 0}, "Minimum": {"type": "integer", "maximum": -1}, "Maximum": {"type": "integer", "minimum": 1}}
+    },
+    "change": {
+      "type": "object", "additionalProperties": false,
+      "required": ["Counter", "Direction", "Ceiling", "StandingPercent", "GapPercent", "MinimumAward"],
+      "properties": {
+        "Counter": {"type": "string", "minLength": 1},
+        "Direction": {"enum": [-1, 1]},
+        "Ceiling": {"type": "integer", "minimum": 0},
+        "StandingPercent": {"type": "number", "minimum": 0, "maximum": 100},
+        "GapPercent": {"type": "number", "minimum": 0, "maximum": 100},
+        "MinimumAward": {"type": "integer", "minimum": 0}
+      }
+    },
+    "kill": {
+      "type": "object", "additionalProperties": false,
+      "required": ["Hash", "MonsterData", "MinimumLevel", "MaximumLevel", "AllowRaids", "Sharing", "AwardOrder", "Evidence", "Rewards"],
+      "properties": {
+        "Hash": {"type": "string", "minLength": 1},
+        "MonsterData": {"type": "integer", "minimum": 1},
+        "MinimumLevel": {"type": "integer", "minimum": 1},
+        "MaximumLevel": {"type": "integer", "minimum": 1},
+        "AllowRaids": {"type": "boolean"},
+        "Sharing": {"const": "FullPerMember"},
+        "AwardOrder": {"const": "AfterExperience"},
+        "Evidence": {"type": "string", "minLength": 1},
+        "Rewards": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/change"}}
+      }
+    }
+  }
+}

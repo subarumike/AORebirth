@@ -280,7 +280,7 @@ public sealed class ShadowKnowledgeProgressionTests
         using var world = new ProgressionWorld();
         var ordinary = world.Player(199);
         var shadow = world.Player(200, instance: 124);
-        var attribution = new Character.KillXpAttribution(200, [new(100000, [ordinary, shadow])], [],
+        var attribution = new Character.KillXpAttribution(200, [new(100000, [ordinary, shadow])], [], [], null,
             world.Data, world.Rules, world.Rules.Xp, sl, true);
         var result = attribution.Plan(_ => null);
         Assert.AreEqual(2, result.Awards.Length);

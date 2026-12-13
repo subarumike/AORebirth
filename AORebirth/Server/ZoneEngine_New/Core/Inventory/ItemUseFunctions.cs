@@ -82,6 +82,11 @@ namespace ZoneEngine_New.Core.Inventory
                     return DrainHit(target, source, spell, addDamage, Origin(templateId, sourceTemplate));
                 case FunctionType.Set:
                     return Set(target, spell);
+                case FunctionType.Faction:
+                    return target is Player factionPlayer && spell.ArgumentCount == 2
+                        && spell.TryReadInt(0, out int factionStat) && spell.TryReadInt(1, out int factionValue)
+                        && target.Playfield?.GetService<IGameData>() is { } factionData
+                        && factionPlayer.SetNativeFaction((CharacterStat)factionStat, factionValue, factionData.Factions);
                 case FunctionType.SetFlag:
                     return SetFlag(target, spell);
                 case FunctionType.ClearFlag:

@@ -167,7 +167,7 @@ public sealed class WorldKillXpPlanTests
         player.Rebase();
         WorldKillXpPlan predecessor = player.PlanWorldKillXp(
             [new(false, Earned, WithSideBonus, 10, false)], world.Data, world.Gameplay);
-        var captured = new Character.KillXpAttribution(1, [new(40, [player])], [], world.Data, world.Gameplay,
+        var captured = new Character.KillXpAttribution(1, [new(40, [player])], [], [], null, world.Data, world.Gameplay,
             world.Gameplay.Xp, shadowlands: false, freezeProgression: true);
 
         player.Stats.Set(CharacterStat.XP, 0);
@@ -195,7 +195,7 @@ public sealed class WorldKillXpPlanTests
         player.Stats.Set(CharacterStat.XP, 2950);
         WorldKillXpPlan predecessor = player.PlanWorldKillXp(
             [new(false, Earned, WithSideBonus, 10, false)], world.Data, world.Gameplay);
-        var captured = new Character.KillXpAttribution(1, [], [new(10000, [player])], world.Data, world.Gameplay,
+        var captured = new Character.KillXpAttribution(1, [], [new(10000, [player])], [], null, world.Data, world.Gameplay,
             world.Gameplay.Xp, shadowlands: false, freezeProgression: true);
 
         Assert.AreEqual(3, predecessor.LevelAfter);

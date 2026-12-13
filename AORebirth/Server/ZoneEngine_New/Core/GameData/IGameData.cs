@@ -53,6 +53,8 @@ namespace ZoneEngine_New.Core.GameData
 
         ProgressionCatalog Progression => ProgressionCatalog.Empty;
 
+        FactionCatalog Factions => FactionCatalog.Empty;
+
         bool TryGetXpLevel(int level, out XpLevelEntry entry);
 
         int AlienXpLevelCount => 0;

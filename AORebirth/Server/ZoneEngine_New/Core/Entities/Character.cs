@@ -1023,7 +1023,7 @@ namespace ZoneEngine_New.Core.Entities
             bool shadowlands = PlayfieldEntryFlags.ExpansionPlayfield(playfield.MetaData) == 1;
             int victimLevel = Stats.GetOrOne(CharacterStat.Level);
             if (IsPlayer || CollectPresentQualifiers(playfield).Count == 0)
-                return new KillXpAttribution(victimLevel, [], [], gameData, gameplay, xpRules, shadowlands, freezeProgression);
+                return new KillXpAttribution(victimLevel, [], [], [], null, gameData, gameplay, xpRules, shadowlands, freezeProgression);
 
             int family = Stats.Get(CharacterStat.NPCFamily);
             long pool = 0;
@@ -1036,7 +1036,10 @@ namespace ZoneEngine_New.Core.Entities
             List<int> damagers = CollectPresentDamagers(registry);
             KillXpGroup[] regular = pool > 0 ? Groups((int)Math.Min(pool, int.MaxValue), allowRaids: false) : [];
             KillXpGroup[] alien = family == AlienNpcFamily ? Groups(AlienShareBasis, allowRaids: true) : [];
-            return new KillXpAttribution(victimLevel, regular, alien, gameData, gameplay, xpRules, shadowlands, freezeProgression);
+            FactionKillPolicy? faction = FactionPolicy(playfield, gameData);
+            KillXpGroup[] factionGroups = faction == null ? [] : Groups(AlienShareBasis, faction.AllowRaids);
+            return new KillXpAttribution(victimLevel, regular, alien, factionGroups, faction,
+                gameData, gameplay, xpRules, shadowlands, freezeProgression);
 
             KillXpGroup[] Groups(int total, bool allowRaids)
             {
@@ -1053,6 +1056,14 @@ namespace ZoneEngine_New.Core.Entities
                 return groups.ToArray();
             }
         }
+
+        internal bool HasFactionKillReward(Playfield playfield)
+            => FactionPolicy(playfield, playfield.GetRequiredService<IGameData>()) != null;
+
+        FactionKillPolicy? FactionPolicy(Playfield playfield, IGameData data)
+            => this is NpcCharacter { Pet: null } npc ? data.Factions.Find(npc.MobTemplate?.Hash,
+                Stats.GetOrOne(CharacterStat.Level), Stats.GetOrZero(CharacterStat.MonsterData),
+                PlayfieldEntryFlags.ExpansionPlayfield(playfield.MetaData)) : null;
 
         private List<Player> CollectKillQuestPlayers(Playfield playfield, IReadOnlyList<int> present)
         {
@@ -1158,17 +1169,19 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>Damage shares and nearby team members at the lethal event, before level-dependent eligibility.</summary>
         internal sealed class KillXpAttribution(
-            int victimLevel, IReadOnlyList<KillXpGroup> regular, IReadOnlyList<KillXpGroup> alien, IGameData gameData,
+            int victimLevel, IReadOnlyList<KillXpGroup> regular, IReadOnlyList<KillXpGroup> alien,
+            IReadOnlyList<KillXpGroup> factionGroups, FactionKillPolicy? faction, IGameData gameData,
             GameplaySettings? gameplay, GameplayXp xpRules, bool shadowlands, bool freezeProgression)
         {
             private readonly Dictionary<Player, WorldKillXpInputs>? _inputs = freezeProgression
-                ? Members(regular, alien).ToDictionary(player => player, player => player.CaptureWorldKillXpInputs())
+                ? Members(regular, alien, factionGroups).ToDictionary(player => player, player => player.CaptureWorldKillXpInputs())
                 : null;
 
-            internal Player[] Players { get; } = Members(regular, alien);
+            internal Player[] Players { get; } = Members(regular, alien, factionGroups);
 
-            private static Player[] Members(IReadOnlyList<KillXpGroup> regularGroups, IReadOnlyList<KillXpGroup> alienGroups)
-                => regularGroups.Concat(alienGroups).SelectMany(group => group.Nearby).Distinct().ToArray();
+            private static Player[] Members(IReadOnlyList<KillXpGroup> regularGroups, IReadOnlyList<KillXpGroup> alienGroups,
+                IReadOnlyList<KillXpGroup> factionAwards)
+                => regularGroups.Concat(alienGroups).Concat(factionAwards).SelectMany(group => group.Nearby).Distinct().ToArray();
 
             internal void AwardOrdinary()
             {
@@ -1180,6 +1193,9 @@ namespace ZoneEngine_New.Core.Entities
                         ClientFeedback.Send(player, ClientFeedback.TeammateTooHighForXp);
                 });
                 ShareAlien(static (recipient, amount) => recipient.AwardAlienKillXp(amount), LevelOf);
+                if (faction != null)
+                    foreach (Player recipient in factionGroups.SelectMany(group => group.Nearby).Distinct())
+                        recipient.AwardFaction(faction, gameData, gameplay);
 
                 static int LevelOf(Player player) => player.Stats.GetOrOne(CharacterStat.Level);
             }
@@ -1206,13 +1222,17 @@ namespace ZoneEngine_New.Core.Entities
                     Add(player, new WorldKillXpGrant(true, 0, adjusted, xpRules.Caps.KillXp, true));
                 }, player => AfterRegular(player).Level);
 
+                var factionRecipients = factionGroups.SelectMany(group => group.Nearby).ToHashSet();
+                foreach (Player player in factionRecipients)
+                    grants.TryAdd(player, []);
+
                 var awards = new KillXpAwardPlan[grants.Count];
                 int index = 0;
                 foreach (var pair in grants)
                 {
                     WorldKillXpGrant[] frozenGrants = pair.Value.ToArray();
                     WorldKillXpPlan plan = pair.Key.PlanWorldKillXp(frozenGrants, gameData, gameplay,
-                        prior[pair.Key], inputs[pair.Key]);
+                        prior[pair.Key], inputs[pair.Key], factionRecipients.Contains(pair.Key) ? faction : null);
                     awards[index++] = new KillXpAwardPlan(pair.Key, frozenGrants, plan);
                 }
                 return new KillXpEvaluation(awards, tooLow.ToArray());

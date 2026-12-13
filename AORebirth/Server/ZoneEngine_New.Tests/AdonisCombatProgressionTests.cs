@@ -131,6 +131,7 @@ public sealed partial class AdonisCombatProgressionTests
         readonly ServiceProvider services;
         readonly Playfield field = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
         readonly DynelRegistry registry = new();
+        int nextNpcInstance = 455;
         internal TeamService? Teams { get; }
 
         internal CombatWorld(IGameData data, bool configured = false, int playfield = 4872)
@@ -199,7 +200,7 @@ public sealed partial class AdonisCombatProgressionTests
         internal NpcCharacter Heckler(string hash, int level = 210)
         {
             Assert.IsTrue(data.TryResolveMobTemplate(hash, level, out var template));
-            var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 456 }, new StubItemBuilder())
+            var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = ++nextNpcInstance }, new StubItemBuilder())
             { MobTemplate = template, Playfield = field, Name = template.Name };
             foreach (var pair in data.ComposeNpcStats(template, level))
                 npc.Stats.Set((CharacterStat)pair.Key, pair.Value);
@@ -208,16 +209,17 @@ public sealed partial class AdonisCombatProgressionTests
             return npc;
         }
 
-        internal WorldKillXpPlan CaptureActualKillPlan(Player player, string hash, Player? attacker = null)
+        internal WorldKillXpPlan CaptureActualKillPlan(Player player, string hash, Player? attacker = null,
+            int level = 210, WorldKillXpPlan? previous = null)
         {
-            NpcCharacter npc = Heckler(hash);
+            NpcCharacter npc = Heckler(hash, level);
             WorldKillXpPlan? plan = null;
             // The lifecycle's commit hook freezes this same attribution/plan before publishing death.
             // Exercise its persisted payload with actual damage credit; no fabricated reward grants or database writes.
             npc.CommitSpawnTermination = (combatDeath, complete) =>
             {
                 Assert.IsTrue(combatDeath);
-                plan = npc.CaptureKillXpAttribution(field).Plan(_ => null).Awards.Single(a => ReferenceEquals(a.Player, player)).Plan;
+                plan = npc.CaptureKillXpAttribution(field).Plan(_ => previous).Awards.Single(a => ReferenceEquals(a.Player, player)).Plan;
                 npc.WorldKillXpCaptured = true;
                 complete();
             };

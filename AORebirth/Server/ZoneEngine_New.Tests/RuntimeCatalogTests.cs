@@ -17,6 +17,16 @@ using ZoneEngine_New.Core.Mobs;
 public sealed class RuntimeCatalogTests
 {
     [TestMethod]
+    public void StagedFactionCatalogValidatesNativeCountersAndNpcClosure()
+    {
+        var data = new GameDataStore(new StubLogger(),null,StagedRoot());
+        Assert.AreEqual(1,data.Factions.Version);
+        Assert.AreEqual(13,data.Factions.Counters.Count);
+        Assert.IsTrue(data.Factions.Kills.Length>0);
+        data.Factions.ValidateNpcReferences(data);
+    }
+
+    [TestMethod]
     public void StagedProgressionCatalogLoadsNativeSkPolicyAndExistingThresholds()
     {
         string root = StagedRoot();

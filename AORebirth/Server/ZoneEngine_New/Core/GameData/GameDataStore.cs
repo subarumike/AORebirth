@@ -103,11 +103,15 @@ namespace ZoneEngine_New.Core.GameData
             LoadMonsterData();
             LoadXpLevels();
             LoadAlienXpLevels();
+            Factions = FactionCatalog.Register(GameDataContentProvider.ForBaseRoot(RootPath)).Current.Value;
+            Factions.ValidateNpcReferences(this);
         }
 
         public string RootPath { get; }
 
         public ProgressionCatalog Progression { get; private set; } = ProgressionCatalog.Empty;
+
+        public FactionCatalog Factions { get; }
 
         public RespawnContentCatalog RespawnContent { get; }
 
