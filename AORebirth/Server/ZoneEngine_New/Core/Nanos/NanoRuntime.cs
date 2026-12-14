@@ -773,7 +773,13 @@ namespace ZoneEngine_New.Core.Nanos
             IInventoryRepository inventory,
             DateTime nowUtc)
             => !target.IsDead && LandImmediate(source, target, spell, inventory, items, nowUtc,
-                teamExperienceBonus: spell.IsHostile && IsTeamExperienceBonus(spell));
+                beneficialApplication: spell.IsHostile && IsTeamExperienceBonus(spell));
+
+        // A holder-bound offensive proc keeps its original flags and NCU rules. It is not
+        // an incoming attack on the wearer and must not break other buffs as a debuff.
+        internal static bool TryApplyHolderProc(Character holder, NanoSpell spell, IInventoryRepository inventory,
+            IItemBuilder items, DateTime nowUtc)
+            => !holder.IsDead && LandImmediate(holder, holder, spell, inventory, items, nowUtc, beneficialApplication: true);
 
         static bool IsTeamExperienceBonus(NanoSpell spell)
         {
@@ -802,11 +808,11 @@ namespace ZoneEngine_New.Core.Nanos
             DateTime nowUtc,
             bool gmApply = false,
             bool areaSpread = false,
-            bool teamExperienceBonus = false,
+            bool beneficialApplication = false,
             Action<IReadOnlyList<ActiveNanoRecord>>? persistAdmission = null,
             bool paidServiceHeal = false)
         {
-            bool isHostileApplication = spell.IsHostile && !teamExperienceBonus;
+            bool isHostileApplication = spell.IsHostile && !beneficialApplication;
             if (!gmApply)
             {
                 // The paid friendly service has already validated the NPC's interaction and recipient.

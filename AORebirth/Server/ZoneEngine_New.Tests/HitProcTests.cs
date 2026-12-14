@@ -100,6 +100,54 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void FerociousHitsUsesTheHolderOnlyForTheRegisteredOffensiveProc()
+        {
+            const int registration = 263366, child = 266724;
+            var catalog = new ItemTemplateCatalog(
+                new StubGameData(HashItemCatalog.Parse("{}"), rootPath: GameDataPaths.ResolveRuntimeRoot()), new StubLogger());
+            var items = new ItemBuilder(catalog, new StubLogger());
+            using var world = new TriggerTestWorld(items: items);
+            Player holder = world.First;
+            holder.Stats.Set(CharacterStat.MaxNCU, 100);
+            var opponent = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 100 }, items)
+                { Playfield = world.Playfield, Attackable = true };
+            world.Registry.Register(opponent);
+            NanoSpell nano = NanoSpell.From(items.CreateTemplate(child, child, 1));
+            Assert.IsTrue(nano.IsHostile);
+            Assert.IsTrue(nano.IsSelfOnly);
+            Assert.AreEqual(8, nano.SpellList[EventType.OnUse].Count);
+            var parent = NanoSpell.From(items.CreateTemplate(registration, registration, 1));
+            holder.TryApplyBuff(parent, holder.Identity, DateTime.UtcNow, out Buff? active, out _);
+            Assert.IsNotNull(active);
+            ProcRules.OnWeaponHit(holder, opponent, null, () => 5);
+            Assert.IsFalse(holder.TryGetBuff(child, out _));
+            Assert.IsFalse(opponent.TryGetBuff(child, out _));
+            ProcRules.OnWeaponHit(holder, opponent, null, () => 4);
+            Assert.IsTrue(holder.TryGetBuff(child, out Buff? proc));
+            Assert.AreEqual(holder.Identity, proc!.Source);
+            Assert.IsFalse(opponent.TryGetBuff(child, out _));
+            foreach (ItemSpell effect in nano.SpellList[EventType.OnUse])
+            {
+                Assert.IsTrue(effect.TryReadInt(0, out int stat));
+                Assert.AreEqual(15, holder.Stats.GetOrZero((CharacterStat)stat));
+                Assert.AreEqual(0, opponent.Stats.GetOrZero((CharacterStat)stat));
+            }
+            NanoRuntime.Tick(holder, proc.ExpiresAtUtc);
+            Assert.IsFalse(holder.TryGetBuff(child, out _));
+            Assert.AreEqual(0, holder.Stats.GetOrZero(CharacterStat.MeleeDamageModifier));
+
+            // The same hostile template on an unrelated weapon still uses the opponent.
+            var weapon = TestWorld.CreateItem();
+            weapon.Definition.SpellList[EventType.OnHit] =
+            [
+                new ItemSpell { FunctionType = (int)FunctionType.AddOffProc, Arguments = [100, child] }
+            ];
+            ProcRules.OnWeaponHit(holder, opponent, weapon, () => 99);
+            Assert.IsFalse(holder.TryGetBuff(child, out _));
+            Assert.IsTrue(opponent.TryGetBuff(child, out _));
+        }
+
+        [TestMethod]
         public void SectorSevenGloryMatchesAllSixteenAuthoredWeaponTemplates()
         {
             var catalog = new ItemTemplateCatalog(

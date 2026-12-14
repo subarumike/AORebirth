@@ -21,7 +21,7 @@ namespace ZoneEngine_New.Core.Nanos
     /// </summary>
     internal static class ProcRules
     {
-        readonly record struct WeaponProc(int Chance, int NanoId, bool RequiresNanoDrain = false);
+        readonly record struct WeaponProc(int Chance, int NanoId, bool RequiresNanoDrain = false, bool OnHolder = false);
 
         /// <summary>A connecting weapon hit: the attacker's offensive procs, then the defender's defensive ones.</summary>
         public static void OnWeaponHit(Character attacker, Character defender, Item? weapon, Func<int>? roll = null)
@@ -109,7 +109,7 @@ namespace ZoneEngine_New.Core.Nanos
                 // [chance %, nano]; a few entries list the nano first (AddDefProc [267590, ...]).
                 (int chance, int nanoId) = first > 100 && second <= 100 ? (second, first) : (first, second);
                 if (chance > 0 && nanoId > 0)
-                    (procs ??= new()).Add(new WeaponProc(Math.Min(chance, 100), nanoId));
+                    (procs ??= new()).Add(new WeaponProc(Math.Min(chance, 100), nanoId, OnHolder: spell.ProcOnHolder));
             }
         }
 
@@ -138,6 +138,12 @@ namespace ZoneEngine_New.Core.Nanos
                 NanoSpell nano = NanoSpell.From(template);
                 if (proc.RequiresNanoDrain && !IsRangedDrain(nano))
                     continue;
+
+                if (proc.OnHolder)
+                {
+                    NanoRuntime.TryApplyHolderProc(holder, nano, inventory, items, now);
+                    continue;
+                }
 
                 Character recipient = nano.IsHostile ? opponent : holder;
                 if (recipient.IsDead)

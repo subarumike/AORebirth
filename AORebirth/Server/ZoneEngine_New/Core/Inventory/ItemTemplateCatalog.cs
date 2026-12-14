@@ -15,14 +15,14 @@ namespace ZoneEngine_New.Core.Inventory
     {
         private readonly Dictionary<int, ItemTemplate> _templates;
 
-        /// <summary>Loads item templates from GameData items.dat and validates optional stacking metadata.</summary>
+        /// <summary>Loads item templates from GameData items.dat and validates optional nano metadata.</summary>
         public ItemTemplateCatalog(IGameData gameData, IZoneLogger logger)
         {
             ArgumentNullException.ThrowIfNull(gameData);
             ArgumentNullException.ThrowIfNull(logger);
             string path = Path.Combine(gameData.RootPath, GameDataPaths.ItemsFileName);
             _templates = LoadItemsDat(path, out int loadedCount);
-            ItemBehaviorContent.ApplyNanoStackingOverrides(gameData.RootPath, _templates);
+            ItemBehaviorContent.ApplyNanoOverrides(gameData.RootPath, _templates);
 
             logger.Info(string.Format(CultureInfo.InvariantCulture,
                 "Loaded {0} item templates from {1}", loadedCount, path));

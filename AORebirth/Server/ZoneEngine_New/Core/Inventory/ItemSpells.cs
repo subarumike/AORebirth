@@ -51,6 +51,9 @@ namespace ZoneEngine_New.Core.Inventory
 
         public List<ItemRequirement> Requirements { get; set; } = new();
 
+        // Set only on a catalog-validated offensive proc registration, never on the child nano itself.
+        internal bool ProcOnHolder { get; set; }
+
         public int ArgumentCount => Arguments.Count;
 
         public bool Is(FunctionType function) => FunctionType == (int)function;
@@ -142,6 +145,7 @@ namespace ZoneEngine_New.Core.Inventory
                 TickCount = TickCount,
                 TickInterval = TickInterval,
                 Metadata35 = Metadata35,
+                ProcOnHolder = ProcOnHolder,
                 Arguments = new List<object>(Arguments),
                 Requirements = new List<ItemRequirement>(Requirements.Count)
             };
