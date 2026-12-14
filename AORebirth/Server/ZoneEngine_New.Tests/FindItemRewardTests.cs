@@ -335,6 +335,30 @@ public sealed class FindItemRewardTests
     }
 
     [TestMethod]
+    public void December13PerkResetExpiresExactly48HoursAfterAssignmentAcrossReload()
+    {
+        DateTime assigned = new(2026, 12, 13, 1, 23, 45, DateTimeKind.Utc);
+        DateTime now = assigned;
+        using var f = new Fixture(now: () => now);
+        Assert.IsTrue(f.Quests.TryAssignTemplate(f.Player, "BVLG", out string result), result);
+        DateTime expires = assigned.AddHours(48);
+        Assert.AreEqual(expires, f.Quests.GetLog(f.Player).Quests["BVLG"].ExpiresAtUtc);
+        now = expires.AddTicks(-1);
+        f.Player.QuestLog = null;
+        Assert.IsFalse(f.Quests.TryAssignTemplate(f.Player, "BVLG", out _));
+        Assert.AreEqual(QuestState.Active, f.Quests.GetLog(f.Player).Quests["BVLG"].State);
+        now = expires;
+        f.Player.QuestLog = null;
+        Assert.AreEqual(QuestState.Expired, f.Quests.GetLog(f.Player).Quests["BVLG"].State);
+        Assert.AreEqual((int)QuestState.Expired, f.Store.Character!.State);
+        Assert.AreEqual(1, f.Session.Sent.OfType<CharacterActionMessage>()
+            .Count(message => message.Action == CharacterActionType.QuestExpired));
+        Assert.IsTrue(f.Quests.TryAssignTemplate(f.Player, "BVLG", out _));
+        Assert.AreEqual(expires.AddHours(48), f.Quests.GetLog(f.Player).Quests["BVLG"].ExpiresAtUtc);
+        f.AssertNoErrors();
+    }
+
+    [TestMethod]
     public void AuthoredFindItemTemplateStillCompletesThroughExistingNpcTurnIn()
     {
         var dao = new CompletionDao();
