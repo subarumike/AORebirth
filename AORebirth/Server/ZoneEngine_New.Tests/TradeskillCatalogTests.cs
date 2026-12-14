@@ -403,6 +403,7 @@ public sealed class TradeskillCatalogTests
         Container inventory = world.Player.Inventory.Inventory;
         Assert.IsTrue(inventory.Add(slot.Instance, item));
         world.Persistence.Rows.Add(item.InstanceId, item.ToRecord(inventory.Identity, slot.Instance, item.StackCount));
+        item.IsPersisted = true;
     }
 
     static void AssertInputsUnchanged(InventoryActionTests.World world, Item tool, Item input)
