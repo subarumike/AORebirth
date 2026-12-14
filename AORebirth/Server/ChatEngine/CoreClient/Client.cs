@@ -40,6 +40,7 @@ namespace ChatEngine.CoreClient
 
     using ChatEngine.Channels;
     using ChatEngine.CoreServer;
+    using ChatEngine.Packets;
 
     using Utility;
 
@@ -173,7 +174,7 @@ namespace ChatEngine.CoreClient
         }
 
         /// <summary>
-        /// This character's buddies, loaded once at login and kept current on add, so a login or logout does not read
+        /// This character's buddies, loaded once at login and kept current on add/remove, so a login or logout does not read
         /// every connected client's buddy list from the database.
         /// </summary>
         private readonly HashSet<uint> buddyIds = new HashSet<uint>();
@@ -201,11 +202,25 @@ namespace ChatEngine.CoreClient
             }
         }
 
-        internal bool HasBuddy(uint buddyId)
+        // Serialize presence packets with the removal so an in-flight login cannot re-add a deleted buddy.
+        internal void SendBuddyPresence(uint buddyId, uint online)
         {
             lock (this.buddyStatusSync)
             {
-                return this.buddyIds.Contains(buddyId);
+                if (this.buddyIds.Contains(buddyId))
+                {
+                    this.Send(BuddyOnlineStatus.Create(buddyId, online, this.GetBuddyStatusFlags(buddyId)));
+                }
+            }
+        }
+
+        internal void ConfirmBuddyRemoval(uint buddyId)
+        {
+            lock (this.buddyStatusSync)
+            {
+                this.buddyIds.Remove(buddyId);
+                this.buddyStatusFlags.Remove(buddyId);
+                this.Send(BuddyRemoved.Create(buddyId));
             }
         }
 

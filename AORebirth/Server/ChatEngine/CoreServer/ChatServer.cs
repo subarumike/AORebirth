@@ -99,6 +99,9 @@ namespace ChatEngine.CoreServer
         private readonly ConfiguredChannel[] staticChannels;
 
         private readonly Func<int, string> readOrganizationName;
+        private readonly Func<int, List<int>> readBuddyList;
+        private readonly Func<int, string> readBuddyName;
+        private readonly Action<int, int> removeBuddy;
 
         /// <summary>Gameplay.json org.logonNotice / org.logoffNotice, read once at startup.</summary>
         private readonly bool orgLogonNotice;
@@ -120,8 +123,19 @@ namespace ChatEngine.CoreServer
         }
 
         internal ChatServer(Func<int, string> readOrganizationName)
+            : this(readOrganizationName, BuddyList.LoadBuddyList,
+                id => CharacterDao.Instance.GetCharacterNameById(id),
+                (owner, buddy) => CharacterDao.Instance.RemoveBuddy(owner, buddy))
+        {
+        }
+
+        internal ChatServer(Func<int, string> readOrganizationName, Func<int, List<int>> readBuddyList,
+            Func<int, string> readBuddyName, Action<int, int> removeBuddy)
         {
             this.readOrganizationName = readOrganizationName;
+            this.readBuddyList = readBuddyList;
+            this.readBuddyName = readBuddyName;
+            this.removeBuddy = removeBuddy;
             (this.orgLogonNotice, this.orgLogoffNotice, this.orgPresenceReport) = ReadOrgPresenceSettings();
             // Static channels (Global, Shopping, sided, GM) and their join conditions come from GameData.
             IReadOnlyList<ChannelDefinition> definitions = ChannelCatalog.LoadRuntime().Channels;
@@ -191,7 +205,7 @@ namespace ChatEngine.CoreServer
             List<int> buddyIds;
             try
             {
-                buddyIds = BuddyList.LoadBuddyList(unchecked((int)client.Character.CharacterId));
+                buddyIds = this.readBuddyList(unchecked((int)client.Character.CharacterId));
             }
             catch (Exception exception)
             {
@@ -211,7 +225,7 @@ namespace ChatEngine.CoreServer
 
                 try
                 {
-                    string buddyName = CharacterDao.Instance.GetCharacterNameById(buddyId);
+                    string buddyName = this.readBuddyName(buddyId);
                     if (string.IsNullOrWhiteSpace(buddyName))
                     {
                         continue;
@@ -228,8 +242,7 @@ namespace ChatEngine.CoreServer
                         || CharacterDao.Instance.IsOnline(buddyId) > 0
                             ? 1u
                             : 0u;
-                    client.Send(BuddyOnlineStatus.Create(
-                        buddyCharacterId, online, client.GetBuddyStatusFlags(buddyCharacterId)));
+                    client.SendBuddyPresence(buddyCharacterId, online);
                 }
                 catch (Exception exception)
                 {
@@ -242,20 +255,44 @@ namespace ChatEngine.CoreServer
             this.NotifyBuddyStatus(client.Character.CharacterId, 1);
         }
 
+        internal void RemoveBuddy(Client client, uint buddyId)
+        {
+            uint owner = client.Character?.CharacterId ?? 0;
+            if (owner == 0 || owner > int.MaxValue || !this.ConnectedClients.TryGetValue(owner, out Client current)
+                || !ReferenceEquals(current, client))
+                return;
+
+            try
+            {
+                this.removeBuddy((int)owner, (int)buddyId);
+                if (this.readBuddyList((int)owner).Contains((int)buddyId))
+                {
+                    LogUtil.Debug(DebugInfoDetail.Error, $"Buddy removal failed verification for {owner}, buddy {buddyId}");
+                    return;
+                }
+            }
+            catch (Exception exception)
+            {
+                LogUtil.Debug(DebugInfoDetail.Error, $"Could not remove buddy {buddyId} for {owner}: {exception}");
+                return;
+            }
+
+            client.ConfirmBuddyRemoval(buddyId);
+        }
+
         /// <summary>Tells every connected player with <paramref name="characterId"/> as a buddy its online state.</summary>
         private void NotifyBuddyStatus(uint characterId, uint online)
         {
             foreach (Client recipient in this.ConnectedClients.Values.ToArray())
             {
-                if (recipient == null || recipient.Character == null || !recipient.HasBuddy(characterId))
+                if (recipient == null || recipient.Character == null)
                 {
                     continue;
                 }
 
                 try
                 {
-                    recipient.Send(BuddyOnlineStatus.Create(
-                        characterId, online, recipient.GetBuddyStatusFlags(characterId)));
+                    recipient.SendBuddyPresence(characterId, online);
                 }
                 catch (Exception exception)
                 {

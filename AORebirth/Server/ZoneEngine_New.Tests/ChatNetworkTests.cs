@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using AORebirth.Database.Entities;
 using AORebirth.World.Contracts.V1;
 using Cell.Core;
 using ChatEngine;
@@ -25,6 +26,85 @@ public sealed class ChatNetworkTests
 {
     const uint SenderId = 91001;
     const uint RecipientId = 91002;
+
+    [TestMethod]
+    public void BuddyRemovalSurvivesPresenceUpdatesReconnectAndFreshChatServer()
+    {
+        const uint otherId = 91003;
+        var stored = new Dictionary<int, string>
+        {
+            [(int)SenderId] = $"{RecipientId},{otherId}",
+            [(int)RecipientId] = SenderId.ToString(),
+        };
+        using (var world = new ChatWorld(stored))
+        {
+            using var other = world.Client(otherId, "OtherBuddy");
+            world.InitializeBuddies(world.Sender);
+            CollectionAssert.AreEqual(new[] { RecipientId, otherId }, PresenceIds(world.Sender));
+            typeof(ChatClient).GetMethod("SetBuddyStatusFlags", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(world.Sender, [RecipientId, new byte[] { 0, 1, 1 }]);
+            world.Sender.Sent.Clear();
+            byte[] remove = RemoveFrame(RecipientId);
+            world.Sender.Feed(remove.AsSpan(0, 5));
+            Assert.AreEqual(0, world.Sender.Sent.Count);
+            world.Sender.Feed(remove.AsSpan(5));
+            CollectionAssert.AreEqual(remove, world.Sender.Sent.Single());
+            Assert.AreEqual(otherId.ToString(), stored[(int)SenderId]);
+            Assert.AreEqual(SenderId.ToString(), stored[(int)RecipientId]);
+            byte[] tellFlags = { 0, 1, 0 };
+            CollectionAssert.AreEqual(tellFlags, (byte[])typeof(ChatClient)
+                .GetMethod("GetBuddyStatusFlags", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(world.Sender, [RecipientId, tellFlags])!);
+
+            world.InitializeBuddies(world.Recipient);
+            CollectionAssert.AreEqual(new[] { SenderId }, PresenceIds(world.Recipient));
+            Assert.AreEqual(1, world.Sender.Sent.Count, "A later presence notice must not re-add the removed buddy.");
+
+            using var replacement = world.Replace(world.Sender);
+            world.InitializeBuddies(replacement);
+            CollectionAssert.AreEqual(new[] { otherId }, PresenceIds(replacement));
+            replacement.Feed(remove);
+            CollectionAssert.AreEqual(remove, replacement.Sent.Last());
+            Assert.AreEqual(otherId.ToString(), stored[(int)SenderId]);
+        }
+
+        using var restarted = new ChatWorld(stored);
+        using var rejoinedOther = restarted.Client(otherId, "OtherBuddy");
+        restarted.InitializeBuddies(restarted.Sender);
+        CollectionAssert.AreEqual(new[] { otherId }, PresenceIds(restarted.Sender));
+    }
+
+    [TestMethod]
+    public void BuddyRemovalRequiresVerifiedWriteAndCurrentSession()
+    {
+        var stored = new Dictionary<int, string> { [(int)SenderId] = RecipientId.ToString() };
+        using var world = new ChatWorld(stored, discardWrite: true);
+        world.InitializeBuddies(world.Sender);
+        world.Sender.Sent.Clear();
+        world.Sender.Feed(RemoveFrame(RecipientId));
+        Assert.AreEqual(1, world.BuddyWrites);
+        Assert.AreEqual(0, world.Sender.Sent.Count);
+        world.InitializeBuddies(world.Recipient);
+        CollectionAssert.AreEqual(new[] { RecipientId }, PresenceIds(world.Sender));
+
+        world.Sender.Feed(RemoveFrame(0));
+        world.Sender.Feed(RemoveFrame(uint.MaxValue));
+        world.Sender.Feed(new byte[] { 0, 41, 0, 1, 0 });
+        using var replacement = world.Replace(world.Sender);
+        world.Sender.Feed(RemoveFrame(RecipientId));
+        Assert.AreEqual(1, world.BuddyWrites);
+    }
+
+    static byte[] RemoveFrame(uint id)
+    {
+        byte[] packet = { 0, 41, 0, 4, 0, 0, 0, 0 };
+        BinaryPrimitives.WriteUInt32BigEndian(packet.AsSpan(4), id);
+        return packet;
+    }
+
+    static uint[] PresenceIds(CapturingClient client)
+        => client.Sent.Where(packet => BinaryPrimitives.ReadUInt16BigEndian(packet) == 40)
+            .Select(packet => BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(4))).ToArray();
 
     [TestMethod]
     public void OrganizationJoinAfterRenamePublishesThePersistedName()
@@ -505,6 +585,34 @@ public sealed class ChatNetworkTests
             Recipient = Client(RecipientId, "ReceiverFixture");
             Recipient.KnownClients.Add(SenderId);
         }
+
+        public int BuddyWrites { get; private set; }
+
+        public ChatWorld(Dictionary<int, string> stored, bool discardWrite = false)
+        {
+            // The database boundary holds only the character's CSV. Each read materializes a fresh row.
+            DBCharacter Load(int id) => new() { Id = id, BuddyList = stored.GetValueOrDefault(id, "") };
+            Func<int, List<int>> read = id => Load(id).GetBuddiesIds();
+            Func<int, string> name = id => $"Buddy{id}";
+            Action<int, int> remove = (owner, buddy) =>
+            {
+                BuddyWrites++;
+                DBCharacter character = Load(owner);
+                character.RemoveBuddy(buddy);
+                if (!discardWrite)
+                {
+                    stored[owner] = character.BuddyList;
+                }
+            };
+            server = (ChatServer)Activator.CreateInstance(typeof(ChatServer), BindingFlags.Instance | BindingFlags.NonPublic,
+                null, [name, read, name, remove], null)!;
+            Sender = Client(SenderId, "SenderFixture");
+            Recipient = Client(RecipientId, "ReceiverFixture");
+        }
+
+        public void InitializeBuddies(CapturingClient client)
+            => typeof(ChatServer).GetMethod("InitializeBuddyPresence", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(server, [client]);
 
         public void OrganizationCommand(uint characterId, string command)
         {
