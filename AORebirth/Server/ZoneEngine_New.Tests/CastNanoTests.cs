@@ -1301,6 +1301,7 @@ namespace ZoneEngine_New.Tests
                     .AddSingleton(new PlayfieldLocality(1, metaData: null))
                     .AddSingleton<WorldSimulationAccess>()
                     .AddSingleton<IItemBuilder>(items)
+                    .AddSingleton<IItemTemplateCatalog>(new StubCatalog())
                     .AddSingleton<IInventoryRepository>(new SilentInventory());
                 if (gameData != null)
                 {
