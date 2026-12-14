@@ -107,6 +107,7 @@ namespace ZoneEngine_New.Tests
                 new StubGameData(HashItemCatalog.Parse("{}"), rootPath: GameDataPaths.ResolveRuntimeRoot()), new StubLogger());
             var items = new ItemBuilder(catalog, new StubLogger());
             using var world = new TriggerTestWorld(items: items);
+            ((StubGameData)world.Playfield.GetRequiredService<IGameData>()).AllowMissingXpLevels = true;
             Player holder = world.First;
             holder.Stats.Set(CharacterStat.MaxNCU, 100);
             var opponent = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 100 }, items)
