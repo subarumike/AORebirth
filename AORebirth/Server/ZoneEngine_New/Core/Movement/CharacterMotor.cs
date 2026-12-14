@@ -954,13 +954,17 @@ namespace ZoneEngine_New.Core.Movement
             {
                 Vec3 start = _sim.Position;
                 _move.Tick(dt);
-                // The vehicle still integrates gravity in Swim. Keep the last accepted depth
-                // while the horizontal step stays in water. Climbing onto land still uses collision.
+                // A player can already be in the lake while the motor is still in its initial
+                // Run state. Don't let predicted gravity alone take them through an exit below
+                // the lake. Accepted client positions and steps out of water still take effect.
                 Vec3 end = _sim.Position;
-                if (IsPlayer && State == MovementState.Swim && end.Y < start.Y
+                if (IsPlayer && end.Y < start.Y
                     && _character.Playfield?.WorldAccess.Instance is { } world
+                    && (State == MovementState.Swim
+                        || (State == MovementState.Run && _sim.Airborne && world.WaterExitTriggerCount > 0))
                     && world.IsInSwimmingWater(start)
-                    && world.IsInSwimmingWater(new Vec3(end.X, start.Y, end.Z)))
+                    && world.IsInSwimmingWater(new Vec3(end.X, start.Y, end.Z))
+                    && (State == MovementState.Swim || world.HasWaterExitBeforeFloor(start)))
                 {
                     end.Y = start.Y;
                     _sim.Position = end;

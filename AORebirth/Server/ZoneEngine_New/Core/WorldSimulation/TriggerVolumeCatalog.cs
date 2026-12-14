@@ -242,6 +242,21 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
         public int Count => _all.Count;
 
+        internal bool CrossesWaterExit(Vec3 feet, float floor)
+        {
+            int binX = (int)MathF.Floor(feet.X / BinSize);
+            int binZ = (int)MathF.Floor(feet.Z / BinSize);
+            if (!_bins.TryGetValue(((long)binX << 32) ^ (uint)binZ, out var candidates))
+                return false;
+
+            foreach (var volume in candidates)
+                if (volume.Kind == ZoneTriggerKind.WaterExit && volume.Water is { } water
+                    && water.Contains(feet.X, floor, feet.Z)
+                    && !water.Contains(feet.X, feet.Y, feet.Z))
+                    return true;
+            return false;
+        }
+
         public bool HasDynel(ZoneTriggerKind kind, int dynelInstance)
         {
             for (int i = 0; i < _all.Count; i++)

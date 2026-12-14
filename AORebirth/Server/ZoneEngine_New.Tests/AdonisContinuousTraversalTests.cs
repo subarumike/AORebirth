@@ -297,6 +297,7 @@ public sealed partial class AdonisCorpseLootTests
                 // Check the selected mesh in isolation and then the real landing below its surface.
                 Assert.IsFalse(exits[index].Water!.Contains(x, y + .25f, z));
                 Assert.IsTrue(exits[index].Water!.Contains(x, y - .25f, z));
+                Assert.IsTrue(((TriggerVolumeCatalog)catalog).CrossesWaterExit(new(x, y + .25f, z), y - .25f));
                 Assert.IsTrue(sim.TryResolveZoneCrossing(x, z, new(x, y - .25, z), [], default, out var hit));
                 Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
                 Assert.AreEqual(destination, hit.DestPlayfieldId);
@@ -313,5 +314,106 @@ public sealed partial class AdonisCorpseLootTests
             Assert.AreEqual(destination, overlap.DestPlayfieldId);
         }
         Assert.AreEqual(playfield == 4320 ? 3 : 2, checkedMeshes);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    [DataRow(2010, false)]
+    [DataRow(2045, true)]
+    [DataRow(2080, false)]
+    public void NorthernAdonisMotionStaysInTheLakeAboveTheExit(int x, bool swimming)
+    {
+        using var sim = RouteSimulation(4872);
+        using var world = new World(Before.Value, Items.Value, 4872);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        player.Stats.Set(CharacterStat.GmLevel, 0);
+        var motor = player.Motor;
+        var start = new AoVector3(x, 79, 2100);
+        Assert.IsTrue(sim.IsInSwimmingWater(new(x, 79, 2100)));
+        Assert.IsTrue(sim.TryRaycastDown(start, 4096, out var floor) && floor.y < 1);
+        motor.Warp(start);
+        void Move(MovementAction action) => Assert.IsTrue(motor.Consume(new CharDCMoveMessage
+        {
+            Identity = player.Identity, MoveType = (byte)action, Heading = new() { W = 1 },
+            Coordinates = new(start.xf, start.yf, start.zf)
+        }));
+        if (swimming)
+            Move(MovementAction.SwitchToSwim);
+        Move(MovementAction.ForwardStart);
+        Assert.AreEqual(swimming ? MovementState.Swim : MovementState.Run, motor.State);
+
+        // Holding forward sends no new depth. An uncorrected run used to hit the exit on tick 56.
+        var overlap = new HashSet<int>();
+        for (int tick = 0; tick < 100; tick++)
+        {
+            var previous = player.Position;
+            motor.Tick(.05);
+            Assert.IsFalse(sim.TryResolveZoneCrossing(previous.xf, previous.zf, player.Position, overlap,
+                default, out var hit), $"Unexpected {hit.Trigger?.Kind} at tick {tick + 1}.");
+        }
+        Assert.IsTrue(player.Position.z > start.z + 1);
+        Assert.AreEqual(start.y, player.Position.y, .1);
+
+        // An explicit depth update still reaches the original exit even after prolonged travel.
+        var current = player.Position;
+        Assert.IsTrue(motor.Consume(new CharDCMoveMessage
+        {
+            Identity = player.Identity, MoveType = (byte)MovementAction.Update, Heading = new() { W = 1 },
+            Coordinates = new(current.xf, .5f, current.zf)
+        }));
+        Assert.IsTrue(sim.TryResolveZoneCrossing(current.xf, current.zf, player.Position, overlap, default, out var exit));
+        Assert.AreEqual(ZoneTriggerKind.WaterExit, exit.Trigger.Kind);
+        Assert.AreEqual(551, exit.DestPlayfieldId);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void AdonisFallExitKeepsItsDestinationAndRequiresReentryAfterArrival()
+    {
+        using var sim = RouteSimulation(4872);
+        var triggers = (TriggerVolumeCatalog)typeof(PlayfieldWorldSimulation)
+            .GetField("_triggers", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
+        var below = new AoVector3(2010, .5, 2100);
+        Assert.IsFalse(triggers.CrossesWaterExit(new(2010, 79, 2100), 2f), "Solid ground above the exit");
+        Assert.IsTrue(triggers.CrossesWaterExit(new(2010, 79, 2100), 0f));
+        Assert.IsFalse(triggers.CrossesWaterExit(new(2010, .5f, 2100), 0f), "Already in the exit");
+        // Login and transfer both adopt the initial overlaps. A real descent after leaving must still fire.
+        var overlap = new HashSet<int>();
+        triggers.CollectOverlapping(below.xf, below.yf, below.zf, overlap);
+        Assert.IsFalse(sim.TryResolveZoneCrossing(2010, 2100, below, overlap, default, out _));
+        triggers.ClearOverlapOutside(2010, 79, 2100, overlap);
+        Assert.IsTrue(sim.TryResolveZoneCrossing(2010, 2100, below, overlap, default, out var hit));
+        Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
+        Assert.AreEqual(551, hit.DestPlayfieldId);
+        Assert.AreEqual(835.3, hit.Landing.x, .001);
+        Assert.AreEqual(29.6, hit.Landing.y, .001);
+        Assert.AreEqual(3365.7, hit.Landing.z, .001);
+        Assert.IsFalse(sim.TryResolveZoneCrossing(2010, 2100, below, overlap, default, out _));
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void AdonisRunAboveTheLakeStillFallsIntoWater()
+    {
+        using var sim = RouteSimulation(4872);
+        using var world = new World(Before.Value, Items.Value, 4872);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        var motor = player.Motor;
+        motor.Warp(new(2010, 100, 2100));
+        Assert.IsFalse(sim.IsInSwimmingWater(new(2010, 100, 2100)));
+        Assert.IsTrue(motor.Consume(new CharDCMoveMessage
+        {
+            Identity = player.Identity, MoveType = (byte)MovementAction.ForwardStart,
+            Heading = new() { W = 1 }, Coordinates = new(2010, 100, 2100)
+        }));
+        for (int tick = 0; tick < 10; tick++)
+            motor.Tick(.05);
+        Assert.IsTrue(player.Position.y < 100 && player.Position.y > 80);
+        for (int tick = 0; tick < 90; tick++)
+            motor.Tick(.05);
+        Assert.IsTrue(sim.IsInSwimmingWater(new(player.Position.xf, player.Position.yf, player.Position.zf)));
+        Assert.IsTrue(player.Position.y > 1);
     }
 }
