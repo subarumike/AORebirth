@@ -951,7 +951,22 @@ namespace ZoneEngine_New.Core.Movement
                 SteerFollow();
 
             if (surface != null)
+            {
+                Vec3 start = _sim.Position;
                 _move.Tick(dt);
+                // The vehicle still integrates gravity in Swim. Keep the last accepted depth
+                // while the horizontal step stays in water. Climbing onto land still uses collision.
+                Vec3 end = _sim.Position;
+                if (IsPlayer && State == MovementState.Swim && end.Y < start.Y
+                    && _character.Playfield?.WorldAccess.Instance is { } world
+                    && world.IsInSwimmingWater(start)
+                    && world.IsInSwimmingWater(new Vec3(end.X, start.Y, end.Z)))
+                {
+                    end.Y = start.Y;
+                    _sim.Position = end;
+                    _sim.LandNow(end.Y);
+                }
+            }
             else
                 TickAtAltitude(dt);
 

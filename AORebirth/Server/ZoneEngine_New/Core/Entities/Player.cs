@@ -189,7 +189,17 @@ namespace ZoneEngine_New.Core.Entities
             Stats.BaseChanged += stat =>
             {
                 if (stat == CharacterStat.Level && Stats.GetOrOne(CharacterStat.Level) >= 200)
+                {
                     Stats.MarkDirty(CharacterStat.PlayerOptions);
+                    // The client switches currencies at 200. Publish the new wire values even
+                    // when SK is still zero and the saved and pooled balances did not change.
+                    if (Stats.GetOrOne(CharacterStat.Level) == 200)
+                    {
+                        Stats.MarkDirty(CharacterStat.SK);
+                        Stats.MarkDirty(CharacterStat.SavedXP);
+                        Stats.MarkDirty(CharacterStat.UnsavedXP);
+                    }
+                }
                 if (stat == CharacterStat.SavedSk && Stats.GetOrOne(CharacterStat.Level) >= 200)
                     Stats.MarkDirty(CharacterStat.SavedXP);
                 if (stat == CharacterStat.DeathSkPool && Stats.GetOrOne(CharacterStat.Level) >= 200)

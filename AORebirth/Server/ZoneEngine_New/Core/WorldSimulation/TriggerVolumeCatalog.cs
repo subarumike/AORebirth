@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
     using System;
     using System.Collections.Generic;
 
+    using N3Lite;
     using ZoneEngine_New.Core.Entities;
 
     using Identity = SmokeLounge.AOtomation.Messaging.GameData.Identity;
@@ -57,8 +58,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
         ExitDoor = 8,
 
         /// <summary>
-        /// A flagged water plane (Water.dat) that zones whoever goes under its surface: feet below
-        /// <see cref="ZoneTriggerVolume.MaxY"/> inside its triangles. Destination and landing come from WaterExits.json.
+        /// A flagged Water.dat mesh zones characters below the local surface to the WaterExits.json landing.
         /// </summary>
         WaterExit = 9
     }
@@ -143,34 +143,36 @@ namespace ZoneEngine_New.Core.WorldSimulation
         /// <summary>Area of a <see cref="ZoneTriggerKind.Teleportal"/>.</summary>
         public AODB.Common.RDBObjects.SurfaceTeleportal? Teleportal;
 
-        /// <summary>
-        /// Surface of a <see cref="ZoneTriggerKind.WaterExit"/>: X/Z of each triangle's corners, six floats a triangle.
-        /// </summary>
-        public float[]? WaterTriangles;
+        internal WaterSurface? Water;
+    }
 
-        /// <summary>True when (<paramref name="x"/>, <paramref name="z"/>) lies on one of <see cref="WaterTriangles"/>.</summary>
-        public bool WaterContains(float x, float z)
+    /// <summary>A Water.dat mesh. MaxY is a broad-phase bound, not the height of every point.</summary>
+    internal sealed record WaterSurface(float MinX, float MaxX, float MinZ, float MaxZ, float MaxY, Vec3[] Vertices)
+    {
+        public bool Contains(float x, float y, float z)
         {
-            float[]? t = WaterTriangles;
-            if (t == null)
+            if (x < MinX || x > MaxX || z < MinZ || z > MaxZ || y > MaxY)
                 return false;
 
-            for (int i = 0; i + 5 < t.Length; i += 6)
+            for (int i = 0; i + 2 < Vertices.Length; i += 3)
             {
-                float d1 = Side(x, z, t[i], t[i + 1], t[i + 2], t[i + 3]);
-                float d2 = Side(x, z, t[i + 2], t[i + 3], t[i + 4], t[i + 5]);
-                float d3 = Side(x, z, t[i + 4], t[i + 5], t[i], t[i + 1]);
-                bool negative = d1 < 0 || d2 < 0 || d3 < 0;
-                bool positive = d1 > 0 || d2 > 0 || d3 > 0;
-                if (!(negative && positive))
+                Vec3 a = Vertices[i], b = Vertices[i + 1], c = Vertices[i + 2];
+                // Signed subtriangle areas are proportional to the opposite vertices' weights.
+                double wa = Side(x, z, b, c);
+                double wb = Side(x, z, c, a);
+                double wc = Side(x, z, a, b);
+                if ((wa < 0 || wb < 0 || wc < 0) && (wa > 0 || wb > 0 || wc > 0))
+                    continue;
+
+                double area = wa + wb + wc;
+                if (area != 0 && y <= (wa * a.Y + wb * b.Y + wc * c.Y) / area)
                     return true;
             }
-
             return false;
         }
 
-        static float Side(float px, float pz, float ax, float az, float bx, float bz)
-            => ((px - bx) * (az - bz)) - ((ax - bx) * (pz - bz));
+        static double Side(double x, double z, Vec3 a, Vec3 b)
+            => (x - b.X) * ((double)a.Z - b.Z) - ((double)a.X - b.X) * (z - b.Z);
     }
 
     public readonly struct ZoneTriggerHit
@@ -453,8 +455,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
             if (v.Kind == ZoneTriggerKind.WaterExit)
             {
-                // Under the surface (MaxY, checked above) and over the water at the end of the step.
-                if (!v.WaterContains(x, z))
+                if (v.Water?.Contains(x, y, z) != true)
                     return false;
 
                 if (!overlappingIds.Add(v.Id))
@@ -614,7 +615,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 return v.Teleportal != null && v.Teleportal.Contains(x, z);
 
             if (v.Kind == ZoneTriggerKind.WaterExit)
-                return y <= v.MaxY && v.WaterContains(x, z);
+                return v.Water?.Contains(x, y, z) == true;
 
             float dx = x - v.CenterX;
             float dz = z - v.CenterZ;

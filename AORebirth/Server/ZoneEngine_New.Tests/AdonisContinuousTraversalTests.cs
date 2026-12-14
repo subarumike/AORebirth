@@ -34,19 +34,27 @@ public sealed partial class AdonisCorpseLootTests
         try
         {
             string water = GameDataPaths.PlayfieldWaterRelativePath(4873);
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, water))!);
-            File.Copy(Path.Combine(Before.Value.RootPath, water), Path.Combine(root, water));
-            File.Copy(AdonisWaterExitTests.SourcePolicy(), Path.Combine(root, "WaterExits.json"));
-            var data = DispatchProxy.Create<IGameData, WaterPolicyRoot>();
-            ((WaterPolicyRoot)data).Source = Before.Value;
-            ((WaterPolicyRoot)data).Root = root;
+            IGameData WaterInput(string folder, bool withPolicy)
+            {
+                string selected = Path.Combine(root, folder);
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(selected, water))!);
+                File.Copy(Path.Combine(Before.Value.RootPath, water), Path.Combine(selected, water));
+                if (withPolicy)
+                    File.Copy(AdonisWaterExitTests.SourcePolicy(), Path.Combine(selected, "WaterExits.json"));
+                var data = DispatchProxy.Create<IGameData, WaterPolicyRoot>();
+                ((WaterPolicyRoot)data).Source = Before.Value;
+                ((WaterPolicyRoot)data).Root = selected;
+                return data;
+            }
+            // The installed catalog already contains the correction. Reproduce the old unlisted
+            // fallback explicitly and compare it with the source policy using the same mesh.
             var destinations = new DestinationsCatalog();
             destinations.ConfigureRoot(Before.Value.RootPath);
             var geometry = Before.Value.GetPlayfieldGeometry(4873);
             using var before = PlayfieldWorldSimulation.Create(4873, geometry, Before.Value.GetPlayfieldMetaData(4873),
-                destinations, Before.Value, new StubLogger(), Items.Value);
+                destinations, WaterInput("unlisted", false), new StubLogger(), Items.Value);
             using var after = PlayfieldWorldSimulation.Create(4873, geometry, Before.Value.GetPlayfieldMetaData(4873),
-                destinations, data, new StubLogger(), Items.Value);
+                destinations, WaterInput("listed", true), new StubLogger(), Items.Value);
             Assert.IsTrue(after.HardStaticCount > 0, "Use the actual terrain and collision bake.");
             Assert.AreEqual(11, before.WaterExitTriggerCount);
             Assert.AreEqual(0, after.WaterExitTriggerCount);
@@ -105,5 +113,205 @@ public sealed partial class AdonisCorpseLootTests
             // This validates geometry-backed server admission and trigger selection, not original-client collision walking.
         }
         finally { Directory.Delete(root, recursive: true); }
+    }
+
+    static PlayfieldWorldSimulation RouteSimulation(int playfield)
+    {
+        var data = Before.Value;
+        var destinations = new DestinationsCatalog();
+        destinations.ConfigureRoot(data.RootPath);
+        return PlayfieldWorldSimulation.Create(playfield, data.GetPlayfieldGeometry(playfield),
+            data.GetPlayfieldMetaData(playfield), destinations, data, new StubLogger(), Items.Value);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void PenumbraBridgeUsesLocalWaterHeightOnEntryExitAndReentry()
+    {
+        const int valley = 4321;
+        using var sim = RouteSimulation(valley);
+        using var world = new World(Before.Value, Items.Value, valley);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        player.Stats.Set(CharacterStat.GmLevel, 0);
+        Assert.AreEqual(4, sim.WaterExitTriggerCount);
+        // Terminal 226070 lands at (1860, 15, 93). Follow the collision surface north and
+        // across the western span over the terrain gap. The sea's highest vertex is at 26.15.
+        var path = new List<AoVector3> { new(1860, 15, 93) };
+        for (float z = 93.25f; z <= 246; z += .25f)
+        {
+            float x = 1860f - Math.Clamp((z - 144) * 42 / 48, 0, 42);
+            Assert.IsTrue(sim.TryRaycastDown(new AoVector3(x, 41, z), 42, out var feet), $"No floor at {x},{z}");
+            Assert.IsTrue(feet.y > 13 && feet.y < 41, $"Unexpected floor at {x},{z}: {feet.y}");
+            if (z == 190)
+                Assert.IsTrue(feet.y > 22 && feet.y < 24);
+            path.Add(feet);
+        }
+
+        foreach (var route in new[] { path.ToArray(), path.AsEnumerable().Reverse().ToArray() })
+        {
+            player.Motor.Warp(route[0]);
+            var overlap = new HashSet<int>();
+            foreach (var point in route.Skip(1))
+            {
+                var previous = player.Position;
+                Assert.IsTrue(player.Motor.Consume(new CharDCMoveMessage
+                {
+                    Identity = player.Identity, MoveType = (byte)MovementAction.Update,
+                    Heading = new() { W = 1 }, Coordinates = new(point.xf, point.yf, point.zf)
+                }));
+                Assert.IsFalse(sim.TryResolveZoneCrossing(previous.xf, previous.zf, player.Position,
+                    overlap, default, out _), $"Unexpected crossing at {point.x},{point.y},{point.z}");
+            }
+        }
+
+        // At this X/Z the triangle is Y=12.064. A real fall through it must still zone.
+        var triggers = (TriggerVolumeCatalog)typeof(PlayfieldWorldSimulation)
+            .GetField("_triggers", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
+        var active = new HashSet<int>();
+        triggers.CollectOverlapping(1860, 12.1f, 190, active);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            Assert.IsTrue(sim.TryResolveZoneCrossing(1860, 190, new(1860, 12, 190), active, default, out var hit));
+            Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
+            Assert.AreEqual(605, hit.DestPlayfieldId);
+            Assert.IsFalse(sim.TryResolveZoneCrossing(1860, 190, new(1860, 12, 190), active, default, out _));
+            triggers.ClearOverlapOutside(1860, 12.1f, 190, active);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void CityNorthJumpAndSwimStayAboveTheAdonisFallExit()
+    {
+        using var sim = RouteSimulation(4872);
+        using var world = new World(Before.Value, Items.Value, 4872);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        player.Stats.Set(CharacterStat.GmLevel, 0);
+        var motor = player.Motor;
+        var overlap = new HashSet<int>();
+        void NoExit(AoVector3 previous)
+        {
+            var p = player.Position;
+            Assert.IsFalse(sim.TryResolveZoneCrossing(previous.xf, previous.zf, p, overlap,
+                default, out _), $"Unexpected exit at ({p.x}, {p.y}, {p.z})");
+        }
+        void Move(MovementAction action, AoVector3 point)
+        {
+            var previous = player.Position;
+            Assert.IsTrue(motor.Consume(new CharDCMoveMessage
+            {
+                Identity = player.Identity, MoveType = (byte)action,
+                Heading = new() { Y = 0.38268343f, W = 0.92387953f }, Coordinates = new(point.xf, point.yf, point.zf)
+            }), action.ToString());
+            NoExit(previous);
+        }
+
+        // Dalja garden PYTR / 244984. Drive the client jump and splashdown with ordinary move messages.
+        var landing = new AoVector3(1591, 132, 1484);
+        motor.Warp(landing);
+        Move(MovementAction.JumpStart, landing);
+        for (int i = 1; i <= 100; i++)
+        {
+            double t = i / 100.0;
+            Move(MovementAction.Update, new(1591 + 19 * t, 132 + 8 * t - 61 * t * t, 1484 + 16 * t));
+        }
+        Move(MovementAction.SwitchToSwim, new(1610, 79, 1500));
+        Move(MovementAction.ForwardStart, player.Position);
+        Assert.AreEqual(MovementState.Swim, motor.State);
+        // No coordinate corrections while holding forward. Gravity used to trip the sea at Y=1.
+        for (int tick = 0; tick < 100; tick++)
+        {
+            var previous = player.Position;
+            motor.Tick(.05);
+            NoExit(previous);
+        }
+        Assert.IsTrue(player.Position.x > 1611 && player.Position.z > 1501, player.Position.ToString());
+        Assert.AreEqual(79.0, player.Position.y, .1);
+        Move(MovementAction.ForwardStop, player.Position);
+        var start = player.Position;
+        foreach (int direction in new[] { 1, -1 })
+        for (int i = 1; i <= 600; i++)
+        {
+            int step = direction > 0 ? i : 600 - i;
+            Move(MovementAction.Update, new(start.x + step * .15, 79, start.z + step * .15));
+        }
+        Assert.IsTrue(sim.TryResolveZoneCrossing(1610, 1500, new(1610, .5, 1500), [], default, out var hit));
+        Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
+        Assert.AreEqual(551, hit.DestPlayfieldId);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    public void SwimStateAboveTheNativeWaterDoesNotSuspendGravity()
+    {
+        using var sim = RouteSimulation(4872);
+        using var world = new World(Before.Value, Items.Value, 4872);
+        var player = world.Player;
+        player.Playfield!.WorldAccess.Instance = sim;
+        var motor = player.Motor;
+        motor.Warp(new(1610, 100, 1500));
+        foreach (var action in new[] { MovementAction.SwitchToSwim, MovementAction.ForwardStart })
+            Assert.IsTrue(motor.Consume(new CharDCMoveMessage
+            {
+                Identity = player.Identity, MoveType = (byte)action,
+                Heading = new() { W = 1 }, Coordinates = new(1610, 100, 1500)
+            }));
+        for (int i = 0; i < 10; i++)
+            motor.Tick(.05);
+        Assert.IsTrue(player.Position.y < 100 && player.Position.y > 80);
+    }
+
+    [TestMethod]
+    [TestCategory("ShadowlandsWaterRoutes")]
+    [DataRow(4320, 610)]
+    [DataRow(4321, 605)]
+    public void SlopingPenumbraWaterTestsEachTriangleAtItsOwnElevation(int playfield, int destination)
+    {
+        using var sim = RouteSimulation(playfield);
+        var file = Path.Combine(Before.Value.RootPath, GameDataPaths.PlayfieldWaterRelativePath(playfield));
+        var water = PlayfieldWaterDat.Parse(File.ReadAllBytes(file), out int id);
+        Assert.AreEqual(playfield, id);
+        Assert.IsTrue(WaterExitCatalog.For(Before.Value.RootPath).TryGet(id, out var policy));
+        var catalog = typeof(PlayfieldWorldSimulation).GetField("_triggers", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sim)!;
+        var exits = ((List<ZoneTriggerVolume>)catalog.GetType().GetField("_all", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(catalog)!).Where(t => t.Kind == ZoneTriggerKind.WaterExit).ToArray();
+        var meshes = water.Where(m => (m.Flags & policy.WaterFlags) != 0).ToArray();
+        Assert.AreEqual(meshes.Length, exits.Length);
+        int checkedMeshes = 0;
+        for (int index = 0; index < meshes.Length; index++)
+        {
+            var v = meshes[index].Vertices;
+            var t = meshes[index].Triangles;
+            float top = t.Max(i => v[i * 3 + 1]);
+            bool sloped = false;
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                float Center(int axis) => (v[t[i] * 3 + axis] + v[t[i + 1] * 3 + axis] + v[t[i + 2] * 3 + axis]) / 3;
+                float x = Center(0), y = Center(1), z = Center(2);
+                if (top - y < 1)
+                    continue;
+
+                // A higher, overlapping exit can legitimately fire over a lower sheet in Penumbra Forest.
+                // Check the selected mesh in isolation and then the real landing below its surface.
+                Assert.IsFalse(exits[index].Water!.Contains(x, y + .25f, z));
+                Assert.IsTrue(exits[index].Water!.Contains(x, y - .25f, z));
+                Assert.IsTrue(sim.TryResolveZoneCrossing(x, z, new(x, y - .25, z), [], default, out var hit));
+                Assert.AreEqual(ZoneTriggerKind.WaterExit, hit.Trigger.Kind);
+                Assert.AreEqual(destination, hit.DestPlayfieldId);
+                sloped = true;
+            }
+            if (sloped)
+                checkedMeshes++;
+        }
+        if (playfield == 4320)
+        {
+            // Y=20 is above mesh 5 (16.75), but below mesh 3 (32.70).
+            Assert.IsTrue(sim.TryResolveZoneCrossing(139, 1247, new(139, 20, 1247), [], default, out var overlap));
+            Assert.AreEqual(32.7f, overlap.Trigger.MaxY, .01f);
+            Assert.AreEqual(destination, overlap.DestPlayfieldId);
+        }
+        Assert.AreEqual(playfield == 4320 ? 3 : 2, checkedMeshes);
     }
 }
