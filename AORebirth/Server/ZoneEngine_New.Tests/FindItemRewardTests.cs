@@ -16,12 +16,14 @@ using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Knubot;
 using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Nanos;
 using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Quests;
 using ZoneEngine_New.Core.Quests.Dungeons;
+using ZoneEngine_New.Core.Trade;
 using Fixture = QuestDungeonDestinationTests.Fixture;
 
 /// <summary>
@@ -397,6 +399,86 @@ public sealed class FindItemRewardTests
     }
 
     [TestMethod]
+    public void December13ElsaGivesScannerOnceAndAcceptsItAfterBothScans()
+    {
+        var logger = new StubLogger();
+        var dao = new CompletionDao();
+        using var snapshots = new CharacterSnapshotService(dao, dao, logger);
+        using var f = new Fixture(dao, snapshots: snapshots);
+        dao.Fixture = f;
+        f.Player.Playfield = f.CreateWorld(25);
+        f.Player.Stats.Set(CharacterStat.Level, 25);
+        Assert.IsTrue(f.GameData.TryGetXpLevel(25, out var level));
+        f.Player.Stats.Set(CharacterStat.XP, level.FloorXp);
+        var templates = QuestDungeonDestinationTests.RuntimeItems.Value;
+        var ids = new StubInstanceIdAllocator();
+        var items = new ItemBuilder(templates, ids, logger);
+        var minter = new HashItemMinter(f.GameData, templates, items);
+        var store = new ScannerStore();
+        using var flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => f.Manager), store, logger);
+        var quests = new QuestService(new QuestCatalog(f.GameData, logger, minter), f.Store, items, flush, logger,
+            dao, snapshots, new QuestRewardTable(f.GameData, minter, logger));
+        var trades = new TradeService(logger, f.GameData, templates, minter, ids, flush, store);
+        var effects = new KnubotEffectServices(quests, minter, flush, trades, f.Actions);
+        var scripts = new KnubotCatalog(f.GameData, quests.Catalog, templates, logger);
+        var script = scripts.LoadedScripts().Values.Single(s => s.Npcs.Contains("CLFI"));
+        NpcCharacter Npc(int instance, string hash) => new(new Identity { Type = IdentityType.CanbeAffected, Instance = instance }, items)
+            { SpawnHash = hash, Playfield = f.Player.Playfield, Position = f.Player.Position };
+        var elsa = Npc(211, "CLFI");
+        var context = new KnubotContext(f.Player, elsa, script, false, quests);
+        var accept = script.Lines["scanner_given"].Effects.OfType<KnubotAcceptQuest>().Single();
+        Assert.IsTrue(KnubotEffect.TryApply(accept, context, effects));
+        Assert.IsTrue(KnubotEffect.TryApply(accept, context, effects));
+        var scanner = f.Player.Inventory.Inventory.Content.Single();
+        Assert.AreEqual((248356, 1), (scanner.Value.LowId, scanner.Value.Quality));
+        Assert.AreEqual(1, f.Session.Sent.OfType<AddTemplateMessage>().Count(m => m.LowId == 248356));
+        flush.HardFlush(f.Player);
+        Assert.AreEqual(scanner.Value.InstanceId, store.Inserted.Single().InstanceId);
+
+        KnubotTrade trade = script.Trades.Single(t => t.Id == "scanner");
+        Assert.IsFalse(KnubotCondition.All(trade.If, context));
+        quests.OnNpcTargeted(f.Player, Npc(212, "ZIXI"));
+        Assert.IsTrue(quests.GetLog(f.Player).Quests["6PMI"].IsActive);
+        Assert.IsFalse(KnubotCondition.All(trade.If, context));
+        quests.OnNpcTargeted(f.Player, Npc(213, "RFSL"));
+        Assert.IsTrue(quests.GetLog(f.Player).Quests["IIG3"].IsActive);
+        Assert.IsTrue(KnubotCondition.All(trade.If, context));
+        Assert.IsFalse(trade.InspectItems);
+        Assert.IsFalse(trade.Matches([], 0));
+        Assert.IsFalse(trade.Matches([TestWorld.CreateItem()], 0));
+        Assert.IsTrue(trades.TryOpenKnubot(f.Player, elsa, "Scanner", script.TradeSlots));
+        trades.HandleKnubot(f.Player, new KnuBotTradeMessage
+        {
+            Target = elsa.Identity,
+            Action = KnuBotTradeAction.Add,
+            Container = new Identity { Type = IdentityType.Inventory, Instance = scanner.Key }
+        });
+        Assert.IsTrue(trades.TryGetKnubot(f.Player, elsa, out var session));
+        Assert.IsTrue(trade.Matches(session.InitiatorOffer.Items.Values, 0));
+        Assert.IsTrue(trades.TryCommitKnubot(f.Player, elsa, 0));
+        var retired = store.Trade!.Updates.Single(row => row.InstanceId == scanner.Value.InstanceId);
+        Assert.AreEqual(elsa.Identity.Instance, retired.ContainerInstance);
+        var finish = script.Lines[trade.Goto].Effects.OfType<KnubotCompleteQuest>().Single();
+        Assert.IsTrue(KnubotEffect.TryApply(finish, context, effects));
+        Assert.AreEqual(QuestState.Completed, quests.GetLog(f.Player).Quests["IIG3"].State);
+        Assert.IsFalse(KnubotEffect.TryApply(finish, context, effects));
+        Assert.IsFalse(f.Player.Inventory.EnumerateHeldItems().Any(item => item.LowId == 248356));
+        Assert.AreEqual(2, dao.Grants.Count(item => item.LowId == 248359));
+        f.AssertNoErrors();
+    }
+
+    sealed class ScannerStore : ICharacterCoalesceCommit, ITradePersistence
+    {
+        internal readonly List<ItemInstanceRecord> Inserted = [];
+        internal TradePersistenceBatch? Trade;
+        public void Persist(IReadOnlyList<ItemInstanceRecord> inserts, IReadOnlyList<ItemLocationUpdate> updates,
+            int characterId, IReadOnlyList<int> uploadedNanoIds, IReadOnlyList<ActiveNanoRecord>? activeNanos,
+            IReadOnlyList<SkillLockRecord>? skillLocks) => Inserted.AddRange(inserts);
+
+        public void Persist(TradePersistenceBatch batch) => Trade = batch;
+    }
+
+    [TestMethod]
     public void AuthoredFindItemTemplateStillCompletesThroughExistingNpcTurnIn()
     {
         var dao = new CompletionDao();
@@ -619,7 +701,8 @@ public sealed class FindItemRewardTests
         public CharacterQuestCompletionResult TryEarnCharacterQuest(CharacterQuestEarnRequest request)
         {
             var row = Fixture.Store.Character!;
-            if (Completed > 0) return Result(CharacterQuestCompletionStatus.AlreadyApplied);
+            // A follow-up step in the same chain has its own completion state.
+            if (row.State == (int)QuestState.Completed) return Result(CharacterQuestCompletionStatus.AlreadyApplied);
             if (row.State != (int)QuestState.Active || (row.Source == (int)QuestSource.Generated
                 && row.Progress < row.RequiredCount && Fixture.Store.Generated!.ExpiresAtUtcTicks <= request.NowUtcTicks))
                 return Result(CharacterQuestCompletionStatus.Rejected);
@@ -631,7 +714,7 @@ public sealed class FindItemRewardTests
         }
         public CharacterQuestCompletionResult TryCompleteCharacterQuest(CharacterQuestCompletionRequest request)
         {
-            if (Completed > 0) return Result(CharacterQuestCompletionStatus.AlreadyApplied);
+            if (Fixture.Store.Character!.State == (int)QuestState.Completed) return Result(CharacterQuestCompletionStatus.AlreadyApplied);
             if (UnknownCompletionCommit == false) throw new MissionCommitOutcomeUnknownException(new Exception("Injected before commit."));
             Assert.AreEqual(Fixture.Store.Character!.RequiredCount, Fixture.Store.Character.Progress);
             foreach (var expected in request.ExpectedStatValues)
