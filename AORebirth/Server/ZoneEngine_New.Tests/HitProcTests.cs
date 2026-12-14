@@ -126,6 +126,8 @@ namespace ZoneEngine_New.Tests
             Assert.IsTrue(holder.TryGetBuff(child, out Buff? proc));
             Assert.AreEqual(holder.Identity, proc!.Source);
             Assert.IsFalse(opponent.TryGetBuff(child, out _));
+            // Player modifier recalculation runs on the playfield tick after NCU admission.
+            world.PublishPendingStats(holder);
             foreach (ItemSpell effect in nano.SpellList[EventType.OnUse])
             {
                 Assert.IsTrue(effect.TryReadInt(0, out int stat));
@@ -133,6 +135,7 @@ namespace ZoneEngine_New.Tests
                 Assert.AreEqual(0, opponent.Stats.GetOrZero((CharacterStat)stat));
             }
             NanoRuntime.Tick(holder, proc.ExpiresAtUtc);
+            world.PublishPendingStats(holder);
             Assert.IsFalse(holder.TryGetBuff(child, out _));
             Assert.AreEqual(0, holder.Stats.GetOrZero(CharacterStat.MeleeDamageModifier));
 
