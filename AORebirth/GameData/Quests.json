@@ -1218,6 +1218,12 @@
   {
     "Hash": "S4WX",
     "Name": "-Scan an alien spider.",
+    "StartItems": [
+      {
+        "Hash": "MERO",
+        "Quality": 1
+      }
+    ],
     "Title": "Compare lifeforms - Alien Sp...",
     "Description": "Compare lifeforms - Alien Spider<BR><BR>Field Surgeon Elsa Oosta asked you to compare one of the aliens with normal Rubi-Ka lifeforms. She gave you a scanner to use. When you locate the creature she asked you to look for, the information will automatically be updated to the scanner.<BR><BR><font color=\"#FFFFFF\">Scan the Alien spider - Zix</font><BR><font color=\"#006699\">Scan the Reef Salamander</font><BR><font color=\"#006699\">Return to Elsa Oosta with the scanner</font><BR><BR><font color=\"#D60000\">You can target a creature by clicking on it or by pressing the TAB key on the keyboard to cycle through creatures in the vicinity.</font>",
     "IconId": 11335,

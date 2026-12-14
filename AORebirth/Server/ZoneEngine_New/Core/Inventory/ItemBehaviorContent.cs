@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AORebirth.Core.GameData;
+using AORebirth.Enums;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using ZoneEngine_New.Core.Nanos;
 
@@ -30,6 +31,7 @@ public sealed class ItemBehaviorContent
     public FistWeaponContent[] DimachWeapons { get; set; } = [];
     public WornMeshOverrideContent[] WornMeshOverrides { get; set; } = [];
     public NanoStackingOverrideContent[] NanoStackingOverrides { get; set; } = [];
+    public HolderProcContent[] HolderProcs { get; set; } = [];
     public string[] Provenance { get; set; } = [];
 
     public static ItemBehaviorContent Load(string? gameDataRoot = null)
@@ -74,16 +76,20 @@ public sealed class ItemBehaviorContent
             || result.NanoStackingOverrides.Any(value => value == null || value.NanoId <= 0 || value.ExcludedLine <= 0)
             || result.NanoStackingOverrides.Select(value => value.NanoId).Distinct().Count() != result.NanoStackingOverrides.Length)
             throw new InvalidDataException("Invalid or ambiguous nano stacking override content.");
+        if (result.HolderProcs == null
+            || result.HolderProcs.Any(row => row == null || row.BuffId <= 0 || row.ProcId <= 0)
+            || result.HolderProcs.DistinctBy(row => (row.BuffId, row.ProcId)).Count() != result.HolderProcs.Length)
+            throw new InvalidDataException("Invalid or ambiguous holder proc registration.");
         return result;
     }
 
-    internal static void ApplyNanoStackingOverrides(string gameDataRoot, IReadOnlyDictionary<int, ItemTemplate> templates)
+    internal static void ApplyNanoOverrides(string gameDataRoot, IReadOnlyDictionary<int, ItemTemplate> templates)
     {
         if (File.Exists(Path.Combine(gameDataRoot, FileName)))
-            Load(gameDataRoot).ApplyNanoStackingOverrides(templates);
+            Load(gameDataRoot).ApplyNanoOverrides(templates);
     }
 
-    void ApplyNanoStackingOverrides(IReadOnlyDictionary<int, ItemTemplate> templates)
+    void ApplyNanoOverrides(IReadOnlyDictionary<int, ItemTemplate> templates)
     {
         foreach (NanoStackingOverrideContent value in NanoStackingOverrides)
         {
@@ -95,6 +101,26 @@ public sealed class ItemBehaviorContent
                 throw new InvalidDataException($"Nano stacking override for {value.NanoId} expects authored line {value.ExcludedLine}.");
 
             template.ExcludedNanoStackingLine = value.ExcludedLine;
+        }
+
+        foreach (HolderProcContent row in HolderProcs)
+        {
+            // Keep the original hostility and cancellation flags. Only the named registration changes
+            // recipient, and only while its child still grants exclusively positive wearer bonuses.
+            if (!templates.TryGetValue(row.BuffId, out ItemTemplate? parent)
+                || !parent.SpellList.TryGetValue(EventType.OnUse, out var registrations)
+                || !templates.TryGetValue(row.ProcId, out ItemTemplate? child)
+                || !NanoSpell.From(child).IsBuff || child.SpellList.Count != 1
+                || !child.SpellList.TryGetValue(EventType.OnUse, out var effects) || effects.Count == 0
+                || !effects.TrueForAll(effect => effect.Is(FunctionType.Skill) && effect.Target == (int)ItemTarget.Wearer
+                    && effect.TryReadInt(1, out int amount) && amount > 0))
+                throw new InvalidDataException($"Invalid holder proc {row.BuffId} -> {row.ProcId}.");
+
+            var matches = registrations.FindAll(spell => spell.Is(FunctionType.AddOffProc)
+                && spell.Target == (int)ItemTarget.Wearer && spell.TryReadInt(1, out int id) && id == row.ProcId);
+            if (matches.Count != 1)
+                throw new InvalidDataException($"Expected one offensive registration for {row.BuffId} -> {row.ProcId}.");
+            matches[0].ProcOnHolder = true;
         }
     }
 
@@ -162,6 +188,12 @@ public sealed class WornMeshOverrideContent
     public int MeshId { get; set; }
     public int OnlyWhenOverrideTextureId { get; set; }
     public int OverrideTextureId { get; set; }
+}
+
+public sealed class HolderProcContent
+{
+    public int BuffId { get; set; }
+    public int ProcId { get; set; }
 }
 
 public sealed class NanoStackingOverrideContent

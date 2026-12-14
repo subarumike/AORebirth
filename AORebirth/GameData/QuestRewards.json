@@ -1,4 +1,80 @@
 {
+  "3IMK": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248269,
+            "HighId": 248270,
+            "Name": "Newcomer's Boots",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "8WAA": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248273,
+            "HighId": 248274,
+            "Name": "Newcomer's Body Armor",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "VYTC": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248277,
+            "HighId": 248278,
+            "Name": "Newcomer's Gloves",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "Z38P": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248275,
+            "HighId": 248276,
+            "Name": "Newcomer's Sleeves",
+            "Ql": 5
+          },
+          {
+            "Id": 248275,
+            "HighId": 248276,
+            "Name": "Newcomer's Sleeves",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "GDE6": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248271,
+            "HighId": 248272,
+            "Name": "Newcomer's Pants",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
   "FFVN": {
     "Notes": "Return to Adri (OLJO): the small backpack the ao-universe shuttleport guide lists.",
     "Entries": [

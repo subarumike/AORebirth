@@ -2,10 +2,12 @@ namespace ZoneEngine_New.Tests
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Reflection;
     using System.Runtime.CompilerServices;
     using System.Threading;
+    using AORebirth.Core.GameData;
     using AORebirth.Enums;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
     using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +28,71 @@ namespace ZoneEngine_New.Tests
     public sealed class InventoryActionTests
     {
         static Identity Slot(int placement = 64) => new() { Type = IdentityType.Inventory, Instance = placement };
+
+        [TestMethod]
+        public void NucleusBasalisUsesTheOriginalTreatmentGatesAndUpgradesOneQualityAtATime()
+        {
+            const int low = 202717;
+            const int high = 202718;
+            string root = GameDataPaths.ResolveRuntimeRoot();
+            var hashes = HashItemCatalog.Parse(File.ReadAllText(Path.Combine(root, "ItemTemplates.json")));
+            var data = new StubGameData(hashes, rootPath: root);
+            var logger = new StubLogger();
+            var catalog = new ItemTemplateCatalog(data, logger);
+            var ids = new Ids();
+            var items = new ItemBuilder(catalog, ids, logger);
+            var minter = new HashItemMinter(data, catalog, items);
+            using var world = new World(minter);
+            var inventory = world.Player.Inventory.Inventory;
+            var repository = new RejectingInventory();
+
+            // Loot remains QL 1 even on a high roll. Only right-click uses the scaling family.
+            Assert.IsTrue(hashes.TryGetCategory("ARVSZJ", out var drops));
+            Assert.IsTrue(drops.Contains("TWWC"));
+            Assert.IsFalse(drops.Contains("RFOT"));
+            Assert.IsTrue(minter.TryMintHighestUpTo("TWWC", 200, ItemSource.Loot, out Item original));
+            Assert.AreEqual(low, original.LowId);
+            Assert.AreEqual(low, original.HighId);
+            Assert.AreEqual(1, original.Quality);
+            Assert.IsTrue(inventory.Add(inventory.Offset, original));
+            for (int quality = 1; quality <= 200; quality++)
+            {
+                var (placement, ring) = inventory.Content.Single();
+                Assert.AreEqual(quality, ring.Quality);
+                Assert.AreEqual(1, ring.StackCount);
+                ItemSpell spawn = ring.SpellList[EventType.OnUse].Single(s => s.Is(FunctionType.SpawnItem));
+                Assert.IsTrue(spawn.TryReadString(0, out string hash));
+                Assert.AreEqual("RFOT", hash);
+                Assert.IsTrue(spawn.TryReadInt(1, out int requested));
+                Assert.AreEqual(quality + 1, requested);
+                ItemRequirement gate = spawn.Requirements.Single();
+                Assert.AreEqual(CharacterStat.Treatment, (CharacterStat)gate.StatNumber);
+                Assert.AreEqual(Operator.GreaterThan, (Operator)gate.Operator);
+                if (quality is 1 or 200)
+                {
+                    Assert.AreEqual(quality == 1 ? 11 : 1056, gate.Value);
+                    ItemSpell wear = ring.SpellList[EventType.OnWear].Single();
+                    Assert.IsTrue(wear.TryReadInt(0, out int stat));
+                    Assert.AreEqual(CharacterStat.MaxNCU, (CharacterStat)stat);
+                    Assert.IsTrue(wear.TryReadInt(1, out int ncu));
+                    Assert.AreEqual(quality == 1 ? 1 : 50, ncu);
+                }
+
+                world.Player.Stats.Set(CharacterStat.Treatment, gate.Value);
+                Assert.IsFalse(ring.Use(world.Player, Slot(placement), repository, items));
+                Assert.AreSame(ring, inventory.Content.Single().Value);
+                Assert.AreEqual(quality, ids.Calls);
+
+                world.Player.Stats.Set(CharacterStat.Treatment, gate.Value + 1);
+                Assert.IsTrue(ring.Use(world.Player, Slot(placement), repository, items));
+                Item result = inventory.Content.Single().Value;
+                Assert.AreEqual(low, result.LowId);
+                Assert.AreEqual(high, result.HighId);
+                Assert.AreEqual(Math.Min(200, requested), result.Quality);
+                Assert.AreEqual(1, result.StackCount);
+                Assert.AreEqual(0, ring.StackCount);
+            }
+        }
 
         [TestMethod]
         public void DetachedQuarantinedShopperDoesNotPinStockOrCloseAnotherShopper()
@@ -529,7 +596,7 @@ namespace ZoneEngine_New.Tests
             public readonly InventoryFlushService Flush;
             public readonly InventoryActionService Actions;
             readonly ServiceProvider _services;
-            public World()
+            public World(HashItemMinter? minter = null)
             {
                 Player.Session = Session; Session.BindPlayer(Player);
                 Player.Playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
@@ -537,11 +604,15 @@ namespace ZoneEngine_New.Tests
                 typeof(PlayfieldManager).GetField("_sync", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, new Lock());
                 typeof(PlayfieldManager).GetField("_playersByCharacterId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, new Dictionary<int, Player>());
                 Flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => manager), new Coalesce(), new StubLogger());
-                _services = new ServiceCollection()
+                var services = new ServiceCollection()
                     .AddSingleton(new DynelRegistry())
                     .AddSingleton(new PlayfieldLocality(4582, null))
-                    .AddSingleton(Flush)
-                    .BuildServiceProvider();
+                    .AddSingleton(Flush);
+                if (minter != null)
+                {
+                    services.AddSingleton(minter);
+                }
+                _services = services.BuildServiceProvider();
                 typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Player.Playfield, _services);
                 Actions = new InventoryActionService(Persistence, Flush, Ids, new StubLogger());
             }

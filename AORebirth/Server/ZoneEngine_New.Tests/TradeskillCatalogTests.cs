@@ -217,20 +217,107 @@ public sealed class TradeskillCatalogTests
     }
 
     [TestMethod]
-    public void Candidate_builds_a_nano_through_all_seven_preparation_and_coding_operations()
+    [DataRow(80)]
+    [DataRow(121)]
+    public void ReanimatorCloakChecksToolQualityAndBothSkillsBeforeConsumingEachPair(int toolQl)
+    {
+        using var world = new InventoryActionTests.World();
+        var (service, items) = LoadRecipeService(world);
+        Item tool = items.CreateWithNewInstance(154331, 154332, toolQl, ItemSource.Other);
+        Item heart = items.CreateWithNewInstance(245171, 245171, 100, ItemSource.Other);
+        Item lowTool = items.CreateWithNewInstance(154331, 154332, 79, ItemSource.Other);
+        AddIngredient(world, tool, ToolSlot);
+        AddIngredient(world, heart, InputSlot);
+        AddIngredient(world, lowTool, NextInputSlot);
+        Container bag = world.Player.Inventory.Inventory;
+
+        world.Player.Stats.Set(CharacterStat.Chemistry, 524);
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        world.Player.Stats.Set(CharacterStat.Chemistry, 525);
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, NextInputSlot, InputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, InputSlot, ToolSlot));
+        Assert.AreEqual(0, world.Persistence.Calls);
+        Assert.AreSame(heart, bag.Content[InputSlot.Instance]);
+        Assert.AreSame(tool, bag.Content[ToolSlot.Instance]);
+        Assert.AreSame(lowTool, bag.Content[NextInputSlot.Instance]);
+
+        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(1, world.Persistence.Calls);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[heart.InstanceId].ContainerType);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[tool.InstanceId].ContainerType);
+        Item dye = bag.Content[ToolSlot.Instance];
+        Assert.AreEqual((245270, 245270, 100), (dye.LowId, dye.HighId, dye.Quality));
+
+        Item cloak = items.CreateWithNewInstance(245170, 245170, 100, ItemSource.Other);
+        AddIngredient(world, cloak, InputSlot);
+        world.Player.Stats.Set(CharacterStat.ComputerLiteracy, 449);
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(1, world.Persistence.Calls);
+        Assert.AreSame(dye, bag.Content[ToolSlot.Instance]);
+        Assert.AreSame(cloak, bag.Content[InputSlot.Instance]);
+        world.Player.Stats.Set(CharacterStat.ComputerLiteracy, 450);
+        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(2, world.Persistence.Calls);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[dye.InstanceId].ContainerType);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[cloak.InstanceId].ContainerType);
+        Item result = bag.Content[ToolSlot.Instance];
+        Assert.AreEqual((258472, 258473, 100), (result.LowId, result.HighId, result.Quality));
+        Assert.AreEqual(100, world.Persistence.Rows[result.InstanceId].Quality);
+        Assert.AreSame(lowTool, bag.Content[NextInputSlot.Instance]);
+        Assert.HasCount(2, bag.Content);
+    }
+
+    [TestMethod]
+    public void CrumblingFuneralUrnConsumesLiensEnergyAndMintsOneUrnWithTenCharges()
+    {
+        using var world = new InventoryActionTests.World();
+        var (service, items) = LoadRecipeService(world);
+        Item energy = items.CreateWithNewInstance(204766, 204766, 1, ItemSource.Other);
+        Item urn = items.CreateWithNewInstance(204708, 204708, 1, ItemSource.Other);
+        Item concentrated = items.CreateWithNewInstance(206751, 206751, 1, ItemSource.Other);
+        AddIngredient(world, energy, ToolSlot);
+        AddIngredient(world, urn, InputSlot);
+        AddIngredient(world, concentrated, NextInputSlot);
+        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, NextInputSlot, InputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, InputSlot, ToolSlot));
+        Assert.AreEqual(0, world.Persistence.Calls);
+
+        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(1, world.Persistence.Calls);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[energy.InstanceId].ContainerType);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[urn.InstanceId].ContainerType);
+        Container bag = world.Player.Inventory.Inventory;
+        Assert.HasCount(2, bag.Content);
+        Assert.AreSame(concentrated, bag.Content[NextInputSlot.Instance]);
+        Item result = bag.Content[ToolSlot.Instance];
+        Assert.AreEqual((204709, 204709, 1, 10), (result.LowId, result.HighId, result.Quality, result.StackCount));
+        Assert.AreEqual(10, world.Persistence.Rows[result.InstanceId].StackCount);
+        TemplateActionMessage announced = world.Session.Messages.OfType<TemplateActionMessage>().Single();
+        Assert.AreEqual((204709, 204709, 10), (announced.ItemLowId, announced.ItemHighId, announced.Count));
+    }
+
+    static (TradeskillService Service, ItemBuilder Items) LoadRecipeService(InventoryActionTests.World world)
     {
         string? candidate = Environment.GetEnvironmentVariable("AO_REBIRTH_TRADESKILL_CANDIDATE_ROOT");
         string? gameData = Environment.GetEnvironmentVariable("AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT");
-        if (string.IsNullOrEmpty(candidate) || string.IsNullOrEmpty(gameData))
-            Assert.Inconclusive("Select the canonical item root and reviewed candidate catalog root.");
+        if (string.IsNullOrEmpty(gameData))
+            Assert.Inconclusive("Select the canonical item root.");
 
-        using var world = new InventoryActionTests.World();
         var logger = new StubLogger();
         var data = new StubGameData(HashItemCatalog.Parse("{}"), rootPath: gameData!);
         var templates = new ItemTemplateCatalog(data, logger);
         var items = new ItemBuilder(templates, world.Ids, logger);
-        var catalog = TradeskillCatalog.Load(candidate!, templateExists: id => templates.TryGet(id, out _));
-        var service = new TradeskillService(catalog, world.Actions, items, templates, logger);
+        var catalog = TradeskillCatalog.Load(candidate ?? gameData!, templateExists: id => templates.TryGet(id, out _));
+        return (new TradeskillService(catalog, world.Actions, items, templates, logger), items);
+    }
+
+    [TestMethod]
+    public void Candidate_builds_a_nano_through_all_seven_preparation_and_coding_operations()
+    {
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AO_REBIRTH_TRADESKILL_CANDIDATE_ROOT")))
+            Assert.Inconclusive("Select the reviewed candidate catalog root.");
+        using var world = new InventoryActionTests.World();
+        var (service, items) = LoadRecipeService(world);
         world.Player.Stats.Set(CharacterStat.MechanicalEngineering, 225);
         world.Player.Stats.Set(CharacterStat.ElectricalEngineering, 225);
         world.Player.Stats.Set(CharacterStat.QuantumFT, 225);
@@ -316,6 +403,7 @@ public sealed class TradeskillCatalogTests
         Container inventory = world.Player.Inventory.Inventory;
         Assert.IsTrue(inventory.Add(slot.Instance, item));
         world.Persistence.Rows.Add(item.InstanceId, item.ToRecord(inventory.Identity, slot.Instance, item.StackCount));
+        item.IsPersisted = true;
     }
 
     static void AssertInputsUnchanged(InventoryActionTests.World world, Item tool, Item input)

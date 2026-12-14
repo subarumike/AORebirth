@@ -49,8 +49,8 @@ public sealed class QuestDungeonDestinationTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(root), "Set AO_REBIRTH_GAMEDATA_PATH to existing runtime GameData for the real procedural dungeon tests.");
         return new GameDataStore(new StubLogger(), null, root!);
     });
-    static readonly Lazy<MissionKeyPolicy> KeyPolicy = new(() => MissionKeyPolicy.Load(RuntimeData.Value.RootPath,
-        new ItemTemplateCatalog(RuntimeData.Value, new StubLogger())));
+    internal static readonly Lazy<ItemTemplateCatalog> RuntimeItems = new(() => new ItemTemplateCatalog(RuntimeData.Value, new StubLogger()));
+    static readonly Lazy<MissionKeyPolicy> KeyPolicy = new(() => MissionKeyPolicy.Load(RuntimeData.Value.RootPath, RuntimeItems.Value));
 
     [TestMethod]
     public void InvalidQuestItemBindingsDoNotRemoveUnrelatedQuestsOrGrantFallbackItems()
@@ -1000,6 +1000,14 @@ public sealed class QuestDungeonDestinationTests
         internal Func<MissionChestPolicy?, MissionChestPolicy?>? OverrideChestPolicy { get; set; }
         internal int? TestSeed { get; set; }
         internal QuestService Quests => _quests;
+        internal QuestService CreateTemplateQuestService(IMissionDao dao, CharacterSnapshotService snapshots)
+        {
+            var templates = RuntimeItems.Value;
+            var items = new ItemBuilder(templates, _ids, _logger);
+            var minter = new HashItemMinter(GameData, templates, items);
+            return new QuestService(new QuestCatalog(GameData, _logger, minter), Store, items, _flush, _logger,
+                dao, snapshots, new QuestRewardTable(GameData, minter, _logger));
+        }
         internal IItemBuilder Items => _items;
         internal IReadOnlyList<string> Information => _logger.Information;
         internal InventoryActionService Actions => _actions;

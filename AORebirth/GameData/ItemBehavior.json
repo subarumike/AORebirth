@@ -43,6 +43,9 @@
   "NanoStackingOverrides": [
     { "NanoId": 266820, "ExcludedLine": 219 }
   ],
+  "HolderProcs": [
+    { "BuffId": 263366, "ProcId": 266724 }
+  ],
   "Provenance": [
     "Permanent passage-item bindings preserved from the former InventoryActionService compiled bridge.",
     "Package content preserved from capture 20260806-rabbit and existing durable transactional grant behavior.",

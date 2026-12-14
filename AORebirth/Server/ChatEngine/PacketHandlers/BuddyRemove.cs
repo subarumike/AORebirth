@@ -42,15 +42,6 @@ namespace ChatEngine.PacketHandlers
     /// </summary>
     public class BuddyRemove
     {
-        #region Fields
-
-        /// <summary>
-        /// Player ID
-        /// </summary>
-        private uint playerId;
-
-        #endregion
-
         #region Public Methods and Operators
 
         /// <summary>
@@ -64,17 +55,20 @@ namespace ChatEngine.PacketHandlers
         /// </param>
         public void Read(Client client, byte[] packet)
         {
+            if (packet.Length != 8)
+                return;
+
             PacketReader reader = new PacketReader(ref packet);
 
             reader.ReadUInt16(); // Packet ID
             reader.ReadUInt16(); // Data length
-            this.playerId = reader.ReadUInt32();
-            client.Server.Debug(
-                client,
-                "{0} >> BuddyRemove: PlayerID: {1}",
-                client.Character.characterName,
-                this.playerId);
+            uint buddyId = reader.ReadUInt32();
             reader.Finish();
+
+            if (buddyId > 0 && buddyId <= int.MaxValue)
+            {
+                client.ChatServer().RemoveBuddy(client, buddyId);
+            }
         }
 
         #endregion
