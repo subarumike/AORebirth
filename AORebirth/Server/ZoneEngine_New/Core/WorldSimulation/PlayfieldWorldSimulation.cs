@@ -1033,6 +1033,11 @@
             }
         }
 
+        // Only protect a predicted descent that would zone before finding solid ground.
+        internal bool HasWaterExitBeforeFloor(Vec3 feet)
+            => TryRaycastDown(feet, MovementConfig.VoidProbeDepth, out float floor)
+                && _triggers.CrossesWaterExit(feet, floor);
+
         internal bool IsInSwimmingWater(Vec3 feet)
         {
             foreach (var water in _swimmingWater)
