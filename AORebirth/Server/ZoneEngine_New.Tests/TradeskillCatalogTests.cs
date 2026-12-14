@@ -267,6 +267,35 @@ public sealed class TradeskillCatalogTests
         Assert.HasCount(2, bag.Content);
     }
 
+    [TestMethod]
+    public void CrumblingFuneralUrnConsumesLiensEnergyAndMintsOneUrnWithTenCharges()
+    {
+        using var world = new InventoryActionTests.World();
+        var (service, items) = LoadRecipeService(world);
+        Item energy = items.CreateWithNewInstance(204766, 204766, 1, ItemSource.Other);
+        Item urn = items.CreateWithNewInstance(204708, 204708, 1, ItemSource.Other);
+        Item concentrated = items.CreateWithNewInstance(206751, 206751, 1, ItemSource.Other);
+        AddIngredient(world, energy, ToolSlot);
+        AddIngredient(world, urn, InputSlot);
+        AddIngredient(world, concentrated, NextInputSlot);
+        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, NextInputSlot, InputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, InputSlot, ToolSlot));
+        Assert.AreEqual(0, world.Persistence.Calls);
+
+        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(1, world.Persistence.Calls);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[energy.InstanceId].ContainerType);
+        Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[urn.InstanceId].ContainerType);
+        Container bag = world.Player.Inventory.Inventory;
+        Assert.HasCount(2, bag.Content);
+        Assert.AreSame(concentrated, bag.Content[NextInputSlot.Instance]);
+        Item result = bag.Content[ToolSlot.Instance];
+        Assert.AreEqual((204709, 204709, 1, 10), (result.LowId, result.HighId, result.Quality, result.StackCount));
+        Assert.AreEqual(10, world.Persistence.Rows[result.InstanceId].StackCount);
+        TemplateActionMessage announced = world.Session.Messages.OfType<TemplateActionMessage>().Single();
+        Assert.AreEqual((204709, 204709, 10), (announced.ItemLowId, announced.ItemHighId, announced.Count));
+    }
+
     static (TradeskillService Service, ItemBuilder Items) LoadRecipeService(InventoryActionTests.World world)
     {
         string? candidate = Environment.GetEnvironmentVariable("AO_REBIRTH_TRADESKILL_CANDIDATE_ROOT");
