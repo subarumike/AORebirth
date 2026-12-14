@@ -359,6 +359,44 @@ public sealed class FindItemRewardTests
     }
 
     [TestMethod]
+    [DataRow("8N0N", "3IMK", 248269, "Newcomer's Boots", 1)]
+    [DataRow("Q7UP", "GDE6", 248271, "Newcomer's Pants", 1)]
+    [DataRow("8SAT", "8WAA", 248273, "Newcomer's Body Armor", 1)]
+    [DataRow("IF9E", "Z38P", 248275, "Newcomer's Sleeves", 2)]
+    [DataRow("EWOX", "VYTC", 248277, "Newcomer's Gloves", 1)]
+    public void December13MolenTurnInDeliversEachArmorPieceOnlyOnce(string questId, string rewardId,
+        int lowId, string name, int count)
+    {
+        var dao = new CompletionDao();
+        using var snapshots = new CharacterSnapshotService(dao, dao, new StubLogger());
+        using var f = new Fixture(dao, snapshots: snapshots);
+        dao.Fixture = f;
+        f.Player.Playfield = f.CreateWorld(25);
+        f.Player.Stats.Set(CharacterStat.Level, 25);
+        Assert.IsTrue(f.GameData.TryGetXpLevel(25, out var level));
+        f.Player.Stats.Set(CharacterStat.XP, level.FloorXp);
+        var quests = f.CreateTemplateQuestService(dao, snapshots);
+        Assert.IsTrue(quests.TryAssignTemplate(f.Player, questId, out string assigned), assigned);
+        var quest = quests.GetLog(f.Player).Quests[questId];
+        Assert.AreEqual(rewardId, quest.Template.Reward!.Hash);
+        Assert.IsTrue(quests.TryComplete(f.Player, questId, out string result), result);
+        f.Player.QuestLog = null;
+        Assert.IsFalse(quests.TryComplete(f.Player, questId, out _));
+        quests.RetryPendingRewards(f.Player, force: true);
+        Assert.AreEqual(1, dao.Completed);
+        Assert.AreEqual(count, dao.Grants.Count);
+        Assert.AreEqual(count, dao.Grants.Select(item => item.InstanceId).Distinct().Count());
+        foreach (var row in dao.Grants)
+        {
+            Assert.AreEqual((lowId, lowId + 1, 5, 1), (row.LowId, row.HighId, row.Quality, row.StackCount));
+            Item piece = f.Player.Inventory.Inventory.Content.Values.Single(item => item.InstanceId == row.InstanceId);
+            Assert.AreEqual(name, piece.Name);
+        }
+        Assert.AreEqual(0, f.Player.Stats.GetOrZero(CharacterStat.Cash));
+        f.AssertNoErrors();
+    }
+
+    [TestMethod]
     public void AuthoredFindItemTemplateStillCompletesThroughExistingNpcTurnIn()
     {
         var dao = new CompletionDao();
