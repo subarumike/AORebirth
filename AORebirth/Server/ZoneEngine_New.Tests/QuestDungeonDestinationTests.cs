@@ -23,6 +23,7 @@ using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Knubot;
 using ZoneEngine_New.Core.MessageHandlers;
 using ZoneEngine_New.Core.Metrics;
 using ZoneEngine_New.Core.Missions;
@@ -51,6 +52,66 @@ public sealed class QuestDungeonDestinationTests
     });
     internal static readonly Lazy<ItemTemplateCatalog> RuntimeItems = new(() => new ItemTemplateCatalog(RuntimeData.Value, new StubLogger()));
     static readonly Lazy<MissionKeyPolicy> KeyPolicy = new(() => MissionKeyPolicy.Load(RuntimeData.Value.RootPath, RuntimeItems.Value));
+
+    [TestMethod]
+    [DataRow("14VI", false, false, "hey_items")]
+    [DataRow("14VI", true, false, "hey_items")]
+    [DataRow("14VI", true, true, "hey_items")]
+    [DataRow("", true, false, "all_done")]
+    [DataRow("", false, true, "psst")]
+    [DataRow("", false, false, "hey")]
+    [DataRow("OLJO", false, false, "robots_back")]
+    [DataRow("MFCN", false, false, "robots_busy")]
+    public void AdriAfeliOpenerUsesActiveWeaponQuestBeforeCompletedHistory(
+        string active, bool robotsDone, bool weaponDone, string expected)
+    {
+        string root = Path.Combine(RepositoryRoot(), "AORebirth", "GameData");
+        var data = new StubGameData(HashItemCatalog.Parse(File.ReadAllText(Path.Combine(root, "ItemTemplates.json"))), rootPath: root);
+        var logger = new StubLogger();
+        var catalog = new QuestCatalog(data, logger);
+        var scripts = new KnubotCatalog(data, catalog, new StubCatalog(), logger);
+        var items = new StubItemBuilder();
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 2 }, items) { SpawnHash = "ADAF" };
+        Assert.IsTrue(scripts.TryResolve(npc, out var script));
+        var store = new QuestStore();
+        if (active.Length != 0)
+        {
+            store.Character = new CharacterQuestRow
+            {
+                CharacterId = 1, QuestId = active, Source = (int)QuestSource.Template,
+                State = (int)QuestState.Active, AssignedAtUtcTicks = DateTime.UnixEpoch.Ticks
+            };
+        }
+        using var flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => throw new InvalidOperationException()), new Persistence(), logger);
+        var quests = new QuestService(catalog, store, items, flush, logger);
+        // A reconnect loads a new journal, with the same persisted history bits.
+        for (int connection = 0; connection < 2; connection++)
+        {
+            var player = TestWorld.CreatePlayer(1);
+            if (robotsDone)
+            {
+                MissionBits.Set(player.Stats, 232);
+            }
+            if (weaponDone)
+            {
+                MissionBits.Set(player.Stats, 231);
+            }
+            var context = new KnubotContext(player, npc, script, false, quests);
+            var opener = script.Openers.First(o => o.Passes(context));
+            Assert.AreEqual(expected, opener.Say);
+            if (active == "14VI")
+            {
+                Assert.AreEqual("awesome", script.Lines[expected].Replies.Single().Goto);
+                // Until the full exchange is supported a lone Power Supply must never complete the quest.
+                Assert.AreEqual("refused", script.TradeRefused);
+                var parts = new[] { 248307, 248334, 248310, 248314, 248333 }
+                    .Select(id => TestWorld.CreateItem(lowId: id, highId: id, instanceId: id)).ToArray();
+                for (int count = 0; count <= parts.Length; count++)
+                    Assert.IsFalse(script.Trades.Any(trade => trade.Matches(parts.Take(count), 0)));
+            }
+        }
+        Assert.AreEqual(2, store.QuestReads);
+    }
 
     [TestMethod]
     public void InvalidQuestItemBindingsDoNotRemoveUnrelatedQuestsOrGrantFallbackItems()
