@@ -150,6 +150,7 @@ namespace ZoneEngine_New.Core.Trade
         internal int? NativeShopPricingSkillSteps { get; init; }
 
         public TradeOffer InitiatorOffer { get; }
+        internal bool UsesAuthoredTurnIn { get; init; }
 
         public TradeOffer PartnerOffer { get; }
 
