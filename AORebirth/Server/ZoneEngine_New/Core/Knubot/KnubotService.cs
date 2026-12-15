@@ -101,7 +101,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                     return true;
                 }
 
-                Remove(previous);
+                CloseStale(previous);
             }
 
             if (!playfield.GetRequiredService<DynelRegistry>().TryGet(target, out var dynel) || dynel is not NpcCharacter npc
@@ -246,7 +246,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
                 if (!usable)
                 {
-                    Remove(conversation);
+                    CloseStale(conversation);
                     conversation = null;
                 }
             }
@@ -405,8 +405,10 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
         lock (conversation.Player.PersistenceGate)
         {
-            Remove(conversation);
-            transport.Send(CloseMessage(conversation, DefaultCloseSeconds));
+            if (Remove(conversation))
+            {
+                transport.Send(CloseMessage(conversation, DefaultCloseSeconds));
+            }
             return true;
         }
     }
@@ -423,17 +425,9 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
             lock (conversation.Player.PersistenceGate)
             {
-                if (!Valid(conversation))
+                if (!Valid(conversation) || (!conversation.Closing && _milliseconds() - conversation.LastActivityAt > IdleMilliseconds))
                 {
-                    // Walked away, NPC died, zoned or logged off: close the window if the player is still here.
-                    Remove(conversation);
-                    if (Current(conversation.Transport, out Player player, out _) && ReferenceEquals(player, conversation.Player))
-                        conversation.Transport.Send(CloseMessage(conversation, 0));
-                }
-                else if (!conversation.Closing && _milliseconds() - conversation.LastActivityAt > IdleMilliseconds)
-                {
-                    Remove(conversation);
-                    conversation.Transport.Send(CloseMessage(conversation, 0));
+                    CloseStale(conversation);
                 }
                 else
                     Pump(conversation);
@@ -654,14 +648,28 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
         }
     }
 
-    void Remove(Conversation conversation)
+    // An inbound interaction can replace an out-of-range chat before Tick observes it.
+    // Close the old window on its original connection before publishing the replacement.
+    void CloseStale(Conversation conversation)
     {
-        // Every chat ends here: the NPC may walk on (NpcBrain.IsHeldByConversation).
-        if (_sessions.TryRemove(new KeyValuePair<int, Conversation>(conversation.Player.Identity.Instance, conversation)))
-            conversation.Npc.Brain?.EndConversation(conversation.Player);
+        if (Remove(conversation) && Current(conversation.Transport, out Player player, out _)
+            && ReferenceEquals(player, conversation.Player))
+        {
+            conversation.Transport.Send(CloseMessage(conversation, 0));
+        }
+    }
+
+    bool Remove(Conversation conversation)
+    {
+        // A stale tick snapshot must not close a replacement chat or its trade.
+        if (!_sessions.TryRemove(new KeyValuePair<int, Conversation>(conversation.Player.Identity.Instance, conversation)))
+            return false;
+
+        conversation.Npc.Brain?.EndConversation(conversation.Player);
         conversation.Packets.Clear();
         conversation.Replies = [];
         effects.Trades.EndKnubot(conversation.Player, conversation.Npc, 0, "chat closed");
+        return true;
     }
 
     KnubotContext Context(Conversation conversation)
