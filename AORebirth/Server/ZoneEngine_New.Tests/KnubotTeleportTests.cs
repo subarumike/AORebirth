@@ -16,8 +16,10 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Knubot;
 using ZoneEngine_New.Core.Mobs;
 using ZoneEngine_New.Core.Network;
@@ -216,6 +218,115 @@ public sealed class KnubotTeleportTests
     }
 
     [TestMethod]
+    [DataRow("open")]
+    [DataRow("trade")]
+    [DataRow("missing")]
+    public void KnubotRangeClosesThePreviousWindowBeforeTheNextInboundRequest(string request)
+    {
+        using var world = new Fixture();
+        world.OpenDialogue();
+        world.Player.Position = new Vector3(40, 0, 40);
+        var next = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 3 }, new StubItemBuilder())
+        {
+            Playfield = world.Player.Playfield, Position = new Vector3(41, 0, 41),
+            SpawnHash = world.Npc.SpawnHash
+        };
+        if (request != "missing")
+        {
+            next.Playfield!.GetRequiredService<DynelRegistry>().Register(next);
+        }
+
+        // The playfield drains both movement and interactions before the next conversation tick.
+        world.Session.Messages.Clear();
+        bool handled = request == "trade" ? world.Service.TryStartTrade(world.Session, next.Identity)
+            : world.Service.TryOpen(world.Session, next.Identity);
+        Assert.AreEqual(request != "missing", handled);
+        var close = world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Single();
+        Assert.AreSame(close, world.Session.Messages[0]);
+        Assert.AreEqual(world.Npc.Identity, close.Target);
+        Assert.AreEqual(0, close.Seconds);
+        if (handled)
+        {
+            Assert.AreEqual(next.Identity, world.Session.Messages.OfType<KnuBotOpenChatWindowMessage>().Single().Target);
+        }
+        world.AdvanceDialogue();
+        Assert.AreEqual(handled, world.Service.HasSession(world.Player));
+        Assert.AreEqual(1, world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Count());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void KnubotRangeClosesTheDialogueAndCategoryShopOnDepartureOrDespawn(bool despawn)
+    {
+        using var world = new Fixture();
+        var field = world.Player.Playfield!;
+        var registry = field.GetRequiredService<DynelRegistry>();
+        var other = TestWorld.CreatePlayer(4);
+        other.Playfield = field;
+        other.Position = world.Player.Position;
+        var second = new RecordingSession();
+        second.BindPlayer(other);
+        other.Session = second;
+        registry.Register(other);
+        world.OpenDialogue();
+        Assert.IsTrue(world.Service.TryOpen(second, world.Npc.Identity));
+        world.AdvanceDialogue();
+        var pane = world.OpenCategory();
+        Assert.AreEqual(1, pane.Stock.OpenTrades);
+        Assert.AreEqual(pane.ShopIdentity, world.Session.Messages.OfType<VendingMachineFullUpdateMessage>().Single().Identity);
+        world.Trades.Tick(field, .05);
+        Assert.IsTrue(world.Trades.TryGetSession(world.Player, out _));
+        if (despawn)
+        {
+            registry.Unregister(world.Npc.Identity);
+        }
+        else
+        {
+            world.Player.Position = new Vector3(40, 0, 40);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            world.Trades.Tick(field, .05);
+            world.AdvanceDialogue();
+        }
+        Assert.IsFalse(world.Trades.TryGetSession(world.Player, out _));
+        Assert.IsFalse(world.Service.HasSession(world.Player));
+        Assert.AreEqual(0, pane.Stock.OpenTrades);
+        Assert.AreEqual(1, world.Session.Messages.OfType<TradeMessage>().Count(m => m.Action == TradeAction.Decline));
+        Assert.AreEqual(pane.ShopIdentity, world.Session.Messages.OfType<DespawnMessage>().Single().Identity);
+        Assert.AreEqual(0, world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Single().Seconds);
+        Assert.AreEqual(!despawn, world.Service.HasSession(other));
+        Assert.AreEqual(despawn ? 1 : 0, second.Messages.OfType<KnuBotCloseChatWindowMessage>().Count());
+        Assert.IsFalse(second.Messages.OfType<TradeMessage>().Any());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void KnubotRangeDoesNotSendStaleCloseToReconnectedOrTransferredSession(bool transfer)
+    {
+        using var world = new Fixture();
+        world.OpenDialogue();
+        var replacement = new RecordingSession();
+        if (transfer)
+        {
+            world.Player.Playfield = world.Destination;
+        }
+        else
+        {
+            world.Session.Close();
+            world.Player.Session = replacement;
+            replacement.BindPlayer(world.Player);
+            Assert.IsTrue(world.Service.TryOpen(replacement, world.Npc.Identity));
+        }
+        world.AdvanceDialogue();
+        Assert.AreEqual(!transfer, world.Service.HasSession(world.Player));
+        Assert.IsFalse(world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Any());
+        Assert.IsFalse(replacement.Messages.OfType<KnuBotCloseChatWindowMessage>().Any());
+    }
+
+    [TestMethod]
     [TestCategory("OwnedArrivalHallContent")]
     public void ApprovedArrivalHallFilesResolveThroughTheirProductionCatalogs()
     {
@@ -256,6 +367,15 @@ public sealed class KnubotTeleportTests
 
     sealed class Fixture : IDisposable
     {
+        sealed class NoIndependentFlush : ICharacterCoalesceCommit
+        {
+            public void Persist(IReadOnlyList<ItemInstanceRecord> inserts, IReadOnlyList<ItemLocationUpdate> updates,
+                int characterId, IReadOnlyList<int> uploadedNanoIds, IReadOnlyList<ActiveNanoRecord>? activeNanos,
+                IReadOnlyList<SkillLockRecord>? skillLocks)
+                => throw new InvalidOperationException("Closing an empty shop should not persist an inventory change.");
+        }
+
+        InventoryFlushService? _shopFlush;
         internal const int SourceId = 500;
         internal const int DestinationId = 501;
         const int SavedPlayfield = 321;
@@ -283,6 +403,7 @@ public sealed class KnubotTeleportTests
             File.WriteAllText(Path.Combine(dialogueRoot, "teleport-test.json"), """
                 {
                   "Npcs": ["TeleportTestNpc"],
+                  "TradeRefused": "failure",
                   "Openers": [{"Say": "start"}],
                   "Replies": {
                     "travel": {"Text": "Travel", "Goto": "travel"},
@@ -317,6 +438,8 @@ public sealed class KnubotTeleportTests
             var trades = Blank<TradeService>();
             Set(trades, "_gate", new object());
             Set(trades, "_byPlayer", new Dictionary<int, TradeSession>());
+            Set(trades, "_logger", _logger);
+            Set(trades, "_catalog", _catalog);
             _effects = new KnubotEffectServices(null!, null!, null!, trades, null!);
 
             _source = World(SourceId, _sourceTick, _sourceQueue);
@@ -355,6 +478,22 @@ public sealed class KnubotTeleportTests
         internal RecordingSession Session { get; } = new();
         internal KnubotLoadContext Load { get; }
         internal KnubotService Service { get; }
+        internal TradeService Trades => _effects.Trades;
+
+        internal VendingMachine OpenCategory()
+        {
+            _shopFlush ??= new InventoryFlushService(new Lazy<PlayfieldManager>(() => _manager), new NoIndependentFlush(), _logger);
+            Set(Trades, "_flush", _shopFlush);
+            var shop = new VendingMachine(new Identity { Type = IdentityType.VendingMachine, Instance = 10 },
+                new ItemTemplate { Id = 43579, Quality = 1 }) { Playfield = _source };
+            shop.Stock.SetConfiguredSnapshot([new ShopStockSlot(223373, 223373, 25, serviceNanoId: 223372)]);
+            Npc.AttachNanoServiceShops(new Dictionary<string, VendingMachine> { ["general"] = shop });
+            _source.GetRequiredService<NpcContentActivationService>().Bind(Npc,
+                new NpcContentBinding("test", "test", Npc.SpawnHash!, _source.ResourceId, HasVendor: true));
+            new KnubotOpenShop("general").Apply(new KnubotContext(Player, Npc,
+                Service.Catalog.LoadedScripts()["teleport-test"], true, null!), _effects);
+            return shop;
+        }
 
         internal bool Apply(KnubotTeleport effect)
         {
@@ -468,6 +607,7 @@ public sealed class KnubotTeleportTests
 
         public void Dispose()
         {
+            _shopFlush?.Dispose();
             foreach (ServiceProvider provider in _providers)
                 provider.Dispose();
             File.Delete(Path.Combine(_root, KnubotCatalog.DirectoryName, "teleport-test.json"));
