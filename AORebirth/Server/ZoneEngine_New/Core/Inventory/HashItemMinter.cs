@@ -75,7 +75,8 @@ namespace ZoneEngine_New.Core.Inventory
         /// <summary>
         /// SpawnItem's mint for a hash that may be flagged SpawnAll: a SpawnAll category mints one item per leaf family
         /// reachable from it, each at its highest QL at or below <paramref name="desiredQuality"/>; a leaf starting above
-        /// the request mints at its lowest QL (Soldier Nanoprogram Container 248265 asks QL 1 for its QL 1-7 crystals). Any other hash, a leaf included, mints one item by <see cref="TryMintHighestUpTo"/>.
+        /// the request mints at its lowest QL. A non-SpawnAll hash normally uses <see cref="TryMintHighestUpTo"/>,
+        /// but a single fixed-QL leaf also mints at its own QL when that is above the request.
         /// Appends to <paramref name="into"/>.
         /// </summary>
         public void MintHighestUpToSpawns(string hash, int desiredQuality, ItemSource source, List<Item> into)
@@ -87,7 +88,15 @@ namespace ZoneEngine_New.Core.Inventory
             if (!_gameData.IsSpawnAllItemHash(hash))
             {
                 if (TryMintHighestUpTo(hash, desiredQuality, source, out Item one))
+                {
                     into.Add(one);
+                    return;
+                }
+
+                LeafRange[] candidates = _caches.LeafRanges.GetOrAdd(hash, BuildLeafRanges);
+                if (candidates.Length == 1 && candidates[0].Min == candidates[0].Max
+                    && HashItemCatalog.TrySelectIds(candidates[0].Instance, candidates[0].Min, CatalogQuality, out int low, out int high))
+                    into.Add(_items.CreateWithNewInstance(low, high, candidates[0].Min, source));
                 return;
             }
 

@@ -729,9 +729,9 @@ namespace ZoneEngine_New.Core.Inventory
 
         /// <summary>
         /// Catalog shape: hash, quality, and a 0/1 third integer. Both third values grant one item; any other third
-        /// value is refused. The item is the hash's highest QL at or below the requested quality
-        /// (<see cref="HashItemMinter.TryMintHighestUpTo"/>; the quality scales with the casting item's QL). A player
-        /// gets it in inventory; an NPC carries it and its corpse drops it alongside the item table loot.
+        /// value is refused. Selection uses <see cref="HashItemMinter.MintHighestUpToSpawns"/>, including its fixed-QL
+        /// and SpawnAll rules; the requested quality scales with the casting item's QL. A player gets the result in
+        /// inventory; an NPC carries it and its corpse drops it alongside the item table loot.
         /// </summary>
         /// <summary>SpawnItem Flags: the item goes to the user's inventory rather than the world.</summary>
         const int SpawnItemIntoInventory = 1;
