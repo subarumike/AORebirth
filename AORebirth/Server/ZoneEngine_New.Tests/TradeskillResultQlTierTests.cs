@@ -289,6 +289,57 @@ public sealed class TradeskillResultQlTierTests
     }
 
     [TestMethod]
+    [DataRow(19, 19, 19, true)]  // A bad tier above the range is irrelevant.
+    [DataRow(19, 20, 20, true)]  // The next tier owns its exact minimum.
+    [DataRow(19, 21, 20, true)]  // Adjacent ranges, including a single-QL tier.
+    [DataRow(20, 21, 20, true)]  // Overlapping template endpoints are allowed.
+    [DataRow(19, 20, 19, false)] // The requested maximum is uncovered.
+    [DataRow(19, 21, 19, false)] // Both endpoints work, but the middle tier ends too early.
+    [DataRow(19, 21, 21, false)] // Both endpoints work, but the middle tier starts too late.
+    public void SelectableRangeRequiresCoverageOfEveryResultTier(int firstEnd, int maximum, int middle, bool valid)
+    {
+        const string json = """
+            {"Recipes":[{"Key":"tier-coverage","Source":[1],"Target":[2],
+             "Result":{"LowId":3,"HighId":7},"ResultQl":"Target",
+             "AnyOrder":false,"ConsumeSource":false,"ConsumeTarget":true,
+             "MaxBump":2,"BumpAggregation":"Minimum",
+             "Skills":[{"Stat":125,"Value":1,"PerBump":1,"QlBasis":"Target","Rounding":"Floor"}],
+             "ResultQlTiers":[{"MinQl":1,"LowId":4,"HighId":3},
+                              {"MinQl":20,"LowId":5,"HighId":5},
+                              {"MinQl":21,"LowId":6,"HighId":7}]}]}
+            """;
+        using var world = new InventoryActionTests.World();
+        var templates = new StubCatalog().Add(ToolId, 1).Add(InputId, 1)
+            .Add(3, 1).Add(4, firstEnd).Add(5, middle).Add(6, 21).Add(7, 40);
+        var catalog = TradeskillCatalog.Parse(json, id => templates.TryGet(id, out _));
+        var tool = Add(world, ToolId, 19, 11, 64);
+        var input = Add(world, InputId, 19, 12, 65);
+        world.Player.Stats.Set(CharacterStat.MechanicalEngineering, 1 + maximum - 19);
+        var logger = new StubLogger();
+        var service = new TradeskillService(catalog, world.Actions, new ItemBuilder(templates, world.Ids, logger), templates, logger);
+        service.SourceChanged(world.Player, (int)IdentityType.Inventory, 64);
+        service.TargetChanged(world.Player, (int)IdentityType.Inventory, 65);
+        var preview = world.Session.Messages.OfType<CharacterActionMessage>()
+            .SingleOrDefault(message => message.Action == CharacterActionType.TradeskillResult);
+        if (!valid)
+        {
+            Assert.IsNull(preview);
+            Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, Slot(64), Slot(65)));
+            Assert.AreEqual(0, world.Persistence.Calls);
+            Assert.AreSame(tool, world.Player.Inventory.Inventory.Content[64]);
+            Assert.AreSame(input, world.Player.Inventory.Inventory.Content[65]);
+            return;
+        }
+
+        Assert.IsNotNull(preview);
+        Assert.AreEqual((19, maximum), (preview.Parameter1, (int)preview.Target.Type));
+        service.BuildPressed(world.Player, maximum);
+        var result = world.Player.Inventory.Inventory.Content[65];
+        Assert.AreEqual(maximum, world.Persistence.Rows[result.InstanceId].Quality);
+        Assert.AreEqual(1, world.Persistence.Calls);
+    }
+
+    [TestMethod]
     public void LoaderRejectsMalformedResultQlTiersAndUnresolvedTemplates()
     {
         Assert.ThrowsExactly<InvalidDataException>(() => TradeskillCatalog.Parse(
