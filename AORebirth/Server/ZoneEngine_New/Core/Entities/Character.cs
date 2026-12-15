@@ -654,6 +654,13 @@ namespace ZoneEngine_New.Core.Entities
             if (Playfield?.GetRequiredService<IGameData>() is not { } gameData)
                 return;
             WorldKillXpPlan plan = player.PlanProgressionReward(reward, gameData, Playfield.GetService<GameplaySettings>());
+            if (plan.Mutation.Qualities.Count != 0)
+            {
+                // A character checkpoint cannot save item qualities. Keep the original projection
+                // durable until XP, research, perks and all worn pieces commit together.
+                Playfield.GetRequiredService<Characters.WorldKillXpDelivery>().CommitArmorProgression(player, plan);
+                return;
+            }
             player.PublishWorldKillXp(plan);
             player.SaveState.MarkDirty();
         }

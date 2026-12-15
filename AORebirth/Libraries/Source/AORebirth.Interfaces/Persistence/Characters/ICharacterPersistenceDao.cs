@@ -23,6 +23,10 @@ namespace AORebirth.Interfaces.Persistence.Characters
         /// <summary>Queues an overlapping kill award in its own transaction. Retry only after a definite rollback.</summary>
         void EnqueueWorldKillXp(Guid operationId, IReadOnlyList<WorldKillXpAward> awards);
 
+        /// <summary>Persist a direct leveling award for recovery only if it is the next award for this owner.</summary>
+        WorldKillXpPending EnqueueArmorProgression(Guid operationId, int characterId, WorldKillXpMutation mutation,
+            Func<bool> ownsCharacter);
+
         IReadOnlyList<WorldKillXpPending> LoadPendingWorldKillXp(int characterId);
 
         /// <summary>Waits for any previous owner's in-flight progression commit before loading a character.</summary>
