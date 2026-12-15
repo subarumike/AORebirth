@@ -1,5 +1,5 @@
 {
-  "Notes": "Adri Afeli (ADAF), ICC Shuttleport. Rebuilt from 18 QuestDialogCapture dumps (Adri_Afeli_ADAF, 2026-10-20, characters Soldmen, Complicado). Weapon job 14VI (trade; Power Supply PRSY is the only known spec item); robot chain MFCN > NP3L > 7N06 > X56X > OLJO (Return to Adri, turn-in never captured); 9CLH sends you to Travis Molen. Retail re-gave MFCN from 'Anything else I can do for you?' even when MFCN was already done, so that line is not guarded. The 14VI trade only matches a lone PRSY; retail took the five items plus the old weapon and swapped the weapon, which the format cannot express.",
+  "Notes": "Adri Afeli (ADAF), ICC Shuttleport. Rebuilt from 18 QuestDialogCapture dumps (Adri_Afeli_ADAF, 2026-10-20, characters Soldmen, Complicado). Weapon job 14VI (trade; Power Supply PRSY is the only known spec item); robot chain MFCN > NP3L > 7N06 > X56X > OLJO (Return to Adri, turn-in never captured); 9CLH sends you to Travis Molen. Retail re-gave MFCN from 'Anything else I can do for you?' even when MFCN was already done, so that line is not guarded. The retail 14VI trade requires five parts and the old weapon. Refuse instead of taking a lone PRSY until the weapon swap can be verified and committed atomically.",
   "Npcs": [
     "ADAF"
   ],
@@ -24,15 +24,15 @@
     },
     {
       "If": [
-        "HasCompletedQuest OLJO"
-      ],
-      "Say": "all_done"
-    },
-    {
-      "If": [
         "HasQuest 14VI"
       ],
       "Say": "hey_items"
+    },
+    {
+      "If": [
+        "HasCompletedQuest OLJO"
+      ],
+      "Say": "all_done"
     },
     {
       "If": [
@@ -325,18 +325,6 @@
         "anything_else"
       ]
     },
-    "weapon_given": {
-      "Text": [
-        "{completequest 14VI}",
-        "{delay 1}Good choice of weapon, friend.",
-        "{emote}He looks over the weapon you handed him then reaches into a crate nearby and pulls out a similar type which he hands to you.{/emote}",
-        "{delay 1}There you go. That should give you better results."
-      ],
-      "Replies": [
-        "talk_next",
-        "anything_else"
-      ]
-    },
     "refused": {
       "Text": "This isn't all I need. You sure you don't have anything else?"
     },
@@ -364,20 +352,6 @@
         "travis_next_again",
         "stacklund_done"
       ]
-    }
-  },
-  "Trades": {
-    "weapon_parts": {
-      "If": [
-        "HasQuest 14VI"
-      ],
-      "Items": [
-        {
-          "Hash": "PRSY",
-          "Count": 1
-        }
-      ],
-      "Goto": "weapon_given"
     }
   },
   "TradeRefused": "refused"
