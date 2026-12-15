@@ -160,6 +160,71 @@ public sealed class TradeskillCatalogTests
     }
 
     [TestMethod]
+    [DataRow(new int[] { 136646, 136647 }, 151423, 151424, 200)]
+    [DataRow(new int[] { 232822, 232823, 232825, 232826, 232827 }, 244512, 244513, 400)]
+    [DataRow(new int[] { 232816, 232817, 232819, 232820, 232821 }, 244498, 244499, 400)]
+    [DataRow(new int[] { 136652, 136653 }, 151457, 151455, 200)]
+    [DataRow(new int[] { 25830 }, 151525, 151525, 1)]
+    public void JensenCutsOriginalPearlEndpointsAndInterpolatedPairsThroughDragAndWindow(
+        int[] rawIds, int cutLow, int cutHigh, int maxQl)
+    {
+        var catalog = LoadAuthoritativeCatalog();
+        int[] qualities = rawIds.Length == 5 ? [1, 150, 200, 250, 400] : rawIds.Length == 2 ? [1, 200] : [1];
+        for (int i = 0; i < rawIds.Length; i++)
+        {
+            Check(rawIds[i], rawIds[i], qualities[i]);
+            if (i > 0)
+                Check(rawIds[i - 1], rawIds[i], qualities[i] - 1);
+        }
+
+        void Check(int rawLow, int rawHigh, int quality)
+        {
+            foreach (bool window in new[] { false, true })
+            {
+                using var world = new InventoryActionTests.World();
+                var player = world.Player;
+                var templates = new StubCatalog().Add(cutLow, 1).Add(cutHigh, maxQl);
+                var logger = new StubLogger();
+                var builder = new ItemBuilder(templates, world.Ids, logger);
+                var service = new TradeskillService(catalog, world.Actions, builder, templates, logger);
+                Item cutter = TestWorld.CreateItem(lowId: CutterId, highId: CutterId, quality: 10, instanceId: 1);
+                Item pearl = TestWorld.CreateItem(lowId: rawLow, highId: rawHigh, quality: quality, instanceId: 2);
+                AddIngredient(world, cutter, ToolSlot);
+                AddIngredient(world, pearl, InputSlot);
+                int agility = (19 * quality + 9) / 10;
+                player.Stats.Set(CharacterStat.MechanicalEngineering, 5 * quality);
+                player.Stats.Set(CharacterStat.Agility, agility - 1);
+                Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(player, ToolSlot, InputSlot));
+                AssertInputsUnchanged(world, cutter, pearl);
+                player.Stats.Set(CharacterStat.Agility, agility);
+                Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(player, InputSlot, ToolSlot));
+                Assert.AreEqual(0, world.Persistence.Calls);
+                if (window)
+                {
+                    service.SourceChanged(player, (int)IdentityType.Inventory, ToolSlot.Instance);
+                    service.TargetChanged(player, (int)IdentityType.Inventory, InputSlot.Instance);
+                    var preview = world.Session.Messages.OfType<CharacterActionMessage>()
+                        .Single(message => message.Action == CharacterActionType.TradeskillResult);
+                    Assert.AreEqual((quality, quality, cutLow, cutHigh),
+                        (preview.Parameter1, (int)preview.Target.Type, preview.Parameter2, preview.Target.Instance));
+                    service.BuildPressed(player, quality);
+                }
+                else
+                {
+                    Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(player, ToolSlot, InputSlot));
+                }
+
+                Assert.AreEqual(1, world.Persistence.Calls);
+                Assert.AreSame(cutter, player.Inventory.Inventory.Content[ToolSlot.Instance]);
+                Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[pearl.InstanceId].ContainerType);
+                Item result = player.Inventory.Inventory.Content[InputSlot.Instance];
+                Assert.AreEqual((cutLow, cutHigh, quality), (result.LowId, result.HighId, result.Quality));
+                Assert.AreEqual(quality, world.Persistence.Rows[result.InstanceId].Quality);
+            }
+        }
+    }
+
+    [TestMethod]
     [DataRow(84, 33)]
     [DataRow(85, 32)]
     public void CombineRequiresBothSkillsAndRoundsFractionalRequirementUp(int engineering, int agility)
