@@ -891,6 +891,7 @@ namespace ZoneEngine_New.Core.Playfield
                 {
                     if (!ReferenceEquals(player.Playfield, this))
                         continue;
+                    _playfieldManager.WorldKillXp?.CheckForStall(player);
                     _characterSnapshot.CheckpointIfDue(player);
                 }
 

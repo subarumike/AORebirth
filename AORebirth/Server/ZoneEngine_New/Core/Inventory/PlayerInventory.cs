@@ -88,7 +88,8 @@ namespace ZoneEngine_New.Core.Inventory
             && Bank != null
             && Overflow != null;
 
-        public void Apply(CharacterHydrationResult hydration, int characterId, IItemBuilder items)
+        public void Apply(CharacterHydrationResult hydration, int characterId, IItemBuilder items,
+            Action<ItemInstanceRecord, Item>? onArmorLoaded = null)
         {
             ArgumentNullException.ThrowIfNull(hydration);
             ArgumentNullException.ThrowIfNull(items);
@@ -126,7 +127,10 @@ namespace ZoneEngine_New.Core.Inventory
                         Equipment.Add(row.ContainerPlacement, item);
                         break;
                     case IdentityType.ArmorPage:
-                        Armor.Add(row.ContainerPlacement, item);
+                        if (Armor.Add(row.ContainerPlacement, item))
+                        {
+                            onArmorLoaded?.Invoke(row, item);
+                        }
                         break;
                     case IdentityType.ImplantPage:
                         Implant.Add(row.ContainerPlacement, item);

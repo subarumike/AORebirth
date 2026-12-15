@@ -144,6 +144,7 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
         if (reconnect && !player.SaveState.ProgressionPending)
         {
             // An in-process zoning gap can retire an old read's projection before admission.
+            drain.Diagnostics.Reset();
             drain.Active = false;
             drain.Generation++;
         }
@@ -194,11 +195,13 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
     {
         if (player.Playfield is not { } playfield || !CanDeliver(player, playfield))
         {
+            drain.Diagnostics.Reset();
             Finish(player, drain);
             return;
         }
         if (index == pending.Count)
         {
+            drain.Diagnostics.Reset();
             // Follow a nonempty batch once to pick up awards outside the read limit. An empty
             // read parks the drain until a new encounter notification or a character entry.
             drain.Requested |= index != 0;
@@ -207,6 +210,7 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
         }
 
         WorldKillXpPending grant = pending[index];
+        drain.Diagnostics.Observe(grant, pending.Count - index, Environment.TickCount64);
         try
         {
             IGameData gameData = playfield.GetRequiredService<IGameData>();
@@ -220,7 +224,8 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
         }
         catch (Exception error)
         {
-            logger.Error(error, $"Could not plan world kill XP for character {grant.CharacterId} operation {grant.OperationId}.");
+            logger.Error(error, $"Could not plan world kill XP for character {grant.CharacterId} operation {grant.OperationId}. "
+                + drain.Diagnostics.Failure(player, "PLAN", 1, Environment.TickCount64));
             StopFailedDrain(player, drain);
         }
     }
@@ -230,6 +235,7 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
     private void StopFailedDrain(Player player, Drain drain)
     {
         drain.Requested = false;
+        drain.Diagnostics.Reset();
         player.QuarantinePersistence();
         player.Session?.Close();
         Finish(player, drain);
@@ -241,23 +247,36 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
         WorldKillXpPending grant = pending[index];
         bool committed = false;
         bool reload = false;
-        for (int attempt = 0; attempt < 2; attempt++)
+        int attempts = 0;
+        string failureStage = "COMMIT";
+        while (attempts < 2)
         {
+            attempts++;
             try
             {
                 committed = await Task.Run(() => snapshots.CommitWorldKillXp(player, grant, plan.Mutation, dao.TryApplyWorldKillXp))
                     .ConfigureAwait(false);
                 reload = !committed;
-                if (committed)
-                    logger.Info($"World kill XP committed for character {grant.CharacterId} operation {grant.OperationId}.");
+                if (!committed)
+                {
+                    failureStage = "HEAD_OR_LEASE_CHANGED";
+                }
+                else
+                {
+                    logger.Info($"World kill XP committed for character {grant.CharacterId} operation {grant.OperationId}. queueId={grant.QueueId}");
+                }
                 break;
             }
             catch (Exception error)
             {
                 reload = error is DatabaseCommitOutcomeUnknownException;
-                logger.Error(error, $"Could not commit world kill XP for character {grant.CharacterId} operation {grant.OperationId}.");
+                logger.Error(error, $"Could not commit world kill XP for character {grant.CharacterId} operation {grant.OperationId}. "
+                    + $"queueId={grant.QueueId} attempt={attempts} unknownOutcome={reload}");
                 if (reload)
+                {
+                    failureStage = "COMMIT_UNCERTAIN";
                     break;
+                }
             }
         }
 
@@ -268,6 +287,10 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
             {
                 if (reload || !committed)
                 {
+                    if (CanDeliver(player, owner))
+                    {
+                        logger.Warn(drain.Diagnostics.Failure(player, failureStage, attempts, Environment.TickCount64));
+                    }
                     player.QuarantinePersistence();
                     player.Session?.Close();
                 }
@@ -276,17 +299,19 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
                     player.PublishWorldKillXp(plan);
                     drain.Reserved.RemoveAll(item => item.Operation == grant.OperationId);
                     drain.PublishedInDrain = true;
-                    logger.Info($"World kill XP published for character {grant.CharacterId} operation {grant.OperationId}.");
+                    logger.Info($"World kill XP published for character {grant.CharacterId} operation {grant.OperationId}. queueId={grant.QueueId}");
                 }
             }
             catch (Exception error)
             {
                 player.QuarantinePersistence();
                 player.Session?.Close();
-                logger.Error(error, $"Could not publish committed world kill XP for character {grant.CharacterId}.");
+                logger.Error(error, $"Could not publish committed world kill XP for character {grant.CharacterId}. "
+                    + $"operation={grant.OperationId} queueId={grant.QueueId}");
             }
             finally
             {
+                drain.Diagnostics.Reset();
                 drain.InFlight = null;
                 player.SaveState.EndProgression(player.IsPersistenceQuarantined, action => RunDeferred(player, action));
                 owner.GetService<InventoryFlushService>()?.NotifyDirty(player);
@@ -324,6 +349,18 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
         }
     }
 
+    // Only the owning playfield tick examines active heads. Never query the queue from the heartbeat.
+    internal void CheckForStall(Player player)
+    {
+        if (!_owners.TryGetValue(player, out Drain? drain) || !drain.Diagnostics.HasHead)
+            return;
+        bool eligible = player.Playfield is { } owner && CanDeliver(player, owner);
+        if (drain.Diagnostics.CheckStall(player, eligible, Environment.TickCount64) is { } warning)
+        {
+            logger.Warn(warning);
+        }
+    }
+
     private bool CanDeliver(Player player, Playfield playfield) =>
         !player.IsPersistenceQuarantined && player.Session is { State: SessionState.InPlay } session
         && ReferenceEquals(session.Player, player)
@@ -334,6 +371,7 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
         public bool Active;
         public bool Requested;
         public int Generation;
+        public WorldKillXpDiagnostics Diagnostics { get; } = new();
         public WorldKillXpPlan? InFlight;
         public bool PublishedInDrain;
         public List<WorldKillXpBatch> Reserved { get; } = new();

@@ -68,7 +68,8 @@ namespace ZoneEngine_New.Core.Characters
 
             ApplyXpThresholds(player);
 
-            player.Inventory.Apply(hydration, character.Id, _items);
+            player.Inventory.Apply(hydration, character.Id, _items,
+                (row, item) => CheckLevelingArmor(player, row, item));
 
             player.UploadedNanoIds.Clear();
             foreach (int nanoId in hydration.UploadedNanoIds)
@@ -88,6 +89,23 @@ namespace ZoneEngine_New.Core.Characters
                 player.NanoLineLocks.Restore(record.StatId, new DateTime(record.ExpiresAtUtcTicks, DateTimeKind.Utc), nowUtc);
             player.PetNames.Restore(hydration.PetNames);
             player.Organization = hydration.Organization;
+        }
+
+        void CheckLevelingArmor(Player player, ItemInstanceRecord row, Item item)
+        {
+            if (!item.IsPersisted || item.InstanceId <= 0 || item.Locked || !InventoryMoveService.IsLevelingItem(item))
+                return;
+
+            int level = player.Stats.GetOrOne(CharacterStat.Level);
+            // Hydration already clamped item.Quality. The next guarded write compares against the raw row.
+            int expected = item.Quality == level ? level : _items.CreateTemplate(item.LowId, item.HighId, level).Quality;
+            if (row.Quality == expected)
+                return;
+
+            player.Logger.Warn(string.Format(CultureInfo.InvariantCulture,
+                "LEVELING_ARMOR_QL_MISMATCH character={0} instance={1} low={2} high={3} slot={4} level={5} actualQl={6} expectedQl={7} hydratedQl={8}",
+                player.Identity.Instance, item.InstanceId, item.LowId, item.HighId, row.ContainerPlacement,
+                level, row.Quality, expected, item.Quality));
         }
 
         /// <summary>
