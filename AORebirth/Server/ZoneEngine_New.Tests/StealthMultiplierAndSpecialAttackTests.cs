@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Tests;
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -10,14 +11,19 @@ using AORebirth.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.MessageHandlers;
 using ZoneEngine_New.Core.Movement;
+using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.WorldSimulation;
+using Quaternion = AORebirth.Core.Vector.Quaternion;
+using Vector3 = AORebirth.Core.Vector.Vector3;
 
 [TestClass]
 public sealed class StealthMultiplierAndSpecialAttackTests
@@ -148,6 +154,141 @@ public sealed class StealthMultiplierAndSpecialAttackTests
         {
             root.Delete(recursive: true);
         }
+    }
+
+    // #197 characterizes the current server contract. Which client message, if any, grants
+    // a separate icon remains unverified. These tests make no assertion about the rendered UI.
+    [TestMethod]
+    [DataRow(Profession.Shade, 99, -1, 3, false)]
+    [DataRow(Profession.Shade, 100, -1, 3, true)]
+    [DataRow(Profession.Adventurer, 349, -1, 3, false)]
+    [DataRow(Profession.Adventurer, 350, -1, 3, true)]
+    [DataRow(Profession.Agent, 500, -1, 3, false)]
+    [DataRow(Profession.Shade, 100, 1, 3, false)]
+    [DataRow(Profession.Shade, 100, -1, 0, false)]
+    [DataRow(Profession.Shade, 100, -1, 1, false)]
+    public void BackstabChecksProfessionSkillFacingAndOtherOpponent(
+        Profession profession, int skill, int z, int opponent, bool allowed)
+    {
+        using var fight = BackstabFight();
+        Player player = fight.Attacker;
+        player.Stats.Set(CharacterStat.Profession, (int)profession);
+        player.Stats.Set(CharacterStat.SneakAttack, skill);
+        player.Position = new Vector3(0, 0, z);
+        fight.Target.SetFightingTarget(opponent == 0
+            ? Identity.None : new Identity { Type = IdentityType.CanbeAffected, Instance = opponent });
+
+        var result = SpecialAttacks.TryFire(player, fight.Target, CharacterStat.SneakAttack);
+        Assert.AreEqual(allowed ? SpecialAttacks.FireResult.Fired : SpecialAttacks.FireResult.Dropped, result);
+        Assert.AreEqual(allowed, player.SkillLocks.IsLocked((int)CharacterStat.SneakAttack, DateTime.UtcNow));
+    }
+
+    [TestMethod]
+    public void BackstabRechecksEquippedHandBeforeFiring()
+    {
+        using var fight = BackstabFight();
+        Player player = fight.Attacker;
+        Assert.AreSame(fight.Weapon, player.Inventory.Equipment.Remove((int)WeaponSlots.Righthand));
+        var ordinary = TestWorld.CreateItem(lowId: 1001, highId: 1001, instanceId: 2);
+        ordinary.Definition.Stats[CharacterStat.ItemClass] = (int)ItemClass.Weapon;
+        Assert.IsTrue(player.Inventory.Equipment.Add((int)WeaponSlots.Righthand, ordinary));
+        player.RebaseWeapons();
+        Assert.AreEqual(SpecialAttacks.FireResult.Dropped, SpecialAttacks.TryFire(player, fight.Target, CharacterStat.SneakAttack));
+        Assert.IsFalse(player.SkillLocks.IsLocked((int)CharacterStat.SneakAttack, DateTime.UtcNow));
+
+        Assert.IsTrue(player.Inventory.Equipment.Add((int)WeaponSlots.LeftHand, fight.Weapon));
+        player.RebaseWeapons();
+        Assert.AreEqual(SpecialAttacks.FireResult.Fired, SpecialAttacks.TryFire(player, fight.Target, CharacterStat.SneakAttack));
+    }
+
+    [TestMethod]
+    public void BackstabExistingRequestAndWorldEntryPacketsCarrySneakAttackAndItsCooldown()
+    {
+        using var fight = BackstabFight();
+        Player player = fight.Attacker;
+        Playfield field = player.Playfield!;
+        field.GetRequiredService<DynelRegistry>().Register(fight.Target);
+        var codec = new ZoneMessageCodec();
+        var handler = new CharSecSpecAttackMessageHandler();
+        var original = Attach();
+        var before = WorldEntry(original);
+        var buttonStat = (int)CharacterStat.SneakAttack;
+        Assert.AreEqual(100u, before.Stats2.Single(s => s.Value1 == buttonStat).Value2);
+        Assert.AreEqual((uint)Profession.Shade, before.Stats2.Single(s => s.Value1 == (int)CharacterStat.Profession).Value2);
+        Assert.AreEqual(fight.Weapon.LowId, before.InventorySlots.Single(s => s.Placement == (int)WeaponSlots.Righthand).ItemLowId);
+        Assert.AreEqual(0, before.Unknown4.Length);
+
+        // A synthetic 489 request is echoed but cannot execute. The actual client request
+        // for Backstab on an eligible Shade has not been captured.
+        Request(CharacterStat.Backstab);
+        Assert.AreEqual(1, original.Sent.OfType<CharSecSpecAttackMessage>().Count());
+        Assert.IsFalse(original.Sent.OfType<CharacterActionMessage>().Any(m => m.Action == CharacterActionType.SpecialUsed));
+        Assert.AreEqual(0, fight.DamageToTarget);
+        Request(CharacterStat.SneakAttack);
+        Request(CharacterStat.SneakAttack);
+        var used = original.Sent.OfType<CharacterActionMessage>().Single(m => m.Action == CharacterActionType.SpecialUsed);
+        Assert.AreEqual(buttonStat, used.Parameter1);
+        Assert.AreEqual(19, used.Parameter2);
+        Assert.IsFalse(player.HasQueuedSpecial(CharacterStat.SneakAttack));
+
+        // Both zone and reconnect use the same completion block. Exercise it again on
+        // a replacement session and verify FullCharacter restores the existing lock.
+        original.UnbindPlayer();
+        var replacement = Attach();
+        var restored = WorldEntry(replacement).Unknown4.Single();
+        Assert.AreEqual(buttonStat, restored.Unknown2.Instance);
+        Assert.AreEqual(used.Parameter2, restored.Unknown3);
+        Assert.IsTrue(restored.Unknown4 > 0 && restored.Unknown4 <= restored.Unknown3);
+        Assert.IsFalse(replacement.Sent.OfType<CharacterActionMessage>().Any(m => m.Action == CharacterActionType.SpecialUsed));
+
+        RecordingZoneSession Attach()
+        {
+            var session = new RecordingZoneSession { State = SessionState.InPlay };
+            session.BindPlayer(player);
+            player.Session = session;
+            return session;
+        }
+
+        void Request(CharacterStat stat)
+        {
+            var request = new CharSecSpecAttackMessage { Identity = player.Identity, Target = fight.Target.Identity, Stat = (int)stat };
+            handler.Handle(codec.Deserialize(codec.Serialize(request, 1, 0))!.Body, original);
+        }
+
+        FullCharacterMessage WorldEntry(RecordingZoneSession session)
+        {
+            var full = player.BuildFullCharacterMessage();
+            session.Send(full);
+            const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+            var spawn = (SpawnService)RuntimeHelpers.GetUninitializedObject(typeof(SpawnService));
+            typeof(SpawnService).GetField("_playfield", Private)!.SetValue(spawn, field);
+            typeof(SpawnService).GetMethod("SendRetailWorldEntryCompletion", Private)!.Invoke(spawn, [session, player]);
+            var message = session.Sent.OfType<SpecialAttackWeaponMessage>().Single();
+            var wire = (SpecialAttackWeaponMessage)codec.Deserialize(codec.Serialize(message, 0, 1))!.Body;
+            CollectionAssert.AreEquivalent(new[] { "MAAT", "DIIT", "BRAW" }, wire.Specials.Select(s => s.Unknown4).ToArray());
+            return full;
+        }
+    }
+
+    static SpecialAttackFight BackstabFight()
+    {
+        var fight = new SpecialAttackFight(GameDataPaths.ResolveRuntimeRoot(), maxDamage: 100, attackRating: 0, criticalChance: 0);
+        Player player = fight.Attacker;
+        player.Stats.Set(CharacterStat.Profession, (int)Profession.Shade);
+        player.Stats.Set(CharacterStat.SneakAttack, 100);
+        player.Position = new Vector3(0, 0, -1);
+        fight.Target.Position = new Vector3(0, 0, 0);
+        fight.Target.Rotation = new Quaternion(0, 0, 0, 1);
+        fight.Target.SetFightingTarget(new Identity { Type = IdentityType.CanbeAffected, Instance = 3 });
+        fight.Weapon.Definition.Stats[CharacterStat.Can] = (int)CanFlags.SneakAttack;
+        fight.Weapon.Definition.Stats[CharacterStat.ItemClass] = (int)ItemClass.Weapon;
+        fight.Weapon.Definition.Stats[CharacterStat.MaxEnergy] = 0;
+        fight.Weapon.Definition.Stats[CharacterStat.AmmoType] = 0;
+        fight.Weapon.Definition.Stats[CharacterStat.DamageType] = (int)CharacterStat.MeleeAC;
+        Assert.IsTrue(player.Inventory.Equipment.Add((int)WeaponSlots.Righthand, fight.Weapon));
+        player.RebaseWeapons();
+        player.SetFightingTarget(fight.Target.Identity);
+        return fight;
     }
 
     static void AssertRejected(string path, Action validate)
