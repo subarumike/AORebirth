@@ -95,6 +95,52 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void ExplosionOfLightUsesBothActualSummonEffectsAndConsumesTheItem()
+        {
+            string root = GameDataPaths.ResolveRuntimeRoot();
+            var hashes = HashItemCatalog.Parse("""{"GYCO":{"Templates":[274647]},"HVWM":{"Templates":[274649]}}""");
+            var data = new StubGameData(hashes, rootPath: root);
+            var logger = new StubLogger();
+            var catalog = new ItemTemplateCatalog(data, logger);
+            var items = new ItemBuilder(catalog, new Ids(), logger);
+            var minter = new HashItemMinter(data, catalog, items);
+            using var world = new World(minter);
+            Item explosion = items.CreateWithNewInstance(274728, 274728, 1, ItemSource.Other);
+            var effects = explosion.SpellList[EventType.OnUse].Where(s => s.Is(FunctionType.SpawnItem)).ToArray();
+            Assert.AreEqual(2, effects.Length);
+            CollectionAssert.AreEquivalent(new[] { "GYCO", "HVWM" }, effects.Select(s => (string)s.Arguments[0]).ToArray());
+            Assert.IsTrue(world.Player.Inventory.Inventory.Add(64, explosion));
+
+            Assert.IsTrue(explosion.Use(world.Player, Slot(), new RejectingInventory(), items));
+            Item[] results = world.Player.Inventory.Inventory.Content.Values.ToArray();
+            Assert.AreEqual(2, results.Length);
+            Assert.IsTrue(results.Any(i => i.LowId == 274647 && i.HighId == 274647 && i.Quality == 100));
+            Assert.IsTrue(results.Any(i => i.LowId == 274649 && i.HighId == 274649 && i.Quality == 1));
+            Assert.AreEqual(0, explosion.StackCount);
+        }
+
+        [TestMethod]
+        public void SpawnFixedSingleLeafCanExceedRequestedQlWithoutChangingPoolSelection()
+        {
+            var hashes = HashItemCatalog.Parse("""
+                {"FIXD":{"Templates":[1]},"SCAL":{"Templates":[2,3]},
+                 "POOL":{"Children":["FIXD","OTHR"]},"OTHR":{"Templates":[4]}}
+                """);
+            var catalog = new StubCatalog().Add(1, 100).Add(2, 100).Add(3, 200).Add(4, 150);
+            var minter = new HashItemMinter(new StubGameData(hashes), catalog, new StubItemBuilder());
+            var results = new List<Item>();
+            minter.MintHighestUpToSpawns("FIXD", 1, ItemSource.Other, results);
+            Assert.AreEqual(1, results.Count);
+            Assert.AreEqual((1, 1, 100), (results[0].LowId, results[0].HighId, results[0].Quality));
+            results.Clear();
+            minter.MintHighestUpToSpawns("SCAL", 1, ItemSource.Other, results);
+            minter.MintHighestUpToSpawns("POOL", 1, ItemSource.Other, results);
+            minter.MintHighestUpToSpawns("NONE", 1, ItemSource.Other, results);
+            Assert.AreEqual(0, results.Count);
+            Assert.IsFalse(minter.TryRollHighestUpTo("FIXD", 1, out _, out _, out _));
+        }
+
+        [TestMethod]
         public void DetachedQuarantinedShopperDoesNotPinStockOrCloseAnotherShopper()
         {
             using var world = new World();
