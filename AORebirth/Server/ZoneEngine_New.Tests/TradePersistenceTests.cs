@@ -321,6 +321,80 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void TradingAnOpenPackLeavesOtherOpenPacksAloneAndRebindsAfterZoning()
+        {
+            using var world = new Fixture();
+            var sender = world.First;
+            var receiver = world.Second;
+            var field = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
+            var repository = new StubInventoryRepository();
+            var items = new StubItemBuilder();
+            Item child = TestWorld.CreateItem(instanceId: 203);
+            Item retainedChild = TestWorld.CreateItem(instanceId: 204);
+            Item bag = OpenOwnedBag(sender, 201, child);
+            Item retained = OpenOwnedBag(receiver, 202, retainedChild);
+            Assert.IsTrue(sender.Inventory.TryGetOwnedBackpackPage(bag.Identity, out Container outgoing));
+            Assert.IsTrue(receiver.Inventory.TryGetOwnedBackpackPage(retained.Identity, out Container other));
+            int oldHandle = outgoing.InventoryHandle;
+            int retainedHandle = other.InventoryHandle;
+            Assert.AreEqual(oldHandle, retainedHandle, "Different sessions may use the same handle.");
+            world.FirstSession.Messages.Clear();
+            world.SecondSession.Messages.Clear();
+
+            world.OfferItem(sender, world.Trade, 64);
+            Assert.IsFalse(outgoing.IsOpen);
+            Assert.IsFalse(sender.Inventory.TryGetOwnedBackpackPageByHandle(oldHandle, out _));
+            world.Commit();
+            Assert.IsFalse(sender.Inventory.TryGetBackpackPage(bag.Identity, out _));
+            Assert.IsFalse(sender.Inventory.TryGetContainerByHandle(oldHandle, out _));
+            Assert.IsTrue(receiver.Inventory.TryGetOwnedBackpackPageByHandle(retainedHandle, out Container stillOpen));
+            Assert.AreSame(other, stillOpen);
+            Assert.IsTrue(other.IsOpen);
+            Assert.AreSame(retainedChild, other.Content[3]);
+            AssertReceivedBag(world.SecondSession, receiver, bag, 65);
+            Assert.AreEqual(0, world.SecondSession.Messages.OfType<ChestItemFullUpdateMessage>().Count());
+
+            // Model the persisted page read. The connected fixture separately exercises real MySQL hydration.
+            BindBagContents(receiver, 65, bag, child);
+            int receivedHandle = VerifyFirstUse();
+            Assert.AreNotEqual(retainedHandle, receivedHandle);
+            receiver.Inventory.ResetBackpackClientState();
+            Assert.IsFalse(receiver.Inventory.TryGetContainerByHandle(receivedHandle, out _));
+            Assert.IsFalse(receiver.Inventory.TryGetContainerByHandle(retainedHandle, out _));
+            VerifyFirstUse();
+            Assert.AreEqual(1, world.Persistence.Calls);
+
+            Item OpenOwnedBag(Player player, int id, Item content)
+            {
+                Item pack = TestWorld.CreateItem(instanceId: id, can: AORebirth.Enums.CanFlags.Use);
+                pack.Identity = new Identity { Type = IdentityType.Container, Instance = id };
+                Assert.IsTrue(player.Inventory.Inventory.Add(64, pack));
+                BindBagContents(player, 64, pack, content);
+                player.Inventory.SeedClientContainerHandle(117);
+                player.Playfield = field;
+                Assert.IsTrue(pack.Use(player, new Identity { Type = IdentityType.Inventory, Instance = 64 }, repository, items));
+                return pack;
+            }
+
+            int VerifyFirstUse()
+            {
+                var packets = world.SecondSession.Messages;
+                packets.Clear();
+                Assert.IsTrue(bag.Use(receiver, new Identity { Type = IdentityType.Inventory, Instance = 65 }, repository, items));
+                var chest = packets.OfType<ChestItemFullUpdateMessage>().Single();
+                var contents = packets.OfType<InventoryUpdateMessage>().Single();
+                Assert.IsTrue(packets.IndexOf(chest) < packets.IndexOf(contents));
+                Assert.AreEqual(receiver.Identity, chest.Owner);
+                Assert.AreEqual(bag.Identity, chest.Identity);
+                Assert.AreEqual(bag.Identity, contents.BagIdentity);
+                Assert.AreEqual(child.Identity, contents.Entries.Single().Identity);
+                Assert.IsTrue(receiver.Inventory.TryGetOwnedBackpackPageByHandle(contents.SlotnumberInMainInventory, out Container restored));
+                Assert.AreSame(child, restored.Content[3]);
+                return contents.SlotnumberInMainInventory;
+            }
+        }
+
+        [TestMethod]
         public void PlayerTradeWithoutBackpacksKeepsTheNormalCompletionPackets()
         {
             using var world = new Fixture();
