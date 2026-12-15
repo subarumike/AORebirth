@@ -761,19 +761,22 @@ namespace ZoneEngine_New.Core.Tradeskills
             while (segmentMin <= maxQl)
             {
                 TradeskillResultQlTier tier = recipe.ResultQlTiers[tierIndex];
-                int segmentMax = tierIndex + 1 < recipe.ResultQlTiers.Count
-                    ? Math.Min(maxQl, recipe.ResultQlTiers[tierIndex + 1].MinQl - 1)
-                    : maxQl;
                 if (!_templates.TryGet(tier.LowId, out ItemTemplate lowTemplate)
                     || !_templates.TryGet(tier.HighId, out ItemTemplate highTemplate)
                     || lowTemplate.Quality <= 0 || highTemplate.Quality <= 0
-                    || segmentMin < Math.Min(lowTemplate.Quality, highTemplate.Quality)
-                    || segmentMax > Math.Max(lowTemplate.Quality, highTemplate.Quality))
+                    || segmentMin < Math.Min(lowTemplate.Quality, highTemplate.Quality))
                     return false;
-                if (segmentMax == maxQl)
-                    return true;
-                segmentMin = segmentMax + 1;
+
+                int templateMax = Math.Max(lowTemplate.Quality, highTemplate.Quality);
                 tierIndex++;
+                if (tierIndex == recipe.ResultQlTiers.Count || recipe.ResultQlTiers[tierIndex].MinQl > maxQl)
+                    return maxQl <= templateMax;
+
+                // The next tier owns its inclusive minimum. Adjacent or overlapping
+                // template ranges cover the transition; a gap leaves a selectable QL uncovered.
+                segmentMin = recipe.ResultQlTiers[tierIndex].MinQl;
+                if (segmentMin - templateMax > 1)
+                    return false;
             }
             return false;
         }
