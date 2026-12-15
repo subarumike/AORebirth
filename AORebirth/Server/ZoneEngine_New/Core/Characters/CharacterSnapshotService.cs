@@ -228,18 +228,23 @@ namespace ZoneEngine_New.Core.Characters
             return (record, stats);
         }
 
-        /// <summary>Runs off tick under the same aggregate fence as checkpoint and logout writes.</summary>
+        internal Func<bool> CaptureProgressionOwner(Player player, int characterId)
+        {
+            LeaseToken? lease = _world?.TokenOf(characterId);
+            return () => player.Identity.Instance == characterId && !player.IsPersistenceQuarantined
+                && (_world == null || _world.OwnsLease(characterId)
+                    && LeaseTokens.SameAs(lease, _world.TokenOf(characterId)));
+        }
+
+        /// <summary>Uses the same aggregate fence as checkpoint and logout writes.</summary>
         internal bool CommitWorldKillXp(Player player, WorldKillXpPending grant, WorldKillXpMutation mutation,
-            Func<WorldKillXpPending, WorldKillXpMutation, Func<bool>, bool> commit)
+            Func<WorldKillXpPending, WorldKillXpMutation, Func<bool>, bool> commit, Func<bool>? originalOwner = null)
         {
             lock (player.PersistenceGate)
             {
-                LeaseToken? lease = _world?.TokenOf(grant.CharacterId);
-                bool StillOwnsCharacter() => !player.IsPersistenceQuarantined
-                    && (_world == null || _world.OwnsLease(grant.CharacterId)
-                        && LeaseTokens.SameAs(lease, _world.TokenOf(grant.CharacterId)));
-                if (player.Identity.Instance != grant.CharacterId || !StillOwnsCharacter()
-                    || !SharedCharacterPersistence.Run(() => commit(grant, mutation, StillOwnsCharacter)))
+                var ownsCharacter = originalOwner ?? CaptureProgressionOwner(player, grant.CharacterId);
+                if (player.Identity.Instance != grant.CharacterId || !ownsCharacter()
+                    || !SharedCharacterPersistence.Run(() => commit(grant, mutation, ownsCharacter)))
                     return false;
 
                 var committed = new List<StatRecord>(mutation.Stats.Count);

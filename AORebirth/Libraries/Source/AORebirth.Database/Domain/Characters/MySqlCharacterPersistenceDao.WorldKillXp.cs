@@ -74,6 +74,30 @@ namespace AORebirth.Database.Domain.Characters
             }
         }
 
+        public WorldKillXpPending EnqueueArmorProgression(Guid operationId, int characterId, WorldKillXpMutation mutation,
+            Func<bool> ownsCharacter)
+        {
+            if (ownsCharacter == null) throw new ArgumentNullException(nameof(ownsCharacter));
+            if (mutation?.Qualities == null || mutation.Qualities.Count == 0 || !mutation.LastLevelGain.HasValue)
+                throw new ArgumentException("Expected a direct level gain with persisted armor.", nameof(mutation));
+
+            // Non-kill units and research have already been evaluated. Recover the exact projection
+            // without converting the original reward into another kill or repeating its modifiers.
+            var award = new WorldKillXpAward(characterId, Array.Empty<WorldKillXpGrant>(), mutation);
+            return Transaction((connection, transaction) =>
+            {
+                EnqueueWorldKillXp(connection, transaction, operationId, new[] { award }, Array.Empty<int>(), CancellationToken.None);
+                using var head = Command(connection, transaction, "SELECT QueueId,OperationId FROM character_world_kill_xp"
+                    + " WHERE CharacterId=@Id ORDER BY QueueId LIMIT 1 FOR UPDATE", "@Id", characterId);
+                using IDataReader row = head.ExecuteReader();
+                if (!row.Read() || new Guid((byte[])row.GetValue(1)) != operationId)
+                    throw new InvalidOperationException("A direct level projection cannot overtake a pending award.");
+                if (!ownsCharacter())
+                    throw new InvalidOperationException("Character ownership expired while queuing armor progression.");
+                return new WorldKillXpPending(row.GetInt64(0), operationId, characterId, award.Grants, mutation);
+            }, IsolationLevel.ReadCommitted);
+        }
+
         public IReadOnlyList<WorldKillXpPending> LoadPendingWorldKillXp(int characterId)
         {
             if (characterId <= 0)
@@ -164,11 +188,24 @@ namespace AORebirth.Database.Domain.Characters
             {
                 foreach (ItemQualityData quality in mutation.Qualities.OrderBy(item => item.InstanceId))
                 {
-                    using var armor = Command(connection, transaction, "SELECT InstanceId FROM item_instances"
-                        + " WHERE InstanceId=@Item AND ContainerInstance=@Owner AND ContainerType=@Armor FOR UPDATE",
-                        "@Item", quality.InstanceId, "@Owner", characterId, "@Armor", (int)IdentityType.ArmorPage);
-                    if (armor.ExecuteScalar() == null)
-                        throw new InvalidOperationException("Leveling armor changed owners or equipment pages before progression delivery.");
+                    using var armor = Command(connection, transaction,
+                        "SELECT ContainerInstance,ContainerType,Quality FROM item_instances WHERE InstanceId=@Item FOR UPDATE",
+                        "@Item", quality.InstanceId);
+                    using IDataReader row = armor.ExecuteReader();
+                    if (!row.Read())
+                        throw new InvalidOperationException($"LEVELING_ARMOR_MISSING character={characterId} item={quality.InstanceId}"
+                            + $" expectedQl={quality.ExpectedQuality} actualQl=missing targetQl={quality.FinalQuality}");
+                    int owner = row.GetInt32(0);
+                    int page = row.GetInt32(1);
+                    int stored = row.GetInt32(2);
+                    if (owner != characterId || page != (int)IdentityType.ArmorPage)
+                        throw new InvalidOperationException("Leveling armor changed owners or equipment pages before progression delivery."
+                            + $" LEVELING_ARMOR_OWNER_CHANGED character={characterId} item={quality.InstanceId} actualOwner={owner}"
+                            + $" expectedPage={(int)IdentityType.ArmorPage} actualPage={page} expectedQl={quality.ExpectedQuality} actualQl={stored}");
+                    if (stored != quality.ExpectedQuality)
+                        throw new InvalidOperationException("Item quality changed before the operation could commit."
+                            + $" LEVELING_ARMOR_WRITE_CONFLICT character={characterId} item={quality.InstanceId}"
+                            + $" expectedQl={quality.ExpectedQuality} actualQl={stored} targetQl={quality.FinalQuality}");
                 }
                 var writes = new MySqlCharacterPersistenceDao(connection, transaction);
                 if (mutation.Stats.Count > 0)
