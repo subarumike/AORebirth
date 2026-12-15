@@ -7,10 +7,13 @@ using AORebirth.Interfaces.Persistence.Missions;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine.Core.Missions;
+using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Knubot;
+using ZoneEngine_New.Core.Mobs;
 using ZoneEngine_New.Core.Network;
 using MissionLifecycleState = AORebirth.Interfaces.Persistence.Missions.MissionLifecycleState;
 
@@ -34,7 +37,7 @@ public sealed partial class AuthoredQuestService
             // The shared service returns AlreadyApplied for a completed mission. That
             // preserves history; it does not authorize a fresh daily cycle or journal.
             if (tx.GetMission(new(player.Identity.Instance, rule.Quest))?.State != MissionLifecycleState.Active)
-                throw new InvalidOperationException("Timed turn-in turn-in has no active accepted cycle; completed history cannot be replayed.");
+                throw new InvalidOperationException("Timed turn-in has no active accepted cycle; completed history cannot be replayed.");
             return () =>
             {
                 // Accepted Use projects the chip but never consumes it; trade is the later consumption boundary.
@@ -101,14 +104,55 @@ public sealed partial class AuthoredQuestService
     void SendTimedJournal(Player player, string quest, int remaining)
     {
         var now = _now();
-        long elapsed = player.Session is IGameTimeSession { GameTimeSynchronizedAtUtc: { } anchor } ? Math.Max(0, (long)(now - anchor).TotalSeconds) : 0;
         AuthoredQuestJournal.Send(player, quest, now, Content, remaining);
     }
     void SendTimedDelete(Player player, string quest)
     { AuthoredQuestJournal.Delete(player, quest, Content); }
     static void SendChat(Player player, string text) => player.Session?.Send(new ChatTextMessage { Identity = player.Identity, Text = text });
 
-        public bool TryTurnInTimedItem(Player player, Identity slot, Item chip, Action publishAcceptedTrade, TimedTurnInDefinition rule)
+    internal TimedTurnInDefinition? ResolveNpcTimedTurnIn(Player player, NpcCharacter npc, KnubotScript script)
+    {
+        if (script.TimedTrade?.TimedTurnIn is not { } rule || !Content.TimedTurnIns.Contains(rule) || !IsCurrent(player)
+            || player.Playfield is not { } playfield || !ReferenceEquals(playfield, npc.Playfield)
+            || playfield.GetService<NpcContentActivationService>() is not { } activation
+            || !activation.TryGetBinding(npc, out var binding)
+            || !script.Npcs.Contains(binding.ContentNpcIdentity, StringComparer.Ordinal)
+            || !rule.TurnInPlayfields.Contains(binding.PlayfieldId)
+            || !rule.TurnInPlayfields.Contains(playfield.Identity.Instance))
+            return null;
+
+        return rule;
+    }
+
+    internal bool CanOpenTimedTrade(Player player, NpcCharacter npc, KnubotScript script)
+    {
+        if (ResolveNpcTimedTurnIn(player, npc, script) is not { } rule
+            || !rule.Items.Any(item => item.Enabled && LevelEligible(item, player.Stats.GetOrOne(CharacterStat.Level))
+            && HasCarried(player, item.ItemId)))
+            return false;
+        string? account = Account(player);
+        if (account == null)
+            return false;
+        try
+        {
+            return _dao.Execute(player.Identity.Instance, account, tx =>
+                tx.GetMission(new(player.Identity.Instance, rule.Quest))?.State == MissionLifecycleState.Active
+                && !HasCooldown(tx, player.Identity.Instance, rule, out _));
+        }
+        catch (Exception exception)
+        {
+            _logger.Error(exception, "Timed turn-in eligibility could not be read.");
+            return false;
+        }
+    }
+
+    public bool TryTurnInTimedItem(Player player, Identity slot, Item chip, Action publishAcceptedTrade, TimedTurnInDefinition rule)
+        => TryCompleteTimedTurnIn(player, slot, chip, publishAcceptedTrade, rule);
+
+    internal bool TryTurnInOfferedTimedItem(Player player, Item chip, Action publishAcceptedTrade, TimedTurnInDefinition rule)
+        => TryCompleteTimedTurnIn(player, null, chip, publishAcceptedTrade, rule);
+
+    bool TryCompleteTimedTurnIn(Player player, Identity? inventorySlot, Item chip, Action publishAcceptedTrade, TimedTurnInDefinition rule)
     {
         if (!IsCurrent(player) || !rule.TurnInPlayfields.Contains(player.Playfield!.Identity.Instance)
             || !TryResolveTimedItem(rule, chip, out var turnInItem) || !turnInItem.Enabled) return false;
@@ -117,11 +161,23 @@ public sealed partial class AuthoredQuestService
         if (account == null) return false;
         return Mutate(player, account, tx =>
         {
-            RequireSource(player, slot, chip);
+            if (inventorySlot is { } slot)
+            {
+                RequireSource(player, slot, chip);
+            }
+            else
+            {
+                // The trade service owns the locked offer. HardFlush in Mutate has persisted its parking location.
+                if (!chip.Locked || !chip.IsPersisted || chip.InstanceId <= 0 || chip.StackCount != 1
+                    || InventoryMoveService.IsBagItem(chip) || tx is not IMissionInventoryMutationTransaction inventory)
+                    throw new InvalidOperationException("Authored turn-in requires the exact parked NPC trade offer.");
+                var parking = new Identity { Type = IdentityType.OverflowWindow, Instance = player.Identity.Instance };
+                inventory.RetireNpcTradeOffer(ToMissionItem(chip.ToRecord(parking, chip.InstanceId, chip.StackCount)));
+            }
             if (!TryResolveTimedItem(rule, chip, out var definition)
                 || !LevelEligible(definition, player.Stats.GetOrOne(CharacterStat.Level))
                 || tx.GetMission(new(player.Identity.Instance, rule.Quest))?.State != AORebirth.Interfaces.Persistence.Missions.MissionLifecycleState.Active
-                || HasCooldown(tx, player.Identity.Instance, rule, out _)) throw new InvalidOperationException("Timed turn-in turn-in is not eligible.");
+                || HasCooldown(tx, player.Identity.Instance, rule, out _)) throw new InvalidOperationException("Timed turn-in is not eligible.");
             int level = player.Stats.GetOrOne(CharacterStat.Level);
             var gameData = player.Playfield!.GetRequiredService<IGameData>();
             if (!gameData.TryGetXpLevel(level, out var requirement)
@@ -157,14 +213,26 @@ public sealed partial class AuthoredQuestService
             AuthoredMissionProgression.SetFlag(tx, Definition(rule.Quest), rule.CooldownFlag, until, _now().Ticks);
             SaveAccountCooldown(tx, account, until, rule);
             AuthoredMissionProgression.SetFlag(tx, Definition(rule.CooldownQuest), rule.GrantedFlag, "1", _now().Ticks);
-            ApplyRows(tx, Plan(player, []), player, slot, chip);
+            if (inventorySlot is { } sourceSlot)
+            {
+                ApplyRows(tx, Plan(player, []), player, sourceSlot, chip);
+            }
             return () =>
             {
+                // A checkpoint captured before this transaction must not undo paid XP or tokens.
+                var written = xpMutations.Select(x => new StatRecord { StatId = x.StatId, StatValue = checked((int)x.Value) }).ToList();
+                if (snapshot.SideTokenReward > 0)
+                    written.Add(new StatRecord { StatId = snapshot.SideTokenStatId, StatValue = (int)tokens });
+                player.SaveState.MarkCommitted(player.SaveState.NextSequence(), written, location: null);
                 publishAcceptedTrade();
-                player.Inventory.Inventory.Content.Remove(slot.Instance);
-                player.Session?.Send(new CharacterActionMessage { Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = slot });
-                Modules.ModuleHooks.ItemMoved(player, chip, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory),
-                    Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Destroyed));
+                if (inventorySlot is { } originalSlot)
+                {
+                    player.Inventory.Inventory.Content.Remove(originalSlot.Instance);
+                    player.Session?.Send(new CharacterActionMessage
+                        { Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = originalSlot });
+                    Modules.ModuleHooks.ItemMoved(player, chip, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory),
+                        Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Destroyed));
+                }
                 if (snapshot.SideTokenReward > 0) player.Stats.Set((CharacterStat)snapshot.SideTokenStatId, (int)tokens, StatDetail.Base, dirty: false);
                 progression.PublishAfterCommit(player);
                 if (snapshot.SideTokenReward > 0) SendTokens(player, snapshot.SideTokenStatId, snapshot.SideTokenReward, tokens, rule.TokenText);
@@ -182,9 +250,8 @@ public sealed partial class AuthoredQuestService
 
     void SaveAccountCooldown(IMissionDaoTransaction tx, string account, string until, TimedTurnInDefinition rule)
     {
-                // called it with the active cooldown quest and ignored its rejection. A timed
-        // Timed turn-in restriction instead joins this already validated completion transaction,
-                if (!string.Equals(account, tx.AccountKey, StringComparison.OrdinalIgnoreCase)
+        // The account flag belongs to the same transaction as the item and both mission states.
+        if (!string.Equals(account, tx.AccountKey, StringComparison.OrdinalIgnoreCase)
             || tx.GetMission(new(tx.CharacterId, rule.Quest))?.State != MissionLifecycleState.Completed
             || tx.GetMission(new(tx.CharacterId, rule.CooldownQuest))?.State != MissionLifecycleState.Active)
             throw new InvalidOperationException("Account cooldown requires this owner's completed turn-in and active cooldown.");
@@ -202,7 +269,7 @@ public sealed partial class AuthoredQuestService
 
     static void SendTokens(Player player, int stat, int reward, long finalValue, string text)
     {
-                long previous = finalValue - reward;
+        long previous = finalValue - reward;
         for (int pulse = 1; pulse <= reward / 2; pulse++)
             player.Session?.Send(new StatMessage { Identity = player.Identity,
                 Stats = [new() { Value1 = (CharacterStat)stat, Value2 = (uint)(previous + pulse * 2) }] });

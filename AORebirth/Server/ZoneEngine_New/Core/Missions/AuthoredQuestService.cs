@@ -159,7 +159,7 @@ public sealed partial class AuthoredQuestService
         }
         catch (Exception exception)
         {
-            if (committed || exception is MissionCommitOutcomeUnknownException or DatabaseCommitOutcomeUnknownException || player.IsPersistenceQuarantined)
+            if (committed || exception is MissionCommitOutcomeUnknownException or DatabaseCommitOutcomeUnknownException or MissionOfferConflictException || player.IsPersistenceQuarantined)
             { player.QuarantinePersistence(); player.Session?.Close(); }
             _logger.Error(exception, "Authored mission mutation failed; no success publication before durable commit.");
         }
