@@ -77,7 +77,11 @@ namespace ZoneEngine_New.Core.Tradeskills
             public int TargetCount;
             public int MinQl;
             public int MaxQl;
+            public int PreviewLowId;
+            public int PreviewHighId;
             public int OutOfRangeMinQl;
+            /// <summary>The result range falls below the first declared result QL tier.</summary>
+            public bool ResultQlNotCovered;
             /// <summary>The target is below the recipe's MinTargetQl.</summary>
             public bool TargetBelowMinQl;
             /// <summary>Even with every bump the result stays below the recipe's MinResultQl.</summary>
@@ -198,9 +202,8 @@ namespace ZoneEngine_New.Core.Tradeskills
             foreach ((int stat, int needed) in plan.MissingSkills)
                 Send(player, CharacterActionType.TradeskillRequirement, new Identity(), stat, needed);
             window.Preview = plan;
-            (int low, int high) = ResultIds(plan.Recipe);
-            Send(player, CharacterActionType.TradeskillResult, new Identity { Type = (IdentityType)plan.MaxQl, Instance = high },
-                plan.MinQl, low);
+            Send(player, CharacterActionType.TradeskillResult,
+                new Identity { Type = (IdentityType)plan.MaxQl, Instance = plan.PreviewHighId }, plan.MinQl, plan.PreviewLowId);
         }
 
         public void BuildPressed(Player player, int quality)
@@ -301,7 +304,8 @@ namespace ZoneEngine_New.Core.Tradeskills
             }
             if (preview != null && (plan.Recipe != preview.Recipe || plan.RecipeSource != preview.RecipeSource
                 || plan.RecipeTarget != preview.RecipeTarget || plan.SourceCount != preview.SourceCount
-                || plan.TargetCount != preview.TargetCount || plan.MinQl != preview.MinQl || plan.MaxQl != preview.MaxQl))
+                || plan.TargetCount != preview.TargetCount || plan.MinQl != preview.MinQl || plan.MaxQl != preview.MaxQl
+                || plan.PreviewLowId != preview.PreviewLowId || plan.PreviewHighId != preview.PreviewHighId))
             {
                 ClientFeedback.Send(player, ClientFeedback.CombineNotPossible);
                 return CombineOutcome.Refused;
@@ -342,7 +346,11 @@ namespace ZoneEngine_New.Core.Tradeskills
 
             TradeskillRecipe recipe = plan.Recipe;
             int quality = requestedQl is int asked ? Math.Clamp(asked, plan.MinQl, plan.MaxQl) : plan.MaxQl;
-            (int low, int high) = ResultIds(recipe);
+            if (!TryResultIds(recipe, quality, out int low, out int high))
+            {
+                ClientFeedback.Send(player, ClientFeedback.CombineNotPossible);
+                return CombineOutcome.Refused;
+            }
             bool explicitQuantities = recipe.SourceQuantity.HasValue || recipe.TargetQuantity.HasValue || recipe.ResultQuantity.HasValue;
             Ingredient[] ingredients;
             Item[] results;
@@ -560,6 +568,8 @@ namespace ZoneEngine_New.Core.Tradeskills
             foreach ((TradeskillRecipe recipe, bool swapped) in Catalog.Candidates(source.LowId, source.HighId, target.LowId, target.HighId))
             {
                 Plan plan = MakeCandidate(player, source, target, recipe, swapped);
+                if (plan.ResultQlNotCovered)
+                    continue;
                 if (plan.Refusal == null && !plan.ResultBelowMinQl)
                     return plan;
                 firstRefusal ??= plan;
@@ -658,6 +668,11 @@ namespace ZoneEngine_New.Core.Tradeskills
                     plan.MinQl = Math.Max(plan.MinQl, recipe.MinResultQl);
             }
 
+            if (!TryResultIds(recipe, plan.MinQl, out plan.PreviewLowId, out _)
+                || !TryResultIds(recipe, plan.MaxQl, out _, out plan.PreviewHighId)
+                || !ResultQlTierRangeIsValid(recipe, plan.MinQl, plan.MaxQl))
+                plan.ResultQlNotCovered = true;
+
             return plan;
         }
 
@@ -694,9 +709,77 @@ namespace ZoneEngine_New.Core.Tradeskills
         }
 
         (int Low, int High) ResultIds(TradeskillRecipe recipe)
+            => OrderResultIds(recipe.Result.LowId, recipe.Result.HighId > 0 ? recipe.Result.HighId : recipe.Result.LowId);
+
+        bool TryResultIds(TradeskillRecipe recipe, int quality, out int low, out int high)
         {
-            int low = recipe.Result.LowId;
-            int high = recipe.Result.HighId > 0 ? recipe.Result.HighId : low;
+            low = recipe.Result.LowId;
+            high = recipe.Result.HighId > 0 ? recipe.Result.HighId : low;
+            if (recipe.ResultQlTiers.Count > 0)
+            {
+                TradeskillResultQlTier? tier = recipe.ResultQlTiers.LastOrDefault(candidate => quality >= candidate.MinQl);
+                if (tier == null)
+                {
+                    low = high = 0;
+                    return false;
+                }
+                low = tier.LowId;
+                high = tier.HighId;
+            }
+
+            (low, high) = OrderResultIds(low, high);
+            if (recipe.ResultQlTiers.Count > 0)
+            {
+                if (!_templates.TryGet(low, out ItemTemplate lowTemplate) || !_templates.TryGet(high, out ItemTemplate highTemplate)
+                    || lowTemplate.Quality <= 0 || highTemplate.Quality <= 0
+                    || quality < Math.Min(lowTemplate.Quality, highTemplate.Quality)
+                    || quality > Math.Max(lowTemplate.Quality, highTemplate.Quality))
+                {
+                    low = high = 0;
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        bool ResultQlTierRangeIsValid(TradeskillRecipe recipe, int minQl, int maxQl)
+        {
+            if (recipe.ResultQlTiers.Count == 0)
+                return true;
+
+            int tierIndex = -1;
+            for (int index = 0; index < recipe.ResultQlTiers.Count; index++)
+            {
+                if (recipe.ResultQlTiers[index].MinQl > minQl)
+                    break;
+                tierIndex = index;
+            }
+            if (tierIndex < 0)
+                return false;
+
+            int segmentMin = minQl;
+            while (segmentMin <= maxQl)
+            {
+                TradeskillResultQlTier tier = recipe.ResultQlTiers[tierIndex];
+                int segmentMax = tierIndex + 1 < recipe.ResultQlTiers.Count
+                    ? Math.Min(maxQl, recipe.ResultQlTiers[tierIndex + 1].MinQl - 1)
+                    : maxQl;
+                if (!_templates.TryGet(tier.LowId, out ItemTemplate lowTemplate)
+                    || !_templates.TryGet(tier.HighId, out ItemTemplate highTemplate)
+                    || lowTemplate.Quality <= 0 || highTemplate.Quality <= 0
+                    || segmentMin < Math.Min(lowTemplate.Quality, highTemplate.Quality)
+                    || segmentMax > Math.Max(lowTemplate.Quality, highTemplate.Quality))
+                    return false;
+                if (segmentMax == maxQl)
+                    return true;
+                segmentMin = segmentMax + 1;
+                tierIndex++;
+            }
+            return false;
+        }
+
+        (int Low, int High) OrderResultIds(int low, int high)
+        {
             // The lower-QL template first (items.dat pairs are not always ascending by id).
             if (_templates.TryGet(low, out ItemTemplate lowTemplate) && _templates.TryGet(high, out ItemTemplate highTemplate)
                 && lowTemplate.Quality > highTemplate.Quality)
@@ -711,6 +794,15 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         (int Min, int Max) ResultQlRange(TradeskillRecipe recipe)
         {
+            if (recipe.ResultQlTiers.Count > 0)
+            {
+                int[] qualities = recipe.ResultQlTiers.SelectMany(tier => new[] { tier.LowId, tier.HighId })
+                    .Select(id => _templates.TryGet(id, out ItemTemplate template) ? template.Quality : 0)
+                    .Where(quality => quality > 0).ToArray();
+                if (qualities.Length > 0)
+                    return (qualities.Min(), qualities.Max());
+            }
+
             (int low, int high) = ResultIds(recipe);
             int min = _templates.TryGet(low, out ItemTemplate l) && l.Quality > 0 ? l.Quality : 1;
             int max = _templates.TryGet(high, out ItemTemplate h) && h.Quality > 0 ? h.Quality : min;

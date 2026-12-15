@@ -78,9 +78,19 @@ namespace ZoneEngine_New.Core.Tradeskills
         {
             if (Source is not { Length: > 0 } || Target is not { Length: > 0 } || Result is not { LowId: > 0, HighId: >= 0 })
                 throw Invalid("source, target and result template IDs are required.");
+            if (ResultQlTiers == null)
+                throw Invalid("result QL tiers cannot be null.");
+            int previousTierQl = 0;
+            foreach (TradeskillResultQlTier tier in ResultQlTiers)
+            {
+                if (tier == null || tier.MinQl <= previousTierQl || tier.LowId <= 0 || tier.HighId <= 0)
+                    throw Invalid("result QL tiers must have increasing positive QLs and positive template IDs.");
+                previousTierQl = tier.MinQl;
+            }
             var ids = Source.Concat(Target).Append(Result.LowId);
             if (Result.HighId > 0)
                 ids = ids.Append(Result.HighId);
+            ids = ids.Concat(ResultQlTiers.SelectMany(tier => new[] { tier.LowId, tier.HighId }));
             foreach (int id in ids.Distinct())
             {
                 if (id <= 0 || (templateExists != null && !templateExists(id)))
@@ -103,7 +113,7 @@ namespace ZoneEngine_New.Core.Tradeskills
                 throw Invalid($"quantities must be between 1 and {Inventory.InventoryStacking.MaxStackCount}.");
             if (!Enum.IsDefined(ResultQl) || (ResultQl == TradeskillResultQl.Fixed && (FixedQl is null or <= 0 || !ClampFixedQl.HasValue)))
                 throw Invalid("invalid result QL selection.");
-            if (RelativeQl == null || Skills == null || FieldEvidence == null)
+            if (RelativeQl == null || Skills == null || FieldEvidence == null || ResultQlTiers == null)
                 throw Invalid("rule sets cannot be null.");
             if (RelativeQl.Any(r => r == null || !Enum.IsDefined(r.Input) || !ValidPercent(r.Percent) || !Enum.IsDefined(r.Rounding)))
                 throw Invalid("invalid relative QL rule.");

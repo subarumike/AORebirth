@@ -238,6 +238,9 @@ namespace ZoneEngine_New.Core.Tradeskills
 
         public TradeskillResult Result { get; set; } = new();
 
+        /// <summary>Optional ordered output-template pairs selected by computed result QL; tiered recipes must cover their output range.</summary>
+        public List<TradeskillResultQlTier> ResultQlTiers { get; set; } = new();
+
         [JsonRequired]
         public TradeskillResultQl ResultQl { get; set; }
 
@@ -294,6 +297,17 @@ namespace ZoneEngine_New.Core.Tradeskills
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed class TradeskillResult
     {
+        public int LowId { get; set; }
+
+        public int HighId { get; set; }
+    }
+
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public sealed class TradeskillResultQlTier
+    {
+        /// <summary>Inclusive lower bound; the tier applies until the next tier's MinQl.</summary>
+        public int MinQl { get; set; }
+
         public int LowId { get; set; }
 
         public int HighId { get; set; }
