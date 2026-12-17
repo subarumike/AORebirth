@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 6111,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1111641167,
+      "hashText": "BBLO",
+      "manifestHash": 1330397762,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 10,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        216.97676,
+        13.020597,
+        167.08202
+      ],
+      "radius": 0.1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1279604533,
+      "hashText": "LE75",
+      "manifestHash": 892814668,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        174.16676,
+        1.4060402,
+        160.62677
+      ],
+      "radius": 0.1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

@@ -3,7 +3,7 @@ setlocal
 set "SCRIPT_DIR=%~dp0"
 set "TEST_PROJECT=%SCRIPT_DIR%Tools\Stage3OfflineSmokeTests\Stage3OfflineSmokeTests.csproj"
 set "DATABASE_PROJECT=%SCRIPT_DIR%Projects\AORebirth.Database.Linux.csproj"
-set "CONTENT_MANIFEST=%SCRIPT_DIR%source-inventory\AORebirth.Database.ContentItems.props"
+set "CONTENT_MANIFEST=%SCRIPT_DIR%..\SharedBuild\source-inventory\AORebirth.Database.ContentItems.props"
 set "SOURCE_SQL=%SCRIPT_DIR%..\AORebirth\Libraries\Source\AORebirth.Database\SqlTables"
 set "BUILD_OUTPUT=%SCRIPT_DIR%Tools\Stage3OfflineSmokeTests\bin\stage3-database-build"
 set "PUBLISH_OUTPUT=%SCRIPT_DIR%Tools\Stage3OfflineSmokeTests\bin\stage3-database-linux-x64-publish"

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000009,
+  "tilemapResource": 9081,
+  "rawRecordSha256": "1de44b8d2d03c80d26d44f2c564657bf09cd63d2abd030b86c752f1d8c12027a",
+  "width": 50,
+  "height": 50,
+  "tileSize": 2,
+  "heightScale": 0.2,
+  "chunkSize": null,
+  "gridWidth": null,
+  "bitsPerSample": null,
+  "tilemapFormat": "GNDA",
+  "heightFormat": "embeddedPng8",
+  "heightPixelsSha256": "7606cedef68e7689008ce6b7b1c47fac77b390245efeb0f23afae3a312565621",
+  "heightImage": "GNDA.png",
+  "textureIds": [
+    0,
+    90,
+    0,
+    0
+  ]
+}

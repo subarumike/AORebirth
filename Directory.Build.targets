@@ -13,8 +13,13 @@
                      And !('$(DesignTimeBuild)' == 'true' And '$(SkipCompilerExecution)' == 'true')">
     <Exec Command="call &quot;$(MSBuildThisFileDirectory)tools\windows_release_contract.cmd&quot; verify-build-token --repository-root &quot;$(MSBuildThisFileDirectory).&quot; --product &quot;$(MSBuildProjectName)&quot;" />
   </Target>
+  <!-- An explicitly selected native, framework-dependent developer build grants no publish capability. -->
   <Target Name="RequireGovernedOnlineLinuxProductBuild" BeforeTargets="PrepareForBuild;CoreCompile"
-          Condition="'$(AORebirthProductEntry)' == 'true' And ('$(OS)' != 'Windows_NT' Or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux'))) And !('$(DesignTimeBuild)' == 'true' And '$(SkipCompilerExecution)' == 'true')">
+          Condition="'$(AORebirthProductEntry)' == 'true' And ('$(OS)' != 'Windows_NT' Or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('linux')))
+                     And !('$(AORebirthLinuxDevelopment)' == 'true' And $([MSBuild]::IsOSPlatform('Linux')) And '$(RuntimeIdentifier)' == ''
+                           And '$(AORebirthGovernedRelease)' != 'true' And '$(AO_REBIRTH_BUILD_CHILD)' == ''
+                           And '$(AO_REBIRTH_BUILD_TOKEN)' == '' And '$(AO_REBIRTH_BUILD_STATE)' == '')
+                     And !('$(DesignTimeBuild)' == 'true' And '$(SkipCompilerExecution)' == 'true')">
     <Error Text="Linux product output requires the governed online release builder." />
   </Target>
   <Target Name="RequireGovernedWindowsProductPublish" BeforeTargets="PrepareForPublish;ComputeFilesToPublish;Publish"

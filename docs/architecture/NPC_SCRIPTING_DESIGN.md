@@ -358,8 +358,9 @@ The `Gfx` verb maps `On: Self|Target` to type 2, `At: [x,y,z]` to type 1, `From`
    raises `Spawned`. Placed NPCs (`NpcContentActivationService`) do the same with their `Key`.
 4. `DespawnNpc` detaches the runner, which despawns entities it owns with `DespawnWithOwner`.
 
-Private GameData mirror: the runtime root follows `AO_REBIRTH_GAMEDATA_PATH` as for every content file; public
-`GameData/NpcScripts` carries the schema and example programs.
+Commit runtime programs and bindings in `GameData/NpcScripts/` at the root of
+the official repository. When setting `AO_REBIRTH_GAMEDATA_PATH`, select the
+complete GameData for that engine revision.
 
 ## Validation at load
 

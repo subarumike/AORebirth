@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 4534,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 255,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Sea of Jobe",
+      "centre": [
+        300,
+        0,
+        460
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Jobe Luxury Apartment",
+      "centre": [
+        300,
+        0,
+        300
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

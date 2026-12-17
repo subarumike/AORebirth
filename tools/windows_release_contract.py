@@ -43,15 +43,17 @@ OUTPUTS = (
 PRODUCT_PATHS = ("AORebirth/Server", "AORebirth/Libraries", "AORebirth/Config", "WindowsBuildNet10",
                  "NewZoneEngineBuild", "Tools/DatabaseMigrationTool", "Directory.Build.targets", "tools/windows_release_contract.py",
                  "tools/windows_release_contract.cmd", "Tools/runtime_catalog_contract.py", "Tools/PorkForAor/src/GameData.php",
-                 "tools/build_aorebirth_debug.cmd", "start-engines.cmd", "start-engines.ps1")
+                 "tools/build_aorebirth_debug.cmd", "start-engines.cmd", "start-engines.ps1",
+                 "Tools/canonical_gamedata.py", "GameData.Packed")
 CONFIG_OVERRIDES = {"AORebirth/Config/Config.xml", "AORebirth/Config/ChatEngine.Config.xml"}
 PATCH_TOOL = "tools/windows_release_contract.py"
 PATCH_RELEASE_TOOLING = {PATCH_TOOL, "Tools/tests/test_windows_release_contract.py"}
 PATCH_ENTRYPOINT = "AORebirth/Server/ZoneEngine_New/ZoneEngine_New.csproj"
 PATCH_ENGINE_PRODUCTS = {"ChatEngine", "ChatEngine.WinNet10", "LoginEngine", "LoginEngine.WinNet10", "WorldEngine"}
 PATCH_REUSED_ENGINES = ["chatengine", "loginengine", "worldengine"]
-PUBLIC_CONTENT_PREFIX = "AORebirth/GameData/"
-PATCH_FORBIDDEN_SOURCE = ("aorebirth/libraries/source/aorebirth.database/migrations/",
+PUBLIC_CONTENT_PREFIX = "GameData/"
+PATCH_FORBIDDEN_SOURCE = ("aorebirth/gamedata/", "gamedata.packed/",
+                          "aorebirth/libraries/source/aorebirth.database/migrations/",
                           "aorebirth/libraries/source/aorebirth.database/sqltables/",
                           "aorebirth/libraries/source/aorebirth.database.schema/", "tools/databasemigrationtool/")
 PATCH_OUTPUTS = tuple(path for path in OUTPUTS if "/ZoneEngine_New/" in path)
@@ -279,15 +281,6 @@ def git(root, *args):
     return command(["git", "-C", str(root), *args], role="Git operation")
 
 
-def gh(profile, endpoint, raw=False):
-    headers = ["-H", "Cache-Control: no-cache"]
-    if raw:
-        headers += ["-H", "Accept: application/vnd.github.raw+json"]
-    data = command(["gh", "api", *headers, "repos/" + profile["PRIVATE_CONTENT_REPOSITORY"] + "/" + endpoint],
-                   role="Private content authority fetch", retry_private_read=True)
-    return data if raw else json.loads(data)
-
-
 def file_state(path):
     info = path.stat(follow_symlinks=False)
     return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
@@ -369,18 +362,16 @@ def profile_for(root, selected=None):
     if not selected.is_relative_to(root) or git(root, "check-ignore", "--", str(selected)).strip() == b"":
         raise ValueError("Private role profile must be Git-ignored inside the product checkout")
     profile = read_json(selected)
-    required = ("PRIVATE_CONTENT_REPOSITORY", "PRIVATE_CONTENT_BRANCH", "PRIVATE_CONTENT_PREFIX",
-                "CANONICAL_GAMEDATA_ROOT", "INITIAL_PROVENANCE", "INITIAL_PROVENANCE_SHA256", "STATE_ROOT")
-    if profile.get("FORMAT_VERSION") != 1 or any(not profile.get(key) for key in required):
-        raise ValueError("Private role bindings are incomplete")
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", profile["PRIVATE_CONTENT_REPOSITORY"]):
-        raise ValueError("Private content authority binding invalid")
+    if profile.get("FORMAT_VERSION") != 1 or not profile.get("STATE_ROOT"):
+        raise ValueError("Operational profile is incomplete")
+    canonical = root / "GameData"
+    if canonical.resolve() != canonical or Path(profile.get("CANONICAL_GAMEDATA_ROOT", canonical)).resolve() != canonical:
+        raise ValueError("The product checkout owns canonical GameData")
+    profile["CANONICAL_GAMEDATA_ROOT"] = str(canonical)
     state = Path(profile["STATE_ROOT"]).resolve()
     if not state.is_relative_to(root) or git(root, "check-ignore", "--", str(state / "probe.json")).strip() == b"":
         raise ValueError("Release state must remain Git-ignored")
     profile["STATE_ROOT"] = str(state)
-    if digest(Path(profile["INITIAL_PROVENANCE"]).read_bytes()) != profile["INITIAL_PROVENANCE_SHA256"]:
-        raise ValueError("Initial approved canonical provenance was changed")
     return profile
 
 
@@ -478,12 +469,12 @@ def read_patch_selection(path, expected):
         raise ValueError("Approved patch must be ZoneEngine-only with unchanged schema")
     same_dump = value["INSTALLED_CONTENT_DUMP_SHA"] == value["TARGET_CONTENT_DUMP_SHA"]
     same_manifest = value["INSTALLED_GAMEDATA_MANIFEST"] == value["TARGET_GAMEDATA_MANIFEST"]
-    # A fresh private dump revision can leave its runtime projection unchanged.
+    # A new public source revision can leave its runtime projection unchanged.
     # Intake verifies that projection against the accepted baseline.
     if patch_class == "RUNTIME_PATCH" and not same_manifest:
         raise ValueError("An ancestor-eligible runtime patch requires unchanged GameData")
     if patch_class == "RUNTIME_CONTENT_PATCH" and (same_dump or same_manifest):
-        raise ValueError("A runtime and content patch requires both a changed private dump and reconciled GameData")
+        raise ValueError("A runtime and content patch requires both a changed public revision and verified GameData")
     selected = value.get("SELECTED_PUBLIC_COMMITS")
     if (not isinstance(selected, list) or not selected or any(not patch_hash(item, 40) for item in selected)
             or len(set(selected)) != len(selected)):
@@ -500,10 +491,13 @@ def read_patch_selection(path, expected):
     changes = value.get("SOURCE_CHANGES")
     if (not isinstance(changes, list) or not changes or any(
             not isinstance(row, dict) or set(row) != {"PATH", "BEFORE", "AFTER"}
-            or str(relative(row["PATH"])).casefold().startswith(PATCH_FORBIDDEN_SOURCE) for row in changes)):
+            or str(relative(row["PATH"])).casefold().startswith(PATCH_FORBIDDEN_SOURCE)
+            for row in changes)):
         raise ValueError("Patch includes unauthorized GameData or schema source changes")
-    if patch_source_projections(changes) and patch_class != "RUNTIME_CONTENT_PATCH":
+    if patch_class != "RUNTIME_CONTENT_PATCH" and any(
+            row["PATH"].casefold().startswith(PUBLIC_CONTENT_PREFIX.casefold()) for row in changes):
         raise ValueError("Patch includes unauthorized GameData or schema source changes for its classification")
+    patch_source_projections(changes)
     return value
 
 
@@ -662,57 +656,87 @@ def fresh_sources(root, profile, patch=None, *, content_overlay=None, runtime_to
         public_fetch["SELECTED_SHA"] = public_sha
         if selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH" and public_sha != authority:
             public_fetch["RELEASE_TOOLING_OVERLAY"] = release_tooling_overlay(root, public_sha, authority)
-    commit = gh(profile, "commits/" + profile["PRIVATE_CONTENT_BRANCH"])
-    sha = commit.get("sha", "")
-    tree_sha = commit.get("commit", {}).get("tree", {}).get("sha", "")
-    if not re.fullmatch("[0-9a-f]{40}", sha) or not re.fullmatch("[0-9a-f]{40}", tree_sha):
-        raise ValueError("Fresh content-dump SHA/tree is unknown")
-    if patch is not None and sha != selection["TARGET_CONTENT_DUMP_SHA"]:
-        raise ValueError("Fresh content-dump SHA differs from the approved patch content")
-    content_fetch = {"ROLE": "PRIVATE_CONTENT_UPSTREAM", "METHOD": "AUTHENTICATED_GITHUB_API",
-                     "RESULT": "SUCCESS", "TIP_SHA": sha, "TREE_SHA": tree_sha, "FETCHED_AT_UTC": now()}
-    return public_sha, sha, public_fetch, content_fetch
+    if patch is not None and public_sha != selection["TARGET_CONTENT_DUMP_SHA"]:
+        raise ValueError("Code and GameData must use the same approved revision")
+    # Retain the receipt field names for historical readers. No second fetch.
+    tree = git(root, "--no-replace-objects", "rev-parse", public_sha + ":GameData").decode().strip()
+    if not patch_hash(tree, 40):
+        raise ValueError("Selected public GameData tree is missing")
+    content_fetch = {"ROLE": "PUBLIC_PRODUCT_DATA", "METHOD": "GIT_TREE", "RESULT": "SUCCESS",
+                     "TIP_SHA": public_sha, "TREE_SHA": tree, "FETCHED_AT_UTC": now()}
+    return public_sha, public_sha, public_fetch, content_fetch
+
+
+def repository_files(root, sha, directory):
+    records = git(root, "--no-replace-objects", "ls-tree", "-rlz", sha, "--", directory + "/")
+    result = {}
+    for record in records.split(b"\0"):
+        if not record:
+            continue
+        meta, path = record.decode().split("\t", 1)
+        mode, kind, identity, size = meta.split()
+        if (mode, kind) != ("100644", "blob") or not path.startswith(directory + "/"):
+            raise ValueError("Unexpected game content object " + path)
+        name = path[len(directory) + 1:]
+        relative(name)
+        result[name] = {"blob": identity, "size": int(size)}
+    if not result:
+        raise ValueError("Empty product data tree " + directory)
+    return result
+
+
+def prepare_repository_gamedata(root):
+    """Restore missing meshes using the owning checkout's non-overwriting reader."""
+    tool = checked(Path(root), "Tools/canonical_gamedata.py")
+    spec = importlib.util.spec_from_file_location("canonical_gamedata", tool)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.run(Path(root), "prepare")
+
+
+def verify_repository_gamedata(root, sha, rows):
+    """Bind every materialized file, including restored meshes, to one Git revision."""
+    manifest = validate_manifest(rows)
+    actual = {row["path"]: row for row in rows}
+    expected = repository_files(root, sha, "GameData")
+    packed = repository_files(root, sha, "GameData.Packed")
+    index_bytes = checked(Path(root), "GameData.Packed/index.json").read_bytes()
+    if blob(index_bytes) != packed.pop("index.json")["blob"]:
+        raise ValueError("Packed mesh index differs from the selected public commit")
+    index = json.loads(index_bytes, object_pairs_hook=pairs)
+    if not index or {zone + ".xz" for zone in index} != packed.keys():
+        raise ValueError("Missing or extra packed mesh")
+    for zone, row in index.items():
+        if not re.fullmatch("[0-9]+", zone):
+            raise ValueError("Invalid playfield ID")
+        path = "Playfields/" + zone + "/Navmesh.dat"
+        if path in expected or (row["size"], row["sha256"]) != (
+                actual.get(path, {}).get("size"), actual.get(path, {}).get("sha256")):
+            raise ValueError("Mesh does not match the committed index: " + path)
+        packed_path = checked(Path(root), "GameData.Packed/" + zone + ".xz")
+        payload = packed_path.read_bytes()
+        if (digest(payload) != row["packed"] or blob(payload) != packed[zone + ".xz"]["blob"]):
+            raise ValueError("Packed mesh does not match the committed index: " + path)
+        actual.pop(path)
+    if (any(not runtime_content_path(name) for name in expected)
+            or expected != {p: {"blob": r["blob"], "size": r["size"]} for p, r in actual.items()}):
+        raise ValueError("GameData differs from the admitted public commit")
+    return manifest
 
 
 def tree_files(root, profile, authority, sha):
     if authority == "PRIVATE_CONTENT_UPSTREAM":
-        value = gh(profile, "git/trees/" + sha + "?recursive=1")
-        if value.get("truncated") is not False:
-            raise ValueError("Complete upstream tree is required")
-        prefix = profile["PRIVATE_CONTENT_PREFIX"].strip("/") + "/"
-        result = {}
-        for row in value["tree"]:
-            if row["path"].startswith(prefix) and row["type"] != "tree":
-                if row["type"] != "blob" or row["mode"] not in ("100644", "100755"):
-                    raise ValueError("Upstream content special file rejected")
-                rel = row["path"][len(prefix):]
-                relative(rel)
-                result[rel] = {"blob": row["sha"], "size": row["size"]}
-        if not result:
-            raise ValueError("Published private content projection is empty")
-        return result
-    result = {}
-    for record in git(root, "ls-tree", "-rz", sha, "--", PUBLIC_CONTENT_PREFIX).split(b"\0"):
-        if not record:
-            continue
-        meta, path = record.decode().split("\t")
-        mode, kind, identity = meta.split()
-        if kind != "blob" or mode not in ("100644", "100755"):
-            raise ValueError("Public content special file rejected")
-        rel = path.removeprefix(PUBLIC_CONTENT_PREFIX)
-        relative(rel)
-        result[rel] = {"blob": identity, "size": int(git(root, "cat-file", "-s", identity))}
-    return result
+        # The v1 reconciliation schema requires this empty historical slot.
+        return {}
+    if authority != "PUBLIC_PRODUCT_DATA":
+        raise ValueError("Unknown gameplay authority")
+    return repository_files(root, sha, "GameData")
 
 
 def source_blob(root, profile, authority, identity):
-    if authority == "PRIVATE_CONTENT_UPSTREAM":
-        value = gh(profile, "git/blobs/" + identity)
-        if value.get("encoding") != "base64":
-            raise ValueError("Private content blob encoding is unknown")
-        data = base64.b64decode(value["content"].replace("\n", ""), validate=True)
-    else:
-        data = git(root, "cat-file", "blob", identity)
+    if authority != "PUBLIC_PRODUCT_DATA":
+        raise ValueError("Only the selected product tree can supply content")
+    data = git(root, "--no-replace-objects", "cat-file", "blob", identity)
     if data.startswith(b"version https://git-lfs.github.com/spec/v1") or blob(data) != identity:
         raise ValueError("Upstream blob is unavailable, changed or an LFS pointer")
     return data
@@ -2160,62 +2184,48 @@ def unchanged_patch_content(root, profile, bundle, public_sha, dump_sha, prior, 
             receipt = load_descriptor(prior_bundle, raw["GENERATED_SURFACES_LOCAL_RECEIPT"])
             plan["GENERATED_SURFACES_PROVENANCE"] = surfaces
             plan["GENERATED_SURFACES_LOCAL_RECEIPT"] = stash(bundle, "generated-surfaces-local-receipt.json", receipt.read_bytes())
-    elif profile.get("REQUIRE_GENERATED_ITEMS") is True:
-        raise ValueError("ZoneEngine-only patch requires the installed generated items provenance")
     write_json(bundle / "reconciliation.json", plan, exclusive=True)
     return plan
 
 
 def reconciled_patch_content(root, profile, bundle, selection, prior, rows):
-    """Bind the scoped build to a real applied content transition from its installed baseline."""
-    state = Path(profile["STATE_ROOT"]).resolve(strict=True)
-    checkpoint = read_json(checked(state, "canonical-state.json"))
-    applied = Path(checkpoint["APPLIED_RECONCILIATION_BUNDLE"]).resolve(strict=True)
-    if not applied.is_relative_to(state):
-        raise ValueError("Applied runtime and content checkpoint escaped release state")
-    replay = checked(applied, "reconciliation.json")
-    replay_bytes = replay.read_bytes()
-    if digest(replay_bytes) != checkpoint["APPLIED_RECONCILIATION_SHA256"]:
-        raise ValueError("Applied runtime and content checkpoint changed")
-    plan = json.loads(replay_bytes, object_pairs_hook=pairs)
-    target = {"PUBLIC_MASTER_SHA": selection["TARGET_PUBLIC_SHA"],
-              "CONTENT_DUMP_SHA": selection["TARGET_CONTENT_DUMP_SHA"],
-              "WINDOWS_GAMEDATA_MANIFEST": selection["TARGET_GAMEDATA_MANIFEST"]}
-    if any(plan.get(key) != expected or checkpoint.get(key) != expected for key, expected in target.items()):
-        raise ValueError("Applied checkpoint differs from the exact scoped patch target")
-    if plan["CANONICAL_BEFORE_MANIFEST"] != selection["INSTALLED_GAMEDATA_MANIFEST"]:
-        raise ValueError("Applied content did not reconcile from the installed manifest")
-    before = read_json(load_descriptor(applied, plan["BEFORE_MANIFEST"]))
-    after = read_json(load_descriptor(applied, plan["CANONICAL_MANIFEST"]))
-    if before != prior["manifest"] or after != rows or not plan["CHANGES"]:
-        raise ValueError("Applied content must match the installed baseline and current canonical bytes")
-    projection_reuse = None
-    for authority, key in (("PUBLIC_PRODUCT_DATA", "PUBLIC_MASTER_SHA"),
-                           ("PRIVATE_CONTENT_UPSTREAM", "CONTENT_DUMP_SHA")):
-        snapshot = plan["SOURCE_SNAPSHOTS"][authority]
-        installed = prior["acceptance"][key]
-        if (snapshot["BEFORE"] != prior["reconciliation"]["SOURCE_SNAPSHOTS"][authority]["AFTER"]
-                or snapshot["AFTER"] != tree_files(root, profile, authority, target[key])):
-            raise ValueError("Applied scoped content transition differs from its authoritative source states")
-        if snapshot["BASE_SHA"] != installed:
-            if authority != "PUBLIC_PRODUCT_DATA":
-                raise ValueError("Applied scoped reconciliation did not start from the installed private dump")
-            public_ancestor(root, snapshot["BASE_SHA"], installed)
-            if (snapshot["BEFORE"] != tree_files(root, profile, authority, snapshot["BASE_SHA"])
-                    or snapshot["BEFORE"] != tree_files(root, profile, authority, installed)):
-                raise ValueError("The ancestor canonical checkpoint differs from the installed public content projection")
-            projection_reuse = {
-                "CANONICAL_BASE_PUBLIC_SHA": snapshot["BASE_SHA"], "INSTALLED_PUBLIC_SHA": installed,
-                "SOURCE_PROJECTION_SHA256": digest(encoded(snapshot["BEFORE"])),
-                "INSTALLED_RECONCILIATION_SHA256": prior["build_attempt"]["RECONCILIATION"]["SHA256"],
-            }
-    summary = summarize_reconciliation(applied, plan)
-    summary["BEFORE_MANIFEST"] = stash(bundle, "before-manifest.json", encoded(before) + b"\n")
-    summary["CANONICAL_MANIFEST"] = stash(bundle, "manifest.json", encoded(after) + b"\n")
+    """Replay the exact public blob delta from the installed Windows receipt."""
+    installed, target = selection["INSTALLED_PUBLIC_SHA"], selection["TARGET_PUBLIC_SHA"]
+    if (prior["acceptance"]["PUBLIC_MASTER_SHA"] != installed
+            or prior["acceptance"]["CONTENT_DUMP_SHA"] != installed
+            or selection["INSTALLED_CONTENT_DUMP_SHA"] != installed
+            or selection["TARGET_CONTENT_DUMP_SHA"] != target):
+        raise ValueError("Combined patches require an installed single-revision baseline")
+    snapshots = {}
+    for role in ("PUBLIC_PRODUCT_DATA", "PRIVATE_CONTENT_UPSTREAM"):
+        before = tree_files(root, profile, role, installed)
+        if before != prior["reconciliation"]["SOURCE_SNAPSHOTS"][role]["AFTER"]:
+            raise ValueError("Installed receipt differs from the selected baseline")
+        snapshots[role] = {"BASE_SHA": installed, "CURRENT_SHA": target, "BEFORE": before,
+                           "AFTER": tree_files(root, profile, role, target)}
+    plan = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": target, "CONTENT_DUMP_SHA": target,
+            "CANONICAL_BEFORE_MANIFEST": selection["INSTALLED_GAMEDATA_MANIFEST"],
+            "WINDOWS_GAMEDATA_MANIFEST": selection["TARGET_GAMEDATA_MANIFEST"],
+            "SOURCE_SNAPSHOTS": snapshots, "CHANGES": [], "RUNTIME_EXCLUSIONS": [],
+            "PROTECTED_GENERATED_FILES": [],
+            "BEFORE_MANIFEST": stash(bundle, "before-manifest.json", encoded(prior["manifest"]) + b"\n"),
+            "CANONICAL_MANIFEST": stash(bundle, "manifest.json", encoded(rows) + b"\n")}
+    validate_patch_source_projections(selection, plan)
+    authority = "PUBLIC_PRODUCT_DATA"
+    old, new = (snapshots[authority][key] for key in ("BEFORE", "AFTER"))
+    for i, (path, status) in enumerate(changes(old, new)):
+        previous, current = (
+            stash(bundle, f"changes/{i}/{label}", source_blob(root, profile, authority, state[path]["blob"]))
+            if path in state else None for label, state in (("before", old), ("after", new)))
+        plan["CHANGES"].append({"AUTHORITY": authority, "PATH": path, "STATUS": status, "RESOLUTIONS": {},
+                                "UPSTREAM_BEFORE": previous, "CANONICAL_BEFORE": previous,
+                                "UPSTREAM_AFTER": current, "CANONICAL_AFTER": current})
+    write_json(bundle / "reconciliation.json", plan, exclusive=True)
+    summary = summarize_reconciliation(bundle, plan)
+    summary["PRIOR_CHECKPOINT"] = {key: prior["reconciliation"][key] for key in (*TUPLE, "LOCAL_REPLAY_SHA256")}
     validate_reconciliation_summary(bundle, summary)
-    validate_patch_source_projections(selection, summary)
     write_json(bundle / "reconciliation-summary.json", summary, exclusive=True)
-    return summary, projection_reuse
+    return summary, None
 
 
 def canonical_content_source_worktree(root, selected):
@@ -2247,30 +2257,44 @@ def intake(root, profile, resolutions=None, generated_receipt=None, surfaces_rec
     state_root.mkdir(parents=True, exist_ok=True)
     selection = read_patch_selection(patch[0], patch[1]) if patch is not None else None
     combined = selection is not None and selection["PATCH_CLASS"] == "RUNTIME_CONTENT_PATCH"
-    if patch is None:
-        baseline_path = state_root / "canonical-state.json"
-        baseline = read_json(baseline_path if baseline_path.is_file() else profile["INITIAL_PROVENANCE"])
-        if baseline_path.is_file() and not baseline.get("APPLIED_RECONCILIATION_BUNDLE"):
-            raise ValueError("Canonical state lacks an actually applied reconciliation")
-    else:
-        if reused_context is None or any((resolutions, generated_receipt, surfaces_receipt)):
-            raise ValueError("Scoped ZoneEngine intake requires the exact accepted installed Windows baseline")
-        baseline = reused_context["acceptance"]
-    for key in ("PUBLIC_MASTER_SHA", "CONTENT_DUMP_SHA", "WINDOWS_GAMEDATA_MANIFEST"):
-        if not baseline.get(key):
-            raise ValueError("Canonical content baseline is unknown")
+    if public_sha != dump_sha or any((resolutions, generated_receipt, surfaces_receipt, already_present)):
+        raise ValueError("Review and commit generated content before release intake")
+    if Path(profile["CANONICAL_GAMEDATA_ROOT"]) == Path(source_root or root) / "GameData":
+        prepare_repository_gamedata(source_root or root)
     rows, states = inventory(profile["CANONICAL_GAMEDATA_ROOT"])
-    expected_manifest = selection["TARGET_GAMEDATA_MANIFEST"] if combined else baseline["WINDOWS_GAMEDATA_MANIFEST"]
-    if validate_manifest(rows) != expected_manifest and already_present is None:
-        raise ValueError("Canonical GameData changed without approved reconciliation")
+    manifest = verify_repository_gamedata(source_root or root, public_sha, rows)
+    if patch is None:
+        # The checkout is the selected snapshot. Installed deltas are measured
+        # independently by the release planner against the accepted baseline.
+        baseline = {"PUBLIC_MASTER_SHA": public_sha, "CONTENT_DUMP_SHA": public_sha,
+                    "WINDOWS_GAMEDATA_MANIFEST": manifest}
+        # Historical adoption settings apply to old receipt replay only.
+        # No generated or private files may enter a new build outside its Git tree.
+    else:
+        if reused_context is None:
+            raise ValueError("Scoped intake requires the accepted installed Windows baseline")
+        baseline = reused_context["acceptance"]
+        expected = selection["TARGET_GAMEDATA_MANIFEST"] if combined else baseline["WINDOWS_GAMEDATA_MANIFEST"]
+        if manifest != expected:
+            raise ValueError("Selected public GameData differs from the authorized patch")
     bundle = state_root / ("attempt-" + uuid.uuid4().hex)
     bundle.mkdir()
     projection_reuse = None
     if not combined:
         write_json(bundle / "before-manifest.json", rows)
     if patch is None:
-        plan, projected = reconcile_plan(root, profile, bundle, public_sha, dump_sha, baseline, rows, resolutions,
-                                         generated_receipt, surfaces_receipt, already_present=already_present, source_root=source_root)
+        snapshots = {}
+        for role in ("PUBLIC_PRODUCT_DATA", "PRIVATE_CONTENT_UPSTREAM"):
+            files = tree_files(source_root or root, profile, role, public_sha)
+            snapshots[role] = {"BASE_SHA": public_sha, "CURRENT_SHA": public_sha, "BEFORE": files, "AFTER": files}
+        write_json(bundle / "manifest.json", rows)
+        plan = {"FORMAT_VERSION": 1, **baseline, "CANONICAL_BEFORE_MANIFEST": manifest,
+                "SOURCE_SNAPSHOTS": snapshots, "CHANGES": [], "RUNTIME_EXCLUSIONS": [],
+                "PROTECTED_GENERATED_FILES": profile.get("PROTECTED_GENERATED_FILES", []),
+                "BEFORE_MANIFEST": descriptor(bundle, bundle / "before-manifest.json"),
+                "CANONICAL_MANIFEST": descriptor(bundle, bundle / "manifest.json")}
+        write_json(bundle / "reconciliation.json", plan)
+        projected = {}
     elif combined:
         plan, projection_reuse = reconciled_patch_content(root, profile, bundle, selection, reused_context, rows)
         projected = {}
@@ -2470,6 +2494,8 @@ def run_feature_validation(root, profile, child):
     source_only_dao = (project == Path(root) / "Tools/MissionDaoValidation/MissionDaoValidation.csproj"
                        and len(child) == 5 and Path(child[3]).name.lower() == "run_mission_dao_validation.cmd")
     source = feature_source(root)
+    if Path(profile["CANONICAL_GAMEDATA_ROOT"]) == Path(root) / "GameData":
+        prepare_repository_gamedata(root)
     rows, states = inventory(profile["CANONICAL_GAMEDATA_ROOT"])
     current, directories = content_states(profile["CANONICAL_GAMEDATA_ROOT"])
     if current != states:
@@ -2546,6 +2572,8 @@ def verify_build_token(root, profile, entrypoint=None, product=None, publishing=
     if not pid or pid != state["OWNER_PID"]:
         raise ValueError("Build attempt is stale or not an ancestor of this compiler")
     purpose = state.get("BUILD_PURPOSE", "PRODUCTION_RELEASE")
+    if profile.get("FEATURE_ONLY") and purpose != "FEATURE_VALIDATION":
+        raise ValueError("A development-only profile cannot authorize a release")
     if purpose == "FEATURE_VALIDATION":
         if publishing:
             raise ValueError("Feature validation cannot publish production output")
@@ -2628,6 +2656,10 @@ def data_only_source_changes(root, base, candidate):
               base, candidate, "--")
     changed = sorted(path for path in raw.decode("utf-8").split("\0") if path)
     for path in changed:
+        if path.startswith("GameData/") and runtime_content_path(path[len("GameData/"):]):
+            continue
+        if re.fullmatch(r"GameData\.Packed/(?:index\.json|[0-9]+\.xz)", path):
+            continue
         if path not in DATA_ONLY_VALIDATION_PATHS and not (path.startswith("docs/") and path.endswith(".md")):
             raise ValueError("DATA_ONLY binary reuse cannot include changed runtime or build inputs: " + path)
     return changed
@@ -2658,7 +2690,7 @@ def scoped_data_only_request(root, path):
     required = {"FORMAT_VERSION", "BASELINE_ACCEPTANCE", "RECOVERY_PUBLIC_ADDITIONS", "CONTENT_PATHS", "CONTENT_EXPECTATIONS",
                 "CONSUMER_PATHS", "APPROVAL"}
     if (not isinstance(request, dict) or not required <= set(request)
-            or set(request) - required - {"PRIVATE_CONTENT_CACHE"} or request["FORMAT_VERSION"] != 1
+            or set(request) - required or request["FORMAT_VERSION"] != 1
             or set(request["CONTENT_PATHS"]) != {"PUBLIC_PRODUCT_DATA", "PRIVATE_CONTENT_UPSTREAM"}):
         raise ValueError("Scoped DATA_ONLY selection schema differs")
     selected = []
@@ -2747,11 +2779,16 @@ def validate_scoped_data_only(bundle, plan, *, portable=False):
     accepted = read_json(load_descriptor(bundle, baseline["ACCEPTANCE"]))
     original = read_json(load_descriptor(bundle, proof["BASELINE_RECONCILIATION"]))
     baseline_rows = read_json(load_descriptor(bundle, proof["BASELINE_MANIFEST"]))
+    # Historical receipts bound the installed source and a separate data revision.
+    # New scoped builds retain the baseline for binary checks and select the
+    # entire verified public commit for both the target source and its data.
+    single_revision = proof["AUTHORITY_PUBLIC_SHA"] == proof["AUTHORITY_CONTENT_SHA"]
+    target = proof["AUTHORITY_PUBLIC_SHA"] if single_revision else proof["RUNTIME_PUBLIC_SHA"]
     if (request["BASELINE_ACCEPTANCE"]["SHA256"] != baseline["ACCEPTANCE"]["SHA256"]
             or original["WINDOWS_GAMEDATA_MANIFEST"] != accepted["WINDOWS_GAMEDATA_MANIFEST"]
             or validate_manifest(baseline_rows) != accepted["WINDOWS_GAMEDATA_MANIFEST"]
             or proof["RUNTIME_PUBLIC_SHA"] != accepted["PUBLIC_MASTER_SHA"]
-            or plan["PUBLIC_MASTER_SHA"] != proof["RUNTIME_PUBLIC_SHA"]
+            or plan["PUBLIC_MASTER_SHA"] != target
             or plan["CONTENT_DUMP_SHA"] != proof["AUTHORITY_CONTENT_SHA"]):
         raise ValueError("Scoped DATA_ONLY accepted runtime/content baseline differs")
     baseline_attempt = read_json(load_descriptor(bundle, baseline["BUILD_ATTEMPT"]))
@@ -2760,9 +2797,11 @@ def validate_scoped_data_only(bundle, plan, *, portable=False):
         raise ValueError("Scoped DATA_ONLY baseline descriptors changed")
     # Reuse the established exact acceptance/startup/authorization checks. This context
     # is only verifier input; it is never written or represented as a new receipt.
-    validate_data_only_reuse(Path(__file__).resolve().parents[1], bundle, {
-        "WINDOWS_DATA_ONLY_REUSE": {**baseline, "PUBLIC_NON_RUNTIME_CHANGES": []},
-        "PUBLIC_MASTER_SHA": proof["RUNTIME_PUBLIC_SHA"],
+    source = Path(__file__).resolve().parents[1]
+    changed = data_only_source_changes(source, proof["RUNTIME_PUBLIC_SHA"], target) if single_revision else []
+    validate_data_only_reuse(source, bundle, {
+        "WINDOWS_DATA_ONLY_REUSE": {**baseline, "PUBLIC_NON_RUNTIME_CHANGES": changed},
+        "PUBLIC_MASTER_SHA": target,
         "WINDOWS_GAMEDATA_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"],
         "BUILD_STARTED_UTC": now(), "BINARIES": baseline_attempt["BINARIES"]})
     current = {row["path"]: row for row in baseline_rows}
@@ -2830,6 +2869,9 @@ def validate_scoped_data_only(bundle, plan, *, portable=False):
         if snapshot["BEFORE"] != before_source or snapshot["AFTER"] != after_source:
             raise ValueError("Selected content closure differs from current authenticated authority")
         deferred[role] = [{"PATH": path, "STATUS": action} for path, action in changes(after_source, authority[role])]
+    if single_revision and (any(deferred.values()) or authority["PRIVATE_CONTENT_UPSTREAM"]
+                            or selected["PRIVATE_CONTENT_UPSTREAM"]):
+        raise ValueError("Scoped GameData must equal the entire selected public tree")
     if proof["DEFERRED_SOURCE_CHANGES"] != deferred:
         raise ValueError("Scoped selection hides a deferred authority change")
     consumers = proof["CONSUMERS"]
@@ -2860,6 +2902,11 @@ def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, s
     public, dump, public_fetch, dump_fetch = fresh_sources(source, profile)
     runtime = prior["acceptance"]["PUBLIC_MASTER_SHA"]
     public_ancestor(source, runtime, public)
+    target = public if public == dump else runtime
+    if public == dump:
+        data_only_source_changes(source, runtime, public)
+        if request["CONTENT_PATHS"]["PRIVATE_CONTENT_UPSTREAM"] or resolutions:
+            raise ValueError("Select only committed public GameData for a scoped DATA_ONLY release")
     authority = {role: tree_files(source, profile, role, sha) for role, sha in
                  (("PUBLIC_PRODUCT_DATA", public), ("PRIVATE_CONTENT_UPSTREAM", dump))}
     if (set(request["CONTENT_EXPECTATIONS"]) != set(authority)
@@ -2911,27 +2958,15 @@ def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, s
         proof["CONSUMERS"].append({"PATH": path,
             "RUNTIME_BLOB": git(source, "rev-parse", runtime + ":" + path).decode().strip(),
             "AUTHORITY_BLOB": git(source, "rev-parse", public + ":" + path).decode().strip()})
-    snapshots = {role: {"BASE_SHA": row["CURRENT_SHA"], "CURRENT_SHA": dump if role == "PRIVATE_CONTENT_UPSTREAM" else runtime,
+    snapshots = {role: {"BASE_SHA": row["CURRENT_SHA"], "CURRENT_SHA": dump if role == "PRIVATE_CONTENT_UPSTREAM" else target,
                        "BEFORE": dict(row["AFTER"]), "AFTER": dict(row["AFTER"])}
                  for role, row in prior["reconciliation"]["SOURCE_SNAPSHOTS"].items()}
     for row in proof["RECOVERY_ADDITIONS"]:
         for phase in ("BEFORE", "AFTER"):
             snapshots["PUBLIC_PRODUCT_DATA"][phase][row["path"]] = {key: row[key] for key in ("blob", "size")}
-    cache = request.get("PRIVATE_CONTENT_CACHE")
-    if cache:
-        cache = Path(cache).resolve(strict=True)
-        remote = git(cache, "remote", "get-url", "origin").decode().strip().removesuffix(".git")
-        if remote not in ("https://github.com/" + profile["PRIVATE_CONTENT_REPOSITORY"], "git@github.com:" + profile["PRIVATE_CONTENT_REPOSITORY"]):
-            raise ValueError("Private content cache belongs to another authority")
     def payload(role, row):
-        if row is None:
-            return None
-        if role == "PRIVATE_CONTENT_UPSTREAM" and cache:
-            value = git(cache, "cat-file", "blob", row["blob"])
-            if len(value) != row["size"] or blob(value) != row["blob"] or value.startswith(b"version https://git-lfs"):
-                raise ValueError("Private content cache bytes differ from freshly authenticated authority")
-            return value
-        return source_blob(source, profile, role, row["blob"])
+        return None if row is None else source_blob(source, profile, role, row["blob"])
+
     projected, records = {}, []
     target_rows = dict(by_path)
     for role, paths in request["CONTENT_PATHS"].items():
@@ -2961,8 +2996,10 @@ def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, s
                 target_rows[path] = content_identity(result, path)
         proof["DEFERRED_SOURCE_CHANGES"][role] = [{"PATH": path, "STATUS": action} for path, action in changes(snapshot["AFTER"], authority[role])]
     target_rows = sorted(target_rows.values(), key=lambda row: row["path"])
+    if public == dump:
+        verify_repository_gamedata(source, public, target_rows)
     write_json(bundle / "manifest.json", target_rows)
-    plan = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": runtime, "CONTENT_DUMP_SHA": dump,
+    plan = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": target, "CONTENT_DUMP_SHA": dump,
         "CANONICAL_BEFORE_MANIFEST": validate_manifest(rows), "WINDOWS_GAMEDATA_MANIFEST": validate_manifest(target_rows),
         "SOURCE_SNAPSHOTS": snapshots, "CHANGES": records, "PROTECTED_GENERATED_FILES": profile.get("PROTECTED_GENERATED_FILES", []),
         "BEFORE_MANIFEST": descriptor(bundle, bundle / "before-manifest.json"),
@@ -2975,8 +3012,8 @@ def prepare_scoped_data_only(root, profile, request_path, resolutions=None, *, s
     attempt_id = uuid.uuid4().hex
     for fetch in (public_fetch, dump_fetch):
         fetch["ATTEMPT_ID"] = attempt_id
-    public_fetch["SELECTED_SHA"] = runtime
-    attempt = {"FORMAT_VERSION": 1, **{key: plan[key] for key in TUPLE}, "LOCAL_WINDOWS_SOURCE_SHA": runtime,
+    public_fetch["SELECTED_SHA"] = target
+    attempt = {"FORMAT_VERSION": 1, **{key: plan[key] for key in TUPLE}, "LOCAL_WINDOWS_SOURCE_SHA": target,
         "ATTEMPT_ID": attempt_id, "ATTEMPT_STARTED_UTC": min(public_fetch["FETCHED_AT_UTC"], dump_fetch["FETCHED_AT_UTC"]),
         "PUBLIC_FETCH": public_fetch, "CONTENT_DUMP_FETCH": dump_fetch, "CREATED_UTC": started,
         "WINDOWS_BUILD": "NOT_RUN", "WINDOWS_USER_ACCEPTED": "NO", "CONTENT_SOURCE_WORKTREE": str(source),
@@ -3107,7 +3144,7 @@ def reuse_scoped_data_only(root, profile, baseline_path, expected_sha256, reques
     started = now()
     for fetch in (public_fetch, dump_fetch):
         fetch["ATTEMPT_ID"] = attempt["ATTEMPT_ID"]
-    public_fetch["SELECTED_SHA"] = proof["RUNTIME_PUBLIC_SHA"]
+    public_fetch["SELECTED_SHA"] = plan["PUBLIC_MASTER_SHA"]
     attempt.update(PUBLIC_FETCH=public_fetch, CONTENT_DUMP_FETCH=dump_fetch)
     baseline = proof["BASELINE"]
     prior_build = read_json(load_descriptor(bundle, baseline["BUILD_ATTEMPT"]))
@@ -3121,8 +3158,9 @@ def reuse_scoped_data_only(root, profile, baseline_path, expected_sha256, reques
     attempt["SCOPED_CANONICAL_FILE_STATES"] = descriptor(bundle, bundle / "verified-canonical-file-states.json")
     data_only_binary_match(attempt, prior_build, prior_startup)
     finished = now()
+    changes = data_only_source_changes(source, proof["RUNTIME_PUBLIC_SHA"], plan["PUBLIC_MASTER_SHA"])
     attempt.update(WINDOWS_BUILD="PASS", WINDOWS_BUILD_METHOD=DATA_ONLY_BUILD_METHOD,
-        WINDOWS_DATA_ONLY_REUSE={**baseline, "PUBLIC_NON_RUNTIME_CHANGES": []}, PRODUCT_COMPILER_HOOKS=[],
+        WINDOWS_DATA_ONLY_REUSE={**baseline, "PUBLIC_NON_RUNTIME_CHANGES": changes}, PRODUCT_COMPILER_HOOKS=[],
         APPROVED_BUILD_ENTRYPOINT="reuse-data-only", BUILD_STARTED_UTC=started, BUILD_FINISHED_UTC=finished,
         DEPLOYABLE="NO", RECONCILIATION=descriptor(bundle, bundle / "reconciliation-summary.json"))
     attempt["PHASE_TIMINGS"].update(WINDOWS_COMPILATION_SECONDS=0,
@@ -3692,6 +3730,7 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
     for key, field in (("PUBLIC_FETCH", "PUBLIC_MASTER_SHA"), ("CONTENT_DUMP_FETCH", "CONTENT_DUMP_SHA")):
         fetch = attempt.get(key, {})
         expected_role, expected_method = (("PUBLIC_PRODUCT", "GIT_FETCH") if key == "PUBLIC_FETCH"
+                                         else ("PUBLIC_PRODUCT_DATA", "GIT_TREE") if attempt["CONTENT_DUMP_SHA"] == attempt["PUBLIC_MASTER_SHA"]
                                          else ("PRIVATE_CONTENT_UPSTREAM", "AUTHENTICATED_GITHUB_API"))
         selected_fetch = key == "PUBLIC_FETCH" and (selection is not None or "WINDOWS_SCOPED_DATA_ONLY" in attempt)
         identity_matches = (patch_hash(fetch.get("TIP_SHA"), 40) and fetch.get("SELECTED_SHA") == attempt[field]
@@ -3776,6 +3815,8 @@ def require_successful_attempt(bundle, attempt, *, selected_checkpoint=False, re
 
 
 def current_matches(root, profile, bundle, attempt):
+    if not attempt["LOCAL_WINDOWS_SOURCE_SHA"] == attempt["PUBLIC_MASTER_SHA"] == attempt["CONTENT_DUMP_SHA"]:
+        raise ValueError("Current release startup requires a single public code and GameData revision")
     require_successful_attempt(bundle, attempt, repository_root=root)
     if "WINDOWS_RUNTIME_CATALOG_VALIDATION" not in attempt:
         raise ValueError("Current Windows startup requires runtime catalog validation")
@@ -3794,7 +3835,8 @@ def current_matches(root, profile, bundle, attempt):
                 state["APPLIED_RECONCILIATION_SHA256"] != projection["PLAN"]["SHA256"]):
             raise ValueError("Activated checkpoint changed")
     elif scoped:
-        source = canonical_content_source_worktree(root, attempt["CONTENT_SOURCE_WORKTREE"])
+        selected = Path(attempt["CONTENT_SOURCE_WORKTREE"]).resolve(strict=True)
+        source = root if selected == Path(root).resolve() else canonical_content_source_worktree(root, selected)
         authority = fresh_public(source, profile)
         proof = read_json(load_descriptor(bundle, attempt["RECONCILIATION"]))["SCOPED_DATA_ONLY"]
         if authority != proof["AUTHORITY_PUBLIC_SHA"]:
@@ -3951,6 +3993,12 @@ def explicit_mike_acceptance(evidence, expected):
         if mode != PULL_REQUEST_AUTHORIZATION:
             raise ValueError("Unknown Windows release authorization method")
         public_pr, content_pr = (evidence.get(key) for key in ("SOURCE_PULL_REQUEST", "CONTENT_PULL_REQUEST"))
+        if expected["PUBLIC_MASTER_SHA"] == expected["CONTENT_DUMP_SHA"]:
+            if (type(public_pr) is not int or public_pr <= 0 or content_pr != public_pr
+                    or not re.search(rf"\bfull authorization to build, merge, package, and deploy source pr #{public_pr} including gamedata\b", text)
+                    or not re.search(r"\bdo not stop for another manual acceptance\b", text)):
+                raise ValueError("Explicit release authority for the product PR including GameData is required")
+            return PULL_REQUEST_AUTHORIZATION
         if (type(public_pr) is not int or public_pr <= 0 or type(content_pr) is not int or content_pr <= 0
                 or not re.search(rf"\bfull authorization to build, merge, package, and deploy source pr #{public_pr}"
                                  rf" and private gamedata pr #{content_pr}\b", text)
@@ -3974,14 +4022,12 @@ def merged_pull_request_authorization(root, profile, evidence, expected):
     """Authenticate the authorized pull requests against the exact freshly measured release."""
     public_pr = evidence["SOURCE_PULL_REQUEST"]
     content_pr = evidence["CONTENT_PULL_REQUEST"]
-    sources = (
-        ("SOURCE", public_pr, PUBLIC_REPOSITORY, "master", "PUBLIC_MASTER_SHA",
-         json.loads(command(["gh", "api", f"repos/{PUBLIC_REPOSITORY}/pulls/{public_pr}"],
-                            cwd=root, role="authorized public pull request"))),
-        ("CONTENT", content_pr, profile["PRIVATE_CONTENT_REPOSITORY"],
-         profile["PRIVATE_CONTENT_BRANCH"].removeprefix("refs/heads/"), "CONTENT_DUMP_SHA",
-         gh(profile, f"pulls/{content_pr}")),
-    )
+    if content_pr != public_pr or expected["PUBLIC_MASTER_SHA"] != expected["CONTENT_DUMP_SHA"]:
+        raise ValueError("New releases require one product PR owning both code and GameData")
+    response = json.loads(command(["gh", "api", f"repos/{PUBLIC_REPOSITORY}/pulls/{public_pr}"],
+                                  cwd=root, role="authorized public pull request"))
+    sources = [(role, public_pr, PUBLIC_REPOSITORY, "master", key, response)
+               for role, key in (("SOURCE", "PUBLIC_MASTER_SHA"), ("CONTENT", "CONTENT_DUMP_SHA"))]
     observed = {}
     for role, number, repository, branch, key, response in sources:
         base = response.get("base", {})
@@ -4234,7 +4280,19 @@ def main(argv=None):
         if (args.already_present_content or args.content_source_worktree) and (
                 patch or args.mode not in ("prepare-build", "reconcile-content") and not args.scoped_data_only):
             raise ValueError("Already-present content and alternate source views are limited to canonical preparation/reconciliation")
-        profile = profile_for(root, args.profile)
+        # A contributor can run non-deployable checks without release credentials.
+        local_feature = (args.mode == "run-feature-validation" or
+                         (args.mode == "verify-build-token" and not args.publishing
+                          and os.environ.get("AO_REBIRTH_BUILD_CHILD") == "1"))
+        if (local_feature and not args.profile and not os.environ.get("AO_REBIRTH_RELEASE_CONFIG")
+                and not (root / ".local/release-contract.json").exists()):
+            state = root / ".local/release-contract"
+            if state.resolve() != state or not git(root, "check-ignore", "--", ".local/release-contract/probe.json").strip():
+                raise ValueError("Development receipts must remain local to the checkout")
+            profile = {"STATE_ROOT": str(state), "CANONICAL_GAMEDATA_ROOT": str(root / "GameData"),
+                       "FEATURE_ONLY": True}
+        else:
+            profile = profile_for(root, args.profile)
         source_root = canonical_content_source_worktree(root, args.content_source_worktree) if args.content_source_worktree else None
         if args.generated_items_receipt and args.mode not in ("prepare-build", "reconcile-content"):
             raise ValueError("Generated items may be adopted only through existing content preparation/reconciliation")

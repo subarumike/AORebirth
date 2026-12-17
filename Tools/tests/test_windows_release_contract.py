@@ -1,11 +1,11 @@
 """Focused offline contract regressions; no engines, clients or remote services."""
-import base64
 import copy
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
 import io
 import json
+import lzma
 import os
 from pathlib import Path
 import re
@@ -75,8 +75,9 @@ def make_generated_fixture(root, data=b"new generated fixture"):
     return path, receipt, proof
 
 
-def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-01-01", catalog=b'{"upstream":1,"private":2}\n', additional_files=None):
+def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-01-01", catalog=b'{"upstream":1,"private":2}\n', additional_files=None, public_data=False):
     """Synthetic dataset and measured-looking fixture; never a real release."""
+    content_sha = PUBLIC if public_data else DUMP
     root = Path(root)
     canonical = root / "canonical"
     canonical.mkdir(parents=True)
@@ -96,11 +97,12 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-0
     gate.write_json(bundle / "before-manifest.json", rows)
     gate.write_json(bundle / "manifest.json", rows)
     snapshots = {authority: {"BASE_SHA": sha, "CURRENT_SHA": sha, "BEFORE": {}, "AFTER": {}}
-                 for authority, sha in (("PRIVATE_CONTENT_UPSTREAM", DUMP), ("PUBLIC_PRODUCT_DATA", PUBLIC))}
+                 for authority, sha in (("PRIVATE_CONTENT_UPSTREAM", content_sha), ("PUBLIC_PRODUCT_DATA", PUBLIC))}
     catalog_source = {row["path"]: {key: row[key] for key in ("blob", "size")}
                       for row in rows if row["path"] in required or row["path"] in (additional_files or {})}
-    snapshots["PRIVATE_CONTENT_UPSTREAM"].update(BEFORE=catalog_source, AFTER=catalog_source)
-    reconciliation = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP,
+    snapshots["PUBLIC_PRODUCT_DATA" if public_data else "PRIVATE_CONTENT_UPSTREAM"].update(
+        BEFORE=catalog_source, AFTER=catalog_source)
+    reconciliation = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": content_sha,
                       "CANONICAL_BEFORE_MANIFEST": index, "WINDOWS_GAMEDATA_MANIFEST": index,
                       "SOURCE_SNAPSHOTS": snapshots, "CHANGES": [], "PROTECTED_GENERATED_FILES": ["items.dat"],
                       "BEFORE_MANIFEST": gate.descriptor(bundle, bundle / "before-manifest.json"),
@@ -120,7 +122,7 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-0
         binaries.append({"path": path, "bytes": len(data), "sha256": gate.digest(data)})
     attempt_id = "c" * 32
     attempt = {"FORMAT_VERSION": 1, "PUBLIC_MASTER_SHA": PUBLIC, "LOCAL_WINDOWS_SOURCE_SHA": PUBLIC,
-               "CONTENT_DUMP_SHA": DUMP, "WINDOWS_GAMEDATA_MANIFEST": index, "ATTEMPT_ID": attempt_id,
+               "CONTENT_DUMP_SHA": content_sha, "WINDOWS_GAMEDATA_MANIFEST": index, "ATTEMPT_ID": attempt_id,
                "ATTEMPT_STARTED_UTC": f"{date}T00:00:00Z", "CREATED_UTC": f"{date}T00:00:03Z",
                "PUBLIC_FETCH": {"ROLE": "PUBLIC_PRODUCT", "METHOD": "GIT_FETCH", "RESULT": "SUCCESS",
                                 "TIP_SHA": PUBLIC, "ATTEMPT_ID": attempt_id, "FETCHED_AT_UTC": f"{date}T00:00:01Z"},
@@ -137,6 +139,9 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-0
                    "SUMMARY_SHA256": gate.digest(gate.encoded(summary)), "LOCAL_REPLAY_SHA256": summary["LOCAL_REPLAY_SHA256"],
                    "CANONICAL_MANIFEST": index, "VALIDATED_AT_UTC": f"{date}T00:00:05Z"},
                "CANONICAL_MANIFEST": gate.descriptor(bundle, bundle / "manifest.json")}
+    if public_data:
+        attempt["CONTENT_DUMP_FETCH"].update(ROLE="PUBLIC_PRODUCT_DATA", METHOD="GIT_TREE",
+                                             TIP_SHA=PUBLIC, TREE_SHA="f" * 40)
     if catalogs:
         attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"] = gate.catalog_manifest_validation(required, rows, reconciliation)
     gate.write_json(bundle / "build-attempt.json", attempt)
@@ -166,7 +171,7 @@ def make_portable_fixture(root, generated=False, catalogs=False, *, date="2026-0
         ("[Info] Loaded 3 item templates from " + selected_root + "/items.dat\n[Info] ItemTemplateCatalog ready with 3 templates\n" if generated else ""))
     evidence = {path.relative_to(bundle).as_posix(): gate.digest(path.read_bytes()) for path in capture.iterdir()}
     raw = {"FORMAT_VERSION": 1, "CREATED_UTC": f"{date}T00:00:09Z", "PUBLIC_MASTER_SHA": PUBLIC,
-           "WINDOWS_PRODUCT_SOURCE_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP,
+           "WINDOWS_PRODUCT_SOURCE_SHA": PUBLIC, "CONTENT_DUMP_SHA": content_sha,
            "WINDOWS_GAMEDATA_MANIFEST": index, "WINDOWS_BUILD": "PASS", "WINDOWS_STARTUP": "PASS",
            "WORLD_RECOVERY_COMPLETE": True, "WORLD_EPOCH": 123, "WORLD_LEASE_TTL_MS": 15000,
            "WINDOWS_SOURCE_CLEAN": True, "WINDOWS_RUNTIME_DIFFS": 0, "WINDOWS_LOCAL_CHANGES": [],
@@ -651,7 +656,7 @@ class ReleaseContractTests(unittest.TestCase):
                        if key not in ("AO_REBIRTH_BUILD_CHILD", "AO_REBIRTH_BUILD_TOKEN", "AO_REBIRTH_BUILD_STATE")}
         invalid = [
             ["verify-build-token", "--publishing"],
-            ["verify-build-token", "--entrypoint", "NewZoneEngineBuild/build.cmd"],
+            ["verify-build-token", "--entrypoint", "NewZoneEngineBuild/build.cmd", "--build-attempt", "fixture"],
             ["verify-build-token", "--profile", str(self.root / "private.json")],
             ["prepare-build"], ["run-build"], ["record-startup"], ["accept-windows"],
         ]
@@ -665,7 +670,8 @@ class ReleaseContractTests(unittest.TestCase):
                 with self.subTest(marker=marker, value=value), \
                         mock.patch.dict(os.environ, {**environment, marker: value}, clear=True), \
                         redirect_stderr(io.StringIO()), mock.patch.object(gate, "profile_for") as profile:
-                    self.assertEqual(gate.main(["verify-build-token", "--repository-root", str(self.root), "--developer-build"]), 1)
+                    self.assertEqual(gate.main(["verify-build-token", "--repository-root", str(self.root),
+                                                "--developer-build", "--publishing"]), 1)
                     profile.assert_not_called()
         self.assertEqual(list(self.root.iterdir()), [])
 
@@ -678,9 +684,11 @@ class ReleaseContractTests(unittest.TestCase):
         verify.assert_not_called()
 
     def private_catalog_fixture(self):
+        # Replay historical approvals on an admitted runtime catalog. New release
+        # intake uses the complete selected product tree before reconciliation.
         canonical = self.root / "canonical"
         canonical.mkdir()
-        (canonical / "private.json").write_bytes(b'{"repair":true}')
+        (canonical / "ChatChannels.json").write_bytes(b'{"repair":true}')
         (canonical / "items.dat").write_bytes(b"old generated fixture")
         stage = self.root / "ignored-policy-inputs"
         stage.mkdir()
@@ -723,7 +731,7 @@ class ReleaseContractTests(unittest.TestCase):
             attempt = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP, "WINDOWS_GAMEDATA_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"]}
             with mock.patch.object(gate, "intake", return_value=(bundle, attempt, plan, projected, states)):
                 gate.apply_content(self.root, profile, gate.digest(gate.encoded(plan)))
-            self.assertEqual((canonical / "private.json").read_bytes(), b'{"repair":true}')
+            self.assertEqual((canonical / "ChatChannels.json").read_bytes(), b'{"repair":true}')
             for mapping in profile["PRIVATE_CATALOG_ADOPTIONS"]:
                 self.assertEqual(gate.digest((canonical / mapping["PATH"]).read_bytes()), mapping["SHA256"])
             next_bundle = self.root / "next-catalog-plan"
@@ -1167,7 +1175,7 @@ class ReleaseContractTests(unittest.TestCase):
 
     def test_stealth_multiplier_catalog_restores_an_unchanged_public_blob(self):
         name = gate.STEALTH_MULTIPLIERS
-        payload = (ROOT / "AORebirth/GameData" / name).read_bytes()
+        payload = (ROOT / "GameData" / name).read_bytes()
         identity = gate.content_identity(payload, name)
         canonical = self.root / "canonical"
         canonical.mkdir()
@@ -1213,7 +1221,7 @@ class ReleaseContractTests(unittest.TestCase):
             gate.validate_reconciliation_summary(bundle, altered)
 
     def test_actual_binary_and_data_changes_invalidate_pre_acceptance(self):
-        bundle, profile = make_portable_fixture(self.root, catalogs=True)
+        bundle, profile = make_portable_fixture(self.root, catalogs=True, public_data=True)
         attempt = gate.read_json(bundle / "build-attempt.json")
         required = gate.release_catalog_contract().required_catalog_paths(ROOT)
         contract = mock.Mock()
@@ -1393,14 +1401,26 @@ class ReleaseContractTests(unittest.TestCase):
                          "INSTRUCTION_SHA256": gate.digest(instruction.encode()), "TEXT": instruction}})
         return profile, canonical, request, target, authored, archive, archive_bytes, new_catalog, protected
 
+    def historical_plan(self, profile, request=None):
+        """Exercise the historical replay schema independently of new public intake."""
+        state = Path(profile["STATE_ROOT"])
+        baseline = gate.read_json(state / "canonical-state.json")
+        rows, states = gate.inventory(profile["CANONICAL_GAMEDATA_ROOT"])
+        bundle = Path(tempfile.mkdtemp(dir=state))
+        gate.write_json(bundle / "before-manifest.json", rows)
+        plan, projected = gate.reconcile_plan(self.root, profile, bundle, PUBLIC, "c" * 40,
+                                               baseline, rows, already_present=request)
+        gate.validate_reconciliation(bundle, plan)
+        return bundle, {key: plan[key] for key in gate.TUPLE}, plan, projected, states
+
     def test_already_present_content_preserves_owner_bytes_and_replays_applied_chain(self):
         profile, canonical, request, target, authored, archive, archive_bytes, catalog, protected = (
             self.existing_content_fixture())
         measured, _ = gate.inventory(canonical)
         retained_state = gate.file_state(target)
-        with self.assertRaisesRegex(ValueError, "without approved reconciliation"):
-            gate.intake(self.root, profile)
-        bundle, _, plan, _, _ = gate.intake(self.root, profile, already_present=request)
+        with self.assertRaisesRegex(ValueError, "Review and commit"):
+            gate.intake(self.root, profile, already_present=request)
+        bundle, _, plan, _, _ = self.historical_plan(profile, request)
         self.assertEqual(plan["CANONICAL_BEFORE_MANIFEST"], gate.validate_manifest(measured))
         self.assertEqual(plan["ALREADY_PRESENT_CONTENT"]["FILES"][0]["CHECKPOINT_ROW"]["sha256"],
                          gate.digest(b'{"owner":"public fallback"}\n'))
@@ -1409,10 +1429,11 @@ class ReleaseContractTests(unittest.TestCase):
         after = gate.validate_reconciliation(bundle, plan)
         summary = gate.summarize_reconciliation(bundle, plan)
         self.assertEqual(gate.validate_reconciliation_summary(bundle, summary), after)
-        with self.assertRaisesRegex(ValueError, "differs from the approved plan"):
-            gate.apply_content(self.root, profile, "f" * 64, already_present=request)
-        self.assertEqual(gate.inventory(canonical)[0], measured)
-        applied = gate.apply_content(self.root, profile, gate.digest(gate.encoded(plan)), already_present=request)
+        with mock.patch.object(gate, "intake", side_effect=lambda *a, **k: self.historical_plan(profile, request)):
+            with self.assertRaisesRegex(ValueError, "differs from the approved plan"):
+                gate.apply_content(self.root, profile, "f" * 64, already_present=request)
+            self.assertEqual(gate.inventory(canonical)[0], measured)
+            applied = gate.apply_content(self.root, profile, gate.digest(gate.encoded(plan)), already_present=request)
         self.assertEqual(gate.inventory(canonical)[0], after)
         self.assertEqual(gate.file_state(target), retained_state)
         self.assertEqual(target.read_bytes(), authored)
@@ -1421,13 +1442,13 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual((canonical / "items.dat").read_bytes(), protected)
         self.assertEqual(gate.read_json(Path(profile["STATE_ROOT"]) / "canonical-state.json")[
             "APPLIED_RECONCILIATION_BUNDLE"], str(applied))
-        next_bundle, _, next_plan, _, _ = gate.intake(self.root, profile)
+        next_bundle, _, next_plan, _, _ = self.historical_plan(profile)
         self.assertEqual(gate.validate_reconciliation(next_bundle, next_plan), after)
         self.assertNotIn("ALREADY_PRESENT_CONTENT", next_plan)
 
     def test_already_present_content_rejects_stale_drift_and_tampered_proofs(self):
         profile, canonical, request, target, authored, _, _, _, _ = self.existing_content_fixture()
-        bundle, _, plan, _, _ = gate.intake(self.root, profile, already_present=request)
+        bundle, _, plan, _, _ = self.historical_plan(profile, request)
         summary = gate.summarize_reconciliation(bundle, plan)
         for document, validate in ((plan, gate.validate_reconciliation), (summary, gate.validate_reconciliation_summary)):
             for mutation in (
@@ -1441,15 +1462,15 @@ class ReleaseContractTests(unittest.TestCase):
                     validate(bundle, changed)
         (canonical / "items.dat").write_bytes(b"unapproved unrelated modification")
         with self.assertRaisesRegex(ValueError, "outside the owner-approved checkpoint"):
-            gate.intake(self.root, profile, already_present=request)
+            self.historical_plan(profile, request)
         (canonical / "items.dat").write_bytes(b"existing generated items")
         target.write_bytes(authored + b"changed")
         with self.assertRaises(ValueError):
-            gate.intake(self.root, profile, already_present=request)
+            self.historical_plan(profile, request)
         target.write_bytes(authored)
         (self.root / "human.txt").write_bytes(b"unapproved replacement evidence")
         with self.assertRaisesRegex(ValueError, "approval instruction differs"):
-            gate.intake(self.root, profile, already_present=request)
+            self.historical_plan(profile, request)
 
     def test_content_source_worktree_requires_owning_git_identity_and_never_authorizes_build(self):
         source = self.root / ".local" / "source"
@@ -1474,7 +1495,7 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual(result, 1)
         profile.assert_not_called()
 
-    def test_private_authority_rebinding_requires_applied_baseline_projection(self):
+    def test_historical_receipt_replay_requires_applied_baseline_projection(self):
         canonical = self.root / "canonical"
         canonical.mkdir()
         catalog = "ItemTemplates.json"
@@ -1503,25 +1524,14 @@ class ReleaseContractTests(unittest.TestCase):
                         APPLIED_RECONCILIATION_SHA256=gate.digest((prior_bundle / "reconciliation.json").read_bytes()))
         target = "d" * 40
 
-        def github_tree(selected, endpoint):
-            self.assertEqual(selected["PRIVATE_CONTENT_REPOSITORY"], "fixture/replacement")
-            if endpoint == f"git/trees/{DUMP}?recursive=1":
-                files = old_files
-            else:
-                self.assertEqual(endpoint, f"git/trees/{target}?recursive=1")
-                files = {**old_files, catalog: new_upstream}
-            entries = {**{"Output/" + path: data for path, data in files.items()}, "Raw/" + catalog: b'{"unrelated":true}'}
-            return {"truncated": False, "tree": [{"path": path, "type": "blob", "mode": "100644",
-                    "sha": gate.blob(data), "size": len(data)} for path, data in entries.items()]}
-
+        new_projection = {**old_projection, catalog: {"blob": gate.blob(new_upstream), "size": len(new_upstream)}}
         rejected = self.root / "rejected-plan"
         rejected.mkdir()
         gate.write_json(rejected / "before-manifest.json", rows)
         wrong_prefix = {**profile, "PRIVATE_CONTENT_PREFIX": "Raw"}
-        with mock.patch.object(gate, "gh", side_effect=github_tree) as gh, mock.patch.object(gate, "source_blob") as fetch_blob:
+        with mock.patch.object(gate, "source_blob") as fetch_blob:
             with self.assertRaisesRegex(ValueError, "baseline projection differs from the applied checkpoint"):
                 gate.reconcile_plan(self.root, wrong_prefix, rejected, PUBLIC, target, baseline, rows)
-            gh.assert_called_once_with(wrong_prefix, f"git/trees/{DUMP}?recursive=1")
             fetch_blob.assert_not_called()
             self.assertFalse((rejected / "reconciliation.json").exists())
 
@@ -1529,7 +1539,7 @@ class ReleaseContractTests(unittest.TestCase):
         accepted.mkdir()
         gate.write_json(accepted / "before-manifest.json", rows)
         blobs = {gate.blob(data): data for data in (prior_upstream, new_upstream)}
-        with mock.patch.object(gate, "gh", side_effect=github_tree), mock.patch.object(gate, "git", return_value=b""), \
+        with mock.patch.object(gate, "tree_files", side_effect=[old_projection, new_projection, {}, {}]), \
                 mock.patch.object(gate, "source_blob", side_effect=lambda root, profile, role, identity: blobs[identity]) as fetch_blob:
             plan, projected = gate.reconcile_plan(self.root, profile, accepted, PUBLIC, target, baseline, rows)
             self.assertEqual(fetch_blob.call_args_list, [mock.call(self.root, profile, authority, identity) for identity in blobs])
@@ -1541,24 +1551,24 @@ class ReleaseContractTests(unittest.TestCase):
     def test_approved_physical_add_modify_remove_replays_and_preserves_coexisting_content(self):
         canonical = self.root / "canonical"
         canonical.mkdir()
-        (canonical / "catalog.json").write_bytes(b'{"a":1,"remove":3,"repaired":8,"private":2}')
-        (canonical / "gone.json").write_bytes(b'{"upstream":1,"private":2}')
+        (canonical / "Breed.json").write_bytes(b'{"a":1,"remove":3,"repaired":8,"private":2}')
+        (canonical / "Sex.json").write_bytes(b'{"upstream":1,"private":2}')
         (canonical / "items.dat").write_bytes(b"independently generated")
         before_rows, states = gate.inventory(canonical)
-        old_data = {"catalog.json": b'{"a":1,"remove":3,"repaired":1}', "gone.json": b'{"upstream":1}'}
-        new_data = {"catalog.json": b'{"a":4,"repaired":1,"new":5}', "added.json": b'{"fresh":6}'}
+        old_data = {"Breed.json": b'{"a":1,"remove":3,"repaired":1}', "Sex.json": b'{"upstream":1}'}
+        new_data = {"Breed.json": b'{"a":4,"repaired":1,"new":5}', "Side.json": b'{"fresh":6}'}
         source = {gate.blob(raw): raw for raw in [*old_data.values(), *new_data.values()]}
         old_tree = {path: {"blob": gate.blob(raw), "size": len(raw)} for path, raw in old_data.items()}
         new_tree = {path: {"blob": gate.blob(raw), "size": len(raw)} for path, raw in new_data.items()}
-        baseline = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP}
+        baseline = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": PUBLIC}
         bundle = self.root / "plan"
         bundle.mkdir()
         gate.write_json(bundle / "before-manifest.json", before_rows)
         profile = {"CANONICAL_GAMEDATA_ROOT": str(canonical), "STATE_ROOT": str(self.root), "PROTECTED_GENERATED_FILES": ["items.dat"]}
         def tree(root, profile, authority, sha):
-            return {} if authority == "PUBLIC_PRODUCT_DATA" else old_tree if sha == DUMP else new_tree
+            return {} if authority == "PRIVATE_CONTENT_UPSTREAM" else old_tree if sha == PUBLIC else new_tree
         with mock.patch.object(gate, "tree_files", tree), mock.patch.object(gate, "source_blob", side_effect=lambda r,p,a,b: source[b]):
-            plan, projected = gate.reconcile_plan(self.root, profile, bundle, PUBLIC, "d" * 40, baseline, before_rows)
+            plan, projected = gate.reconcile_plan(self.root, profile, bundle, "d" * 40, "d" * 40, baseline, before_rows)
         gate.validate_reconciliation(bundle, plan)
         summary = gate.summarize_reconciliation(bundle, plan)
         self.assertEqual(gate.validate_reconciliation_summary(bundle, summary), gate.read_json(bundle / "manifest.json"))
@@ -1574,12 +1584,12 @@ class ReleaseContractTests(unittest.TestCase):
         raw_payload["RAW_PAYLOAD"] = "unexpected catalog bytes"
         with self.assertRaises(ValueError):
             gate.validate_reconciliation_summary(bundle, raw_payload)
-        attempt = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": "d" * 40, "WINDOWS_GAMEDATA_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"]}
+        attempt = {"PUBLIC_MASTER_SHA": "d" * 40, "CONTENT_DUMP_SHA": "d" * 40, "WINDOWS_GAMEDATA_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"]}
         with mock.patch.object(gate, "intake", return_value=(bundle, attempt, plan, projected, states)):
             gate.apply_content(self.root, profile, gate.digest(gate.encoded(plan)))
-        self.assertEqual(gate.read_json(canonical / "catalog.json"), {"a": 4, "repaired": 8, "private": 2, "new": 5})
-        self.assertEqual(gate.read_json(canonical / "gone.json"), {"private": 2})
-        self.assertEqual(gate.read_json(canonical / "added.json"), {"fresh": 6})
+        self.assertEqual(gate.read_json(canonical / "Breed.json"), {"a": 4, "repaired": 8, "private": 2, "new": 5})
+        self.assertEqual(gate.read_json(canonical / "Sex.json"), {"private": 2})
+        self.assertEqual(gate.read_json(canonical / "Side.json"), {"fresh": 6})
         self.assertEqual((canonical / "items.dat").read_bytes(), b"independently generated")
         state = gate.read_json(self.root / "canonical-state.json")
         next_bundle = self.root / "next-plan"
@@ -1587,7 +1597,7 @@ class ReleaseContractTests(unittest.TestCase):
         current_rows, _ = gate.inventory(canonical)
         gate.write_json(next_bundle / "before-manifest.json", current_rows)
         with mock.patch.object(gate, "tree_files", tree), mock.patch.object(gate, "source_blob", side_effect=lambda r,p,a,b: source[b]):
-            next_plan, _ = gate.reconcile_plan(self.root, profile, next_bundle, PUBLIC, "d" * 40, state, current_rows)
+            next_plan, _ = gate.reconcile_plan(self.root, profile, next_bundle, "d" * 40, "d" * 40, state, current_rows)
         next_summary = gate.summarize_reconciliation(next_bundle, next_plan)
         self.assertEqual(next_summary["PRIOR_CHECKPOINT"]["WINDOWS_GAMEDATA_MANIFEST"], plan["WINDOWS_GAMEDATA_MANIFEST"])
         self.assertFalse((next_bundle / "prior-reconciliation").exists())
@@ -1620,7 +1630,11 @@ class ReleaseContractTests(unittest.TestCase):
         path, receipt, proof = make_generated_fixture(self.root)
         profile = {"CANONICAL_GAMEDATA_ROOT": str(self.root / "canonical")}
         closure = receipt["EXPORTER_SOURCE_CLOSURE"]
-        with mock.patch.object(gate, "git", return_value=b"ignored"), mock.patch.object(gate, "exporter_source_closure", return_value=closure):
+        def measured_closure(root, revision, **kwargs):
+            # A distinct SHA alone permits reuse when exporter inputs are identical.
+            return closure if revision == PUBLIC else [gate.content_identity(b"different project", gate.EXPORTER_PROJECT)]
+        with mock.patch.object(gate, "git", return_value=b"ignored"), \
+                mock.patch.object(gate, "exporter_source_closure", side_effect=measured_closure):
             gate.generated_items_receipt(self.root, profile, path, PUBLIC)
             for mutate in (lambda value: value.update(PUBLIC_MASTER_SHA="f" * 40),
                            lambda value: value["EXPORT"].update(OUTPUT_ABSENT_BEFORE=False),
@@ -1660,44 +1674,44 @@ class ReleaseContractTests(unittest.TestCase):
         canonical = self.root / "canonical"
         canonical.mkdir()
         (canonical / "items.dat").write_bytes(b"previous generated fixture")
-        (canonical / "private.json").write_bytes(b'{"repair":true}')
-        (canonical / "present.json").write_bytes(b'{"private":true}')
+        (canonical / "ChatChannels.json").write_bytes(b'{"repair":true}')
+        (canonical / "Faction.json").write_bytes(b'{"private":true}')
         receipt_path, receipt, proof = make_generated_fixture(self.root)
         rows, states = gate.inventory(canonical)
         bundle = self.root / "plan"
         bundle.mkdir()
         gate.write_json(bundle / "before-manifest.json", rows)
-        data = {"Research.json": b'{"research":true}', "DefaultNpc.json": b'{"npc":true}', "present.json": b'{"upstream":true}'}
+        data = {"Research.json": b'{"research":true}', "NpcTemplates.json": b'{"npc":true}', "Faction.json": b'{"upstream":true}'}
         source = {gate.blob(raw): raw for raw in data.values()}
         def tree(root, profile, authority, sha):
             return {path: {"blob": gate.blob(raw), "size": len(raw)} for path, raw in data.items()
-                    if (path == "Research.json") == (authority == "PUBLIC_PRODUCT_DATA")}
-        mappings = [{"AUTHORITY": "PUBLIC_PRODUCT_DATA" if path == "Research.json" else "PRIVATE_CONTENT_UPSTREAM",
+                    if authority == "PUBLIC_PRODUCT_DATA"}
+        mappings = [{"AUTHORITY": "PUBLIC_PRODUCT_DATA",
                      "PATH": path, "APPROVAL": "Explicit synthetic required-catalog approval"} for path in data]
         profile = {"CANONICAL_GAMEDATA_ROOT": str(canonical), "STATE_ROOT": str(self.root),
                    "PROTECTED_GENERATED_FILES": ["items.dat"], "REQUIRE_GENERATED_ITEMS": True, "REQUIRED_CURRENT_CATALOGS": mappings}
-        baseline = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP}
+        baseline = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": PUBLIC}
         with mock.patch.object(gate, "tree_files", tree), mock.patch.object(gate, "source_blob", side_effect=lambda r,p,a,b: source[b]), \
                 mock.patch.object(gate, "git", return_value=b"ignored"), mock.patch.object(gate, "exporter_source_closure", return_value=receipt["EXPORTER_SOURCE_CLOSURE"]):
-            plan, projected = gate.reconcile_plan(self.root, profile, bundle, PUBLIC, DUMP, baseline, rows, generated_receipt=receipt_path)
+            plan, projected = gate.reconcile_plan(self.root, profile, bundle, PUBLIC, PUBLIC, baseline, rows, generated_receipt=receipt_path)
             gate.validate_reconciliation(bundle, plan)
             summary = gate.summarize_reconciliation(bundle, plan)
             self.assertEqual(gate.validate_reconciliation_summary(bundle, summary), gate.read_json(bundle / "manifest.json"))
-            self.assertEqual({row["PATH"] for row in plan["CATALOG_RESTORATIONS"]}, {"Research.json", "DefaultNpc.json"})
-            self.assertEqual(set(projected), {"Research.json", "DefaultNpc.json", "items.dat"})
+            self.assertEqual({row["PATH"] for row in plan["CATALOG_RESTORATIONS"]}, {"Research.json", "NpcTemplates.json"})
+            self.assertEqual(set(projected), {"Research.json", "NpcTemplates.json", "items.dat"})
             self.assertNotIn("STAGED_PATH", gate.encoded(summary).decode())
             self.assertNotIn(str(self.root / "client"), gate.encoded(summary).decode())
-            attempt = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": DUMP, "WINDOWS_GAMEDATA_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"]}
+            attempt = {"PUBLIC_MASTER_SHA": PUBLIC, "CONTENT_DUMP_SHA": PUBLIC, "WINDOWS_GAMEDATA_MANIFEST": plan["WINDOWS_GAMEDATA_MANIFEST"]}
             with mock.patch.object(gate, "intake", return_value=(bundle, attempt, plan, projected, states)):
                 gate.apply_content(self.root, profile, gate.digest(gate.encoded(plan)))
             self.assertEqual((canonical / "items.dat").read_bytes(), b"new generated fixture")
-            self.assertEqual((canonical / "present.json").read_bytes(), b'{"private":true}')
-            self.assertEqual((canonical / "private.json").read_bytes(), b'{"repair":true}')
+            self.assertEqual((canonical / "Faction.json").read_bytes(), b'{"private":true}')
+            self.assertEqual((canonical / "ChatChannels.json").read_bytes(), b'{"repair":true}')
             next_bundle = self.root / "next-plan"
             next_bundle.mkdir()
             current, _ = gate.inventory(canonical)
             gate.write_json(next_bundle / "before-manifest.json", current)
-            carried, projected = gate.reconcile_plan(self.root, profile, next_bundle, PUBLIC, DUMP,
+            carried, projected = gate.reconcile_plan(self.root, profile, next_bundle, PUBLIC, PUBLIC,
                 gate.read_json(self.root / "canonical-state.json"), current)
             self.assertEqual(carried["GENERATED_ITEMS_PROVENANCE"], proof)
             self.assertEqual(projected, {})
@@ -1907,32 +1921,22 @@ class ReleaseContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not a production build"):
             gate.require_successful_attempt(receipt_path.parent, attempt)
 
-    def test_authority_fetch_never_follows_a_fork_parent(self):
-        profile = {"PRIVATE_CONTENT_REPOSITORY": "owner/configured-fork", "PRIVATE_CONTENT_BRANCH": "main"}
-        expected = ["gh", "api", "-H", "Cache-Control: no-cache", "repos/owner/configured-fork/commits/main"]
-        with mock.patch.object(gate, "fresh_public", return_value=PUBLIC), \
-                mock.patch.object(gate, "source_exact"), \
-                mock.patch.object(gate, "command", side_effect=ValueError("private authority unavailable")) as request:
-            with self.assertRaisesRegex(ValueError, "private authority unavailable"):
-                gate.fresh_sources(self.root, profile)
-        request.assert_called_once_with(expected, role="Private content authority fetch")
+    def test_authority_fetch_uses_only_the_selected_public_tree(self):
+        profile = {"PRIVATE_CONTENT_REPOSITORY": "owner/obsolete", "PRIVATE_CONTENT_BRANCH": "main"}
+        with (mock.patch.object(gate, "fresh_public", return_value=PUBLIC),
+              mock.patch.object(gate, "source_exact"),
+              mock.patch.object(gate, "git", return_value=b"e" * 40) as git):
+            code, data, _, fetch = gate.fresh_sources(self.root, profile)
+        git.assert_called_once_with(self.root, "--no-replace-objects", "rev-parse", PUBLIC + ":GameData")
+        self.assertEqual((code, data, fetch["TREE_SHA"]), (PUBLIC, PUBLIC, "e" * 40))
+        self.assertEqual((fetch["ROLE"], fetch["METHOD"]), ("PUBLIC_PRODUCT_DATA", "GIT_TREE"))
 
     def test_fresh_authority_fetch_failures_do_not_fall_back_to_cached_state(self):
-        profile = {"PUBLIC_PRODUCT_REMOTE": "origin", "PRIVATE_CONTENT_BRANCH": "main"}
-        def public_git(root, *args):
-            if args[:2] == ("remote", "get-url"):
-                return b"https://github.com/subarumike/AORebirth.git\n"
-            if args[0] == "fetch":
-                raise ValueError("fetch failed")
-            return (PUBLIC + "\n").encode()
-        with mock.patch.object(gate, "git", public_git), mock.patch.object(gate, "gh") as gh:
-            with self.assertRaises(ValueError):
-                gate.fresh_sources(self.root, profile)
-            gh.assert_not_called()
-        with mock.patch.object(gate, "git", side_effect=[b"https://github.com/subarumike/AORebirth.git", b"", PUBLIC.encode()]), \
-                mock.patch.object(gate, "source_exact"), mock.patch.object(gate, "gh", side_effect=ValueError("unavailable")):
-            with self.assertRaises(ValueError):
-                gate.fresh_sources(self.root, profile)
+        remote = b"https://github.com/subarumike/AORebirth.git"
+        for results in ([remote, ValueError("fetch failed")], [remote, b"", PUBLIC.encode(), ValueError("tree missing")]):
+            with (mock.patch.object(gate, "git", side_effect=results),
+                  mock.patch.object(gate, "source_exact"), self.assertRaises(ValueError)):
+                gate.fresh_sources(self.root, {})
 
     def test_source_head_or_runtime_drift_is_rejected(self):
         for answers in ((b"f" * 40,), (PUBLIC.encode(), b"AORebirth/Server/ZoneEngine_New/Program.cs\n", b""),
@@ -1966,8 +1970,14 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertNotIn("LoginEngine.Linux", (ROOT / "Directory.Build.targets").read_text())
         self.assertIn("AORebirthLibraryOwner", (ROOT / "Directory.Build.targets").read_text())
         script = (ROOT / "NewZoneEngineBuild/build.cmd").read_text()
-        self.assertLess(script.index("run-build"), script.index("call :RestorePackagesConfig"))
-        self.assertLess(script.index("verify-build-token"), script.index("stop-engines.cmd"))
+        branch = script.index('if not "%AO_REBIRTH_BUILD_CHILD%"=="1"')
+        developer = script.index("verify-build-token --developer-build", branch)
+        governed = script.index("verify-build-token --repository-root", developer)
+        restore = script.index("call :RestorePackagesConfig")
+        self.assertIn("if errorlevel 1 exit /b 1", script[developer:governed])
+        self.assertIn("if errorlevel 1 exit /b 1", script[governed:restore])
+        self.assertLess(governed, restore)
+        self.assertLess(governed, script.index("stop-engines.cmd"))
 
 
 class ScopedDataOnlyTests(unittest.TestCase):
@@ -2060,13 +2070,9 @@ class ScopedDataOnlyTests(unittest.TestCase):
         bad_cache['SCOPED_CANONICAL_FILE_STATES']['SHA256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'Evidence digest mismatch'):
             gate.require_successful_attempt(bundle, bad_cache, repository_root=self.root)
-        with (mock.patch.object(gate, 'canonical_content_source_worktree', return_value=self.root),
-              mock.patch.object(gate, 'fresh_public', return_value='c' * 40), mock.patch.object(gate, 'source_exact')):
-            gate.current_matches(self.root, self.profile, bundle, built)
-            (self.canonical / 'WaterExits.json').write_bytes(b'{"water":999}')
-            with self.assertRaisesRegex(ValueError, 'GameData bytes differ'):
-                gate.current_matches(self.root, self.profile, bundle, built)
-            (self.canonical / 'WaterExits.json').write_bytes(b'{"water":2}')
+        # A retained two-authority build can prove a historical rollback. New
+        # governed startups require the full projection of a single commit.
+        with self.assertRaisesRegex(ValueError, "single public code and GameData revision"):
             gate.current_matches(self.root, self.profile, bundle, built)
         with self.assertRaises((ValueError, OSError)):
             gate.load_accepted_release(self.root, bundle / 'acceptance.json')
@@ -2306,7 +2312,7 @@ class PatchSourceSelectionTests(unittest.TestCase):
             self.verify("0" * 64)
 
     def test_unauthorized_game_data_or_schema_paths_are_rejected(self):
-        for path in ("AORebirth/GameData/ItemTemplates.json", "AORebirth/Libraries/Source/AORebirth.Database/Migrations/change.sql"):
+        for path in ("GameData/ItemTemplates.json", "GameData.Packed/index.json", "AORebirth/GameData/ItemTemplates.json", "AORebirth/Libraries/Source/AORebirth.Database/Migrations/change.sql"):
             with self.subTest(path=path):
                 self.selection["SOURCE_CHANGES"][0]["PATH"] = path
                 with self.assertRaisesRegex(ValueError, "unauthorized GameData or schema"):
@@ -2333,7 +2339,7 @@ class PatchSourceSelectionTests(unittest.TestCase):
         self.selection.update(TARGET_PUBLIC_SHA=self.authority, TARGET_PUBLIC_TREE=self.git("rev-parse", "HEAD^{tree}"))
         self.assertEqual(self.verify(), self.selection)
         self.selection["TARGET_GAMEDATA_MANIFEST"] = self.selection["INSTALLED_GAMEDATA_MANIFEST"]
-        with self.assertRaisesRegex(ValueError, "reconciled GameData"):
+        with self.assertRaisesRegex(ValueError, "verified GameData"):
             self.verify()
 
     def test_combined_patch_keeps_every_public_projection_change_in_the_source_delta(self):
@@ -2377,7 +2383,7 @@ class PatchSourceSelectionTests(unittest.TestCase):
         summary = {"SOURCE_SNAPSHOTS": {"PUBLIC_PRODUCT_DATA": {"BEFORE": before, "AFTER": after},
                    "PRIVATE_CONTENT_UPSTREAM": {"AFTER": {"Sex.json": {"size": 7, "blob": "b" * 40}}}}}
         gate.validate_patch_source_projections(observed, summary)
-        unexpected = {**projections[-1], "PATH": "AORebirth/GameData/Perks.json"}
+        unexpected = {**projections[-1], "PATH": "GameData/Perks.json"}
         for invalid in (complete_delta[1:], complete_delta + [unexpected]):
             with self.subTest(changes=invalid), self.assertRaisesRegex(
                     ValueError, "Complete public GameData projection delta differs"):
@@ -2391,8 +2397,8 @@ class PatchSourceSelectionTests(unittest.TestCase):
         self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
                               TARGET_GAMEDATA_MANIFEST="8" * 64)
         valid_entry = ["100644", "blob", "d" * 40]
-        projection = {"PATH": "AORebirth/GameData/Sex.json", "BEFORE": None, "AFTER": valid_entry}
-        for bad in ({"PATH": "AORebirth/GameData/Unknown.json"}, {"PATH": "aorebirth/GameData/Sex.json"},
+        projection = {"PATH": "GameData/Sex.json", "BEFORE": None, "AFTER": valid_entry}
+        for bad in ({"PATH": "GameData/Unknown.json"}, {"PATH": "gamedata/Sex.json"},
                     {"AFTER": ["120000", "blob", "d" * 40]}, {"AFTER": ["100644", "blob", None]},
                     {"AFTER": ["100644", "blob", "D" * 40]}, {"BEFORE": ["100755", "blob", "d" * 40]}):
             with self.subTest(invalid=bad):
@@ -2402,88 +2408,88 @@ class PatchSourceSelectionTests(unittest.TestCase):
         self.selection["SOURCE_CHANGES"] = [projection, projection]
         with self.assertRaisesRegex(ValueError, "duplicate public GameData path"):
             gate.read_patch_selection(self.path, self.store_selection())
-        self.selection["SOURCE_CHANGES"] = [{**projection, "PATH": "AORebirth/GameData/NpcScripts/Test.json"},
-                                           {**projection, "PATH": "AORebirth/GameData/NpcScripts/test.json"}]
+        self.selection["SOURCE_CHANGES"] = [{**projection, "PATH": "GameData/NpcScripts/Test.json"},
+                                           {**projection, "PATH": "GameData/NpcScripts/test.json"}]
         with self.assertRaisesRegex(ValueError, "duplicate public GameData path"):
             gate.read_patch_selection(self.path, self.store_selection())
         self.selection["SOURCE_CHANGES"] = [projection]
         self.selection["TARGET_CONTENT_DUMP_SHA"] = self.selection["INSTALLED_CONTENT_DUMP_SHA"]
-        with self.assertRaisesRegex(ValueError, "changed private dump and reconciled GameData"):
+        with self.assertRaisesRegex(ValueError, "changed public revision and verified GameData"):
             gate.read_patch_selection(self.path, self.store_selection())
 
-    def test_mixed_intake_binds_public_projection_and_keeps_approved_private_bytes(self):
+    def test_mixed_intake_requires_the_exact_public_projection_and_packed_mesh(self):
         name = "Perks.json"
-        common, public_bytes, protected = b"[1]\n", b"[3]\n", b"[1,2]\n"
+        common, public_bytes, drift = b"[1]\n", b"[3]\n", b"[1,2]\n"
         self.git("checkout", "--force", "--detach", self.base)
         projection = self.root / gate.PUBLIC_CONTENT_PREFIX / name
         projection.parent.mkdir()
         projection.write_bytes(common)
         (self.root / "start-engines.ps1").write_bytes(b"fixture launcher")
+        packed = self.root / "GameData.Packed"
+        packed.mkdir()
+        (self.root / "Tools").mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / "Tools/canonical_gamedata.py", self.root / "Tools/canonical_gamedata.py")
+        (self.root / ".gitignore").write_bytes(b"/GameData/Playfields/*/Navmesh.dat\n")
+        mesh = b"AONMfixture mesh"
+        payload = lzma.compress(mesh)
+        (packed / "1.xz").write_bytes(payload)
+        gate.write_json(packed / "index.json", {"1": {"packed": gate.digest(payload),
+                        "sha256": gate.digest(mesh), "size": len(mesh)}})
         installed = self.commit("installed shared catalog")
-        state, canonical = self.parent / "state", self.parent / "canonical"
-        canonical.mkdir()
-        (canonical / name).write_bytes(common)
+        state, canonical = self.parent / "state", self.root / "GameData"
+        playfield = canonical / "Playfields/1"
+        playfield.mkdir(parents=True)
+        (playfield / "Navmesh.dat").write_bytes(mesh)
         before, _ = gate.inventory(canonical)
-        baseline = {"PUBLIC_MASTER_SHA": installed, "CONTENT_DUMP_SHA": DUMP,
+        (playfield / "Navmesh.dat").unlink()
+        baseline = {"PUBLIC_MASTER_SHA": installed, "CONTENT_DUMP_SHA": installed,
                     "WINDOWS_GAMEDATA_MANIFEST": gate.validate_manifest(before)}
-        initial = self.parent / "initial.json"
-        gate.write_json(initial, baseline)
-        profile = {"STATE_ROOT": str(state), "CANONICAL_GAMEDATA_ROOT": str(canonical),
-                   "INITIAL_PROVENANCE": str(initial), "PRIVATE_CONTENT_PREFIX": "GameData", "PRIVATE_CONTENT_BRANCH": "main"}
-        new_dump = "9" * 40
-        dumps = {DUMP: common, new_dump: protected}
-        active = DUMP
-
-        def private_api(profile, endpoint):
-            if endpoint == "commits/main":
-                return {"sha": active, "commit": {"tree": {"sha": "8" * 40}}}
-            for sha, payload in dumps.items():
-                oid = gate.blob(payload)
-                if endpoint == f"git/trees/{sha}?recursive=1":
-                    return {"truncated": False, "tree": [{"path": "GameData/" + name, "mode": "100644",
-                            "type": "blob", "sha": oid, "size": len(payload)}]}
-                if endpoint == "git/blobs/" + oid:
-                    return {"encoding": "base64", "content": base64.b64encode(payload).decode()}
-            self.fail(f"Unexpected private API request {endpoint}")
-
+        profile = {"STATE_ROOT": str(state), "CANONICAL_GAMEDATA_ROOT": str(canonical)}
         self.authority = installed
-        with mock.patch.object(gate, "fresh_public", side_effect=lambda *_: self.authority), \
-                mock.patch.object(gate, "gh", side_effect=private_api):
-            _, _, old_plan, _, _ = gate.intake(self.root, profile)
-            gate.apply_content(self.root, profile, gate.digest(gate.encoded(old_plan)))
+        with mock.patch.object(gate, "fresh_public", side_effect=lambda *_: self.authority):
+            old_bundle, _, old_plan, _, _ = gate.intake(self.root, profile)
+            accepted_plan = gate.summarize_reconciliation(old_bundle, old_plan)
+            self.assertEqual((playfield / "Navmesh.dat").read_bytes(), mesh)
+            (playfield / "Navmesh.dat").write_bytes(b"AONMnewer mesh")
+            with self.assertRaisesRegex(ValueError, "Local mesh differs"):
+                gate.intake(self.root, profile)
+            self.assertEqual((playfield / "Navmesh.dat").read_bytes(), b"AONMnewer mesh")
+            (playfield / "Navmesh.dat").write_bytes(mesh)
             projection.write_bytes(public_bytes)
             self.zone.write_bytes(b"selected Zone\n")
             self.authority = self.tool_sha = target = self.commit("mixed source")
-            active = new_dump
-            with self.assertRaises(gate.ContentConflict):
+            (canonical / name).write_bytes(drift)
+            with self.assertRaisesRegex(ValueError, "differs from the admitted public commit"):
                 gate.intake(self.root, profile)
-            resolutions = {"PUBLIC_PRODUCT_DATA:" + name: {"": {"ACTION": "PRESERVE_PRIVATE",
-                "RETAIN_UNCHANGED": True, "APPROVAL": "Fixture owner approved the protected revision",
-                "INPUT_HASHES": {key: gate.value_hash(json.loads(payload)) for key, payload in (
-                    ("BASE", common), ("UPSTREAM", public_bytes), ("PRIVATE", protected))}}}}
-            _, _, new_plan, _, _ = gate.intake(self.root, profile, resolutions)
-            gate.apply_content(self.root, profile, gate.digest(gate.encoded(new_plan)), resolutions)
+            (canonical / name).write_bytes(public_bytes)
+            (packed / "1.xz").write_bytes(b"invalid")
+            with self.assertRaisesRegex(ValueError, "runtime/build source differs"):
+                gate.intake(self.root, profile)
+            (packed / "1.xz").write_bytes(payload)
+            _, _, new_plan, _, _ = gate.intake(self.root, profile)
             self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", INSTALLED_PUBLIC_SHA=installed,
+                                  INSTALLED_CONTENT_DUMP_SHA=installed,
                                   INSTALLED_GAMEDATA_MANIFEST=baseline["WINDOWS_GAMEDATA_MANIFEST"],
                                   TARGET_PUBLIC_SHA=target, TARGET_PUBLIC_TREE=self.git("rev-parse", "HEAD^{tree}"),
-                                  TARGET_CONTENT_DUMP_SHA=new_dump, SELECTED_PUBLIC_COMMITS=[target],
+                                  TARGET_CONTENT_DUMP_SHA=target, SELECTED_PUBLIC_COMMITS=[target],
                                   TARGET_GAMEDATA_MANIFEST=new_plan["WINDOWS_GAMEDATA_MANIFEST"])
             entry = {"PATH": gate.PUBLIC_CONTENT_PREFIX + name, "BEFORE": ["100644", "blob", gate.blob(common)],
                      "AFTER": ["100644", "blob", gate.blob(public_bytes)]}
             self.selection["SOURCE_CHANGES"].append(entry)
-            prior = {"acceptance": baseline, "manifest": before, "reconciliation": old_plan}
+            prior = {"acceptance": baseline, "manifest": before, "reconciliation": accepted_plan}
             patch = (self.path, self.store_selection(), self.tool_sha)
             _, _, summary, _, _ = gate.intake(self.root, profile, patch=patch, reused_context=prior)
-            self.assertEqual((canonical / name).read_bytes(), protected)
-            self.assertEqual(summary["SOURCE_SNAPSHOTS"]["PRIVATE_CONTENT_UPSTREAM"]["AFTER"][name]["blob"], gate.blob(protected))
+            self.assertEqual((canonical / name).read_bytes(), public_bytes)
+            self.assertEqual(summary["SOURCE_SNAPSHOTS"]["PRIVATE_CONTENT_UPSTREAM"]["AFTER"], {})
+            self.assertEqual(summary["CHANGES"][0]["CANONICAL_AFTER"]["blob"], gate.blob(public_bytes))
+            self.assertEqual(summary["PRIOR_CHECKPOINT"]["PUBLIC_MASTER_SHA"], installed)
             entry["AFTER"][2] = "e" * 40
             with self.assertRaisesRegex(ValueError, "Complete public GameData projection delta differs"):
                 gate.intake(self.root, profile, patch=(self.path, self.store_selection(), self.tool_sha), reused_context=prior)
             entry["AFTER"][2] = gate.blob(public_bytes)
-            self.assertEqual(self.store_selection(), patch[1])
-            active = DUMP
-            with self.assertRaisesRegex(ValueError, "Fresh content-dump SHA differs"):
-                gate.intake(self.root, profile, patch=patch, reused_context=prior)
+            self.selection["TARGET_CONTENT_DUMP_SHA"] = DUMP
+            with self.assertRaisesRegex(ValueError, "must use the same approved revision"):
+                gate.intake(self.root, profile, patch=(self.path, self.store_selection(), self.tool_sha), reused_context=prior)
 
     def test_combined_patch_can_preserve_the_exact_runtime_under_tooling_only_master(self):
         self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
@@ -2498,20 +2504,29 @@ class PatchSourceSelectionTests(unittest.TestCase):
             gate.validate_release_tooling_overlay(proof, self.selected, self.authority)
 
     def test_content_reconciliation_keeps_selected_authority_under_reviewed_tooling(self):
-        profile = {"PRIVATE_CONTENT_BRANCH": "main"}
-        response = {"sha": DUMP, "commit": {"tree": {"sha": "9" * 40}}}
-        with mock.patch.object(gate, "fresh_public", return_value=self.tool_sha), \
-                mock.patch.object(gate, "gh", return_value=response):
-            source, content, public_fetch, private_fetch = gate.fresh_sources(
+        self.git("checkout", "--force", "--detach", self.selected)
+        data = self.root / "GameData"
+        data.mkdir()
+        (data / "Side.json").write_bytes(b"[]")
+        self.selected = self.commit("selected public data")
+        self.tool.write_bytes(b"approved gate\n")
+        self.tool_sha = self.commit("reviewed gate")
+        (self.root / "unrelated.txt").write_bytes(b"unrelated")
+        self.authority = self.commit("subsequent advance")
+        self.git("checkout", "--detach", self.selected)
+        self.tool.write_bytes(b"approved gate\n")
+        profile = {}
+        with mock.patch.object(gate, "fresh_public", return_value=self.tool_sha):
+            source, content, public_fetch, content_fetch = gate.fresh_sources(
                 self.root, profile, content_overlay=(self.selected, self.tool_sha))
-        self.assertEqual((source, content), (self.selected, DUMP))
+        self.assertEqual((source, content), (self.selected, self.selected))
         self.assertEqual(public_fetch["TIP_SHA"], self.tool_sha)
-        self.assertEqual(private_fetch["TIP_SHA"], DUMP)
+        self.assertEqual(content_fetch["TIP_SHA"], self.selected)
+        self.assertEqual(content_fetch["TREE_SHA"], self.git("rev-parse", self.selected + ":GameData"))
         gate.validate_release_tooling_overlay(public_fetch["RELEASE_TOOLING_OVERLAY"], self.selected, self.tool_sha)
-        with mock.patch.object(gate, "fresh_public", return_value=self.authority), mock.patch.object(gate, "gh") as gh:
+        with mock.patch.object(gate, "fresh_public", return_value=self.authority):
             with self.assertRaisesRegex(ValueError, "public master tip outside release tooling"):
                 gate.fresh_sources(self.root, profile, content_overlay=(self.selected, self.tool_sha))
-            gh.assert_not_called()
 
     def test_private_authority_read_retries_transient_failures_only(self):
         transient = subprocess.CompletedProcess(["gh"], 1, b"", b"gh: upstream error (HTTP 502)")
@@ -2684,7 +2699,7 @@ class DeveloperMSBuildTests(unittest.TestCase):
     def test_developer_verify_build_token_tolerates_active_build_markers(self):
         for name in ("AO_REBIRTH_BUILD_CHILD", "AO_REBIRTH_BUILD_TOKEN", "AO_REBIRTH_BUILD_STATE"):
             with self.subTest(marker=name):
-                command = [sys.executable, str(TOOLS / "windows_release_contract.py"),
+                command = [sys.executable, str(self.root / "tools/windows_release_contract.py"),
                            "verify-build-token", "--repository-root", str(self.root), "--developer-build",
                            "--entrypoint", "NewZoneEngineBuild/build.cmd"]
                 result = subprocess.run(command, cwd=self.root, env={**self.environment, name: "fixture-invalid"},
@@ -2704,18 +2719,13 @@ class DeveloperMSBuildTests(unittest.TestCase):
         local_git("-c", "user.name=AORebirth Contract Fixture", "-c", "user.email=fixture@example.invalid",
                   "commit", "-m", "Synthetic offline compiler guard fixture")
         public = local_git("rev-parse", "HEAD")
-        canonical = self.root / "canonical"
+        canonical = self.root / "GameData"
         canonical.mkdir()
         (canonical / "fixture.json").write_bytes(b'{"FIXTURE_ONLY":true}\n')
         state_root = self.root / ".local/state"
         state_root.mkdir(parents=True)
-        provenance = self.root / ".local/initial.json"
-        provenance.write_bytes(b'{"FIXTURE_ONLY":true}\n')
         gate.write_json(self.root / ".local/release-contract.json", {
-            "FORMAT_VERSION": 1, "PRIVATE_CONTENT_REPOSITORY": "fixture/not-a-real-release",
-            "PRIVATE_CONTENT_BRANCH": "main", "PRIVATE_CONTENT_PREFIX": "Output",
-            "CANONICAL_GAMEDATA_ROOT": str(canonical), "STATE_ROOT": str(state_root),
-            "INITIAL_PROVENANCE": str(provenance), "INITIAL_PROVENANCE_SHA256": gate.digest(provenance.read_bytes())})
+            "FORMAT_VERSION": 1, "STATE_ROOT": str(state_root)})
         files, directories = gate.content_states(canonical)
         token = "synthetic-test-capability-" + os.urandom(16).hex()
         active = state_root / "active.json"

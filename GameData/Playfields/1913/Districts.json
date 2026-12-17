@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1913,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 10,
+  "zoneToDistrictMap": "AAECAwQFBgcIAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Entrance",
+      "centre": [
+        136,
+        9.000002,
+        108
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Hallway",
+      "centre": [
+        160,
+        14.000002,
+        132
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "Chiller",
+      "centre": [
+        126,
+        20.000002,
+        136
+      ],
+      "stats": [
+        0,
+        25,
+        26,
+        27,
+        28,
+        25,
+        25,
+        25,
+        25
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 3,
+      "name": "Foyer",
+      "centre": [
+        158,
+        18.000002,
+        154
+      ],
+      "stats": [
+        0,
+        23,
+        24,
+        24,
+        42,
+        23,
+        23,
+        23,
+        23
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 4,
+      "name": "GoingUp",
+      "centre": [
+        164,
+        18.000002,
+        168
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 5,
+      "name": "Loft",
+      "centre": [
+        158,
+        30.000002,
+        156
+      ],
+      "stats": [
+        0,
+        29,
+        29,
+        30,
+        30,
+        29,
+        29,
+        29,
+        29
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 6,
+      "name": "GoingDown",
+      "centre": [
+        144,
+        15.000002,
+        168
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 7,
+      "name": "Toilets",
+      "centre": [
+        168,
+        14.000002,
+        136
+      ],
+      "stats": [
+        0,
+        39,
+        41,
+        37,
+        38,
+        40,
+        40,
+        36,
+        36
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 8,
+      "name": "MainHall",
+      "centre": [
+        144,
+        7.000002,
+        206
+      ],
+      "stats": [
+        0,
+        31,
+        32,
+        33,
+        34,
+        35,
+        35,
+        35,
+        35
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

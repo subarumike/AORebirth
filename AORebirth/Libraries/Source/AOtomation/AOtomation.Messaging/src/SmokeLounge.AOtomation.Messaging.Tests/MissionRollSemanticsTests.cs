@@ -17,8 +17,7 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
     using Utility.GameData.Missions;
 
     [TestClass]
-    [DeploymentItem(@".\XML Data\MissionLevels.csv", @"XML Data")]
-    [DeploymentItem(@".\XML Data\MissionRewards", @"XML Data\MissionRewards")]
+    // The runtime reads levels from canonical GameData. The project copies its reward files.
     public class MissionRollSemanticsTests
     {
         [TestMethod]

@@ -12,6 +12,8 @@ namespace AORebirth.LinuxBuild.Contracts
 
     internal static class Stage5RepositoryChecks
     {
+        private static readonly string[] RequiredGameData = { "GameData/ChatChannels.json", "GameData/Teams/LevelEligibility.json" };
+
         private static readonly string[] ExpectedChatProjectReferences =
         {
             "AORebirth.BotService.Linux.csproj",
@@ -19,7 +21,9 @@ namespace AORebirth.LinuxBuild.Contracts
             "AORebirth.Communication.Linux.csproj",
             "AORebirth.Database.Linux.csproj",
             "AORebirth.Enums.Linux.csproj",
+            "AORebirth.Interfaces.Linux.csproj",
             "AORebirth.Stats.Linux.csproj",
+            "AORebirth.World.Contracts.csproj",
             "Cell.Core.Linux.csproj",
             "SmokeLounge.AOtomation.Messaging.Linux.csproj",
             "Translations.Linux.csproj",
@@ -43,6 +47,7 @@ namespace AORebirth.LinuxBuild.Contracts
             "AORebirth.Core.Exceptions.dll",
             "AORebirth.Interfaces.dll",
             "AORebirth.Stats.dll",
+            "AORebirth.World.Contracts.dll",
             "Cell.Core.dll",
             "Cell.Util.dll",
             "Dapper.dll",
@@ -117,6 +122,10 @@ namespace AORebirth.LinuxBuild.Contracts
 
             string sourceConfig = Path.Combine(root, "AORebirth", "Config", "Config.xml");
             AssertFilesEqual(sourceConfig, Path.Combine(publish, "Config.xml"), "published Config.xml");
+            AssertFilesEqual(Path.Combine(root, "AORebirth", "Config", "ChatEngine.Config.xml"),
+                Path.Combine(publish, "ChatEngine.Config.xml"), "published ChatEngine.Config.xml");
+            foreach (string path in RequiredGameData)
+                AssertFilesEqual(Path.Combine(root, path), Path.Combine(publish, path), "published ChatEngine " + path);
             VerifyPublishedAssembly(
                 root,
                 publish,
@@ -239,7 +248,7 @@ namespace AORebirth.LinuxBuild.Contracts
         private static void VerifyChatSourceInventory(string root)
         {
             string legacyProjectPath = Path.Combine(root, "AORebirth", "Server", "ChatEngine", "ChatEngine.csproj");
-            string linuxItemsPath = Path.Combine(root, "LinuxBuild", "source-inventory", "ChatEngine.CompileItems.props");
+            string linuxItemsPath = Path.Combine(root, "SharedBuild", "source-inventory", "ChatEngine.CompileItems.props");
             XDocument legacyProject = LoadXml(RequireFile(legacyProjectPath, "legacy ChatEngine project"));
             XDocument linuxItems = LoadXml(RequireFile(linuxItemsPath, "Linux ChatEngine compile inventory"));
 
@@ -403,12 +412,17 @@ namespace AORebirth.LinuxBuild.Contracts
             Assert(
                 string.Equals(
                     RequireAttribute(imports[0], "Project").Replace('\\', '/'),
-                    "../source-inventory/ChatEngine.CompileItems.props",
+                    "../../SharedBuild/source-inventory/ChatEngine.CompileItems.props",
                     StringComparison.Ordinal),
                 "Linux ChatEngine imports the wrong source inventory.");
-            Assert(
-                !project.Descendants().Any(element => element.Name.LocalName == "Compile"),
-                "Linux ChatEngine project must not bypass its guarded inventory with direct Compile items.");
+            // Only these shared readers may be linked without pulling in all of AORebirth.Core.
+            VerifySequence(new[]
+            {
+                "AORebirth/Libraries/Source/AORebirth.Core/GameData/GameDataPaths.cs",
+                "AORebirth/Libraries/Source/AORebirth.Core/Teams/JsonTeamLevelEligibilityDao.cs"
+            }, project.Descendants().Where(element => element.Name.LocalName == "Compile")
+                .Select(element => NormalizeInventoryInclude(RequireAttribute(element, "Include")))
+                .OrderBy(value => value, StringComparer.Ordinal).ToArray(), "ChatEngine shared readers");
             string[] projectReferences = project.Descendants()
                 .Where(element => element.Name.LocalName == "ProjectReference")
                 .Select(element => PortableFileName(RequireAttribute(element, "Include")))
@@ -432,10 +446,17 @@ namespace AORebirth.LinuxBuild.Contracts
             Assert(GetProperty(project, "PublishSingleFile") == "false", "Linux ChatEngine publish must not be single-file.");
 
             XElement[] content = project.Descendants().Where(element => element.Name.LocalName == "Content").ToArray();
-            Assert(content.Length == 1, "Linux ChatEngine must publish only its explicit Config.xml content item.");
-            Assert(string.Equals(GetChildValue(content[0], "Link"), "Config.xml", StringComparison.Ordinal), "Linux ChatEngine Config.xml link casing changed.");
-            Assert(string.Equals(GetChildValue(content[0], "CopyToOutputDirectory"), "PreserveNewest", StringComparison.Ordinal), "Config.xml must copy to build output.");
-            Assert(string.Equals(GetChildValue(content[0], "CopyToPublishDirectory"), "PreserveNewest", StringComparison.Ordinal), "Config.xml must copy to publish output.");
+            VerifySequence(new[] { "ChatEngine.Config.xml", "Config.xml" }.Concat(RequiredGameData).ToArray(),
+                content.Select(item => GetChildValue(item, "Link")).OrderBy(path => path, StringComparer.Ordinal).ToArray(),
+                "Linux ChatEngine content links");
+            foreach (XElement item in content)
+            {
+                string path = GetChildValue(item, "Link");
+                string source = path == "Config.xml" || path == "ChatEngine.Config.xml" ? "AORebirth/Config/" + path : path;
+                Assert(NormalizeInventoryInclude(RequireAttribute(item, "Include")) == source, "Wrong source for " + path);
+                Assert(GetChildValue(item, "CopyToOutputDirectory") == "PreserveNewest", path + " must copy to build output.");
+                Assert(GetChildValue(item, "CopyToPublishDirectory") == "PreserveNewest", path + " must copy to publish output.");
+            }
         }
 
         private static void VerifyAuthenticationExtraction(string root)
@@ -539,7 +560,7 @@ namespace AORebirth.LinuxBuild.Contracts
 
         private static void VerifyPublishedSqlAssets(string root, string publish)
         {
-            string propsPath = Path.Combine(root, "LinuxBuild", "source-inventory", "AORebirth.Database.ContentItems.props");
+            string propsPath = Path.Combine(root, "SharedBuild", "source-inventory", "AORebirth.Database.ContentItems.props");
             XDocument props = LoadXml(RequireFile(propsPath, "Database SQL content inventory"));
             XElement[] contentItems = props.Descendants().Where(element => element.Name.LocalName == "Content").ToArray();
             string databaseProject = Path.Combine(root, "AORebirth", "Libraries", "Source", "AORebirth.Database", "AORebirth.Database.csproj");

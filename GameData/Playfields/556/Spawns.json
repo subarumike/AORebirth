@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 556,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1094863182,
+      "hashText": "ABIN",
+      "manifestHash": 1313423937,
+      "minLevel": 300,
+      "maxLevel": 300,
+      "respawnChance": 100,
+      "flags": 5,
+      "respawnTime": 39600,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 143,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        3154.1812,
+        10.661519,
+        1549.1108
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "progression_2018"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    }
+  ]
+}

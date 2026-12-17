@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 6,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1095849281,
+      "hashText": "AQUA",
+      "manifestHash": 1096110401,
+      "minLevel": 10,
+      "maxLevel": 20,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 180,
+      "angleW": 1,
+      "position": [
+        40.72069,
+        6.834691E-06,
+        34.872925
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

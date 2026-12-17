@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4102,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1313560150,
+      "hashText": "NKVV",
+      "manifestHash": 1448495950,
+      "minLevel": 180,
+      "maxLevel": 180,
+      "respawnChance": 90,
+      "flags": 0,
+      "respawnTime": 15,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 268,
+      "angleW": 20,
+      "position": [
+        168.05685,
+        6.001392,
+        176.70134
+      ],
+      "radius": 0.43,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1162760517,
+      "hashText": "ENQE",
+      "manifestHash": 1162956357,
+      "minLevel": 160,
+      "maxLevel": 160,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        164.9008,
+        6.0104666,
+        169.70439
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

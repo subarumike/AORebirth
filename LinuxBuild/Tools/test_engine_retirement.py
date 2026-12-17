@@ -38,7 +38,7 @@ class EngineRetirementTests(unittest.TestCase):
         self.assertFalse((ROOT / "patches/platform-compatibility.patch").exists())
         self.assertFalse((ROOT / "assemble_private_source.py").exists())
         self.assertFalse((ROOT / "AORebirth/Server/ZoneEngine").exists())
-        self.assertNotIn("AORebirth/Server/ZoneEngine/", (ROOT / "LinuxBuild/source-inventory/AORebirth.Core.CompileItems.props").read_text())
+        self.assertNotIn("AORebirth/Server/ZoneEngine/", (ROOT / "SharedBuild/source-inventory/AORebirth.Core.CompileItems.props").read_text())
     def test_historical_recovery_controls_are_unchanged(self):
         for name, expected in RECOVERY_BASELINE.items():
             actual = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")

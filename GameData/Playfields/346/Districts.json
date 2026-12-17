@@ -1,0 +1,3939 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 346,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 72,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZH",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Omnilab_Closet1",
+      "centre": [
+        12,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            11.261917,
+            10.1,
+            386.94208
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "Omnilab_Closet2",
+      "centre": [
+        14,
+        10,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            12.833527,
+            10.0999975,
+            373.50867
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "Omnilab_Closet3",
+      "centre": [
+        30,
+        10,
+        390
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            29.00161,
+            10.1,
+            387.7213
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "Omnilab_Closet4",
+      "centre": [
+        30,
+        10,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            28.991081,
+            10.1,
+            372.95398
+          ],
+          "radius": 1.8
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "Omnilab_Corridor_Small1",
+      "centre": [
+        46,
+        10,
+        390
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            45.803543,
+            10.1,
+            387.8132
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "Omnilab_Corridor_Small2",
+      "centre": [
+        46,
+        10,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            45.628914,
+            10.1,
+            371.92633
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "Omnilab_Corridor_Small3",
+      "centre": [
+        60,
+        10,
+        390
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            59.030167,
+            10.3,
+            389.12708
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "Omnilab_Corridor_Small4",
+      "centre": [
+        60,
+        10,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            60.47329,
+            10.1,
+            371.0622
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "Omnilab_Corridor_Small5",
+      "centre": [
+        78,
+        10,
+        390
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            77.10094,
+            10.1,
+            389.04636
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "Omnilab_Corridor_Small6",
+      "centre": [
+        78,
+        10,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            76.79943,
+            10.1,
+            371.10593
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "Omnilab_Corridor_Small7",
+      "centre": [
+        94,
+        10,
+        390
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            92.867294,
+            10.1,
+            388.80615
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "Omnilab_Corridor_Small8",
+      "centre": [
+        92,
+        10,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            90.64854,
+            10.1,
+            370.69836
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "Omnilab_Corridor_Small9",
+      "centre": [
+        110,
+        10,
+        390
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            109.4,
+            10.1,
+            388.1
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "Omnilab_Corridor_Small10",
+      "centre": [
+        108,
+        10,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            107.33657,
+            10.1,
+            370.98798
+          ],
+          "radius": 1.9
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "Omnilab_Reception1",
+      "centre": [
+        16,
+        10,
+        350
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            11.820023,
+            10.100051,
+            356.0311
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            19.128105,
+            10.1,
+            356.38773
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            20.867805,
+            10.1,
+            347.33313
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            11.603114,
+            10.1,
+            347.80786
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "Omnilab_Transit_Lab2",
+      "centre": [
+        44,
+        10,
+        350
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            39.610268,
+            10.1,
+            353.13538
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            46.261013,
+            10.1,
+            347.32568
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "Omnilab_Herbarium_Lab",
+      "centre": [
+        72,
+        10,
+        348
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            71.288055,
+            10.1,
+            352.83972
+          ],
+          "radius": 0.68
+        },
+        {
+          "position": [
+            79.87243,
+            10.100018,
+            355.60098
+          ],
+          "radius": 1.7
+        },
+        {
+          "position": [
+            63.87345,
+            10.1,
+            355.7315
+          ],
+          "radius": 1.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "Omnilab_Sleeping_Quarters",
+      "centre": [
+        102,
+        10,
+        350
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            104.92941,
+            10.1,
+            349.0975
+          ],
+          "radius": 0.45
+        },
+        {
+          "position": [
+            108.93533,
+            10.1,
+            356.9751
+          ],
+          "radius": 0.79
+        },
+        {
+          "position": [
+            95.9413,
+            10.1,
+            352.1549
+          ],
+          "radius": 1.96
+        },
+        {
+          "position": [
+            97.200005,
+            10.1,
+            356.6
+          ],
+          "radius": 1.96
+        },
+        {
+          "position": [
+            96.200005,
+            10.1,
+            345.2
+          ],
+          "radius": 1.96
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "Omnilab_PipeRoom",
+      "centre": [
+        130,
+        10,
+        354
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            132.9574,
+            10.1,
+            349.60092
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            125.3684,
+            10.1,
+            356.96838
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            133.94128,
+            10.1,
+            357.79947
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "Omnilab_Corridor_Spiral_Type",
+      "centre": [
+        168,
+        10,
+        354
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            167.7855,
+            10.1,
+            356.1984
+          ],
+          "radius": 1.87
+        },
+        {
+          "position": [
+            168.00002,
+            10.1,
+            349.90002
+          ],
+          "radius": 1.67
+        },
+        {
+          "position": [
+            178.80476,
+            10.1,
+            355.17474
+          ],
+          "radius": 1.87
+        },
+        {
+          "position": [
+            176.89589,
+            10.1,
+            340.31152
+          ],
+          "radius": 1.87
+        },
+        {
+          "position": [
+            160.21312,
+            10.1,
+            365.1819
+          ],
+          "radius": 1.87
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "Omnilab_Cantina",
+      "centre": [
+        14,
+        10,
+        324
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            9.896576,
+            10.1,
+            332.092
+          ],
+          "radius": 1.61
+        },
+        {
+          "position": [
+            21.240524,
+            10.1,
+            329.37
+          ],
+          "radius": 1.64
+        },
+        {
+          "position": [
+            21.389786,
+            10.1,
+            319.31186
+          ],
+          "radius": 1.21
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "Omnilab_Mini_Medical_Lab",
+      "centre": [
+        44,
+        10,
+        324
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            49.91707,
+            10.1,
+            330.22998
+          ],
+          "radius": 1.22
+        },
+        {
+          "position": [
+            38.33427,
+            10.1,
+            318.0841
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            48.608727,
+            10.1,
+            317.016
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "Omnilab_Render_Farm_Lab",
+      "centre": [
+        74,
+        10,
+        320
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            69.53844,
+            10.099984,
+            317.5346
+          ],
+          "radius": 2.09
+        },
+        {
+          "position": [
+            74.49381,
+            10.1,
+            324.93915
+          ],
+          "radius": 2.27
+        },
+        {
+          "position": [
+            80.809364,
+            10.1,
+            317.12314
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "Omnilab_Corridor_S-type",
+      "centre": [
+        102,
+        10,
+        320
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            96.49029,
+            10.1,
+            321.28693
+          ],
+          "radius": 1.71
+        },
+        {
+          "position": [
+            97.050354,
+            10.1,
+            312.55957
+          ],
+          "radius": 1.71
+        },
+        {
+          "position": [
+            108.73884,
+            10.1,
+            322.00412
+          ],
+          "radius": 1.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "Omnilab_Geology_Lab",
+      "centre": [
+        136,
+        10,
+        320
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            130.1,
+            10.1,
+            326.7
+          ],
+          "radius": 1.99
+        },
+        {
+          "position": [
+            138.2708,
+            10.1,
+            315.48904
+          ],
+          "radius": 2.08
+        },
+        {
+          "position": [
+            142.5561,
+            10.1,
+            319.0181
+          ],
+          "radius": 1.76
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "Omnilab_Strange_Comp_Lab",
+      "centre": [
+        22,
+        9.999992,
+        290
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            10.3,
+            10.099993,
+            299.8
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            9.805908,
+            10.099993,
+            277.62207
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            32.551544,
+            10.099993,
+            277.35217
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            32.91712,
+            10.099993,
+            288.1008
+          ],
+          "radius": 2.51
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "Omnilab_Main_Medical_Lab",
+      "centre": [
+        68,
+        10,
+        282
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            56.063713,
+            10.1,
+            281.40472
+          ],
+          "radius": 2.48
+        },
+        {
+          "position": [
+            71.3,
+            10.1,
+            280.90002
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            75.78991,
+            10.1,
+            290.5613
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "Omnilab_Secondary_Medical_Lab",
+      "centre": [
+        124,
+        10,
+        282
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            112.67043,
+            10.1,
+            274.8293
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            112.060455,
+            10.1,
+            289.06403
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            128.9552,
+            10.1,
+            270.81915
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            122.85359,
+            10.1,
+            283.95288
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "Omnilab_Reception2",
+      "centre": [
+        18,
+        10,
+        250
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            20.2,
+            10.1,
+            259
+          ],
+          "radius": 2.15
+        },
+        {
+          "position": [
+            9,
+            10.1,
+            259.8978
+          ],
+          "radius": 1.74
+        },
+        {
+          "position": [
+            17.349413,
+            10.1,
+            244.12282
+          ],
+          "radius": 1.86
+        },
+        {
+          "position": [
+            22.534607,
+            10.1,
+            236.95375
+          ],
+          "radius": 1.74
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "Omnilab_Lobby",
+      "centre": [
+        70,
+        10,
+        244
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            78.38408,
+            10.1,
+            246.17407
+          ],
+          "radius": 2.19
+        },
+        {
+          "position": [
+            64.600006,
+            10.1,
+            240.3
+          ],
+          "radius": 2.19
+        },
+        {
+          "position": [
+            71.7,
+            10.1,
+            248.90001
+          ],
+          "radius": 2.19
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "Omnilab_Main_Comp_Lab",
+      "centre": [
+        124,
+        10,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            114.1167,
+            10.1,
+            246.91577
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            127.61603,
+            10.1,
+            240.56316
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            135.81628,
+            30.2,
+            238.76424
+          ],
+          "radius": 0.73
+        },
+        {
+          "position": [
+            114.06928,
+            38.2,
+            251.54471
+          ],
+          "radius": 0.73
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "Omnilab_Transport_Research_Lab",
+      "centre": [
+        22,
+        10,
+        212
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            22.363937,
+            10.1,
+            216.50119
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            25.429031,
+            10.1,
+            206.84248
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            11.6,
+            10.1,
+            204.5
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "Omnilab_Main_Chem_Lab",
+      "centre": [
+        64,
+        10,
+        206
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            53.696724,
+            10.1,
+            214.04683
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            70.31715,
+            10.1,
+            214.1307
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            55.248642,
+            10.1,
+            198.12457
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            70.9,
+            10.1,
+            197.90001
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "Omnilab_Secondary_Comp_Lab",
+      "centre": [
+        126,
+        10,
+        198
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            125.13536,
+            10.1,
+            204.4849
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            124.75806,
+            10.1,
+            189.76889
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            132.29013,
+            10.1,
+            197.2268
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            138.14914,
+            18.2,
+            205.62509
+          ],
+          "radius": 1.28
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "Omnilab_Corridor_Large1",
+      "centre": [
+        22,
+        10,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            21.10019,
+            10.1,
+            175.05856
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "Omnilab_Corridor_Large2",
+      "centre": [
+        62,
+        10,
+        174
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            50.435623,
+            10.1,
+            172.36609
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 36,
+      "name": "Omnilab_Corridor_Large3",
+      "centre": [
+        22,
+        10,
+        158
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            27.188889,
+            10.1,
+            156.87492
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            18.688543,
+            10.1,
+            156.978
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "Omnilab_Corridor_Large4",
+      "centre": [
+        62,
+        10,
+        158
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            52.46267,
+            10.1,
+            157.31989
+          ],
+          "radius": 1.83
+        },
+        {
+          "position": [
+            65.50052,
+            10.1,
+            157.1135
+          ],
+          "radius": 1.88
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "Omnilab_Corridor_Large5",
+      "centre": [
+        20,
+        10,
+        138
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            14.9,
+            10.1,
+            137.6
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "Omnilab_Corridor_Large6",
+      "centre": [
+        56,
+        10,
+        136
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            55.40228,
+            10.1,
+            135.7492
+          ],
+          "radius": 2.09
+        }
+      ]
+    },
+    {
+      "districtIndex": 40,
+      "name": "Omnilab_Corridor_Large7",
+      "centre": [
+        20,
+        10,
+        120
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            24.393738,
+            10.1,
+            118.80686
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 41,
+      "name": "Omnilab_Corridor_Large8",
+      "centre": [
+        56,
+        10,
+        118
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            47.492302,
+            10.1,
+            116.87935
+          ],
+          "radius": 2.15
+        }
+      ]
+    },
+    {
+      "districtIndex": 42,
+      "name": "Omnilab_Corridor_Large_Diagonal",
+      "centre": [
+        54,
+        10,
+        94
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            50.516296,
+            10.1,
+            97.12516
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            56.655365,
+            10.1,
+            91.20565
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 43,
+      "name": "Omnilab_EvilResearch",
+      "centre": [
+        114,
+        10,
+        162
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            112.100006,
+            10.1,
+            156.1
+          ],
+          "radius": 1.27
+        },
+        {
+          "position": [
+            102.052605,
+            10.1,
+            161.7219
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            105.44293,
+            10.1,
+            156.24094
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            120.46095,
+            10.1,
+            158.94266
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 44,
+      "name": "Omnilab_Corridor_Spider",
+      "centre": [
+        110,
+        10,
+        130
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            109.1,
+            10.1,
+            134.20001
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            109.3,
+            10.1,
+            124.3
+          ],
+          "radius": 1.36
+        },
+        {
+          "position": [
+            97.1,
+            10.1,
+            132.9
+          ],
+          "radius": 1.36
+        },
+        {
+          "position": [
+            118.70001,
+            10.1,
+            129.8
+          ],
+          "radius": 1.36
+        }
+      ]
+    },
+    {
+      "districtIndex": 45,
+      "name": "Omnilab_Director_Apartement",
+      "centre": [
+        108,
+        10,
+        104
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            99.95624,
+            10.1,
+            109.10494
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            99.53125,
+            10.1,
+            101.824005
+          ],
+          "radius": 1.75
+        },
+        {
+          "position": [
+            116.50026,
+            10.099785,
+            106.93985
+          ],
+          "radius": 2.09
+        }
+      ]
+    },
+    {
+      "districtIndex": 46,
+      "name": "Omnilab_Transit_Lab",
+      "centre": [
+        106,
+        10,
+        78
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            97.200005,
+            10.2,
+            82.5
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            111.6,
+            10.2,
+            77
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            99.5,
+            10.2,
+            73.7
+          ],
+          "radius": 2.71
+        },
+        {
+          "position": [
+            104.9,
+            10.2,
+            81.9
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 47,
+      "name": "Omnilab_Entrance_1",
+      "centre": [
+        164,
+        10,
+        290
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 48,
+      "name": "Omnilab_Entrance_2",
+      "centre": [
+        186,
+        10,
+        288
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 49,
+      "name": "Omnilab_Entrance_3",
+      "centre": [
+        210,
+        10,
+        288
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 50,
+      "name": "Omnilab_Startroom_1",
+      "centre": [
+        162,
+        10,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            160.9,
+            10.4,
+            263.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.1,
+            10.4,
+            261
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            163.3,
+            10.4,
+            263.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.5,
+            10.4,
+            263.90002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 51,
+      "name": "Omnilab_Startroom_2",
+      "centre": [
+        186,
+        10,
+        262
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            186.7,
+            10.4,
+            262.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            182.8,
+            10.4,
+            259.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 52,
+      "name": "Omnilab_Startroom_3",
+      "centre": [
+        210,
+        10,
+        260
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            211.8,
+            10.4,
+            261.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            207.90001,
+            10.4,
+            259.40002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 53,
+      "name": "Omnilab_Startroom_4",
+      "centre": [
+        232,
+        10,
+        260
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            233.5,
+            10.4,
+            256.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            229.2,
+            10.4,
+            261.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            233.1,
+            10.4,
+            259.40002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 54,
+      "name": "Omnilab_Endblock_One",
+      "centre": [
+        162,
+        10,
+        244
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 55,
+      "name": "Omnilab_Endblock_Double_Oppo",
+      "centre": [
+        186,
+        10,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 56,
+      "name": "Omnilab_Endblock_Tripple",
+      "centre": [
+        208,
+        10,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 57,
+      "name": "Omnilab_Endblock_Quad",
+      "centre": [
+        230,
+        10,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 58,
+      "name": "Omnilab_Endblock_Double_L",
+      "centre": [
+        254,
+        10,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 59,
+      "name": "Omnilab_Bossroom_1",
+      "centre": [
+        172,
+        10,
+        204
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            167.69418,
+            10.4,
+            212.34418
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            176.52332,
+            10.4,
+            209.73923
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            171.93398,
+            10.4,
+            199.68468
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.34778,
+            10.4,
+            198.5062
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            173.3407,
+            10.4,
+            193.23582
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 60,
+      "name": "Omnilab_Bossroom_2",
+      "centre": [
+        216,
+        10,
+        204
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            223.84332,
+            10.4,
+            212.31326
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            213.26605,
+            10.4,
+            204.54662
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            205.8033,
+            10.4,
+            207.32068
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            207.85432,
+            10.4,
+            195.80357
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            216.60127,
+            10.4,
+            196.67673
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 61,
+      "name": "Omnilab_cc_1",
+      "centre": [
+        170,
+        10,
+        154
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            177.7,
+            10.2,
+            146.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            175.5,
+            10.2,
+            154
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            177,
+            10.2,
+            161.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 62,
+      "name": "Omnilab_cc_2",
+      "centre": [
+        170,
+        10,
+        118
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            174.40001,
+            10.4,
+            112.200005
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174.3,
+            10.4,
+            118.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            180.2,
+            10.4,
+            123.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            180.2,
+            10.4,
+            112.200005
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 63,
+      "name": "Omnilab_cc_3",
+      "centre": [
+        166,
+        10,
+        72
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            176.4,
+            10.4,
+            61.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            177,
+            10.4,
+            69.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            176.6,
+            10.4,
+            73.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            175.9,
+            10.4,
+            82.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174.1,
+            10.4,
+            88.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            168.9,
+            10.4,
+            82
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.8,
+            10.4,
+            82
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            153.1,
+            10.4,
+            81.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            151.8,
+            10.4,
+            72.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            151.7,
+            10.4,
+            66.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            152.5,
+            10.4,
+            57
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.7,
+            10.4,
+            54.700005
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            165.80002,
+            10.4,
+            54.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            175.70001,
+            10.4,
+            54.800003
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 64,
+      "name": "Omnilab_mh_1",
+      "centre": [
+        230,
+        10,
+        362
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            228.1,
+            10.4,
+            349.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            227.7,
+            10.4,
+            363.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            229.6,
+            10.4,
+            377.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            219.3,
+            10.4,
+            366.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            239.2,
+            10.4,
+            368
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 65,
+      "name": "Omnilab_mh_2",
+      "centre": [
+        284,
+        10,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            277.2,
+            10.4,
+            358.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            279,
+            10.4,
+            347.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            294.9,
+            10.4,
+            358.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            277.9,
+            10.4,
+            378.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            268.5,
+            10.4,
+            379.80002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 66,
+      "name": "Omnilab_mh_3",
+      "centre": [
+        354,
+        10,
+        350
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            353.2,
+            10.4,
+            324.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            354,
+            10.4,
+            333.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            354,
+            10.4,
+            344.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            364.3,
+            10.4,
+            344.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            336.2,
+            10.4,
+            345.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            331.8,
+            10.4,
+            359.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            364.7,
+            10.4,
+            365.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            373.1,
+            10.4,
+            365.80002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 67,
+      "name": "Omnilab_mh_4",
+      "centre": [
+        282,
+        10,
+        294
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            276.7,
+            10.4,
+            267.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            278,
+            10.4,
+            279.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            277.90002,
+            10.4,
+            289.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            262.8,
+            10.4,
+            298.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            277.5,
+            10.4,
+            301.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            277.6,
+            10.4,
+            317.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            287.6,
+            10.4,
+            318.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            305.6,
+            10.4,
+            317.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            306.8,
+            10.4,
+            302.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 68,
+      "name": "Omnilab_mh_5",
+      "centre": [
+        350,
+        10,
+        270
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            348.80002,
+            10.4,
+            244.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            349,
+            10.4,
+            266
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            341.80002,
+            10.4,
+            255.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            360.9,
+            10.4,
+            255.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            328.2,
+            10.4,
+            263.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            375.5,
+            10.4,
+            257.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            379.5,
+            10.4,
+            282.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            380.1,
+            10.4,
+            275
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            351,
+            10.4,
+            277.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            342.1,
+            10.4,
+            285.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            349.1,
+            10.4,
+            300.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 69,
+      "name": "Omnilab_mh_6",
+      "centre": [
+        290,
+        10,
+        222
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            299,
+            10.4,
+            199.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            282,
+            10.4,
+            199.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            281.3,
+            10.4,
+            206.40001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            280,
+            10.4,
+            215.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            281.7,
+            10.4,
+            229.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            289.3,
+            10.4,
+            230.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            289.6,
+            10.4,
+            242.30002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 70,
+      "name": "Omnilab_mh_7",
+      "centre": [
+        352,
+        10,
+        194
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            361.80002,
+            10.4,
+            204.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            360.30002,
+            10.4,
+            193.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            359.6,
+            10.4,
+            184.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            346.30002,
+            10.4,
+            184.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            339.5,
+            10.4,
+            186.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            341.4,
+            10.4,
+            195.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 71,
+      "name": "Omnilab_mh_8",
+      "centre": [
+        278,
+        10,
+        148
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            254.20001,
+            10.4,
+            164.40001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.6,
+            10.4,
+            162.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.6,
+            10.4,
+            147.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.6,
+            10.4,
+            127.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            281.6,
+            10.4,
+            164.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            293.90094,
+            10.4,
+            164.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            294.1,
+            10.4,
+            173.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            303.4,
+            10.4,
+            163.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            304.2,
+            10.4,
+            153.2
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

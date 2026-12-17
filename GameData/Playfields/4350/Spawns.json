@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4350,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1347764807,
+      "hashText": "PUBG",
+      "manifestHash": 1195529552,
+      "minLevel": 300,
+      "maxLevel": 300,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 266,
+      "angleW": 1,
+      "position": [
+        129.37192,
+        6.4095907,
+        79.42742
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

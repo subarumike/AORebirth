@@ -49,7 +49,10 @@ Generated: 2026-06-02
   appropriate editable data source.
 - Runtime C# should contain reusable mechanics, services, loaders, and
   validation rather than individual content definitions.
-- Do not move private GameData into tracked public paths.
+- Commit runtime definitions and policy changes under repository-root
+  `GameData/`. Use [the packed mesh workflow](../project/PLAYFIELD_PACKAGE_SUPPLY.md)
+  for navigation meshes. Keep raw captures, extraction workspaces, credentials
+  and operational records private.
 - For high-risk systems, separate evidence/model/test work from runtime behavior changes.
 
 ## Stat Rules

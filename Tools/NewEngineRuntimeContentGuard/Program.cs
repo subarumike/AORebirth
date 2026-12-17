@@ -242,8 +242,11 @@ foreach (string file in sourceFiles.Where(IsSource))
 if (doaInventory)
 {
     findings.AddRange(dependencyFindings.Distinct());
+    // A historical revision may predate the relocation of the tracked catalog.
+    string dataPath = revision != null && !tracked.Any(p => p.StartsWith(DoaRules.DataPath, StringComparison.Ordinal))
+        ? "AORebirth/" + DoaRules.DataPath : DoaRules.DataPath;
     findings.AddRange(DoaRules.CatalogIssues(
-        relative => Exists("AORebirth/GameData/" + relative) ? Read("AORebirth/GameData/" + relative) : null));
+        relative => Exists(dataPath + relative) ? Read(dataPath + relative) : null));
 }
 findings = findings.OrderBy(f => f.Path, StringComparer.Ordinal).ThenBy(f => f.Line).ThenBy(f => f.Rule, StringComparer.Ordinal).ToList();
 var report = new { schemaVersion = 2, scope = "Conservative static NewEngine project-reference source graph including SDK default files, explicit imported Compile items, linked shared and library sources; tests/tools are not runtime.",

@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 6104,
+  "spawns": [
+    {
+      "districtIndex": 1,
+      "hash": 1380929103,
+      "hashText": "RONO",
+      "manifestHash": 1330532178,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 2,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        203.57176,
+        15.606637,
+        633.5778
+      ],
+      "radius": 1,
+      "additionalPoints": [
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            283.4255,
+            15.458975,
+            523.829
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            412.20428,
+            15.750549,
+            521.0455
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            229.55951,
+            15.458975,
+            533.4892
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            294.32443,
+            15.458194,
+            629.3778
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            454.86053,
+            15.458194,
+            633.1007
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            311.28592,
+            15.458975,
+            515.1141
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            239.6247,
+            15.458194,
+            564.8376
+          ],
+          "radius": 1
+        }
+      ],
+      "extensions": null
+    }
+  ]
+}

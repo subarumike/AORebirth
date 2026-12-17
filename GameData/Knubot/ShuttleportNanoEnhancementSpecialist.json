@@ -1,0 +1,80 @@
+{
+  "Enabled": true,
+  "FacePlayerOnOpen": true,
+  "Npcs": [
+    "NESI"
+  ],
+  "NanoServiceShops": {
+    "starter": {
+      "InstanceId": 318767216,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 27308,
+          "HighId": 27308,
+          "Quality": 4,
+          "ServiceNanoId": 27172
+        },
+        {
+          "Slot": 1,
+          "LowId": 97459,
+          "HighId": 97459,
+          "Quality": 4,
+          "ServiceNanoId": 96248
+        },
+        {
+          "Slot": 2,
+          "LowId": 85273,
+          "HighId": 85273,
+          "Quality": 4,
+          "ServiceNanoId": 85215
+        },
+        {
+          "Slot": 3,
+          "LowId": 90409,
+          "HighId": 90409,
+          "Quality": 1,
+          "ServiceNanoId": 90400
+        }
+      ]
+    }
+  },
+  "Openers": [
+    {
+      "Say": "welcome"
+    }
+  ],
+  "Replies": {
+    "browse_starter": {
+      "Text": "Browse starter buffs",
+      "Goto": "shop_starter"
+    },
+    "back": {
+      "Text": "Back",
+      "Goto": "welcome"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I can apply basic nano enhancements. Each purchase covers one cast.",
+      "Replies": [
+        "browse_starter"
+      ]
+    },
+    "shop_starter": {
+      "Text": "{shop starter}Starter buffs.",
+      "Replies": [
+        "back"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_unavailable": {
+      "Text": "The starter buff shop is unavailable right now.",
+      "Replies": [
+        "back"
+      ]
+    }
+  }
+}

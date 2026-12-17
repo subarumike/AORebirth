@@ -14,5 +14,5 @@
     <AORebirthRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../..'))</AORebirthRepositoryRoot>
   </PropertyGroup>
 
-  <Import Project="../source-inventory/Translations.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/Translations.CompileItems.props" />
 </Project>

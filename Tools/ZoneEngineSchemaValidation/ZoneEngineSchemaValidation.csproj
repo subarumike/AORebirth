@@ -29,7 +29,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="CharacterCreationSmoke.cs" />
     <Compile Include="CharacterPersistenceFaultSmoke.cs" />
-    <None Include="../../AORebirth/GameData/NewCharacter.json" Link="GameData/NewCharacter.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../GameData/NewCharacter.json" Link="GameData/NewCharacter.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="'$(LoginCharacterCreationFocusedTests)' != 'true'">
     <Compile Remove="CharacterCreationSmoke.cs" />

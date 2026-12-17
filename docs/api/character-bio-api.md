@@ -90,7 +90,10 @@ org/stats/d/11/name/{orgId}/basicstats.json    JSON, served for basicstats.xml?d
 
 `VisualSex` (stat 369, `0x171`) is not used. It matches `Sex` on the test characters.
 
-### 4.3 GameData (`D:\Funcom\GameData`)
+### 4.3 Repository GameData
+
+Set `AO_REBIRTH_GAMEDATA_PATH` to the selected revision's complete `GameData/`
+directory. The exporter and engines use the same catalog versions.
 
 | File | Used for |
 |---|---|
@@ -463,7 +466,8 @@ The same reconciliation applies to organization files (section 5.5 and section 1
 ## 10. Security and privacy
 
 - Never expose `characters.Username`, IP data, or any account field.
-- Never expose private GameData in public repositories. Only derived names appear in output.
+- Include only derived names in the public API output. Keep exporter credentials
+  and deployment settings private.
 - Read-only database access for the exporter, through a dedicated database account.
 - `.env` holds credentials. It is never committed (section 14).
 - No user input reaches SQL; the nick is parameterized.
@@ -584,7 +588,8 @@ Freshness of the values: the list is mainly about presence, but the shown values
 
 - Repository: `AORebirth\Libraries\Source\AOtomation\...\GameData\CharacterStat.cs`, `IdentityType.cs`, `IZoneWorld.cs`.
 - Repository: `AORebirth\Libraries\Source\AORebirth.Database\SqlTables\characters.sql`, `organizations.sql`, `stats.sql`.
-- Game data: `D:\Funcom\GameData\Breed.json`, `Sex.json`, `Side.json`, `Profession.json`, `GoverningForms.json`, `Text.json`.
+- The official repository's `GameData/` supplies `Breed.json`, `Sex.json`,
+  `Side.json`, `Profession.json`, `GoverningForms.json` and `Text.json`.
 - Retail reference: `https://people.anarchy-online.com/character/bio/d/5/name/Glitch/bio.xml` and `?data_type=json`.
 - Retail reference (character page): `https://people.anarchy-online.com/character/bio/d/5/name/Glitch`.
 - Retail reference (organization stats): `https://people.anarchy-online.com/org/stats/d/5/name/6814`, `.../6814/basicstats.xml` and `.../6814/basicstats.xml?data_type=json`. Additional samples: `300` (Clan, 6 members), `8500` (Clan, 2 members, zero counts), `2000` (unknown id, null stub).

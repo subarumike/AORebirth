@@ -40,5 +40,9 @@
     <ProjectReference Include="Utility.Linux.csproj" />
   </ItemGroup>
 
-  <Import Project="../source-inventory/AORebirth.Core.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/AORebirth.Core.CompileItems.props" />
+  <!-- NameFilter uses System.Text.Json from the modern runtime. -->
+  <ItemGroup>
+    <Compile Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.Core/Text/NameFilter.cs" />
+  </ItemGroup>
 </Project>

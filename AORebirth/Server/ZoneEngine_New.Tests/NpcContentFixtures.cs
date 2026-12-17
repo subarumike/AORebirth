@@ -35,7 +35,7 @@ internal static class SocialNpcFixture
 
     static IReadOnlyList<Definition> LoadDefinitions()
     {
-        string root = Path.Combine(AppContext.BaseDirectory, "GameData");
+        string root = GameDataPaths.ResolveRuntimeRoot();
         string playfieldContent = Path.Combine(root, GameDataPaths.PlayfieldContentFolderName);
         if (!Directory.Exists(playfieldContent)) return [];
 

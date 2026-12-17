@@ -23,6 +23,7 @@
   <Folder Name="/Servers/">
     <Project Path="Projects/ChatEngine.Linux.csproj" />
     <Project Path="Projects/LoginEngine.Linux.csproj" />
+    <Project Path="../AORebirth/Server/WorldEngine/WorldEngine.csproj" />
     <Project Path="../AORebirth/Server/ZoneEngine_New/ZoneEngine_New.csproj" />
   </Folder>
   <Folder Name="/Tools/">

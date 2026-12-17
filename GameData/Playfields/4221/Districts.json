@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 4221,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 22,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "District",
+      "centre": [
+        172,
+        24.99813,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

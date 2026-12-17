@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 8050,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1297370953,
+      "hashText": "MTOI",
+      "manifestHash": 1229935693,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        6,
+        4,
+        274.9
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 1,
+      "hash": 1413828173,
+      "hashText": "TENM",
+      "manifestHash": 1296975188,
+      "minLevel": 300,
+      "maxLevel": 300,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 60000,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 180,
+      "angleW": 1,
+      "position": [
+        101.12565,
+        50.40012,
+        163.0019
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

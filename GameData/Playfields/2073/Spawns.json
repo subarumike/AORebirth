@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 2073,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1112621379,
+      "hashText": "BQAC",
+      "manifestHash": 1128354114,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 268,
+      "angleW": 30,
+      "position": [
+        209.3,
+        5.36357,
+        201.0279
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1095844183,
+      "hashText": "AQAW",
+      "manifestHash": 1463898433,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 214,
+      "angleW": 30,
+      "position": [
+        208.40929,
+        5.363335,
+        184.85304
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

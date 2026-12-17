@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1021,
+  "recordVersion": 1,
+  "formatVersion": 5,
+  "zoneCount": 4,
+  "zoneToDistrictMap": "AAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Omni Barracks",
+      "centre": [
+        158,
+        0,
+        162
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 140,
+      "npcMaxLevel": 150,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 2,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

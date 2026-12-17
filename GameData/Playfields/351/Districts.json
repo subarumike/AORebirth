@@ -1,0 +1,5349 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 351,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 81,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9Q",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Subway_MiniA1",
+      "centre": [
+        18,
+        10,
+        386
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            16.6,
+            10.4,
+            384.9
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "Subway_MiniA2",
+      "centre": [
+        30,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            29,
+            10.299999,
+            386
+          ],
+          "radius": 1.22
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "Subway_MiniA3",
+      "centre": [
+        46,
+        10,
+        386
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            46.3,
+            10.299999,
+            385
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "Subway_MiniA4",
+      "centre": [
+        66,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            67.4,
+            10.299999,
+            386.30002
+          ],
+          "radius": 0.94
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "Subway_MiniA5",
+      "centre": [
+        84,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            83.200005,
+            10.299999,
+            388.4
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "Subway_MiniA6",
+      "centre": [
+        102,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            100.5,
+            10.4,
+            387.1
+          ],
+          "radius": 1.22
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "Subway_MiniA7",
+      "centre": [
+        124,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            122.3,
+            10.299999,
+            386.1
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "Subway_MiniA8",
+      "centre": [
+        142,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            140.8,
+            10.299999,
+            387
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "Subway_MiniA9",
+      "centre": [
+        164,
+        10,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            163.1,
+            10.5,
+            389.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            163.1,
+            10.5,
+            385
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "Subway_MiniB1",
+      "centre": [
+        14,
+        10,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            13,
+            10.5,
+            366.1
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "Subway_MiniB2",
+      "centre": [
+        28,
+        10,
+        366
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            27.6,
+            10.299999,
+            363.4
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "Subway_MiniB3",
+      "centre": [
+        44,
+        10,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            43.5,
+            10.299999,
+            367.30002
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "Subway_MiniB4",
+      "centre": [
+        64,
+        10,
+        370
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            62.967945,
+            10.299936,
+            366.56873
+          ],
+          "radius": 1.35
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "Subway_MiniB5",
+      "centre": [
+        84,
+        10,
+        370
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            83,
+            10.299999,
+            370.9
+          ],
+          "radius": 1.39
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "Subway_MiniB6",
+      "centre": [
+        102,
+        10,
+        370
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            101.3,
+            10.299999,
+            367.9
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "Subway_MiniB7",
+      "centre": [
+        124,
+        10,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            122.5,
+            10.299999,
+            366.30002
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "Subway_MiniB8",
+      "centre": [
+        144,
+        10,
+        370
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            143.20001,
+            10.299999,
+            369.6
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "Subway_MiniB9",
+      "centre": [
+        166,
+        10,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            164.40001,
+            10.299997,
+            369.59302
+          ],
+          "radius": 1.24
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "Subway_SmallA1",
+      "centre": [
+        16,
+        10,
+        338
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            12.1,
+            10.299999,
+            342.4
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            18.1,
+            10.299999,
+            332.40002
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "Subway_SmallA2",
+      "centre": [
+        48,
+        10,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            43,
+            10.5,
+            340.80002
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            53.3,
+            10.5,
+            341
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            52.3,
+            10.5,
+            335.1
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "Subway_Checkpoint1",
+      "centre": [
+        82,
+        10,
+        338
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            87,
+            10.5,
+            336.2
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            80.3,
+            10.5,
+            343
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            82.9,
+            10.5,
+            331.40002
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "Subway_SmallA4",
+      "centre": [
+        118,
+        10,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            113.6,
+            10.299999,
+            345.6
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            124.200005,
+            10.299999,
+            333.2
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            116.8,
+            10.299999,
+            333.3
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "Subway_SmallA5",
+      "centre": [
+        158,
+        10,
+        338
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            165,
+            10.299999,
+            342.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            164.2,
+            10.299999,
+            331.2
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            156.8,
+            10.299999,
+            330.6
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "Subway_SmallB1",
+      "centre": [
+        16,
+        10,
+        304
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            18.1,
+            10.299999,
+            297.2
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            9.700001,
+            10.299999,
+            310.90002
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            19.7,
+            10.299999,
+            311
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "Subway_SmallB2",
+      "centre": [
+        50,
+        10,
+        304
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            43.4,
+            10.299999,
+            298.2
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            45.4,
+            10.299999,
+            309.7
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            51,
+            10.299999,
+            310.7
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "Subway_SmallB3",
+      "centre": [
+        82,
+        10,
+        304
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            87.9,
+            10.299999,
+            305.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            75.4,
+            10.299999,
+            306.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            82.1,
+            14.200001,
+            296.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "Subway_SmallB4",
+      "centre": [
+        116,
+        10,
+        306
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            116.700005,
+            10.299999,
+            312
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            115.6,
+            10.299999,
+            300.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "Subway_SmallB5",
+      "centre": [
+        160,
+        10,
+        304
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            155.5,
+            10.299999,
+            298.3
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            154.9,
+            10.299999,
+            310.6
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            165.5,
+            10.299999,
+            298.90002
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            165.7,
+            10.299999,
+            309.8
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "Subway_Checkpoint2",
+      "centre": [
+        16,
+        10,
+        276
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            19.300001,
+            10.5,
+            271.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            21,
+            10.5,
+            275.90002
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            16.1,
+            10.5,
+            280.2
+          ],
+          "radius": 4.09
+        },
+        {
+          "position": [
+            9.5,
+            10.5,
+            274.40002
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "Subway_SmallC2",
+      "centre": [
+        50,
+        10,
+        280
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            43.8,
+            10.299999,
+            281.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            47.3,
+            10.299999,
+            285.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            49.2,
+            10.299999,
+            282.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            52.3,
+            10.299999,
+            285
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            53.100002,
+            10.299999,
+            282.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            57.100002,
+            10.299999,
+            285.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            57.8,
+            10.299999,
+            283.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "Subway_Cave_Entrance",
+      "centre": [
+        84,
+        10,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            89.700005,
+            10.299999,
+            282.5
+          ],
+          "radius": 2.73
+        },
+        {
+          "position": [
+            80.1,
+            10.299999,
+            282.5
+          ],
+          "radius": 3.23
+        },
+        {
+          "position": [
+            88.4,
+            10.299999,
+            275
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            81.6,
+            10.299999,
+            275
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "Subway_SmallC4",
+      "centre": [
+        122,
+        10,
+        270
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            118,
+            10.299999,
+            264.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            126.8,
+            10.4,
+            263
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            128.5,
+            10.299999,
+            269.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            126.4,
+            10.299999,
+            277
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            117.5,
+            10.299999,
+            275.40002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "Subway_StatueRoom",
+      "centre": [
+        158,
+        10,
+        274
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            153.9,
+            10.299999,
+            268
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            163.90001,
+            10.4,
+            271.8
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            152.8,
+            10.299999,
+            278
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "Subway_BigA1",
+      "centre": [
+        18,
+        10,
+        230
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            28.5,
+            10.299999,
+            229
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            21.800001,
+            10.299999,
+            229.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            14,
+            10.299999,
+            229.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            7.1000004,
+            10.299999,
+            229
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            21.6,
+            10.299999,
+            220.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            17.6,
+            10.299999,
+            219.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            6.8999996,
+            10.299999,
+            219.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            7.4000006,
+            10.299999,
+            238.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "Subway_Toilets",
+      "centre": [
+        56,
+        10,
+        238
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            60.7,
+            10.5,
+            241.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            61.100002,
+            10.299999,
+            232.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            59,
+            10.299999,
+            247.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            52.8,
+            10.299999,
+            248.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            59.600002,
+            10.299999,
+            225.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            65.4,
+            10.299999,
+            225
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            53.3,
+            10.299999,
+            225.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            44.9,
+            10.299999,
+            241.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "Subway_BigA3",
+      "centre": [
+        96,
+        10,
+        238
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            99.5,
+            10.299999,
+            240.1
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            105,
+            10.299999,
+            232.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            105,
+            10.299999,
+            246.40001
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            83.8,
+            10.299999,
+            242.8
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            83.8,
+            10.299999,
+            229.2
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            91.200005,
+            10.299999,
+            239.1
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 36,
+      "name": "Subway_BigA4",
+      "centre": [
+        136,
+        10,
+        234
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            144.5,
+            10.4,
+            234.40001
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            131.70001,
+            10.299999,
+            230
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            126.700005,
+            10.299999,
+            231.6
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            124.700005,
+            10.299999,
+            220.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            121.9,
+            10.299999,
+            225.40001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "Subway_Vent1",
+      "centre": [
+        176,
+        10,
+        234
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            183.7,
+            10.299999,
+            234.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            166.2,
+            10.9,
+            235.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "Subway_Trashroom",
+      "centre": [
+        18,
+        10,
+        192
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            17.5,
+            10.299999,
+            200.6
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            20.1,
+            10.299999,
+            181.4
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            25.300001,
+            10.299999,
+            202
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            9.2,
+            10.299999,
+            202.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            14.2,
+            10.299999,
+            186
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "Subway_BigB2",
+      "centre": [
+        64,
+        6,
+        190
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            72.5,
+            10.299999,
+            190
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            67.8,
+            10.299999,
+            188.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            66.4,
+            10.299999,
+            192.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            63,
+            10.299999,
+            190.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            60.600002,
+            10.299999,
+            189
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            55.8,
+            10.299999,
+            189.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            57.600002,
+            10.299999,
+            192.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            60,
+            10.299999,
+            197
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            64.9,
+            10.299999,
+            195.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            67.7,
+            10.299999,
+            199.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            71.9,
+            10.299999,
+            199.40001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            74.200005,
+            10.299999,
+            198.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            56.4,
+            10.299999,
+            200.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            52.7,
+            10.299999,
+            198.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 40,
+      "name": "Subway_Checkpoint3",
+      "centre": [
+        100,
+        10,
+        190
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            106.5,
+            10.299999,
+            195.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            100.3,
+            10.299999,
+            199.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            95.6,
+            10.299999,
+            194.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.200005,
+            10.299999,
+            194.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.1,
+            10.299999,
+            186.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            93.1,
+            10.299999,
+            182
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            98.1,
+            10.299999,
+            181.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            105.4,
+            10.299999,
+            181.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            106.700005,
+            10.299999,
+            188.20001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 41,
+      "name": "Subway_BigB4",
+      "centre": [
+        138,
+        6.2004848,
+        188
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            147.8,
+            10.300484,
+            187
+          ],
+          "radius": 3.74
+        },
+        {
+          "position": [
+            126.6,
+            10.300484,
+            187.8
+          ],
+          "radius": 3.9
+        },
+        {
+          "position": [
+            125.90001,
+            10.300484,
+            198.2
+          ],
+          "radius": 2.64
+        },
+        {
+          "position": [
+            147.2,
+            10.300484,
+            197.6
+          ],
+          "radius": 3.69
+        }
+      ]
+    },
+    {
+      "districtIndex": 42,
+      "name": "Subway_MediumA1",
+      "centre": [
+        20,
+        10,
+        142
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            25.7,
+            10.299999,
+            131.8
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            23.7,
+            10.299999,
+            150.4
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            16.1,
+            10.299999,
+            147.8
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            15.400001,
+            10.299999,
+            135.20001
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            26.2,
+            10.299999,
+            142.3
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 43,
+      "name": "Subway_MediumA2",
+      "centre": [
+        48,
+        10,
+        142
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            46.5,
+            10.1,
+            144.70001
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            53.8,
+            10.1,
+            151.3
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            48.2,
+            10.1,
+            150.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            46.4,
+            10.200001,
+            136.20001
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            41.8,
+            10.200001,
+            131.8
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 44,
+      "name": "Subway_MediumA3",
+      "centre": [
+        76,
+        10,
+        142
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            80.1,
+            10.299999,
+            147.4
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            80.700005,
+            10.299999,
+            140.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            70.600006,
+            10.299999,
+            146.6
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            80.5,
+            10.299999,
+            131.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            71,
+            10.299999,
+            138.1
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            70.5,
+            10.299999,
+            131.4
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 45,
+      "name": "Subway_MediumA4",
+      "centre": [
+        104,
+        10,
+        138
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            109.5,
+            10.299999,
+            137.1
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            109.9,
+            10.299999,
+            144.3
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            100.6,
+            10.299999,
+            145.1
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            109.5,
+            10.299999,
+            129.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            99.9,
+            10.299999,
+            138.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            99.6,
+            10.4,
+            129.3
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 46,
+      "name": "Subway_Checkpoint4",
+      "centre": [
+        134,
+        10,
+        140
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            135.70001,
+            10.299999,
+            128.70001
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            132.8,
+            10.299999,
+            143.8
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            133,
+            10.299999,
+            134.6
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            140.20001,
+            10.299999,
+            144.6
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            139.4,
+            10.299999,
+            136.4
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            134.9,
+            10.300001,
+            139.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            127,
+            10.299999,
+            139.20001
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 47,
+      "name": "Subway_MediumB1",
+      "centre": [
+        14,
+        10,
+        104
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            10.3,
+            10.299999,
+            114.700005
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            14,
+            10.299999,
+            111.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            11.1,
+            10.299999,
+            108.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            14.3,
+            10.299999,
+            104.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            10.1,
+            10.299999,
+            100.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            13.8,
+            10.299999,
+            100.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            13.900001,
+            10.299999,
+            95.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            11.700001,
+            10.1,
+            91.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 48,
+      "name": "Subway_MediumB2",
+      "centre": [
+        36,
+        10,
+        104
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            33.8,
+            10.1,
+            107.600006
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            35.9,
+            10.1,
+            114.200005
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            36.600002,
+            10.1,
+            91.9
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            35.600002,
+            10.1,
+            96.8
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            35.5,
+            10.1,
+            101.3
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 49,
+      "name": "Subway_MediumB3",
+      "centre": [
+        66,
+        8.2,
+        100
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            63.2,
+            10.099999,
+            104.8
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            62.600002,
+            10.099999,
+            97.600006
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            65,
+            10.099999,
+            93.3
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            66.3,
+            10.099999,
+            109.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            67.100006,
+            10.099999,
+            100.7
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 50,
+      "name": "Subway_MediumB4",
+      "centre": [
+        100,
+        10,
+        102
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            98.8,
+            10.200001,
+            112
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            99.200005,
+            10.200001,
+            98.5
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            99.4,
+            10.200001,
+            91.4
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 51,
+      "name": "Subway_MediumB5",
+      "centre": [
+        132,
+        10,
+        98
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            130.8,
+            10.1,
+            108.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            130.3,
+            10.1,
+            101.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            130.5,
+            10.1,
+            96.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            129.9,
+            10.1,
+            88.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            131.9,
+            10.1,
+            99.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            131.8,
+            10.1,
+            92.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 52,
+      "name": "Subway_MediumC1",
+      "centre": [
+        10,
+        10,
+        76
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            15.5,
+            10.1,
+            76.3
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3.3000002,
+            10.1,
+            75.9
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            7.6000004,
+            10.1,
+            75.1
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            12.8,
+            10.1,
+            72.9
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 53,
+      "name": "Subway_MediumC2",
+      "centre": [
+        38,
+        10,
+        72
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            43.8,
+            10.1,
+            69.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            42.600002,
+            10.1,
+            72.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            38.2,
+            10.1,
+            70.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            39,
+            10.1,
+            73
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            35.7,
+            10.1,
+            72.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            34,
+            10.1,
+            69.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            30.6,
+            10.1,
+            72.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 54,
+      "name": "Subway_MediumC3",
+      "centre": [
+        70,
+        10,
+        72
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            76.4,
+            10.1,
+            70.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            74.200005,
+            10.1,
+            73.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            71.9,
+            10.1,
+            70.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            69.9,
+            10.1,
+            72.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            68,
+            10.1,
+            70.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            65.600006,
+            10.1,
+            72.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            63.8,
+            10.1,
+            70.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 55,
+      "name": "Subway_MediumC4",
+      "centre": [
+        106,
+        10,
+        74
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            109.4,
+            10.1,
+            74.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            108.1,
+            10.1,
+            71.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            106.200005,
+            10.1,
+            74.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            104.4,
+            10.1,
+            71.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            102.700005,
+            10.1,
+            73.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            100.5,
+            10.1,
+            71.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            99.200005,
+            10.1,
+            74.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 56,
+      "name": "Subway_MediumC5",
+      "centre": [
+        136,
+        10,
+        72
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            129.8,
+            10.1,
+            69.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            142.20001,
+            10.1,
+            68.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            142.5,
+            10.1,
+            72.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            137.8,
+            10.1,
+            69.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            137.8,
+            10.1,
+            72.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            134.8,
+            10.1,
+            69.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            129.9,
+            10.1,
+            72.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            133.70001,
+            10.1,
+            72.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 57,
+      "name": "Subway_Endblock_One",
+      "centre": [
+        186,
+        10,
+        324
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            185,
+            10.200001,
+            322.8
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 58,
+      "name": "Subway_Endblock_Double_Oppo",
+      "centre": [
+        206,
+        10,
+        324
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            206.40001,
+            10.200001,
+            325.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            203.7,
+            10.200001,
+            321.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 59,
+      "name": "Subway_Endblock_Double_L",
+      "centre": [
+        230,
+        10,
+        326
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            230.5,
+            10.200001,
+            327.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            229.90694,
+            10.199959,
+            322.99393
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 60,
+      "name": "Subway_Endblock_Tripple",
+      "centre": [
+        246,
+        10,
+        326
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            246.8,
+            10.200001,
+            326.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            246.8,
+            10.200001,
+            322.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 61,
+      "name": "Subway_Endblock_Quad",
+      "centre": [
+        266,
+        10,
+        326
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            262.8211,
+            10.200001,
+            326
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            267,
+            10.200001,
+            322.8
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 62,
+      "name": "Subway_Vent2",
+      "centre": [
+        176,
+        10,
+        190
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            164.5,
+            10.299999,
+            179.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174.7,
+            10.299999,
+            178.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            182.8,
+            10.299999,
+            178.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            185,
+            10.299999,
+            183.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            185,
+            10.299999,
+            192.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            185.8,
+            10.299999,
+            195.40001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            184.3,
+            10.299999,
+            199.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            178.40001,
+            10.299999,
+            201.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            169.5,
+            10.299999,
+            201.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.8,
+            10.299999,
+            201.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.7,
+            10.299999,
+            193.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.8,
+            10.299999,
+            187.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 63,
+      "name": "Subway_Bossroom_1",
+      "centre": [
+        198,
+        10,
+        100
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            207.89531,
+            10.4,
+            95.251236
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            206.40591,
+            10.4,
+            104.951965
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            197.0392,
+            10.4,
+            87.831345
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            186.72115,
+            10.4,
+            96.329056
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            196.7934,
+            10.4,
+            109.43245
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 64,
+      "name": "Subway_Bossroom_2",
+      "centre": [
+        242,
+        10,
+        100
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            236.85274,
+            10.4,
+            91.602844
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            230.80081,
+            10.4,
+            99.79554
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            241.90579,
+            10.4,
+            108.349525
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            251.12793,
+            10.4,
+            100.1443
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            245.52393,
+            10.4,
+            88.19287
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 65,
+      "name": "Subway_Ent_1",
+      "centre": [
+        182,
+        10.000216,
+        356
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 66,
+      "name": "Subway_Ent_2",
+      "centre": [
+        206,
+        10,
+        352
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 67,
+      "name": "Subway_Ent_4",
+      "centre": [
+        232,
+        10,
+        354
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 68,
+      "name": "Subway_Ent_3",
+      "centre": [
+        252,
+        10,
+        356
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 69,
+      "name": "Subway_Ent_5",
+      "centre": [
+        272,
+        10,
+        352
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 70,
+      "name": "Subway_ramp_3",
+      "centre": [
+        302,
+        7.2,
+        34
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            301.00998,
+            10.399999,
+            23.6232
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            301.1134,
+            10.399999,
+            30.287354
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            301.20026,
+            10.399999,
+            36.61493
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            301.385,
+            10.399999,
+            42.699158
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 71,
+      "name": "Subway_ramp_1",
+      "centre": [
+        254,
+        9.2,
+        32
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            259.56738,
+            10.399999,
+            20.552612
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.01324,
+            10.399999,
+            30.188293
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            259.35114,
+            10.399999,
+            40.72354
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            260.1872,
+            10.399999,
+            35.86606
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            259.57364,
+            10.399999,
+            25.013794
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 72,
+      "name": "Subway_ramp_2",
+      "centre": [
+        210,
+        9,
+        38
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            201.59592,
+            10.4,
+            54.636353
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            204.42957,
+            10.4,
+            59.667633
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            209.8318,
+            10.4,
+            53.989197
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            216.27107,
+            10.4,
+            56.5289
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            214.15852,
+            10.4,
+            60.426575
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            218.7425,
+            10.4,
+            16.796356
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            213.34564,
+            10.4,
+            14.442535
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            213.79805,
+            10.4,
+            19.066895
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            201.1522,
+            10.4,
+            19.04013
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            201.78171,
+            10.4,
+            15.930603
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            213.99358,
+            10.999994,
+            25.749664
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            203.84656,
+            10.999994,
+            48.272095
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            205.7,
+            10.1,
+            58.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            213,
+            10.1,
+            58.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            219.6,
+            10.1,
+            57.600002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 73,
+      "name": "Subway_MH_1",
+      "centre": [
+        288,
+        10,
+        134
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            282.8,
+            10.1,
+            157.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            282.6,
+            10.1,
+            152
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            288.1,
+            10.1,
+            148.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            298.1,
+            10.1,
+            148.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            303.1,
+            10.1,
+            148.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            302.7,
+            10.1,
+            141.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            284.1,
+            10.1,
+            138
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            284.2,
+            10.1,
+            132
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            283.1,
+            10.1,
+            126.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            275.6,
+            10.1,
+            128.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            283.1,
+            10.1,
+            117.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            283,
+            10.1,
+            108
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 74,
+      "name": "Subway_MH_7",
+      "centre": [
+        362,
+        10,
+        172
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            381.80002,
+            10.1,
+            196.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            363.6,
+            10.1,
+            196
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            342.1,
+            10.1,
+            197.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            358.5,
+            10.1,
+            197.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            339.9,
+            10.1,
+            186.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            381.4,
+            10.1,
+            182.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            380.7,
+            10.1,
+            171.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            380,
+            10.1,
+            155.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            371.6,
+            10.1,
+            154.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            361.30002,
+            10.1,
+            156.4
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 75,
+      "name": "Subway_MH_6",
+      "centre": [
+        286,
+        10,
+        202
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            285.1,
+            10.1,
+            206.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            294.9,
+            10.1,
+            205
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            295.9,
+            10.2,
+            196.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            296,
+            10.1,
+            186.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            272.1,
+            10.1,
+            196
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            273.40002,
+            10.1,
+            206.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            284.6,
+            10.1,
+            217.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 76,
+      "name": "Subway_MH_5",
+      "centre": [
+        240,
+        10,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            249.7,
+            10.1,
+            216.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            249.1,
+            10.1,
+            206.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            238.7,
+            10.1,
+            206.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            227.40001,
+            10.1,
+            205.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            228.2,
+            10.1,
+            196.70001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 77,
+      "name": "Subway_MH_4",
+      "centre": [
+        378,
+        10,
+        266
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            376.90002,
+            10.1,
+            252.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            377.1,
+            10.1,
+            262.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            373.40002,
+            10.1,
+            270.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            368.6,
+            10.1,
+            271.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            386.6,
+            10.1,
+            271.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            378,
+            10.1,
+            281
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 78,
+      "name": "Subway_MH_3",
+      "centre": [
+        332,
+        10,
+        270
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            330.7,
+            10.1,
+            296.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            330.8,
+            10.1,
+            282.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            320.1,
+            10.1,
+            283.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            329.9,
+            10.1,
+            277.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            330.8,
+            10.1,
+            267.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            330.8,
+            10.1,
+            265.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            340.7,
+            10.1,
+            264.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            340.7,
+            10.1,
+            256.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            341,
+            10.1,
+            246
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 79,
+      "name": "Subway_MH_2",
+      "centre": [
+        244,
+        9.9953575,
+        272
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            229,
+            10.095358,
+            291.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            229.1,
+            10.095358,
+            285.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            228.7,
+            10.095358,
+            276.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            228.3277,
+            10.095211,
+            272.23215
+          ],
+          "radius": 1.48
+        },
+        {
+          "position": [
+            248.1,
+            10.095358,
+            266.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            257.9,
+            10.095358,
+            267.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            258.9,
+            10.095358,
+            275.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            265.5,
+            10.095358,
+            276.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            209.4,
+            10.195357,
+            265.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            228.5,
+            10.195357,
+            252.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            229.1,
+            10.195357,
+            247.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            235.2,
+            10.195357,
+            246.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            276.6,
+            10.195357,
+            277
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 80,
+      "name": "Subway_MH_8",
+      "centre": [
+        364,
+        10,
+        74
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            344.9,
+            10.4,
+            73.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            341.7,
+            10.4,
+            68.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            343.2,
+            10.4,
+            60.899994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            342.4,
+            10.4,
+            50.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            353,
+            10.4,
+            53.200012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            364.5,
+            10.4,
+            52.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            360.4,
+            10.4,
+            46.899994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            368.1,
+            10.4,
+            46.700012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            380.1,
+            10.4,
+            52.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            365.2,
+            10.4,
+            42
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            382.1,
+            10.4,
+            52.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            384.30002,
+            10.4,
+            60.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            383.2,
+            10.4,
+            75.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            382.2,
+            10.4,
+            85.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            383.2,
+            10.4,
+            102.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            383.7,
+            10.4,
+            111.399994
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1422,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 18,
+      "tileY1": 40,
+      "tileX2": 24,
+      "tileY2": 46,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        200,
+        5,
+        166
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 128
+        }
+      ],
+      "name": "First Room",
+      "lightmap": "AAAAADdMAABHGdVDlENHEWgZpAhyOyYRjjKuMhZMFkwAAPAyowipIQYRCyIAAI4qgghHEckhCyIAAAAAAAAAAAAAAAAAAHhUZxn1S64yWFQAAAAAtEP1S0cRjjIWTKQIaBkmEXM7v20AAJRDPWW6VOoheFRXTNVDqSFtKs8yRxFnGRZMAABtKr9t9Us9ZQAAulQ9ZeoheFS/bQAAv22eZSsiPF1SO+shv22uMkcZulSvMr9tv20AAJ5lv20rIjxdv20AAD1l+1wLIplUV0yOKj1lUjupGQAAAAC/bX5lAAD7XH5lCyKZVBxdAAAcXZlUqRlXTPAyyiEcXY4qRxGTQwsiHF0bXQAAmVQbXakZN0wAAAAA6yHKIXM7UjufZV1l5RCpGQAA6yHlEGcZrjIAAIMILCrJISwqTCrJITI7AAAAAIMIowgAAAAAAAAAAAAAAACDCIIIAAAmESwqtEMAAOohczufZQAAmVTKIeUQqRlSO3M7PWWfZQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 1,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 18,
+      "tileY1": 31,
+      "tileX2": 24,
+      "tileY2": 37,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        200,
+        0,
+        144
+      ],
+      "rotation": 0,
+      "doorConnections": [],
+      "name": "Second Room",
+      "lightmap": "AAAAAD/XAAAAAAAAAAAAAG9jc3wWlTu2c3xvYzu2NpUAAAAAAAAAAAAAuaUAAAAAxzEAAOMYAAAAAAAAAAAlIQAA4xgAANmtAAAAAOg5AADkGAAAP9cAAAAAFpUAAG9jAAAAAAAAAAAAAHN8O7ZzfG9jO7Y2lQAAAAAAANmtAAAAAAAAAAAAAOg55BjQawAAAAAAAAAAAAAAANBrAAAAALmlAAAAAAAAAAAAAMcxAADjGBJ0AAAAAAAAAAAlIeMYAAAAAAAAAAAAAAAAAAARdAAAAAAAAAAAJSEAAOMYuaUAAAAAAAAAAMcx4xjQawAAAAAAAAAA0GsAALmlAAAAAAAAAADIMQAA5Bg/1wAAAAAAAAAANpVvY9mlAAAAADJ8AADZpQAAP9cAAAAAAAAAADedAABvYwAAAAAAAAAAb2NzfBaVO7ZzfDu2AAAAAAAAAAAAAAAAAADoMQAAAAAAAAAAAAAAAAAAAAAAAOgxAAAAAAAAAAA2lW9jAAAAAAAAc3w7tnN8b2M7tjaVAAAAAAAA",
+      "cameraAttractors": []
+    }
+  ]
+}

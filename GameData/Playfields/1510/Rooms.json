@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1510,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 6,
+      "tileY1": 71,
+      "tileX2": 17,
+      "tileY2": 80,
+      "center": [
+        5.5,
+        0,
+        4.5
+      ],
+      "template": [
+        148,
+        0,
+        198
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 372
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAAQRAAAlGUoyRRlhCMw6ajLsQmoypiEpMqchSTIAAIYhpyEpMgxDLUMAAIo6SjJuSzFccmQAADFcTUsVdZd9GYYAABmGEVzclryWf6cAAHuOMVw+n9yWn6cAAJNkjkuXfdiFe44AAMw6ijrPU3Jk1GwAAMchxynDEE1LbksAACQZRRmKOkkyajIAAAAAZhmKOmEIpyHHKWoy7EKKOi1DJRkAAEUZSTKGIU5LbkvoKUoyKTLHKW5LbktNS9iFFXX5hZ+n3Jafp5+nPp+fpzqOl317jtBTz1OvUykywxAIKkUZijpqMgAApyFqMm5Lr1NmGQAAijqnIa9T8FNJMggqijoQXK9TvJa8lp+nn6efp5+nXqdep5NkUlyKOkkyhiHLOgAAxynLOtBTEVyGIQAAqzrHKdBTMVyKOikyqzpSZNBTX6fclp+nn6efp5+nn6dep9RsUlzLOmoypyHsQgAA6CnsQhFcUmSGIQAAqzrHIdBTMVyGIQgqqzrMQq9Tn686jp+vn6+fr5+nn6+8lrNsEVyrOkkypyHLOgAA5ynLOvBbUlxmIQAAajKnIY9T8FOnIcMQajIxXAAA/Z5lGZ+vHZ+fr16nHZ+GIVJkggiKOsMQhiGKOgAAwxCKOq9TpiFFGQAAKTJmIS1DbksIKoIIKTJuSwAAd30gAP2eyzodn8s6l31BAG5LAAApKoIIYQgpMgAAhiEpMk1LjksEEQAASTJFGas67EKGIcMQSTJqMgAAbksAAHJkhiFyZIYhjksgAGoyAACmIcMQBBlJMgAARRlJMss67EIAAAAABBlBAEkypyFqMschKTJqMgAABBlmIS1DbksAAAgqcmQVdQAAoggZhp+vAADDEH+nn68AAOMQn6+fr5+vn6+fr5+vgggAAIIIwxAAAAAAAAAAACAAogjjEKMQAACiCDqOn68AAAgqk2RWdQAAhiFNS69TAAAkGUkyijoAAEUZQQBJMmoyxyFJMscpijo=",
+      "cameraAttractors": [
+        {
+          "position": [
+            150.48303,
+            3.3010807,
+            192.86209
+          ],
+          "orientation": [
+            0,
+            -0.6691261,
+            0,
+            0.74314886
+          ],
+          "target": [
+            -25.590721,
+            6.6021614,
+            362.68243
+          ],
+          "range": 6.57,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

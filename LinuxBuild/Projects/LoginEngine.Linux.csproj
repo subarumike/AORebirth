@@ -33,11 +33,27 @@
     <ProjectReference Include="SmokeLounge.AOtomation.Messaging.Linux.csproj" />
     <ProjectReference Include="Translations.Linux.csproj" />
     <ProjectReference Include="Utility.Linux.csproj" />
+    <ProjectReference Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.World.Contracts/AORebirth.World.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="$(AORebirthRepositoryRoot)/AORebirth/Config/Config.xml">
       <Link>Config.xml</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="$(AORebirthRepositoryRoot)/AORebirth/Config/NameFilter.json">
+      <Link>Config/NameFilter.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="$(AORebirthRepositoryRoot)/GameData/NewCharacter.json">
+      <Link>GameData/NewCharacter.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="$(AORebirthRepositoryRoot)/GameData/StartPackages.json">
+      <Link>GameData/StartPackages.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
@@ -47,7 +63,9 @@
     <Compile Include="$(AORebirthRepositoryRoot)/LinuxBuild/Compatibility/LoginEngine/LinuxProgram.cs">
       <Link>LinuxProgram.cs</Link>
     </Compile>
+    <Compile Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.Core/GameData/GameDataPaths.cs" Link="GameData/GameDataPaths.cs" />
+    <Compile Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.Core/Text/NameFilter.cs" Link="Text/NameFilter.cs" />
   </ItemGroup>
 
-  <Import Project="../source-inventory/LoginEngine.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/LoginEngine.CompileItems.props" />
 </Project>

@@ -109,7 +109,7 @@ public sealed class AdonisWaterExitTests
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
-            string path = Path.Combine(dir.FullName, "AORebirth", "GameData", "WaterExits.json");
+            string path = Path.Combine(dir.FullName, "GameData", "WaterExits.json");
             if (File.Exists(path)) return path;
         }
         throw new FileNotFoundException("The owning checkout's water policy is required.");

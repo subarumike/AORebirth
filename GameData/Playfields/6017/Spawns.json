@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 6017,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1413696321,
+      "hashText": "TCKA",
+      "manifestHash": 1095451476,
+      "minLevel": 300,
+      "maxLevel": 300,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 30,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 180,
+      "angleW": 1,
+      "position": [
+        100.014915,
+        12.042026,
+        94.38202
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

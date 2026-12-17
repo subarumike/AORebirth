@@ -164,12 +164,12 @@ namespace ZoneEngine_New.Tests
         {
             for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
             {
-                string data = Path.Combine(dir.FullName, "AORebirth", "GameData");
-                if (File.Exists(Path.Combine(data, "Perks.json")))
+                string data = Path.Combine(dir.FullName, "GameData");
+                if (File.Exists(Path.Combine(dir.FullName, "AI_START_HERE.md")) && File.Exists(Path.Combine(data, "Perks.json")))
                     return PerkCatalog.Load(data);
             }
 
-            throw new FileNotFoundException("The tracked AORebirth/GameData/Perks.json was not found.");
+            throw new FileNotFoundException("The tracked GameData/Perks.json was not found.");
         }
 
         static ItemTemplate CreatePerk(int index)

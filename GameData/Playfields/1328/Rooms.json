@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1328,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 88,
+      "tileY1": 88,
+      "tileX2": 95,
+      "tileY2": 95,
+      "center": [
+        3.5,
+        0,
+        3.5
+      ],
+      "template": [
+        282,
+        0,
+        278
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 14
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAKQQAABBAEEAAAAAAAAAAAAAAAAAAABHGQAAZxkAAIIIIAAhAEcZZxkFEQURBhkmGQAAAAAAAAAAAAAAAAAAAAAmGQAAJhkFEQAAYggAACAAxBDEEAAAQQAAAAAAowijCAAAAAAAAAAAAAAAAIIIAAAFEeUQBREAAKghKyoAAIgh6inPOuopggijCCwyqSFMMiwy7zquOgAAiCGjCKMIySErKgAAIQDJIckhKyoLKuUQiCEAAEEAYgijCCEAIQBiCCAAIABBAAAAAAAAAAAAAAAGGSYZtFMAAM86bTJRQ6MI6ikAAOopowgGGSYZAACCCAYZxBBBAIIIIQBBACAAAAAAACAAJhkmGXhkAAAxQ7lk5BBMMm0yRxkxQ0cZbTKDCEcZxBBBAIIIIQBnGWcZZxlnGQAAAAAAAAAAAAAAAAAAIAAgAAAAJhkmGQAAAAAAAAAA8EIAAOopKyqDCAUR6inlEOopJhnqKWII5RCjCEEAYgggAAAAAAAgACAARxkAAKghAADEEMQQQQBiCEYZggjEEMQQRhlBAIIIgwghAGIIIAAAAAAAIAAmGUYZAADlEGIIYghtMq46k0v1UyAAIQAAAGIIQQDqKUwyAAAAAEEAIQBnGYghAAAhACAABREGGQAAIAAgAMQQxBAAAAAAAAAFEQYZgwjEEIMIxBA=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 1,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 79,
+      "tileY1": 89,
+      "tileX2": 83,
+      "tileY2": 95,
+      "center": [
+        1.5,
+        0,
+        2.5
+      ],
+      "template": [
+        262,
+        0,
+        278
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 10
+        }
+      ],
+      "name": "",
+      "lightmap": "AADkAAkCAACnASoCCQKHAWYByAEOA+0CyAEJAu0C7QLpASUB6QEJAgAAKgKnAUoC7gIJAgkCAABKAqcBSgJKAgkC7gIJAu4KCQIJAu4KAAAgAKMABAEgAMgBAADEAOQAAAAJAkoChwFLAmsCSwJmAWsCDgPpAekBJQEOAwAACQLuAs0CRgH3BKcBpwkqAkoC7QIvC0oCDgMAAM0CDgP3BEYBqAGMAgAATwsOA2YBXg7ICQAALwtPC80KTwsAAC4DTwtdBmYB6AnNAgAAzQqMCkYBpwnICQ4LzQrNCg4L7QoAAKwK7QqLCkYByAkJCgAAKgrpCSUByAmHEQ4jSgoqCs0aKgoAAAkKKgroCSUB6RkAAAAAJQFmCQAAJQEvAwkCJQEJAugByAHoAQAAJQFFAegBZwEqAgAAJQHIAS8DRgGjAAkKhwmiAE8LogBGAU8LLwPIAcgByAE=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 2,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 88,
+      "tileY1": 70,
+      "tileX2": 94,
+      "tileY2": 76,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        282,
+        0,
+        236
+      ],
+      "rotation": 0,
+      "doorConnections": [],
+      "name": "",
+      "lightmap": "AAAAAIIIAADCACIB4QCBAIQJYQhkEeMIYQiCCEMJpREAAGQRAwljCcURxRkAACQRAxGlGQAApRkAAMMQogiiCCMRRBEAAIIIQABAAOMIAxEAAAAAIABAACAAogiiCOIIIwkDCSQRAAAAAOEABAJCAYYS5hmnGiIBYwnlCcYhpRnKMiQZogjCCKIQQABhAAAAIABhAEQRZBHDEAAABAJCAcMQBhqoIkYSBAIoKgAAZSHjCMMQYQAAAEAAYQBEEYUZRBEAAAIBwQCEEYUZhRkjCQIBhSEjESQZogiiEEEAAAAgAEEARBFkEaIIAACBAIEA4wgDEeMQgQCBAOMQgQCiEGEAgghAAAAAIABAAAMJIxEAAAAAAABAAAAAAgEAAEQJQACiCAAAAAAAAAAAAAAAAEAApRFIKgAAQABEEaUZAAAgAAAAAxEAACAAIAAAAOIIAAAAAMIIAxE=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 3,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 88,
+      "tileY1": 79,
+      "tileX2": 94,
+      "tileY2": 85,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        282,
+        0,
+        256
+      ],
+      "rotation": 0,
+      "doorConnections": [],
+      "name": "",
+      "lightmap": "AAAAAAAAAAAgAAAAQQAAAAAAAADlEAAAAABBAAAAQQAAAMkhJhlHGckh6ikAAG0yaCGpIQsqTDIAAFJL6iksMo0yMUMAAKMI7zq0UyYZPHUAAAAA+my0U5NLAADffQAAAACuOkwyAAAAAEEAxBBiCAAAjjrqKQAARxloIY0yqSHqKRBDLDLqKQAAtFMAAAAATDIAAIMIBREAAAAAowhiCAAAzzoLKqghowiOOm0yrjqpIeUQYggAAEEAYghHGYghZxkAAMQQYgjJITFDrjrJIcQQMUNSS+opJhlHGYMIAABBAIMIySELKkwyAAAGGYMIEEOzS/VTbTIGGZhkk0sQQ+opAADEEAAAYgjEEAsqbTIAACYZJhmDCCYZIQBnGeUQTDKzSwAAJhmuOqMIZxkAANps5BBtMgAALDKDCCYZAADEEEEAYggFEWIIYggrKo46IABBACEAYgg=",
+      "cameraAttractors": []
+    }
+  ]
+}

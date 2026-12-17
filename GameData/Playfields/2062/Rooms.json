@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 2062,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 3,
+      "tileY1": 32,
+      "tileX2": 8,
+      "tileY2": 37,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        196,
+        5,
+        196
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 88
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAACRCAABCKcM5YinjOaVS4zmlUgIhQilCKaMxZErDOeQ5BEKHcwRCAACFUsEYAiHBGOEYAiHBGARCozEEQqMxBEJiKYVSBEJCKSIhQikiISIhQikkQsM5JELjOQZjAAAkQsM5xVpESsVaRErDOYMxJELDOSRChVJESgAAREpkSuVaJmMGY+M5ZEqFUsVaYiliKWIpREpESuVaKIQAAERKRErFWgZjBmPjOURKZEqlUgAAAAAAAAAAAADFWgiEAADjOQRCREqFUoVSozHjOSRCREoAAAAAAAAAAAAAREomYwAAAACDMcM5BEIEQkIpgzHjOeVagzHjOSRCAiECIQIhozGjMcM5JEKDMQIh4RgCIeEY4RgiIeM5gzHjOYMxRErDOUIphVLjOWVK4zliKSIhwzlCKcM5REoEQoVSAABESmZrZmujMSRCZErlWsVaIiEiISIhxVpkSmRKqZTFWiRCRErFWoVSxVpESsVaZErjOWRKAABESsVaJmMmY8M5JEJkSsVaAAAAAAAAAAAAAMVaKITFWgAAhVLne+d74zlkSqVSRmtGa0IpQilCKUZrhVKFUuy9JmMmY8VaBmMGY4VShVIAAIVSJmOHc4dz4zlkSoVSBmMAAAAAYilkSgAAJmPpnKVSAABkSqdzp3PDOURKhVImYwZjIiEiIUIpBmOFUmRKSq3lWuZapVLlWuVaZEpkSgAAZErlWkZrRmvDOURKhVLlWkIpQilCKWRKRErlWomUAAAAAIMxJELjOcVah3OlUodzIiGDMYMx4zkGY2RKREqlUmRKAADhGAAAAAAAAAIh4RilUgRCZEoEQgAA4zlkSgIhAAACISRCJELpnAAA4znlWgZjgzHjOaVSAABlSiiEKISjMURKhVJma0ZrIiECISIhRmulUqVSDucAAAiE53tESgZjozEkQmRKRmsGY0zOAiECIQIhAiFkSiIhIiGlUoVShVKFUiIhAiGlUmVKIiGlUgAAAABgCGAIAAAAAGAIwRgAAGAIAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAADDOSZjBmNCKaMxBEKlUkRK4RjhGAIhREpESiRCx3sAAARCZErFWsVaozHkOYVSgzFESgAAAAAAAAAAAABkSoMxAAAAAAAAAAAAAGZrQilESkRKAiFCKSRC",
+      "cameraAttractors": [
+        {
+          "position": [
+            197.15695,
+            8,
+            196.8706
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            194.8881,
+            7.9984674,
+            194.87013
+          ],
+          "range": 4.75,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

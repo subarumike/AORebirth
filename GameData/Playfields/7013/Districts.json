@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 7013,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 25,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Antiques",
+      "centre": [
+        100,
+        0,
+        100
+      ],
+      "stats": [
+        0,
+        65535,
+        24,
+        30,
+        33,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 0,
+          "value": 1
+        },
+        {
+          "id": 10,
+          "value": 2
+        },
+        {
+          "id": 4,
+          "value": 2
+        }
+      ],
+      "spawnPoints": []
+    }
+  ]
+}

@@ -1,0 +1,856 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 4312,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 2500,
+  "zoneToDistrictMap": "AAAAGxsbGxsbGxsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbGxsbGxsbGxsAABISEhISEhISEhISEgAAAAAAAAAAABoaGhoaGgAAAAAAAAAAAAAAABsbGxsbGxsbGwAAEhISEhISEhISEhISEhISAAAAABoaGhoaGhoaGgAAAAAAAAAAAAAAGxsbGxsbGxsbABISEgAAAAAAAAAAABISEhISAAAUFBoaGhoaGhoaAAAAAAAAAAAAAAAbGxsbGxsbGxsAEhISAAAAAAAAAAAAAAAAEhIAABQUGhoaGhoaGhoaAAAAAAAAAAAAABsbGxsbGxsbAAASEgAAAAAAAAAAAAAAAAASEgAAFBQaGhoaGhoaGhoAAAAAAAAAAAAbGxsbGxsbGwAAABISAAAAAAAAAAAAAAAAABISAAAAGhoaGhoaGhoaGgAAAAAAAAAAABsbGxsbGxsAAAAAEhIAAAAAAAAAAAAAAAAAEhIAAAAAGhoaGhoaGhoaAAAAAAAAAAAAAAQEBAQEAAAAAAASEgAAAAAAAAAAAAAAAAASEgAAAAAaGhoaGhoaGhoAAAAAAAAAAAAABAQEBAAPDw8PAAASEgAAAAAAAAAAAAAAABISAAAAABoaGhoaGhoaGgAAAAAAAAAAAAQEBAQEDw8PDw8PEBAQAAAAAAAAAAAAAAAAEhIAAAAAAAAAABoaGgAAAAAAAAAAAAAABAQEBAAPDw8PDw8QEBAAAAAAAAAAAAAAAAASEgAAGBgYGBgYAAAAAAAAGRkZGRkZAAAEBAQEAA8PDw8PDxAQEBAAAAAAAAAAAAAAABISABgYGBgYGBgYAAAAAAAZGRkZGRkABAQEBAQAAA8PDw8AEBAQEAAAAAICAgAAAAAAEhIAGBgYGBgYGBgYAAAAABkZGRkZGQAEBAQEBAQAAAAAAAAAAAAAAAAAAgICAAAAAAAAEgAYGBgYGBgYGBgAAAAAGRkZGRkZAAQEBAQEBAQAAAAAAAAAAAAAAAACAgIAAAAAAAASABgYGBgYGBgYGBgAAAAZGRkZGRkABAQEBAQEBAAAAAAAAAAAAAAAAAICAgAAAAAAEhIAGBgYGBgYGBgYGAAAABkZGRkZGQAEBAQEBAQEBAAAAAAAAAAAERERAgICERERAAASEgAAGBgYGBgYGBgAAAAAGRkZGRkZAA4ODg4ODg4EAAAAAAAAABERERECAgIRERERAAASEgAAAAAYGBgYAAAAAAAZGRkZGRkADg4ODg4ODgQAAAAAAAAAEREHBwcHBwcREREAABISAAAAAAAAAAEBAQEBAQEBAQAAAAAODg4ODg4OBAAAAAAAAAAREQcHBwcHBxEREQAAABIAAAAAAAEBAQEBAQEBAQEBAAAAAA4ODg4ODg4EAAAAAAAAABERBwcHBwcHERERAAAAEgAAAAABAQEBAQEBAQEBAQEBAQAADg4ODg4ODgQAAAAAAAAAEREHBwcHBwcREREAAAASEgAAAAEBAQEBAQEBAQEBAQEBAAAODg4ODg4OBAAAAAAAAAAREQcHBwcHBxEREQAAABISAAABAQEBAQEBAQEBAQEBAQEAAA4ODg4ODg4EAAAAAAAAABEREREICBERERERAAAAEhIAAAEBAQEBAQEBAQEBAQEBAQAADg4ODg4ODgQAAAAAAAAAABEREQgIEREREQAAAAAAEgAAAQEBAQEBAQEBAQEBAQEBAQAODg4ODg4OBAAAAAAAAAAAERERCAgVFRUVAAAAAAASAAABAQEBAQEBAQEBAQEBAQEBAAQEBAQEBAQEAAAAAAAAAAAAEREICBUVFRUAAAAAABISAAEBAQEBAQEBAQEBAQEBAQEABAQEBAQEBAQAAAAAAAAAAAAAAAkJFRUVFQAAAAAAEhIAAQEBAQEBAQEBAQEBAQEBAQAEBAQEBAQEBAAAAAAAAAAACQkJCQkVFRUVAAAAAAASEgABAQEBAQEBAQEBAQEBAQEAAAQEBAQEBAQEAAAAAAAAAAAJCQkJCQkJCQkAAAAAABISEgABAQEBAQEBAQEBAQEBAQAABAQEBAQEBAAAAAAAAAAJCQkJCQkJCQkJCQAAAAAAABISAAABAQEBAQEBAQEBAQEAAAAEBAQEBAQAAAAAAAAAAAkJCQkJCQkJCQkJAAAAAAAAEhIAAAABAQEBAQEBAQEBAAAAAAQEBAQEBAAAAAAAAAAACQkJCQkDAwMDCQkAAAAAAAASEgAAAAAAAQEBAQEBAAAAAAAABAQEBAQAAAUAAAAAAAAGBgYGBgMDAwMAAAAAAAAAEhIAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAANDQUAAAAAAAYGBgYGAwMDAwAAAAAAAAASEgAAAAAAAAAAAAAAAAAAAAAAAAQEBAQFDQ0NBQUAAAAABgYGBgYDAwMDAAAAAAAAABISAAAXFxcXFxcXFxcXFxcAAAAABAQEBAUNDQ0NBQAAAAAGBgYGBgMDAwMAAAAAAAAAEhIAABcXFxcXFxcXFxcXFwAAAAAEBAQEBQ0NDQ0FAAAAAAAAAwMDAwMDAwMAAAAAAAAAEhIAFxcXFxcXFxcXFxcXAAAAAAQEBAQFDQ0NDQUAAAAAAAADAwMDAwMDAwMAAAAAAAASEgAXFxcXFxcXExMXFxcAAAAABAQEBAUFDQ0NBQAAAAAAAAMDAwMDAwMDAwAAAAAAAAAAABcXFxcXFxcTExcXFwAAAAAEBAQEBAUNDQ0FAAAAAAAAAAMDAwMDAwMDAAAAAAAAAAAAFxcXFxcXFxMTFxcXAAAAAAQEBAQEAAUNDQUAAAAAAAAAAAADAwMDAwMAAAAAAAAAAAAXFxcXFxcXFxcXFxcAAAAABAQEBAQABQUFBQAAAAAAAAAACgoKCgoKCgoAAAAAAAAAABcXFxcXFxcXFxcXFwAAAAAEBAQEBAQABQUADAwMDAAAAAAKCgoKCgoKChYWFhYAAAAAFxcXFxcXFxcXFxcXAAAAAAQEBAQEBAAAAAAMDAwMDAAAAAoKCgoKCgoKFhYWFgAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEAAAAAAwMDAwMDAwMCgoKCgoKCgoWFhYWAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQAAAAADAwMDAwMDAwKCgoKCgoKChYWFhYAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAMDAwMDAsLCwsLCwsLCwsLCwsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQAAAAAAAAAAAAACwsLCwsLCwsLCwsLCwAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "District1",
+      "centre": [
+        1060,
+        17.400002,
+        1020
+      ],
+      "stats": [
+        210,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Swamp2",
+      "centre": [
+        1700,
+        47.4,
+        1060
+      ],
+      "stats": [
+        220,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "Portal",
+      "centre": [
+        860,
+        0,
+        620
+      ],
+      "stats": [
+        215,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 3,
+      "name": "Ruins",
+      "centre": [
+        860,
+        49.2,
+        1540
+      ],
+      "stats": [
+        218,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 15,
+          "value": 100
+        }
+      ],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 4,
+      "name": "Upper nascense",
+      "centre": [
+        180,
+        105.00001,
+        1220
+      ],
+      "stats": [
+        210,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 5,
+      "name": "Gypsie Camp",
+      "centre": [
+        420,
+        0,
+        1620
+      ],
+      "stats": [
+        215,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 6,
+      "name": "Forest Ore",
+      "centre": [
+        700,
+        49.2,
+        1420
+      ],
+      "stats": [
+        214,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 7,
+      "name": "DistrictLC2",
+      "centre": [
+        860,
+        31.800001,
+        860
+      ],
+      "stats": [
+        214,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 8,
+      "name": "DistrictLC3",
+      "centre": [
+        860,
+        0,
+        1060
+      ],
+      "stats": [
+        219,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 9,
+      "name": "DistrictLC4",
+      "centre": [
+        820,
+        32.4,
+        1260
+      ],
+      "stats": [
+        210,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 10,
+      "name": "DistrictLC5",
+      "centre": [
+        900,
+        31.2,
+        1820
+      ],
+      "stats": [
+        223,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 11,
+      "name": "DistrictLC6",
+      "centre": [
+        900,
+        0,
+        1980
+      ],
+      "stats": [
+        225,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 12,
+      "name": "DistrictLC7",
+      "centre": [
+        580,
+        70.200005,
+        1860
+      ],
+      "stats": [
+        224,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 13,
+      "name": "Gypsie Camp2",
+      "centre": [
+        340,
+        60.600002,
+        1540
+      ],
+      "stats": [
+        214,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 14,
+      "name": "Upper nascense2",
+      "centre": [
+        180,
+        96.600006,
+        900
+      ],
+      "stats": [
+        241,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 15,
+      "name": "DistrictLC8",
+      "centre": [
+        380,
+        100.8,
+        460
+      ],
+      "stats": [
+        221,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 16,
+      "name": "DistrictLC9",
+      "centre": [
+        580,
+        0,
+        500
+      ],
+      "stats": [
+        219,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 17,
+      "name": "DistrictLC935",
+      "centre": [
+        900,
+        0,
+        980
+      ],
+      "stats": [
+        217,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 18,
+      "name": "DistrictLC0",
+      "centre": [
+        1140,
+        49.800003,
+        540
+      ],
+      "stats": [
+        217,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 19,
+      "name": "Swamp22",
+      "centre": [
+        1700,
+        28.2,
+        1620
+      ],
+      "stats": [
+        260,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 20,
+      "name": "DistrictLC11",
+      "centre": [
+        1300,
+        0,
+        180
+      ],
+      "stats": [
+        218,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 21,
+      "name": "Overlooking Nascense",
+      "centre": [
+        940,
+        51.000004,
+        1140
+      ],
+      "stats": [
+        210,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 22,
+      "name": "The Outer Edge",
+      "centre": [
+        1180,
+        51.000004,
+        1860
+      ],
+      "stats": [
+        223,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 23,
+      "name": "Swamp",
+      "centre": [
+        1620,
+        42,
+        1620
+      ],
+      "stats": [
+        220,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 24,
+      "name": "Swamp4",
+      "centre": [
+        1420,
+        48.600002,
+        580
+      ],
+      "stats": [
+        220,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 25,
+      "name": "Redeemed Village",
+      "centre": [
+        1860,
+        64.200005,
+        580
+      ],
+      "stats": [
+        220,
+        66,
+        66,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 26,
+      "name": "Ergo",
+      "centre": [
+        1540,
+        62.4,
+        220
+      ],
+      "stats": [
+        270,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 27,
+      "name": "Upper nascense South",
+      "centre": [
+        260,
+        105.00001,
+        140
+      ],
+      "stats": [
+        210,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

@@ -23,8 +23,8 @@ SOURCE_MANIFEST = "docs/generated/missions/location-reconciliation/source-manife
 AUDIT_OFFERS = "docs/generated/missions/destination-duplicate-audit/offer-audit-inventory.jsonl.gz"
 AUDIT_REQUESTS = "docs/generated/missions/destination-duplicate-audit/request-audit-inventory.jsonl.gz"
 ELIGIBILITY = "docs/generated/missions/destination-eligibility-analysis/mission-offer-analysis-inventory.jsonl.gz"
-PLACEMENTS = "AORebirth/GameData/Missions/Destinations/MissionEntrancePlacements.json"
-LEVELS = "AORebirth/GameData/Missions/Source/MissionLevels.csv"
+EVIDENCE_PLACEMENTS = "AORebirth/GameData/Missions/Destinations/MissionEntrancePlacements.json"
+LEVELS = "GameData/Missions/Source/MissionLevels.csv"
 RETAINED = "docs/reference/missions/modern-capture/level2-slider-discovery/raw"
 ORIGINALS = Path("C:/Users/Mike/AppData/Local/AOSharp/MissionOfferHarvester/sessions")
 ARCHIVE = Path("D:/AORebirthCaptures/sessions/Mission-harvester")
@@ -111,7 +111,7 @@ def extract(root):
     require(len(audit_offers) == 93185 and set(audit_offers) == set(eligibility), "Pinned offer populations differ")
     require(len(audit_requests) == 18642, "Pinned request population differs")
 
-    placement_rows = json.loads(blob(PLACEMENTS))["Placements"]
+    placement_rows = json.loads(blob(EVIDENCE_PLACEMENTS))["Placements"]
     coordinates = {}
     for placement in placement_rows:
         key = tuple(placement[field] for field in ("PlayfieldId", "LocalXBits", "LocalYBits", "LocalZBits"))

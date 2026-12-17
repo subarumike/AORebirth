@@ -32,9 +32,9 @@ existing standalone shop. Supply `--playfield-npcs` to review standalone shop
 ownership. Preserve known family structure when authoring a family. A capture
 frequency alone does not establish an original branch weight.
 
-Keep capture manifests, observations and reviewed private catalog values in the
-owning ignored workspace. Stage the resulting edits through the existing
-GameData reconciliation and validation workflow.
+Keep capture manifests, raw observations and draft plans in the owning ignored
+workspace. Apply reviewed changes to the official repository's `GameData/`
+catalogs. Validate and commit them with the corresponding playfield edits.
 
 To inventory unresolved points across playfields, pass all playfields with
 fallbacks to the production inspector with `-Playfield`. Then run the global

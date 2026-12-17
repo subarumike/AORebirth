@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1321,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 44,
+      "tileY1": 79,
+      "tileX2": 49,
+      "tileY2": 85,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        206,
+        0,
+        262
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 83
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAGgZAAAAAGIAAAAAAAAAAAAAAAAAAAAFEQAAAAAAAEcRAAAAAOUQAAAAAAAAAAAAAAAAxAgAAKMIxAgAAAAAAAAAAMkhAACjCPVLYgAAAMQIowjKIQAAxAjlEAAACyIAAMohpAh4VOUQTCoAACEA5RDlEEwqTCrJIcohAABiAPVLiBkAACAAAAAAACAA5RAAAOshAABiAFhUYggAAEwqCyL1S3hUAADrIQsiWFQAAKkZIAAAAAAAIAAFEQAA6yEAAFdMYgjEEEwqCyIsKldM6yELIldMLCqpGSAAAAAAACAABREAAKkhAADVQ2IAySHECGgZxAjECMkhAAAFEYMIBhEAAAAAAAAAAAAAAAAAAAAAyiE3TNVDySHKIdVDN0zECMQIyiHJIYMIgwhHGWcZAAAAAAAAIAAgAAAA5RAAAGIIgwgAAEcZAAAAAKMIAADlEMQILCoAAKMIAAAAAKMIpAjlEG0qAAAAANVDowjlECwqAABiAAAAAAAAAAAA5RAAACwq",
+      "cameraAttractors": []
+    },
+    {
+      "index": 1,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 42,
+      "tileY1": 88,
+      "tileX2": 48,
+      "tileY2": 95,
+      "center": [
+        2.5,
+        0,
+        3.5
+      ],
+      "template": [
+        206,
+        0,
+        290
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 18
+        }
+      ],
+      "name": "",
+      "lightmap": "AADgAKMRAAmCEaMRghFiCYIRYglkEWMRIxokGmUahRoAAIQRhBHEESQahRokGiQahiKFGgAAowhCCWMRYgjAAIIRgxHgAAAAgxFCCYMIAACkEYQRZBEEGoYaQgliCYMRpBEEGgAAghHjEaIRAxKlEcUZoxHEESYaAADmGSYaIAkFGgAAAABAAAAA4AgACcAIwABACaMRJBoEGoEJQgDBEQISAACmOkEJYQliGoMaAABDGqER4hHEGiUjAxLmGcQaxBolI2crpiJDGgAA4xFEGkgi6SpEGgAAqSLpKmAJhyJAAAAAwAggCQAJoAmlGmIIAAlhCcERBCPiEWIayTMEI0crYhqPOxZMRysAAPVLFkykCI4qQAAAAIAJQAkgEiUjAABhEoAJxCvgEmk0xCvgEuASwBIAEqAJ4BJBAEEARxnECAAAAADgEgAAfmX1Sz1lpAhyO0EAQQBHGUcZQiEAAMAJYAmgEqASyGsAG8AJABvAJMASABugJMAkAADAG6AkgBIALQAbAAAgAOAJYAlgACAAQAAgAKASwBIAAOAJQBsACWAAAABALQAbwAAAAAAAoCQgLcASoAAAAMAbICSgLWAb4ADAEoAAoAA=",
+      "cameraAttractors": []
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "ABGU": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "ACFJ": {
+    "Hates": [
+      0
+    ]
+  },
+  "AINL": {
+    "Support": {
+      "StartupNanoId": 268372,
+      "PulseNanoId": 268363,
+      "FirstPulseSeconds": 1.354,
+      "RepeatSeconds": 2,
+      "LifetimeSeconds": 21.526
+    }
+  },
+  "AKKH": {
+    "Detection": { "ForwardMeters": 40, "ArcDegrees": 180, "AllDirectionsMeters": 15 },
+    "CurrentNanoDrain": { "NanoId": 260268, "Percent": 2 }
+  },
+  "AORADS": {
+    "Support": {
+      "StartupNanoId": 227708,
+      "SpawnNanoId": 262722
+    }
+  },
+  "ARDJOP": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "ARLDGO": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "AROGPX": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "ARSDUA": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "ASSU": {
+    "Pets": {
+      "MaxPets": 2,
+      "MaxPetsPerType": null,
+      "SummonIntervalSeconds": 1,
+      "RespawnDelaySeconds": 10,
+      "RetryDelaySeconds": 1
+    }
+  },
+  "ATDE": {
+    "Support": {
+      "PulseNanoId": 262715,
+      "FirstPulseSeconds": 3.609,
+      "LifetimeSeconds": 5.68
+    }
+  },
+  "LITH": {
+    "Pets": {
+      "MaxPets": 4,
+      "MaxPetsPerType": null,
+      "SummonIntervalSeconds": 1,
+      "RespawnDelaySeconds": 10,
+      "RetryDelaySeconds": 1
+    }
+  },
+  "BYWH": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "CACZ": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "CETH": {
+    "Pets": {
+      "MaxPets": 4,
+      "MaxPetsPerType": 1,
+      "SummonIntervalSeconds": 1,
+      "RespawnDelaySeconds": 10,
+      "RetryDelaySeconds": 1
+    }
+  },
+  "CHKZ": {
+    "Detection": { "ForwardMeters": 40, "ArcDegrees": 180, "AllDirectionsMeters": 15 },
+    "Support": { "SpawnNanoId": 268599 }
+  },
+  "CRDY": {
+    "Hates": [
+      0
+    ]
+  },
+  "CZKH": {
+    "Detection": { "ForwardMeters": 40, "ArcDegrees": 180, "AllDirectionsMeters": 15 },
+    "Support": {
+      "WearSummons": [
+        {
+          "NanoId": 268535, "Hash": "AORADS", "Level": 125, "ActivateOnCombatPulse": true,
+          "Offsets": [[8, 8], [-8, 8], [8, -8], [-8, -8]]
+        },
+        {
+          "NanoId": 268540, "Hash": "AORADS", "Level": 125, "ActivateOnCombatPulse": true,
+          "Offsets": [[8, 8], [-8, 8], [8, -8], [-8, -8]]
+        },
+        {
+          "NanoId": 268545, "Hash": "AORADS", "Level": 125, "ActivateOnCombatPulse": false,
+          "Offsets": [[8, 8], [-8, 8], [8, -8], [-8, -8]]
+        },
+        {
+          "NanoId": 268550, "Hash": "AORADS", "Level": 125, "ActivateOnCombatPulse": false,
+          "Offsets": [[8, 8], [-8, 8], [8, -8], [-8, -8]]
+        },
+        {
+          "NanoId": 268557, "Hash": "ALLR", "Level": 125, "ActivateOnCombatPulse": false,
+          "Offsets": [[9, 8], [-9, 8], [8, 8], [-8, 8], [8, -8], [-8, -8]]
+        },
+        {
+          "NanoId": 268564, "Hash": "AORADS", "Level": 125, "ActivateOnCombatPulse": false,
+          "Offsets": [[8, 8], [-8, 8], [8, -8], [-8, -8], [9, -8], [-9, -8]]
+        }
+      ]
+    }
+  },
+  "HATH": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "IAKA": {
+    "Detection": { "ForwardMeters": 40, "ArcDegrees": 180, "AllDirectionsMeters": 15 }
+  },
+  "ICST": {
+    "Hates": [
+      220
+    ]
+  },
+  "KMEG": {
+    "Features": [
+      "Guard"
+    ]
+  },
+  "ME03": {
+    "ExcludedProximityAggroTargetGender": "Female"
+  },
+  "ME04": {
+    "ExcludedProximityAggroTargetGender": "Female"
+  },
+  "ME15": {
+    "ExcludedProximityAggroTargetGender": "Female"
+  },
+  "ME16": {
+    "ExcludedProximityAggroTargetGender": "Female"
+  },
+  "ME19": {
+    "ExcludedProximityAggroTargetGender": "Female"
+  },
+  "ME20": {
+    "ExcludedProximityAggroTargetGender": "Female"
+  },
+  "N032": {
+    "Hates": [
+      1
+    ]
+  },
+  "NEBG": {
+    "Features": [
+      "Guard"
+    ]
+  },
+  "NETH": {
+    "TriggeredSelfNanos": [
+      {
+        "NanoId": 149991,
+        "HealthBelowPercent": 50,
+        "ChancePercent": 100,
+        "MaxCastsPerFight": null,
+        "CooldownSeconds": 94
+      }
+    ]
+  },
+  "OPBW": {
+    "Hates": [
+      2
+    ]
+  },
+  "PEAK": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "QVUS": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "RPOF": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "UIDU": {
+    "Features": [
+      "Guard"
+    ]
+  },
+  "UITR": {
+    "Features": [
+      "Guard"
+    ]
+  },
+  "UOTP": {
+    "Features": [
+      "Guard"
+    ]
+  },
+  "VAWT": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "PF6553_HX1V_70d7b42c0dd96ee6": {
+    "Hates": [
+      0
+    ]
+  },
+  "PF6553_HX1V_7f2a1a2266c4e4e1": {
+    "Hates": [
+      0
+    ]
+  }
+}

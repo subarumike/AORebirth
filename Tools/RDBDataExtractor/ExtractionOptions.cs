@@ -19,12 +19,12 @@ namespace AORebirth.Tools.RDBDataExtractor
 
         [Option(
             "output-dir",
-            HelpText = "Playfield output root. Defaults to AORebirth/GameData/Playfields under the repo root.")]
+            HelpText = "Playfield output root. Defaults to GameData/Playfields under the repo root.")]
         public string OutputDirectory { get; set; }
 
         [Option(
             "gamedata-dir",
-            HelpText = "GameData root for MonsterData.json and items.dat. Defaults to AORebirth/GameData under the repo root.")]
+            HelpText = "GameData root for MonsterData.json and items.dat. Defaults to GameData under the repo root.")]
         public string GameDataDirectory { get; set; }
 
         [Option(
@@ -94,7 +94,6 @@ namespace AORebirth.Tools.RDBDataExtractor
             {
                 gameDataDirectory = Path.Combine(
                     repoRoot,
-                    "AORebirth",
                     GameDataPaths.RootFolderName);
             }
 

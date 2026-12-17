@@ -109,7 +109,7 @@ FORMULA_STATIC_INPUTS = (
     Path("docs/accepted/npc/delmus/NpcFamilyStatTemplates.json"),
     Path("docs/accepted/npc/delmus/NpcStatTemplateOverlays.json"),
 )
-PLAYFIELD_CONTENT_ROOT = Path("AORebirth/GameData/PlayfieldContent")
+PLAYFIELD_CONTENT_ROOT = Path("GameData/PlayfieldContent")
 PLAYFIELD_NPC_CONTENT_FILE_NAME = "Npcs.json"
 FORMULA_CAPTURE_SOURCE_NAMES = (
     "capture_info.json",

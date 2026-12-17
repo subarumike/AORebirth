@@ -2,6 +2,15 @@
 
 Generated: 2026-06-02
 
+## Use one public revision for engine code and runtime data
+
+On 2026-12-14 the project owner selected the official AORebirth repository as
+the authority for both. Commit runtime data changes under `GameData/` and
+navigation mesh changes through [the packed mesh workflow](PLAYFIELD_PACKAGE_SUPPLY.md).
+Keep raw extraction and research in the private content-dump workspace.
+For new releases, `CONTENT_DUMP_SHA` records the same selected public revision
+as `PUBLIC_MASTER_SHA`. The complete runtime manifest covers the restored bytes.
+
 ## Use Evidence-Backed Packet Repair
 
 Decision: Packet and gameplay behavior changes must be backed by official live capture, private-server capture, AO stripdown source, AOSharp/AODB reference evidence, or local code facts.

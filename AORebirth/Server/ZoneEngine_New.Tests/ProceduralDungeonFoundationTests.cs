@@ -261,7 +261,7 @@ public sealed class ProceduralDungeonFoundationTests
     }
 
     static JsonDocument LoadHistoricalV1Evidence() => JsonDocument.Parse(File.ReadAllText(
-        Path.Combine(RepositoryRoot(), "AORebirth", "GameData", "Missions", "Layouts.json")));
+        Path.Combine(AppContext.BaseDirectory, "Fixtures", "CapturedMissionLayouts.json")));
 
     static JsonElement OriginalV1Bundle(JsonDocument evidence, int missionType) => evidence.RootElement.EnumerateArray().Single(
         layout => layout.GetProperty("CompatibleMissionTypes").EnumerateArray().Single().GetInt32() == missionType);

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 7010,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1246710099,
+      "hashText": "JOIS",
+      "manifestHash": 1397313354,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        99.70834,
+        2.398368,
+        77.46627
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1246709317,
+      "hashText": "JOFE",
+      "manifestHash": 1162235722,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 320,
+      "angleW": 1,
+      "position": [
+        104.184715,
+        2.3636801,
+        76.13313
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

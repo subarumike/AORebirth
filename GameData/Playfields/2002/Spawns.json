@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 2002,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1128419649,
+      "hashText": "CBQA",
+      "manifestHash": 1095844419,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 180,
+      "angleW": 30,
+      "position": [
+        228.71162,
+        4.9999847,
+        176.76497
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

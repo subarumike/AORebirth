@@ -136,6 +136,22 @@ type.enum-value|UseItemOnCharacter|System.Int32:32
 type.enum-value|UseItemOnItem|System.Int32:5
 type.enum-value|Walk|System.Int32:17
 type.end|AORebirth.Enums.ActionType
+type.begin|AORebirth.Enums.AmmoType
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|Arrows|System.Int32:5
+type.enum-value|Bullets|System.Int32:2
+type.enum-value|Energy|System.Int32:1
+type.enum-value|Flamethrower|System.Int32:3
+type.enum-value|Grenades|System.Int32:6
+type.enum-value|None|System.Int32:0
+type.enum-value|Rockets|System.Int32:8
+type.enum-value|SelfPowered|System.Int32:10
+type.enum-value|ShotgunShells|System.Int32:4
+type.end|AORebirth.Enums.AmmoType
 type.begin|AORebirth.Enums.ArmorSlots
 type.kind|enum
 type.modifiers|sealed
@@ -252,6 +268,7 @@ type.enum-underlying|System.Int32
 type.enum-flags-attribute|true
 type.enum-value|AlienInvasion|System.Int32:8
 type.enum-value|AlienInvasionPreOrder|System.Int32:16
+type.enum-value|All|System.Int32:2047
 type.enum-value|LegacyOfTheXan|System.Int32:128
 type.enum-value|LegacyOfTheXanPreOrder|System.Int32:256
 type.enum-value|LostEden|System.Int32:32
@@ -290,11 +307,12 @@ type.enum-value|AttractorMesh|System.Int32:53055
 type.enum-value|AudioEffect|System.Int32:53011
 type.enum-value|BackMesh|System.Int32:53037
 type.enum-value|CanFly|System.Int32:53138
+type.enum-value|CastChance|System.Int32:53089
 type.enum-value|CastNano|System.Int32:53051
 type.enum-value|CastNano2|System.Int32:53242
 type.enum-value|CastNanoIfPossible|System.Int32:53206
 type.enum-value|CastNanoIfPossibleOnFightTarget|System.Int32:53212
-type.enum-value|CastStunNano|System.Int32:53089
+type.enum-value|CastOnPets|System.Int32:53240
 type.enum-value|CatMesh|System.Int32:53023
 type.enum-value|ChangeActionRestriction|System.Int32:53067
 type.enum-value|ChangeBodyMesh|System.Int32:53054
@@ -472,7 +490,6 @@ type.enum-value|Texture|System.Int32:53039
 type.enum-value|TimedEffect|System.Int32:53014
 type.enum-value|ToggleFlag|System.Int32:53141
 type.enum-value|Tracer|System.Int32:53180
-type.enum-value|Undefined|System.Int32:53240
 type.enum-value|UploadNano|System.Int32:53019
 type.enum-value|VisualEffect|System.Int32:53010
 type.enum-value|WayPoint|System.Int32:53056
@@ -537,17 +554,16 @@ type.enum-value|CanBeTemplateItem|System.Int32:8
 type.enum-value|DefaultTarget|System.Int32:16384
 type.enum-value|DisableFalling|System.Int32:536870912
 type.enum-value|DisableStatelCollision|System.Int32:-2147483648
+type.enum-value|Disabled|System.Int32:64
 type.enum-value|HasAnimation|System.Int32:131072
 type.enum-value|HasDamage|System.Int32:1073741824
 type.enum-value|HasEnergy|System.Int32:4194304
-type.enum-value|HasMultiplecount|System.Int32:32
 type.enum-value|HasRotation|System.Int32:262144
 type.enum-value|HasSentFirstIir|System.Int32:2097152
 type.enum-value|IllegalClan|System.Int32:16777216
 type.enum-value|IllegalOmni|System.Int32:33554432
 type.enum-value|ItemSocialArmour|System.Int32:256
 type.enum-value|ItemTextureOverride|System.Int32:32768
-type.enum-value|Locked|System.Int32:64
 type.enum-value|MirrorInLeftHand|System.Int32:8388608
 type.enum-value|ModifiedDescription|System.Int32:2
 type.enum-value|ModifiedName|System.Int32:4
@@ -556,6 +572,7 @@ type.enum-value|NoSelectionIndicator|System.Int32:1024
 type.enum-value|Null|System.Int32:65536
 type.enum-value|Open|System.Int32:128
 type.enum-value|Repulsive|System.Int32:8192
+type.enum-value|Special|System.Int32:32
 type.enum-value|Stationary|System.Int32:4096
 type.enum-value|TellCollision|System.Int32:512
 type.enum-value|TurnOnUse|System.Int32:16
@@ -598,6 +615,7 @@ type.enum-underlying|System.Byte
 type.enum-flags-attribute|false
 type.enum-value|Equipment|System.Byte:4
 type.enum-value|Head|System.Byte:0
+type.enum-value|Helmet|System.Byte:2
 type.end|AORebirth.Enums.MeshLayer
 type.begin|AORebirth.Enums.MoveDirections
 type.kind|enum
@@ -629,6 +647,28 @@ type.enum-value|SocialTemp|System.Int32:9
 type.enum-value|Swim|System.Int32:4
 type.enum-value|Walk|System.Int32:2
 type.end|AORebirth.Enums.MoveModes
+type.begin|AORebirth.Enums.NanoFlags
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|true
+type.enum-value|BreakOnAttack|System.Int32:8
+type.enum-value|BreakOnDebuff|System.Int32:128
+type.enum-value|BreakOnSpellAttack|System.Int32:32
+type.enum-value|CannotRefresh|System.Int32:8388608
+type.enum-value|DontRemoveOnDeath|System.Int32:2097152
+type.enum-value|Interruptable|System.Int32:168
+type.enum-value|IsBuff|System.Int32:65536
+type.enum-value|IsHostile|System.Int32:32768
+type.enum-value|NoRemoveNoNCUFriendly|System.Int32:256
+type.enum-value|NoResistCannotFumble|System.Int32:2
+type.enum-value|NoTimerNotify|System.Int32:524288
+type.enum-value|None|System.Int32:0
+type.enum-value|NotRemovable|System.Int32:16384
+type.enum-value|RemoveOnZone|System.Int32:8704
+type.enum-value|WantCollision|System.Int32:-2147483648
+type.end|AORebirth.Enums.NanoFlags
 type.begin|AORebirth.Enums.Operator
 type.kind|enum
 type.modifiers|sealed
@@ -705,11 +745,17 @@ type.enum-value|KullNumberOf|System.Int32:65
 type.enum-value|LessThan|System.Int32:1
 type.enum-value|MinMaxLevelCompare|System.Int32:54
 type.enum-value|MonsterTemplate|System.Int32:57
+type.enum-value|MustAlliedCombat|System.Int32:135
+type.enum-value|MustBeAbleToTeleport|System.Int32:124
+type.enum-value|MustBeCastersPet|System.Int32:118
+type.enum-value|MustBeInRaid|System.Int32:121
+type.enum-value|MustNotAlliedCombat|System.Int32:136
 type.enum-value|Not|System.Int32:42
 type.enum-value|NotBitAnd|System.Int32:107
 type.enum-value|NumberOfItems|System.Int32:67
 type.enum-value|ObtainedItem|System.Int32:108
 type.enum-value|OnCaster|System.Int32:100
+type.enum-value|OnFightingTarget|System.Int32:110
 type.enum-value|OnGeneralBeholder|System.Int32:37
 type.enum-value|OnInvalidTarget|System.Int32:28
 type.enum-value|OnInvalidUser|System.Int32:30
@@ -739,7 +785,6 @@ type.enum-value|True|System.Int32:98
 type.enum-value|Unequal|System.Int32:24
 type.enum-value|Unknown|System.Int32:255
 type.enum-value|Unknown2|System.Int32:272
-type.enum-value|Unknown3|System.Int32:110
 type.enum-value|UseLocation|System.Int32:88
 type.enum-value|User|System.Int32:16
 type.end|AORebirth.Enums.Operator
@@ -1029,7 +1074,6 @@ type.enum-value|invaderskilled|System.Int32:615
 type.enum-value|inventoryid|System.Int32:55
 type.enum-value|inventorytimeout|System.Int32:50
 type.enum-value|ip|System.Int32:53
-type.enum-value|isfightingme|System.Int32:410
 type.enum-value|isreadonly|System.Int32:435
 type.enum-value|isvehicle|System.Int32:658
 type.enum-value|itemanim|System.Int32:99
@@ -1155,6 +1199,7 @@ type.enum-value|npcvicinityplayers|System.Int32:518
 type.enum-value|nplevelup|System.Int32:604
 type.enum-value|npperskill|System.Int32:605
 type.enum-value|numattackeffects|System.Int32:291
+type.enum-value|numberoffightingopponents|System.Int32:410
 type.enum-value|numberofitems|System.Int32:396
 type.enum-value|numberofteammembers|System.Int32:587
 type.enum-value|numberonhatelist|System.Int32:529
@@ -1860,6 +1905,69 @@ type.method|public instance special-name System.Void set_LastName(System.String 
 type.method|public instance special-name System.Void set_PasswordHash(System.String value)
 type.method|public instance special-name System.Void set_Username(System.String value)
 type.end|AORebirth.Interfaces.Persistence.Accounts.NewGameAccountData
+type.begin|AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageCatalog
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartProfessionPackage> packages)
+type.property|public instance System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartProfessionPackage> Packages {get:public;set:none}
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartProfessionPackage> get_Packages()
+type.end|AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageCatalog
+type.begin|AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageItem
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Int32 placement,System.Int32 lowId,System.Int32 highId,System.Int32 quality,System.Int32 count)
+type.constructor|public instance .ctor(System.Int32 placement,System.Int32 lowId,System.Int32 highId,System.Int32 quality,System.Int32 count,System.Collections.Generic.IReadOnlyDictionary<System.Int32,System.Int32> genderTemplates)
+type.property|public instance System.Int32 Count {get:public;set:none}
+type.property|public instance System.Int32 HighId {get:public;set:none}
+type.property|public instance System.Int32 LowId {get:public;set:none}
+type.property|public instance System.Int32 Placement {get:public;set:none}
+type.property|public instance System.Int32 Quality {get:public;set:none}
+type.method|public instance special-name System.Int32 get_Count()
+type.method|public instance special-name System.Int32 get_HighId()
+type.method|public instance special-name System.Int32 get_LowId()
+type.method|public instance special-name System.Int32 get_Placement()
+type.method|public instance special-name System.Int32 get_Quality()
+type.end|AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageItem
+type.begin|AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartProfessionPackage
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Int32 professionId,System.String profession,System.String evidence,System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageItem> items,System.Collections.Generic.IReadOnlyList<System.Int32> uploadedNanos)
+type.property|public instance System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageItem> Items {get:public;set:none}
+type.property|public instance System.Collections.Generic.IReadOnlyList<System.Int32> UploadedNanos {get:public;set:none}
+type.property|public instance System.Int32 ProfessionId {get:public;set:none}
+type.property|public instance System.String Evidence {get:public;set:none}
+type.property|public instance System.String Profession {get:public;set:none}
+type.method|public instance AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartProfessionPackage ResolveForGender(System.Int32 gender)
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageItem> get_Items()
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<System.Int32> get_UploadedNanos()
+type.method|public instance special-name System.Int32 get_ProfessionId()
+type.method|public instance special-name System.String get_Evidence()
+type.method|public instance special-name System.String get_Profession()
+type.end|AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartProfessionPackage
+type.begin|AORebirth.Interfaces.Persistence.CharacterCreation.ICharacterStartPackageDao
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartPackageCatalog LoadCatalog()
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.CharacterCreation.CharacterStartProfessionPackage TryGetPackage(System.Int32 professionId)
+type.end|AORebirth.Interfaces.Persistence.CharacterCreation.ICharacterStartPackageDao
+type.begin|AORebirth.Interfaces.Persistence.Characters.AnarchistKickOutcome
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|Missing|System.Int32:0
+type.enum-value|Reached|System.Int32:2
+type.enum-value|Recorded|System.Int32:1
+type.end|AORebirth.Interfaces.Persistence.Characters.AnarchistKickOutcome
 type.begin|AORebirth.Interfaces.Persistence.Characters.CharacterActiveNanoData
 type.kind|class
 type.modifiers|sealed
@@ -1882,14 +1990,17 @@ type.modifiers|sealed
 type.serializable-attribute|false
 type.base|System.Object
 type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> Currencies {get:public;set:public}
 type.property|public instance System.Collections.Generic.IList<System.Int32> UploadedNanoIds {get:public;set:public}
 type.property|public instance System.Int32 Cash {get:public;set:public}
 type.property|public instance System.Int32 CharacterId {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> get_Currencies()
 type.method|public instance special-name System.Collections.Generic.IList<System.Int32> get_UploadedNanoIds()
 type.method|public instance special-name System.Int32 get_Cash()
 type.method|public instance special-name System.Int32 get_CharacterId()
 type.method|public instance special-name System.Void set_Cash(System.Int32 value)
 type.method|public instance special-name System.Void set_CharacterId(System.Int32 value)
+type.method|public instance special-name System.Void set_Currencies(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> value)
 type.method|public instance special-name System.Void set_UploadedNanoIds(System.Collections.Generic.IList<System.Int32> value)
 type.end|AORebirth.Interfaces.Persistence.Characters.CharacterCreditData
 type.begin|AORebirth.Interfaces.Persistence.Characters.CharacterDirectoryData
@@ -1926,27 +2037,36 @@ type.modifiers|sealed
 type.serializable-attribute|false
 type.base|System.Object
 type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim WorldCorpseOpen {get:public;set:public}
 type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> FinalStats {get:public;set:public}
 type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemLocationData> Locations {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemQualityData> Qualities {get:public;set:public}
 type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemStackData> Stacks {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> ExpectedSources {get:public;set:public}
 type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> Inserts {get:public;set:public}
 type.property|public instance System.Collections.Generic.IList<System.Int32> EmptyContainersBeforeRetire {get:public;set:public}
 type.property|public instance System.Collections.Generic.IList<System.Int32> UploadedNanoIds {get:public;set:public}
 type.property|public instance System.Int32 CharacterId {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim get_WorldCorpseOpen()
 type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> get_FinalStats()
 type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemLocationData> get_Locations()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemQualityData> get_Qualities()
 type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemStackData> get_Stacks()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> get_ExpectedSources()
 type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> get_Inserts()
 type.method|public instance special-name System.Collections.Generic.IList<System.Int32> get_EmptyContainersBeforeRetire()
 type.method|public instance special-name System.Collections.Generic.IList<System.Int32> get_UploadedNanoIds()
 type.method|public instance special-name System.Int32 get_CharacterId()
 type.method|public instance special-name System.Void set_CharacterId(System.Int32 value)
 type.method|public instance special-name System.Void set_EmptyContainersBeforeRetire(System.Collections.Generic.IList<System.Int32> value)
+type.method|public instance special-name System.Void set_ExpectedSources(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> value)
 type.method|public instance special-name System.Void set_FinalStats(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> value)
 type.method|public instance special-name System.Void set_Inserts(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> value)
 type.method|public instance special-name System.Void set_Locations(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemLocationData> value)
+type.method|public instance special-name System.Void set_Qualities(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemQualityData> value)
 type.method|public instance special-name System.Void set_Stacks(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemStackData> value)
 type.method|public instance special-name System.Void set_UploadedNanoIds(System.Collections.Generic.IList<System.Int32> value)
+type.method|public instance special-name System.Void set_WorldCorpseOpen(AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim value)
 type.end|AORebirth.Interfaces.Persistence.Characters.CharacterInventoryMutationData
 type.begin|AORebirth.Interfaces.Persistence.Characters.CharacterPersistenceCommitOutcomeUnknownException
 type.kind|class
@@ -1974,6 +2094,8 @@ type.modifiers|sealed
 type.serializable-attribute|false
 type.base|System.Object
 type.constructor|public instance .ctor()
+type.property|public instance System.Int32 AccountFlags {get:public;set:public}
+type.property|public instance System.Int32 GmLevel {get:public;set:public}
 type.property|public instance System.Int32 Id {get:public;set:public}
 type.property|public instance System.Int32 Playfield {get:public;set:public}
 type.property|public instance System.Single HeadingW {get:public;set:public}
@@ -1986,6 +2108,8 @@ type.property|public instance System.Single Z {get:public;set:public}
 type.property|public instance System.String FirstName {get:public;set:public}
 type.property|public instance System.String LastName {get:public;set:public}
 type.property|public instance System.String Name {get:public;set:public}
+type.method|public instance special-name System.Int32 get_AccountFlags()
+type.method|public instance special-name System.Int32 get_GmLevel()
 type.method|public instance special-name System.Int32 get_Id()
 type.method|public instance special-name System.Int32 get_Playfield()
 type.method|public instance special-name System.Single get_HeadingW()
@@ -1998,7 +2122,9 @@ type.method|public instance special-name System.Single get_Z()
 type.method|public instance special-name System.String get_FirstName()
 type.method|public instance special-name System.String get_LastName()
 type.method|public instance special-name System.String get_Name()
+type.method|public instance special-name System.Void set_AccountFlags(System.Int32 value)
 type.method|public instance special-name System.Void set_FirstName(System.String value)
+type.method|public instance special-name System.Void set_GmLevel(System.Int32 value)
 type.method|public instance special-name System.Void set_HeadingW(System.Single value)
 type.method|public instance special-name System.Void set_HeadingX(System.Single value)
 type.method|public instance special-name System.Void set_HeadingY(System.Single value)
@@ -2011,6 +2137,96 @@ type.method|public instance special-name System.Void set_X(System.Single value)
 type.method|public instance special-name System.Void set_Y(System.Single value)
 type.method|public instance special-name System.Void set_Z(System.Single value)
 type.end|AORebirth.Interfaces.Persistence.Characters.CharacterStateData
+type.begin|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> Inserts {get:public;set:public}
+type.property|public instance System.DateTime ClaimDateUtc {get:public;set:public}
+type.property|public instance System.Int32 CharacterId {get:public;set:public}
+type.property|public instance System.Int64 NowUtcTicks {get:public;set:public}
+type.property|public instance System.String AccountUsername {get:public;set:public}
+type.property|public instance System.String ClaimToken {get:public;set:public}
+type.property|public instance System.String ExpectedStateToken {get:public;set:public}
+type.property|public instance System.String ResultJson {get:public;set:public}
+type.property|public instance System.String StateJson {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> get_Inserts()
+type.method|public instance special-name System.DateTime get_ClaimDateUtc()
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.method|public instance special-name System.Int64 get_NowUtcTicks()
+type.method|public instance special-name System.String get_AccountUsername()
+type.method|public instance special-name System.String get_ClaimToken()
+type.method|public instance special-name System.String get_ExpectedStateToken()
+type.method|public instance special-name System.String get_ResultJson()
+type.method|public instance special-name System.String get_StateJson()
+type.method|public instance special-name System.Void set_AccountUsername(System.String value)
+type.method|public instance special-name System.Void set_CharacterId(System.Int32 value)
+type.method|public instance special-name System.Void set_ClaimDateUtc(System.DateTime value)
+type.method|public instance special-name System.Void set_ClaimToken(System.String value)
+type.method|public instance special-name System.Void set_ExpectedStateToken(System.String value)
+type.method|public instance special-name System.Void set_Inserts(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> value)
+type.method|public instance special-name System.Void set_NowUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_ResultJson(System.String value)
+type.method|public instance special-name System.Void set_StateJson(System.String value)
+type.end|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitData
+type.begin|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitResultData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitStatus Status {get:public;set:public}
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData Snapshot {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitStatus get_Status()
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData get_Snapshot()
+type.method|public instance special-name System.Void set_Snapshot(AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData value)
+type.method|public instance special-name System.Void set_Status(AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitStatus value)
+type.end|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitResultData
+type.begin|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitStatus
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|AlreadyApplied|System.Int32:1
+type.enum-value|AlreadyClaimedToday|System.Int32:2
+type.enum-value|Applied|System.Int32:0
+type.enum-value|StateChanged|System.Int32:3
+type.enum-value|TokenOwnedByAnotherAccount|System.Int32:4
+type.end|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitStatus
+type.begin|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Boolean IsLegacyImport {get:public;set:public}
+type.property|public instance System.Int32 AccountId {get:public;set:public}
+type.property|public instance System.Int32 CharacterId {get:public;set:public}
+type.property|public instance System.Nullable<System.DateTime> ClaimDateUtc {get:public;set:public}
+type.property|public instance System.String AccountUsername {get:public;set:public}
+type.property|public instance System.String ClaimToken {get:public;set:public}
+type.property|public instance System.String ResultJson {get:public;set:public}
+type.property|public instance System.String StateJson {get:public;set:public}
+type.method|public instance special-name System.Boolean get_IsLegacyImport()
+type.method|public instance special-name System.Int32 get_AccountId()
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.method|public instance special-name System.Nullable<System.DateTime> get_ClaimDateUtc()
+type.method|public instance special-name System.String get_AccountUsername()
+type.method|public instance special-name System.String get_ClaimToken()
+type.method|public instance special-name System.String get_ResultJson()
+type.method|public instance special-name System.String get_StateJson()
+type.method|public instance special-name System.Void set_AccountId(System.Int32 value)
+type.method|public instance special-name System.Void set_AccountUsername(System.String value)
+type.method|public instance special-name System.Void set_CharacterId(System.Int32 value)
+type.method|public instance special-name System.Void set_ClaimDateUtc(System.Nullable<System.DateTime> value)
+type.method|public instance special-name System.Void set_ClaimToken(System.String value)
+type.method|public instance special-name System.Void set_IsLegacyImport(System.Boolean value)
+type.method|public instance special-name System.Void set_ResultJson(System.String value)
+type.method|public instance special-name System.Void set_StateJson(System.String value)
+type.end|AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData
 type.begin|AORebirth.Interfaces.Persistence.Characters.ICharacterDao
 type.kind|interface
 type.modifiers|abstract
@@ -2031,25 +2247,89 @@ type.modifiers|abstract
 type.serializable-attribute|not-applicable
 type.base|
 type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.CharacterStateData LoadCharacter(System.Int32 characterId)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.OrgVoteCastOutcome CastOrganizationVote(System.Int32 voteId,System.Int32 characterId,System.Int32 choiceNo,System.Int64 nowUnix)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickResult RecordAnarchistKick(System.Int32 organizationId,System.Int32 kickedId,System.String kickedName,System.Int32 kickerId,System.String kickerName,System.Int32 memberQuorum,System.Int32 leaderQuorum)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedCharacterPlayedBornData LoadCharacterPlayedBorn(System.Int32 characterId)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrgLockoutData LoadOrgLockout(System.Int32 characterId)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrgMemberTaxData LoadOrgMemberTax(System.Int32 characterId)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteData LoadOrganizationVote(System.Int32 voteId)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteData LoadShownOrganizationVote(System.Int32 organizationId)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteStartResult StartOrganizationVote(System.Int32 organizationId,System.Int32 starterId,System.String description,System.Int32 durationMinutes,System.Collections.Generic.IList<System.String> choices,System.Collections.Generic.IList<System.Int32> electorateIds,System.Int64 startedUnix,System.Int64 endsUnix,System.Int64 cooldownSeconds)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationBankResult TransferOrganizationBank(System.Int32 organizationId,System.Int32 characterId,System.Boolean deposit,System.Int64 amount,System.Int64 bankCap,System.Int64 cashCap)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationCreateResult CreateOrganization(System.String name,System.Int32 leaderId,System.Collections.Generic.IList<System.Int32> memberIds,System.Int32 leaderRank,System.Int32 memberRank)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationData LoadOrganization(System.Int32 organizationId)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.WorldKillXpPending EnqueueArmorProgression(System.Guid operationId,System.Int32 characterId,AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation mutation,System.Func<System.Boolean> ownsCharacter)
+type.method|public instance abstract virtual System.Boolean CloseOrganizationVote(System.Int32 voteId,System.String status,System.String stopReason,System.Int64 nowUnix)
+type.method|public instance abstract virtual System.Boolean IsOrganizationNameTaken(System.String name,System.Int32 exceptOrganizationId)
+type.method|public instance abstract virtual System.Boolean SaveOnlineCheckpoint(System.Int32 characterId,AORebirth.Interfaces.Persistence.Characters.CharacterStateData location,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> stats)
+type.method|public instance abstract virtual System.Boolean TryApplyWorldKillXp(AORebirth.Interfaces.Persistence.Characters.WorldKillXpPending expected,AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation mutation,System.Func<System.Boolean> ownsCharacter)
 type.method|public instance abstract virtual System.Collections.Generic.IDictionary<System.Int32,System.String> LoadItemNames()
 type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> LoadStats(System.Int32 characterId)
 type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedActiveNanoData> LoadActiveNanos(System.Int32 characterId)
 type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> LoadBankItems(System.Int32 characterId)
 type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> LoadCarriedItems(System.Int32 characterId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> LoadContainerItems(System.Collections.Generic.IList<System.Int32> containerInstanceIds)
 type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> LoadContainerItems(System.Int32 containerInstanceId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedNanoLineLockData> LoadNanoLineLocks(System.Int32 characterId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedPerkLockData> LoadPerkLocks(System.Int32 characterId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedPetNameData> LoadPetNames(System.Int32 characterId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedResearchData> LoadResearch(System.Int32 characterId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedSkillLockData> LoadSkillLocks(System.Int32 characterId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<System.Int32> LoadDueActiveVoteIds(System.Int64 nowUnix)
+type.method|public instance abstract virtual System.Collections.Generic.IList<System.Int32> LoadOrganizationMemberIds(System.Int32 organizationId)
+type.method|public instance abstract virtual System.Collections.Generic.IList<System.Int32> LoadTrainedPerks(System.Int32 characterId)
 type.method|public instance abstract virtual System.Collections.Generic.IList<System.Int32> LoadUploadedNanos(System.Int32 characterId)
+type.method|public instance abstract virtual System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Characters.WorldKillXpPending> LoadPendingWorldKillXp(System.Int32 characterId)
 type.method|public instance abstract virtual System.Int32 LeaseItemInstanceIds(System.Int32 count)
+type.method|public instance abstract virtual System.Int32 LoadOrganizationId(System.Int32 characterId)
+type.method|public instance abstract virtual System.Void ClearOrganizationMembership(System.Int32 characterId)
 type.method|public instance abstract virtual System.Void CommitActiveNanos(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterActiveNanoData> characters)
 type.method|public instance abstract virtual System.Void CommitInventoryMutation(AORebirth.Interfaces.Persistence.Characters.CharacterInventoryMutationData mutation)
 type.method|public instance abstract virtual System.Void CommitItemCredits(AORebirth.Interfaces.Persistence.Characters.ItemCreditMutationData mutation)
+type.method|public instance abstract virtual System.Void DisbandOrganization(System.Int32 organizationId)
+type.method|public instance abstract virtual System.Void EnqueueWorldKillXp(System.Guid operationId,System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Characters.WorldKillXpAward> awards)
 type.method|public instance abstract virtual System.Void InsertItem(AORebirth.Interfaces.Persistence.Characters.PersistedItemData item)
-type.method|public instance abstract virtual System.Void SaveInventoryAndUploadedNanos(System.Int32 characterId,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> inserts,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemLocationData> locations,System.Collections.Generic.IList<System.Int32> uploadedNanoIds,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedActiveNanoData> activeNanos optional=true;default=null)
+type.method|public instance abstract virtual System.Void SaveCharacterPlayedBorn(System.Int32 characterId,System.String characterName,System.Int64 playedSeconds,System.Nullable<System.Int64> createdAtUnix)
+type.method|public instance abstract virtual System.Void SaveInventoryAndUploadedNanos(System.Int32 characterId,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> inserts,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemLocationData> locations,System.Collections.Generic.IList<System.Int32> uploadedNanoIds,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedActiveNanoData> activeNanos optional=true;default=null,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedSkillLockData> skillLocks optional=true;default=null)
 type.method|public instance abstract virtual System.Void SaveItemLocations(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedItemData> inserts,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemLocationData> locations)
 type.method|public instance abstract virtual System.Void SaveLocation(AORebirth.Interfaces.Persistence.Characters.CharacterStateData character,System.Int32 online)
+type.method|public instance abstract virtual System.Void SaveNanoLineLocks(System.Int32 characterId,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedNanoLineLockData> nanoLineLocks)
+type.method|public instance abstract virtual System.Void SaveOrgLockout(System.Int32 characterId,System.String characterName,System.Int64 secondsRemaining)
+type.method|public instance abstract virtual System.Void SaveOrgMemberTax(System.Int32 characterId,AORebirth.Interfaces.Persistence.Characters.PersistedOrgMemberTaxData data)
+type.method|public instance abstract virtual System.Void SaveOrganizationGoverningForm(System.Int32 organizationId,System.Int32 governingForm,System.Int32 leaderId,System.Int32 lowestRank)
+type.method|public instance abstract virtual System.Void SaveOrganizationLeader(System.Int32 organizationId,System.Int32 leaderId)
+type.method|public instance abstract virtual System.Void SaveOrganizationMembership(System.Int32 characterId,System.Int32 organizationId)
+type.method|public instance abstract virtual System.Void SaveOrganizationRank(System.Int32 characterId,System.Int32 rank)
+type.method|public instance abstract virtual System.Void SaveOrganizationTax(System.Int32 organizationId,System.Int32 tax)
+type.method|public instance abstract virtual System.Void SaveOrganizationText(System.Int32 organizationId,AORebirth.Interfaces.Persistence.Characters.OrganizationTextField field,System.String value)
+type.method|public instance abstract virtual System.Void SavePerkLocks(System.Int32 characterId,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedPerkLockData> perkLocks)
+type.method|public instance abstract virtual System.Void SavePetNames(System.Int32 characterId,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedPetNameData> petNames)
+type.method|public instance abstract virtual System.Void SaveResearch(System.Int32 characterId,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedResearchData> research)
 type.method|public instance abstract virtual System.Void SaveSnapshot(AORebirth.Interfaces.Persistence.Characters.CharacterStateData character,System.Int32 online,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> stats)
 type.method|public instance abstract virtual System.Void SaveStats(System.Int32 characterId,System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> stats)
+type.method|public instance abstract virtual System.Void SaveTrainedPerks(System.Int32 characterId,System.Collections.Generic.IList<System.Int32> perkIds)
+type.method|public instance abstract virtual System.Void SynchronizeWorldKillXp(System.Int32 characterId)
 type.method|public instance abstract virtual System.Void UpdateItemLocation(AORebirth.Interfaces.Persistence.Characters.ItemLocationData location)
+type.method|public instance virtual System.Void SaveProgression(System.Int32 characterId,AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation mutation)
 type.end|AORebirth.Interfaces.Persistence.Characters.ICharacterPersistenceDao
+type.begin|AORebirth.Interfaces.Persistence.Characters.ICharacterProgressionTransaction
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual System.Void SaveCharacterProgression(AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation progression)
+type.end|AORebirth.Interfaces.Persistence.Characters.ICharacterProgressionTransaction
+type.begin|AORebirth.Interfaces.Persistence.Characters.IDailyLoginClaimDao
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitResultData CommitDailyLoginClaim(AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimCommitData request)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData FindDailyLoginClaim(System.String accountUsername,System.Int32 characterId,System.String claimToken)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData ImportDailyLoginState(System.String accountUsername,System.Int32 characterId,System.String stateJson,System.Nullable<System.DateTime> lastGrantedDateUtc,System.Int64 nowUtcTicks)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Characters.DailyLoginClaimSnapshotData LoadDailyLoginState(System.String accountUsername,System.Int32 characterId)
+type.method|public instance abstract virtual System.Boolean HasDailyLoginHistory(System.String accountUsername)
+type.end|AORebirth.Interfaces.Persistence.Characters.IDailyLoginClaimDao
 type.begin|AORebirth.Interfaces.Persistence.Characters.ItemCreditMutationData
 type.kind|class
 type.modifiers|sealed
@@ -2088,6 +2368,22 @@ type.method|public instance special-name System.Void set_ContainerType(System.In
 type.method|public instance special-name System.Void set_InstanceId(System.Int32 value)
 type.method|public instance special-name System.Void set_StackCount(System.Nullable<System.Int32> value)
 type.end|AORebirth.Interfaces.Persistence.Characters.ItemLocationData
+type.begin|AORebirth.Interfaces.Persistence.Characters.ItemQualityData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 ExpectedQuality {get:public;set:public}
+type.property|public instance System.Int32 FinalQuality {get:public;set:public}
+type.property|public instance System.Int32 InstanceId {get:public;set:public}
+type.method|public instance special-name System.Int32 get_ExpectedQuality()
+type.method|public instance special-name System.Int32 get_FinalQuality()
+type.method|public instance special-name System.Int32 get_InstanceId()
+type.method|public instance special-name System.Void set_ExpectedQuality(System.Int32 value)
+type.method|public instance special-name System.Void set_FinalQuality(System.Int32 value)
+type.method|public instance special-name System.Void set_InstanceId(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.ItemQualityData
 type.begin|AORebirth.Interfaces.Persistence.Characters.ItemStackData
 type.kind|class
 type.modifiers|sealed
@@ -2104,6 +2400,74 @@ type.method|public instance special-name System.Void set_ExpectedCount(System.In
 type.method|public instance special-name System.Void set_FinalCount(System.Int32 value)
 type.method|public instance special-name System.Void set_InstanceId(System.Int32 value)
 type.end|AORebirth.Interfaces.Persistence.Characters.ItemStackData
+type.begin|AORebirth.Interfaces.Persistence.Characters.OrgTaxStage
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|None|System.Int32:0
+type.enum-value|Suspended|System.Int32:2
+type.enum-value|Warned|System.Int32:1
+type.end|AORebirth.Interfaces.Persistence.Characters.OrgTaxStage
+type.begin|AORebirth.Interfaces.Persistence.Characters.OrgVoteCastOutcome
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|AlreadyVoted|System.Int32:1
+type.enum-value|Cast|System.Int32:0
+type.enum-value|Closed|System.Int32:3
+type.enum-value|Missing|System.Int32:4
+type.enum-value|NotEligible|System.Int32:2
+type.end|AORebirth.Interfaces.Persistence.Characters.OrgVoteCastOutcome
+type.begin|AORebirth.Interfaces.Persistence.Characters.OrgVoteStartOutcome
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|AlreadyActive|System.Int32:1
+type.enum-value|Cooldown|System.Int32:2
+type.enum-value|Missing|System.Int32:3
+type.enum-value|Started|System.Int32:0
+type.end|AORebirth.Interfaces.Persistence.Characters.OrgVoteStartOutcome
+type.begin|AORebirth.Interfaces.Persistence.Characters.OrganizationBankOutcome
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|BankFull|System.Int32:3
+type.enum-value|CashFull|System.Int32:5
+type.enum-value|Done|System.Int32:1
+type.enum-value|InsufficientBank|System.Int32:4
+type.enum-value|InsufficientCash|System.Int32:2
+type.enum-value|Missing|System.Int32:0
+type.end|AORebirth.Interfaces.Persistence.Characters.OrganizationBankOutcome
+type.begin|AORebirth.Interfaces.Persistence.Characters.OrganizationCreateOutcome
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|Created|System.Int32:0
+type.enum-value|MemberInOrganization|System.Int32:2
+type.enum-value|NameTaken|System.Int32:1
+type.enum-value|SideMismatch|System.Int32:3
+type.end|AORebirth.Interfaces.Persistence.Characters.OrganizationCreateOutcome
+type.begin|AORebirth.Interfaces.Persistence.Characters.OrganizationTextField
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|Description|System.Int32:1
+type.enum-value|History|System.Int32:3
+type.enum-value|Name|System.Int32:0
+type.enum-value|Objective|System.Int32:2
+type.end|AORebirth.Interfaces.Persistence.Characters.OrganizationTextField
 type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedActiveNanoData
 type.kind|class
 type.modifiers|sealed
@@ -2126,6 +2490,48 @@ type.method|public instance special-name System.Void set_NanoId(System.Int32 val
 type.method|public instance special-name System.Void set_NanoInstance(System.Int32 value)
 type.method|public instance special-name System.Void set_Strain(System.Int32 value)
 type.end|AORebirth.Interfaces.Persistence.Characters.PersistedActiveNanoData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickResult
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.AnarchistKickOutcome Outcome {get:public;set:public}
+type.property|public instance System.Boolean TargetIsLeader {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickerData> Requesters {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.AnarchistKickOutcome get_Outcome()
+type.method|public instance special-name System.Boolean get_TargetIsLeader()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickerData> get_Requesters()
+type.method|public instance special-name System.Void set_Outcome(AORebirth.Interfaces.Persistence.Characters.AnarchistKickOutcome value)
+type.method|public instance special-name System.Void set_Requesters(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickerData> value)
+type.method|public instance special-name System.Void set_TargetIsLeader(System.Boolean value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickResult
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickerData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 KickerId {get:public;set:public}
+type.property|public instance System.String KickerName {get:public;set:public}
+type.method|public instance special-name System.Int32 get_KickerId()
+type.method|public instance special-name System.String get_KickerName()
+type.method|public instance special-name System.Void set_KickerId(System.Int32 value)
+type.method|public instance special-name System.Void set_KickerName(System.String value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedAnarchistKickerData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedCharacterPlayedBornData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int64 PlayedSeconds {get:public;set:public}
+type.property|public instance System.Nullable<System.Int64> CreatedAtUnix {get:public;set:public}
+type.method|public instance special-name System.Int64 get_PlayedSeconds()
+type.method|public instance special-name System.Nullable<System.Int64> get_CreatedAtUnix()
+type.method|public instance special-name System.Void set_CreatedAtUnix(System.Nullable<System.Int64> value)
+type.method|public instance special-name System.Void set_PlayedSeconds(System.Int64 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedCharacterPlayedBornData
 type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedItemData
 type.kind|class
 type.modifiers|sealed
@@ -2163,6 +2569,263 @@ type.method|public instance special-name System.Void set_Quality(System.Int32 va
 type.method|public instance special-name System.Void set_Source(System.Int32 value)
 type.method|public instance special-name System.Void set_StackCount(System.Int32 value)
 type.end|AORebirth.Interfaces.Persistence.Characters.PersistedItemData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedNanoLineLockData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 NanoStrain {get:public;set:public}
+type.property|public instance System.Int64 ExpiresAtUtcTicks {get:public;set:public}
+type.method|public instance special-name System.Int32 get_NanoStrain()
+type.method|public instance special-name System.Int64 get_ExpiresAtUtcTicks()
+type.method|public instance special-name System.Void set_ExpiresAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_NanoStrain(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedNanoLineLockData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrgLockoutData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int64 SecondsRemaining {get:public;set:public}
+type.method|public instance special-name System.Int64 get_SecondsRemaining()
+type.method|public instance special-name System.Void set_SecondsRemaining(System.Int64 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrgLockoutData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrgMemberTaxData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.OrgTaxStage Stage {get:public;set:public}
+type.property|public instance System.Int32 OrganizationId {get:public;set:public}
+type.property|public instance System.Int64 Debt {get:public;set:public}
+type.property|public instance System.Int64 NextTaxPlayed {get:public;set:public}
+type.property|public instance System.Int64 StageEndsUtc {get:public;set:public}
+type.property|public instance System.String CharacterName {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.OrgTaxStage get_Stage()
+type.method|public instance special-name System.Int32 get_OrganizationId()
+type.method|public instance special-name System.Int64 get_Debt()
+type.method|public instance special-name System.Int64 get_NextTaxPlayed()
+type.method|public instance special-name System.Int64 get_StageEndsUtc()
+type.method|public instance special-name System.String get_CharacterName()
+type.method|public instance special-name System.Void set_CharacterName(System.String value)
+type.method|public instance special-name System.Void set_Debt(System.Int64 value)
+type.method|public instance special-name System.Void set_NextTaxPlayed(System.Int64 value)
+type.method|public instance special-name System.Void set_OrganizationId(System.Int32 value)
+type.method|public instance special-name System.Void set_Stage(AORebirth.Interfaces.Persistence.Characters.OrgTaxStage value)
+type.method|public instance special-name System.Void set_StageEndsUtc(System.Int64 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrgMemberTaxData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteChoice
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 ChoiceNo {get:public;set:public}
+type.property|public instance System.String Label {get:public;set:public}
+type.method|public instance special-name System.Int32 get_ChoiceNo()
+type.method|public instance special-name System.String get_Label()
+type.method|public instance special-name System.Void set_ChoiceNo(System.Int32 value)
+type.method|public instance special-name System.Void set_Label(System.String value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteChoice
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteChoice> Choices {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteMember> Members {get:public;set:public}
+type.property|public instance System.Int32 DurationMinutes {get:public;set:public}
+type.property|public instance System.Int32 OrganizationId {get:public;set:public}
+type.property|public instance System.Int32 StartedById {get:public;set:public}
+type.property|public instance System.Int32 VoteId {get:public;set:public}
+type.property|public instance System.Int64 EndsUnix {get:public;set:public}
+type.property|public instance System.Int64 StartedUnix {get:public;set:public}
+type.property|public instance System.Nullable<System.Int64> ClosedUnix {get:public;set:public}
+type.property|public instance System.String Description {get:public;set:public}
+type.property|public instance System.String Status {get:public;set:public}
+type.property|public instance System.String StopReason {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteChoice> get_Choices()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteMember> get_Members()
+type.method|public instance special-name System.Int32 get_DurationMinutes()
+type.method|public instance special-name System.Int32 get_OrganizationId()
+type.method|public instance special-name System.Int32 get_StartedById()
+type.method|public instance special-name System.Int32 get_VoteId()
+type.method|public instance special-name System.Int64 get_EndsUnix()
+type.method|public instance special-name System.Int64 get_StartedUnix()
+type.method|public instance special-name System.Nullable<System.Int64> get_ClosedUnix()
+type.method|public instance special-name System.String get_Description()
+type.method|public instance special-name System.String get_Status()
+type.method|public instance special-name System.String get_StopReason()
+type.method|public instance special-name System.Void set_Choices(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteChoice> value)
+type.method|public instance special-name System.Void set_ClosedUnix(System.Nullable<System.Int64> value)
+type.method|public instance special-name System.Void set_Description(System.String value)
+type.method|public instance special-name System.Void set_DurationMinutes(System.Int32 value)
+type.method|public instance special-name System.Void set_EndsUnix(System.Int64 value)
+type.method|public instance special-name System.Void set_Members(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteMember> value)
+type.method|public instance special-name System.Void set_OrganizationId(System.Int32 value)
+type.method|public instance special-name System.Void set_StartedById(System.Int32 value)
+type.method|public instance special-name System.Void set_StartedUnix(System.Int64 value)
+type.method|public instance special-name System.Void set_Status(System.String value)
+type.method|public instance special-name System.Void set_StopReason(System.String value)
+type.method|public instance special-name System.Void set_VoteId(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteMember
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 CharacterId {get:public;set:public}
+type.property|public instance System.Nullable<System.Int32> ChoiceNo {get:public;set:public}
+type.property|public instance System.Nullable<System.Int64> CastUnix {get:public;set:public}
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.method|public instance special-name System.Nullable<System.Int32> get_ChoiceNo()
+type.method|public instance special-name System.Nullable<System.Int64> get_CastUnix()
+type.method|public instance special-name System.Void set_CastUnix(System.Nullable<System.Int64> value)
+type.method|public instance special-name System.Void set_CharacterId(System.Int32 value)
+type.method|public instance special-name System.Void set_ChoiceNo(System.Nullable<System.Int32> value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteMember
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteStartResult
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.OrgVoteStartOutcome Outcome {get:public;set:public}
+type.property|public instance System.Int32 VoteId {get:public;set:public}
+type.property|public instance System.Int64 CooldownSecondsLeft {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.OrgVoteStartOutcome get_Outcome()
+type.method|public instance special-name System.Int32 get_VoteId()
+type.method|public instance special-name System.Int64 get_CooldownSecondsLeft()
+type.method|public instance special-name System.Void set_CooldownSecondsLeft(System.Int64 value)
+type.method|public instance special-name System.Void set_Outcome(AORebirth.Interfaces.Persistence.Characters.OrgVoteStartOutcome value)
+type.method|public instance special-name System.Void set_VoteId(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrgVoteStartResult
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationBankResult
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.OrganizationBankOutcome Outcome {get:public;set:public}
+type.property|public instance System.Int64 Bank {get:public;set:public}
+type.property|public instance System.Int64 Cash {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.OrganizationBankOutcome get_Outcome()
+type.method|public instance special-name System.Int64 get_Bank()
+type.method|public instance special-name System.Int64 get_Cash()
+type.method|public instance special-name System.Void set_Bank(System.Int64 value)
+type.method|public instance special-name System.Void set_Cash(System.Int64 value)
+type.method|public instance special-name System.Void set_Outcome(AORebirth.Interfaces.Persistence.Characters.OrganizationBankOutcome value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationBankResult
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationCreateResult
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.OrganizationCreateOutcome Outcome {get:public;set:public}
+type.property|public instance System.Int32 OrganizationId {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.OrganizationCreateOutcome get_Outcome()
+type.method|public instance special-name System.Int32 get_OrganizationId()
+type.method|public instance special-name System.Void set_OrganizationId(System.Int32 value)
+type.method|public instance special-name System.Void set_Outcome(AORebirth.Interfaces.Persistence.Characters.OrganizationCreateOutcome value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationCreateResult
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.DateTime Creation {get:public;set:public}
+type.property|public instance System.Int32 GovernmentForm {get:public;set:public}
+type.property|public instance System.Int32 Id {get:public;set:public}
+type.property|public instance System.Int32 LeaderId {get:public;set:public}
+type.property|public instance System.Int64 Bank {get:public;set:public}
+type.property|public instance System.Int64 Tax {get:public;set:public}
+type.property|public instance System.String Description {get:public;set:public}
+type.property|public instance System.String History {get:public;set:public}
+type.property|public instance System.String LeaderName {get:public;set:public}
+type.property|public instance System.String Name {get:public;set:public}
+type.property|public instance System.String Objective {get:public;set:public}
+type.method|public instance special-name System.DateTime get_Creation()
+type.method|public instance special-name System.Int32 get_GovernmentForm()
+type.method|public instance special-name System.Int32 get_Id()
+type.method|public instance special-name System.Int32 get_LeaderId()
+type.method|public instance special-name System.Int64 get_Bank()
+type.method|public instance special-name System.Int64 get_Tax()
+type.method|public instance special-name System.String get_Description()
+type.method|public instance special-name System.String get_History()
+type.method|public instance special-name System.String get_LeaderName()
+type.method|public instance special-name System.String get_Name()
+type.method|public instance special-name System.String get_Objective()
+type.method|public instance special-name System.Void set_Bank(System.Int64 value)
+type.method|public instance special-name System.Void set_Creation(System.DateTime value)
+type.method|public instance special-name System.Void set_Description(System.String value)
+type.method|public instance special-name System.Void set_GovernmentForm(System.Int32 value)
+type.method|public instance special-name System.Void set_History(System.String value)
+type.method|public instance special-name System.Void set_Id(System.Int32 value)
+type.method|public instance special-name System.Void set_LeaderId(System.Int32 value)
+type.method|public instance special-name System.Void set_LeaderName(System.String value)
+type.method|public instance special-name System.Void set_Name(System.String value)
+type.method|public instance special-name System.Void set_Objective(System.String value)
+type.method|public instance special-name System.Void set_Tax(System.Int64 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedOrganizationData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedPerkLockData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 PerkId {get:public;set:public}
+type.property|public instance System.Int64 ExpiresAtUtcTicks {get:public;set:public}
+type.method|public instance special-name System.Int32 get_PerkId()
+type.method|public instance special-name System.Int64 get_ExpiresAtUtcTicks()
+type.method|public instance special-name System.Void set_ExpiresAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_PerkId(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedPerkLockData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedPetNameData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 PetType {get:public;set:public}
+type.property|public instance System.String Name {get:public;set:public}
+type.method|public instance special-name System.Int32 get_PetType()
+type.method|public instance special-name System.String get_Name()
+type.method|public instance special-name System.Void set_Name(System.String value)
+type.method|public instance special-name System.Void set_PetType(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedPetNameData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedResearchData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 RemainingXp {get:public;set:public}
+type.property|public instance System.Int32 ResearchId {get:public;set:public}
+type.method|public instance special-name System.Int32 get_RemainingXp()
+type.method|public instance special-name System.Int32 get_ResearchId()
+type.method|public instance special-name System.Void set_RemainingXp(System.Int32 value)
+type.method|public instance special-name System.Void set_ResearchId(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedResearchData
+type.begin|AORebirth.Interfaces.Persistence.Characters.PersistedSkillLockData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 StatId {get:public;set:public}
+type.property|public instance System.Int64 ExpiresAtUtcTicks {get:public;set:public}
+type.method|public instance special-name System.Int32 get_StatId()
+type.method|public instance special-name System.Int64 get_ExpiresAtUtcTicks()
+type.method|public instance special-name System.Void set_ExpiresAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_StatId(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.PersistedSkillLockData
 type.begin|AORebirth.Interfaces.Persistence.Characters.StaleOnlineCharacterData
 type.kind|class
 type.modifiers|sealed
@@ -2191,6 +2854,260 @@ type.method|public instance special-name System.Int32 get_RowsUpdated()
 type.method|public instance special-name System.Nullable<System.Int64> get_PostUpdateNonzeroCount()
 type.method|public instance special-name System.String get_DatabaseName()
 type.end|AORebirth.Interfaces.Persistence.Characters.StaleOnlineRecoveryData
+type.begin|AORebirth.Interfaces.Persistence.Characters.WorldCorpseAlreadyOpenedException
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.InvalidOperationException
+type.constructor|public instance .ctor()
+type.end|AORebirth.Interfaces.Persistence.Characters.WorldCorpseAlreadyOpenedException
+type.begin|AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.DateTime NowUtc {get:public;set:public}
+type.property|public instance System.Int32 Credits {get:public;set:public}
+type.property|public instance System.Int32 Id {get:public;set:public}
+type.property|public instance System.Int32 Instance {get:public;set:public}
+type.property|public instance System.Int32 Playfield {get:public;set:public}
+type.method|public instance special-name System.DateTime get_NowUtc()
+type.method|public instance special-name System.Int32 get_Credits()
+type.method|public instance special-name System.Int32 get_Id()
+type.method|public instance special-name System.Int32 get_Instance()
+type.method|public instance special-name System.Int32 get_Playfield()
+type.method|public instance special-name System.Void set_Credits(System.Int32 value)
+type.method|public instance special-name System.Void set_Id(System.Int32 value)
+type.method|public instance special-name System.Void set_Instance(System.Int32 value)
+type.method|public instance special-name System.Void set_NowUtc(System.DateTime value)
+type.method|public instance special-name System.Void set_Playfield(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim
+type.begin|AORebirth.Interfaces.Persistence.Characters.WorldKillXpAward
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Int32 characterId,AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] grants,AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation progression optional=true;default=null)
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] Grants {get:public;set:none}
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation Progression {get:public;set:none}
+type.property|public instance System.Int32 CharacterId {get:public;set:none}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] get_Grants()
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation get_Progression()
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.end|AORebirth.Interfaces.Persistence.Characters.WorldKillXpAward
+type.begin|AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Boolean alien,System.Int32 earned,System.Int32 amount,System.Double capPercent,System.Boolean countInvader,System.Nullable<System.Boolean> shadowlands optional=true;default=null,System.Boolean grey optional=true;default=System.Boolean:False)
+type.property|public instance System.Boolean Alien {get:public;set:private}
+type.property|public instance System.Boolean CountInvader {get:public;set:private}
+type.property|public instance System.Boolean Grey {get:public;set:private}
+type.property|public instance System.Double CapPercent {get:public;set:private}
+type.property|public instance System.Int32 Amount {get:public;set:private}
+type.property|public instance System.Int32 Earned {get:public;set:private}
+type.property|public instance System.Nullable<System.Boolean> Shadowlands {get:public;set:private}
+type.method|public instance special-name System.Boolean get_Alien()
+type.method|public instance special-name System.Boolean get_CountInvader()
+type.method|public instance special-name System.Boolean get_Grey()
+type.method|public instance special-name System.Double get_CapPercent()
+type.method|public instance special-name System.Int32 get_Amount()
+type.method|public instance special-name System.Int32 get_Earned()
+type.method|public instance special-name System.Nullable<System.Boolean> get_Shadowlands()
+type.end|AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant
+type.begin|AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> Stats {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemQualityData> Qualities {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedResearchData> Research {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<System.Int32> TrainedPerks {get:public;set:public}
+type.property|public instance System.Nullable<System.Int32> LastLevelGain {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> get_Stats()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemQualityData> get_Qualities()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedResearchData> get_Research()
+type.method|public instance special-name System.Collections.Generic.IList<System.Int32> get_TrainedPerks()
+type.method|public instance special-name System.Nullable<System.Int32> get_LastLevelGain()
+type.method|public instance special-name System.Void set_LastLevelGain(System.Nullable<System.Int32> value)
+type.method|public instance special-name System.Void set_Qualities(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.ItemQualityData> value)
+type.method|public instance special-name System.Void set_Research(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.PersistedResearchData> value)
+type.method|public instance special-name System.Void set_Stats(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Characters.CharacterStatData> value)
+type.method|public instance special-name System.Void set_TrainedPerks(System.Collections.Generic.IList<System.Int32> value)
+type.end|AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation
+type.begin|AORebirth.Interfaces.Persistence.Characters.WorldKillXpPayload
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] grants,AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation progression)
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] Grants {get:public;set:private}
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation Progression {get:public;set:private}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] get_Grants()
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation get_Progression()
+type.end|AORebirth.Interfaces.Persistence.Characters.WorldKillXpPayload
+type.begin|AORebirth.Interfaces.Persistence.Characters.WorldKillXpPending
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Int64 queueId,System.Guid operationId,System.Int32 characterId,AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] grants,AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation progression optional=true;default=null)
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] Grants {get:public;set:none}
+type.property|public instance AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation Progression {get:public;set:none}
+type.property|public instance System.Guid OperationId {get:public;set:none}
+type.property|public instance System.Int32 CharacterId {get:public;set:none}
+type.property|public instance System.Int64 QueueId {get:public;set:none}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.WorldKillXpGrant[] get_Grants()
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Characters.WorldKillXpMutation get_Progression()
+type.method|public instance special-name System.Guid get_OperationId()
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.method|public instance special-name System.Int64 get_QueueId()
+type.end|AORebirth.Interfaces.Persistence.Characters.WorldKillXpPending
+type.begin|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionRequest
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatMutationData> StatMutations {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatValueData> ExpectedStatValues {get:public;set:public}
+type.property|public instance System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> Grants {get:public;set:public}
+type.property|public instance System.Int64 AssignedAtUtcTicks {get:public;set:public}
+type.property|public instance System.Int64 NowUtcTicks {get:public;set:public}
+type.property|public instance System.String ExpectedAcgBuildingGeneratorJson {get:public;set:public}
+type.property|public instance System.String ExpectedDefinitionJson {get:public;set:public}
+type.property|public instance System.String QuestId {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatMutationData> get_StatMutations()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatValueData> get_ExpectedStatValues()
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> get_Grants()
+type.method|public instance special-name System.Int64 get_AssignedAtUtcTicks()
+type.method|public instance special-name System.Int64 get_NowUtcTicks()
+type.method|public instance special-name System.String get_ExpectedAcgBuildingGeneratorJson()
+type.method|public instance special-name System.String get_ExpectedDefinitionJson()
+type.method|public instance special-name System.String get_QuestId()
+type.method|public instance special-name System.Void set_AssignedAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_ExpectedAcgBuildingGeneratorJson(System.String value)
+type.method|public instance special-name System.Void set_ExpectedDefinitionJson(System.String value)
+type.method|public instance special-name System.Void set_ExpectedStatValues(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatValueData> value)
+type.method|public instance special-name System.Void set_Grants(System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> value)
+type.method|public instance special-name System.Void set_NowUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_QuestId(System.String value)
+type.method|public instance special-name System.Void set_StatMutations(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatMutationData> value)
+type.end|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionRequest
+type.begin|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionResult
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionSnapshotData Quest {get:public;set:public}
+type.property|public instance AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionStatus Status {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionRetiredDungeonItem> RetiredDungeonItems {get:public;set:public}
+type.property|public instance System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatValueData> StatValues {get:public;set:public}
+type.property|public instance System.String Reason {get:public;set:public}
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionSnapshotData get_Quest()
+type.method|public instance special-name AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionStatus get_Status()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionRetiredDungeonItem> get_RetiredDungeonItems()
+type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatValueData> get_StatValues()
+type.method|public instance special-name System.String get_Reason()
+type.method|public instance special-name System.Void set_Quest(AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionSnapshotData value)
+type.method|public instance special-name System.Void set_Reason(System.String value)
+type.method|public instance special-name System.Void set_RetiredDungeonItems(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionRetiredDungeonItem> value)
+type.method|public instance special-name System.Void set_StatValues(System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStatValueData> value)
+type.method|public instance special-name System.Void set_Status(AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionStatus value)
+type.end|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionResult
+type.begin|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionSnapshotData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 CharacterId {get:public;set:public}
+type.property|public instance System.Int32 OwnerId {get:public;set:public}
+type.property|public instance System.Int32 OwnerType {get:public;set:public}
+type.property|public instance System.Int32 Progress {get:public;set:public}
+type.property|public instance System.Int32 RequiredCount {get:public;set:public}
+type.property|public instance System.Int32 Source {get:public;set:public}
+type.property|public instance System.Int32 State {get:public;set:public}
+type.property|public instance System.Int64 AssignedAtUtcTicks {get:public;set:public}
+type.property|public instance System.Int64 ExpiresAtUtcTicks {get:public;set:public}
+type.property|public instance System.Int64 UpdatedAtUtcTicks {get:public;set:public}
+type.property|public instance System.String AcgBuildingGeneratorJson {get:public;set:public}
+type.property|public instance System.String DefinitionJson {get:public;set:public}
+type.property|public instance System.String QuestId {get:public;set:public}
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.method|public instance special-name System.Int32 get_OwnerId()
+type.method|public instance special-name System.Int32 get_OwnerType()
+type.method|public instance special-name System.Int32 get_Progress()
+type.method|public instance special-name System.Int32 get_RequiredCount()
+type.method|public instance special-name System.Int32 get_Source()
+type.method|public instance special-name System.Int32 get_State()
+type.method|public instance special-name System.Int64 get_AssignedAtUtcTicks()
+type.method|public instance special-name System.Int64 get_ExpiresAtUtcTicks()
+type.method|public instance special-name System.Int64 get_UpdatedAtUtcTicks()
+type.method|public instance special-name System.String get_AcgBuildingGeneratorJson()
+type.method|public instance special-name System.String get_DefinitionJson()
+type.method|public instance special-name System.String get_QuestId()
+type.method|public instance special-name System.Void set_AcgBuildingGeneratorJson(System.String value)
+type.method|public instance special-name System.Void set_AssignedAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_CharacterId(System.Int32 value)
+type.method|public instance special-name System.Void set_DefinitionJson(System.String value)
+type.method|public instance special-name System.Void set_ExpiresAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_OwnerId(System.Int32 value)
+type.method|public instance special-name System.Void set_OwnerType(System.Int32 value)
+type.method|public instance special-name System.Void set_Progress(System.Int32 value)
+type.method|public instance special-name System.Void set_QuestId(System.String value)
+type.method|public instance special-name System.Void set_RequiredCount(System.Int32 value)
+type.method|public instance special-name System.Void set_Source(System.Int32 value)
+type.method|public instance special-name System.Void set_State(System.Int32 value)
+type.method|public instance special-name System.Void set_UpdatedAtUtcTicks(System.Int64 value)
+type.end|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionSnapshotData
+type.begin|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionStatus
+type.kind|enum
+type.modifiers|sealed
+type.serializable-attribute|not-applicable
+type.enum-underlying|System.Int32
+type.enum-flags-attribute|false
+type.enum-value|AlreadyApplied|System.Int32:4
+type.enum-value|AlreadyCollected|System.Int32:6
+type.enum-value|AlreadyEarned|System.Int32:2
+type.enum-value|Applied|System.Int32:3
+type.enum-value|Collected|System.Int32:5
+type.enum-value|Earned|System.Int32:1
+type.enum-value|Rejected|System.Int32:0
+type.end|AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionStatus
+type.begin|AORebirth.Interfaces.Persistence.Missions.CharacterQuestEarnRequest
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> Grants {get:public;set:public}
+type.property|public instance System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> Removals {get:public;set:public}
+type.property|public instance System.Int64 AssignedAtUtcTicks {get:public;set:public}
+type.property|public instance System.Int64 NowUtcTicks {get:public;set:public}
+type.property|public instance System.String ExpectedAcgBuildingGeneratorJson {get:public;set:public}
+type.property|public instance System.String ExpectedDefinitionJson {get:public;set:public}
+type.property|public instance System.String QuestId {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> get_Grants()
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> get_Removals()
+type.method|public instance special-name System.Int64 get_AssignedAtUtcTicks()
+type.method|public instance special-name System.Int64 get_NowUtcTicks()
+type.method|public instance special-name System.String get_ExpectedAcgBuildingGeneratorJson()
+type.method|public instance special-name System.String get_ExpectedDefinitionJson()
+type.method|public instance special-name System.String get_QuestId()
+type.method|public instance special-name System.Void set_AssignedAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_ExpectedAcgBuildingGeneratorJson(System.String value)
+type.method|public instance special-name System.Void set_ExpectedDefinitionJson(System.String value)
+type.method|public instance special-name System.Void set_Grants(System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> value)
+type.method|public instance special-name System.Void set_NowUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_QuestId(System.String value)
+type.method|public instance special-name System.Void set_Removals(System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> value)
+type.end|AORebirth.Interfaces.Persistence.Missions.CharacterQuestEarnRequest
 type.begin|AORebirth.Interfaces.Persistence.Missions.GeneratedMissionAcceptance
 type.kind|class
 type.modifiers|sealed
@@ -2823,6 +3740,22 @@ type.method|public instance special-name System.Void set_Disposition(System.Int3
 type.method|public instance special-name System.Void set_ProgressPercent(System.Int32 value)
 type.method|public instance special-name System.Void set_Side(System.Int32 value)
 type.end|AORebirth.Interfaces.Persistence.Missions.GeneratedMissionTokenClaim
+type.begin|AORebirth.Interfaces.Persistence.Missions.ICharacterQuestCompletionTransaction
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionResult TryCompleteCharacterQuest(AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionRequest request)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionResult TryEarnCharacterQuest(AORebirth.Interfaces.Persistence.Missions.CharacterQuestEarnRequest request)
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionSnapshotData ReadCharacterQuest(System.String questId)
+type.end|AORebirth.Interfaces.Persistence.Missions.ICharacterQuestCompletionTransaction
+type.begin|AORebirth.Interfaces.Persistence.Missions.ICharacterQuestObjectiveCollectionTransaction
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Missions.CharacterQuestCompletionResult TryCollectCharacterQuestItem(AORebirth.Interfaces.Persistence.Missions.CharacterQuestEarnRequest request)
+type.end|AORebirth.Interfaces.Persistence.Missions.ICharacterQuestObjectiveCollectionTransaction
 type.begin|AORebirth.Interfaces.Persistence.Missions.IGeneratedMissionDao
 type.kind|interface
 type.modifiers|abstract
@@ -2845,6 +3778,20 @@ type.method|public instance abstract virtual System.Collections.Generic.IList<AO
 type.method|public instance abstract virtual System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> ReadArtifacts(System.Int32 ownerId,System.Int32 questType,System.Int32 questInstance)
 type.method|public instance abstract virtual System.Int32 ReserveIdentities(System.String sequence,System.Int32 count)
 type.end|AORebirth.Interfaces.Persistence.Missions.IGeneratedMissionDao
+type.begin|AORebirth.Interfaces.Persistence.Missions.IGeneratedMissionOfferReader
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual AORebirth.Interfaces.Persistence.Missions.GeneratedMissionOffer ReadCurrentOffer(System.Int32 ownerId,System.Int32 offerType,System.Int32 offerInstance,System.Int64 nowUtcTicks)
+type.end|AORebirth.Interfaces.Persistence.Missions.IGeneratedMissionOfferReader
+type.begin|AORebirth.Interfaces.Persistence.Missions.IMissionChestPopulationTransaction
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual System.Boolean TryInitializeChestPopulation(AORebirth.Interfaces.Persistence.Missions.MissionChestPopulationRequest request)
+type.end|AORebirth.Interfaces.Persistence.Missions.IMissionChestPopulationTransaction
 type.begin|AORebirth.Interfaces.Persistence.Missions.IMissionDao
 type.kind|interface
 type.modifiers|abstract
@@ -2894,6 +3841,7 @@ type.modifiers|abstract
 type.serializable-attribute|not-applicable
 type.base|
 type.method|public instance abstract virtual System.Void ApplyInventoryMutation(System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> grants,System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> consumed)
+type.method|public instance abstract virtual System.Void RetireNpcTradeOffer(AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData offered)
 type.end|AORebirth.Interfaces.Persistence.Missions.IMissionInventoryMutationTransaction
 type.begin|AORebirth.Interfaces.Persistence.Missions.MissionAccountFlagData
 type.kind|class
@@ -2970,6 +3918,53 @@ type.method|public instance special-name System.Collections.Generic.IList<AORebi
 type.method|public instance special-name System.Collections.Generic.IList<AORebirth.Interfaces.Persistence.Missions.MissionStateData> get_Missions()
 type.method|public instance special-name System.Int32 get_CharacterId()
 type.end|AORebirth.Interfaces.Persistence.Missions.MissionCharacterSnapshotData
+type.begin|AORebirth.Interfaces.Persistence.Missions.MissionChestInitialData
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> Items {get:public;set:public}
+type.property|public instance System.Int32 ContainerInstance {get:public;set:public}
+type.property|public instance System.String SnapshotJson {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> get_Items()
+type.method|public instance special-name System.Int32 get_ContainerInstance()
+type.method|public instance special-name System.String get_SnapshotJson()
+type.method|public instance special-name System.Void set_ContainerInstance(System.Int32 value)
+type.method|public instance special-name System.Void set_Items(System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionItemInstanceData> value)
+type.method|public instance special-name System.Void set_SnapshotJson(System.String value)
+type.end|AORebirth.Interfaces.Persistence.Missions.MissionChestInitialData
+type.begin|AORebirth.Interfaces.Persistence.Missions.MissionChestPopulationFlags
+type.kind|class
+type.modifiers|abstract,sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.method|public static System.String Chest(System.Int64 assignedAtUtcTicks,System.Int32 index)
+type.method|public static System.String Prefix(System.Int64 assignedAtUtcTicks)
+type.method|public static System.String Seal(System.Int64 assignedAtUtcTicks)
+type.end|AORebirth.Interfaces.Persistence.Missions.MissionChestPopulationFlags
+type.begin|AORebirth.Interfaces.Persistence.Missions.MissionChestPopulationRequest
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionChestInitialData> Chests {get:public;set:public}
+type.property|public instance System.Int64 AssignedAtUtcTicks {get:public;set:public}
+type.property|public instance System.Int64 NowUtcTicks {get:public;set:public}
+type.property|public instance System.String ExpectedAcgBuildingGeneratorJson {get:public;set:public}
+type.property|public instance System.String QuestId {get:public;set:public}
+type.method|public instance special-name System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionChestInitialData> get_Chests()
+type.method|public instance special-name System.Int64 get_AssignedAtUtcTicks()
+type.method|public instance special-name System.Int64 get_NowUtcTicks()
+type.method|public instance special-name System.String get_ExpectedAcgBuildingGeneratorJson()
+type.method|public instance special-name System.String get_QuestId()
+type.method|public instance special-name System.Void set_AssignedAtUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_Chests(System.Collections.Generic.IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionChestInitialData> value)
+type.method|public instance special-name System.Void set_ExpectedAcgBuildingGeneratorJson(System.String value)
+type.method|public instance special-name System.Void set_NowUtcTicks(System.Int64 value)
+type.method|public instance special-name System.Void set_QuestId(System.String value)
+type.end|AORebirth.Interfaces.Persistence.Missions.MissionChestPopulationRequest
 type.begin|AORebirth.Interfaces.Persistence.Missions.MissionCommitOutcomeUnknownException
 type.kind|class
 type.modifiers|sealed
@@ -2977,6 +3972,15 @@ type.serializable-attribute|false
 type.base|System.Exception
 type.constructor|public instance .ctor(System.Exception inner)
 type.end|AORebirth.Interfaces.Persistence.Missions.MissionCommitOutcomeUnknownException
+type.begin|AORebirth.Interfaces.Persistence.Missions.MissionDungeonDoorFlag
+type.kind|class
+type.modifiers|abstract,sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.field|System.Int32|Version|static=true|initonly=false|literal=true|constant=System.Int32:1
+type.field|System.String|Prefix|static=true|initonly=false|literal=true|constant=string:"mission-doors:v1:"
+type.method|public static System.String Key(System.Int64 assignedAtUtcTicks)
+type.end|AORebirth.Interfaces.Persistence.Missions.MissionDungeonDoorFlag
 type.begin|AORebirth.Interfaces.Persistence.Missions.MissionFlagData
 type.kind|class
 type.modifiers|sealed
@@ -3155,6 +4159,35 @@ type.method|public instance special-name System.Void set_RequiredCount(System.In
 type.method|public instance special-name System.Void set_UpdatedAtUtcTicks(System.Int64 value)
 type.method|public instance special-name System.Void set_Version(System.Int64 value)
 type.end|AORebirth.Interfaces.Persistence.Missions.MissionObjectiveProgressData
+type.begin|AORebirth.Interfaces.Persistence.Missions.MissionOfferConflictException
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.InvalidOperationException
+type.constructor|public instance .ctor(System.Exception inner)
+type.end|AORebirth.Interfaces.Persistence.Missions.MissionOfferConflictException
+type.begin|AORebirth.Interfaces.Persistence.Missions.MissionRetiredDungeonItem
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor()
+type.property|public instance System.Int32 ContainerInstance {get:public;set:public}
+type.property|public instance System.Int32 ContainerType {get:public;set:public}
+type.property|public instance System.Int32 KeyInstanceId {get:public;set:public}
+type.property|public instance System.Int32 ParentContainerInstance {get:public;set:public}
+type.property|public instance System.Int32 ParentContainerType {get:public;set:public}
+type.method|public instance special-name System.Int32 get_ContainerInstance()
+type.method|public instance special-name System.Int32 get_ContainerType()
+type.method|public instance special-name System.Int32 get_KeyInstanceId()
+type.method|public instance special-name System.Int32 get_ParentContainerInstance()
+type.method|public instance special-name System.Int32 get_ParentContainerType()
+type.method|public instance special-name System.Void set_ContainerInstance(System.Int32 value)
+type.method|public instance special-name System.Void set_ContainerType(System.Int32 value)
+type.method|public instance special-name System.Void set_KeyInstanceId(System.Int32 value)
+type.method|public instance special-name System.Void set_ParentContainerInstance(System.Int32 value)
+type.method|public instance special-name System.Void set_ParentContainerType(System.Int32 value)
+type.end|AORebirth.Interfaces.Persistence.Missions.MissionRetiredDungeonItem
 type.begin|AORebirth.Interfaces.Persistence.Missions.MissionRewardClaimResultData
 type.kind|class
 type.modifiers|sealed
@@ -3484,6 +4517,53 @@ type.method|public instance special-name System.String get_StockGroupHash()
 type.method|public instance special-name System.String get_VendorName()
 type.method|public instance special-name System.String get_VendorTemplateHash()
 type.end|AORebirth.Interfaces.Persistence.Shops.ShopVendorData
+type.begin|AORebirth.Interfaces.Persistence.Teams.ITeamLevelEligibilityDao
+type.kind|interface
+type.modifiers|abstract
+type.serializable-attribute|not-applicable
+type.base|
+type.method|public instance abstract virtual System.Boolean IsCompatible(System.Int32 searcherLevel,System.Int32 candidateLevel)
+type.method|public instance abstract virtual System.Boolean IsTooHighForMember(System.Int32 memberLevel,System.Int32 inviteeLevel)
+type.method|public instance abstract virtual System.Boolean IsTooLowForMember(System.Int32 memberLevel,System.Int32 inviteeLevel)
+type.method|public instance abstract virtual System.Boolean TryGetRange(System.Int32 level,out System.Int32 minimum,out System.Int32 maximum)
+type.method|public instance abstract virtual System.Int32 ClampToConfiguredLevel(System.Int32 level)
+type.end|AORebirth.Interfaces.Persistence.Teams.ITeamLevelEligibilityDao
+type.begin|AORebirth.Interfaces.Persistence.World.WorldQuestKillCredit
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Int32 characterId,System.String questId,System.Int64 assignedAtUtcTicks,System.Int64 observedAtUtcTicks,System.Int64 expiresAtUtcTicks,System.Int32 requiredCount,System.Boolean completion)
+type.property|public instance System.Boolean Completion {get:public;set:none}
+type.property|public instance System.Int32 CharacterId {get:public;set:none}
+type.property|public instance System.Int32 RequiredCount {get:public;set:none}
+type.property|public instance System.Int64 AssignedAtUtcTicks {get:public;set:none}
+type.property|public instance System.Int64 ExpiresAtUtcTicks {get:public;set:none}
+type.property|public instance System.Int64 ObservedAtUtcTicks {get:public;set:none}
+type.property|public instance System.String QuestId {get:public;set:none}
+type.method|public instance special-name System.Boolean get_Completion()
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.method|public instance special-name System.Int32 get_RequiredCount()
+type.method|public instance special-name System.Int64 get_AssignedAtUtcTicks()
+type.method|public instance special-name System.Int64 get_ExpiresAtUtcTicks()
+type.method|public instance special-name System.Int64 get_ObservedAtUtcTicks()
+type.method|public instance special-name System.String get_QuestId()
+type.end|AORebirth.Interfaces.Persistence.World.WorldQuestKillCredit
+type.begin|AORebirth.Interfaces.Persistence.World.WorldQuestKillProgress
+type.kind|class
+type.modifiers|sealed
+type.serializable-attribute|false
+type.base|System.Object
+type.constructor|public instance .ctor(System.Int32 characterId,System.String questId,System.Int64 assignedAtUtcTicks,System.Int32 progress)
+type.property|public instance System.Int32 CharacterId {get:public;set:none}
+type.property|public instance System.Int32 Progress {get:public;set:none}
+type.property|public instance System.Int64 AssignedAtUtcTicks {get:public;set:none}
+type.property|public instance System.String QuestId {get:public;set:none}
+type.method|public instance special-name System.Int32 get_CharacterId()
+type.method|public instance special-name System.Int32 get_Progress()
+type.method|public instance special-name System.Int64 get_AssignedAtUtcTicks()
+type.method|public instance special-name System.String get_QuestId()
+type.end|AORebirth.Interfaces.Persistence.World.WorldQuestKillProgress
 assembly.end|AORebirth.Interfaces
 assembly.begin|AORebirth.ObjectManager
 assembly.name|AORebirth.ObjectManager

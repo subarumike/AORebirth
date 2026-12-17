@@ -1147,7 +1147,7 @@ namespace ZoneEngine_New.Tests
             string path = Path.GetTempFileName();
             try
             {
-                string source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GameData", "Teams", "LevelEligibility.json"));
+                string source = File.ReadAllText(Path.Combine(GameDataPaths.ResolveRuntimeRoot(), "Teams", "LevelEligibility.json"));
                 File.WriteAllText(path, source);
                 var original = TeamLevelEligibility.Load(path);
                 var document = JsonNode.Parse(source)!;
@@ -1174,7 +1174,7 @@ namespace ZoneEngine_New.Tests
             string path = Path.GetTempFileName();
             try
             {
-                var document = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GameData", "Teams", "LevelEligibility.json")))!;
+                var document = JsonNode.Parse(File.ReadAllText(Path.Combine(GameDataPaths.ResolveRuntimeRoot(), "Teams", "LevelEligibility.json")))!;
                 var rows = document["Ranges"]!.AsArray();
                 switch (corruption)
                 {

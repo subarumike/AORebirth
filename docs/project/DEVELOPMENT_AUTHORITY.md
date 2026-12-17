@@ -5,7 +5,14 @@ Status: Permanent project policy.
 ## Authority
 
 AORebirth has one authoritative gameplay source tree and one authoritative codebase.
-Product/runtime source is maintained in public GitHub master. The private Linux
+The official `subarumike/AORebirth` repository owns engine source and runtime
+GameData. Commit gameplay corrections to its root `GameData/` tree. Navigation
+meshes use the tracked `GameData.Packed/` archives and index described in the
+[playfield guide](PLAYFIELD_PACKAGE_SUPPLY.md). The private content-dump
+repository is limited to research and extraction. Bring reviewed results into
+the official repository before using them as runtime content.
+
+Public GitHub `master` is the release authority. The private Linux
 checkout owns the derived Linux source/build/package and required Linux-only
 adaptations, infrastructure and deployment tooling. It records the exact accepted
 public source SHA without becoming an independent product implementation.
@@ -26,8 +33,10 @@ The permanent [build/release contract](BUILD_RELEASE_CONTRACT.md) defines the
 mandatory source/content checks, manual or automated acceptance, explicit owner
 release authorization, frozen inputs, a local production Linux builder and an
 identical canonical/Linux/live GameData manifest. Verify selected inputs under
-the contract before each release and record moving upstream tips separately.
-Exact private content/repository/tooling bindings remain in private governance.
+the contract before each release and record the fetched public tip separately.
+For new releases, the compatibility field `CONTENT_DUMP_SHA` equals the
+selected `PUBLIC_MASTER_SHA`. Earlier receipts retain their original identities.
+Exact private infrastructure and tooling bindings remain in private governance.
 
 PATCH MODE is the default under that contract. Scope compilation, publication,
 validation and transfer to the changed inputs and their impacted dependency
@@ -51,7 +60,7 @@ in private governance, never in public commits.
 
 Never silently edit product/runtime source in another checkout. The deployment
 tooling checkout is not product authority. Linux adaptations, infrastructure,
-history, configuration, credentials and protected GameData remain private.
+history, configuration, credentials and operational records remain private.
 
 Explicit deployment authorization itself is sufficient authorization to use
 APPROVED_DEPLOYMENT_TOOLING_ROOT; no additional checkout-root waiver is required.
@@ -109,11 +118,11 @@ All development work originates on Windows, including:
 All feature work originates in public master through Windows development. For
 governed Windows release builds, use freshly fetched master or the exact
 approved ancestor verified by the ZoneEngine-only patch selection contract.
-Check private upstream content and reconcile any approved changes in the
-normal release path. The selected runtime patch requires unchanged GameData.
-Windows build/startup readiness stops for Mike's testing; only his
-explicit acceptance of the exact source/dump/manifest/receipt permits Linux
-release work. Automated readiness does not imply user acceptance.
+Use the complete GameData from that revision. The ZoneEngine-only runtime
+patch path requires unchanged GameData. For manual acceptance, stop at
+Windows readiness for Mike's in-game test. For automated acceptance, bind
+successful validation and explicit owner release authorization to the same
+revision and manifest. Record the actual manual-test status in either case.
 
 ## Linux role
 
@@ -162,15 +171,15 @@ separate audited policy explicitly changes them.
 ## Authoritative workflow
 
 ```text
-Fetch public master and private content upstream
+Fetch public master and record its tip
         |
-Verify selected public source and reconcile all approved content changes
+Verify the selected public revision and prepare its complete GameData
         |
 Validate affected inputs or verify reusable evidence and the complete GameData manifest
         |
 Bind manual or automated validation and explicit owner authorization
         |
-Freeze selected public SHA, dump SHA and canonical GameData manifest
+Freeze PUBLIC_MASTER_SHA, matching CONTENT_DUMP_SHA and canonical GameData manifest
         |
 Private local Linux build when required and delta package with verified reuse
         |
@@ -211,7 +220,7 @@ exact source SHA
 Manual or automated validation and owner release authorization
         |
         v
-frozen source/dump/GameData manifest tuple
+frozen public revision and complete GameData manifest
         |
         v
 controlled Linux build workspace
@@ -228,6 +237,7 @@ acceptance event is:
 
 ```text
 ACCEPTED_PUBLIC_MASTER_SHA == LINUX_PUBLIC_SOURCE_SHA == PACKAGE_PUBLIC_SOURCE_SHA
+PUBLIC_MASTER_SHA == CONTENT_DUMP_SHA
 accepted canonical GameData manifest == LINUX_GAMEDATA_MANIFEST == LIVE_GAMEDATA_MANIFEST
 ```
 
@@ -313,10 +323,10 @@ synchronization model.
 19. Destructive checkout/reset/clean operations are permitted only inside
     controlled Linux acceptance workspaces, never arbitrary developer
     worktrees.
-20. Fetch/check private content upstream on every build/release attempt; reconcile
-    every approved addition, modification and removal before Windows build while
-    preserving legitimate private/generated content and canonical repairs.
-21. Freeze authorized source/dump/manifest inputs and record newer tips as
+20. Select runtime content and engine source from the same official revision.
+    Validate all admitted files and restored meshes, including every approved
+    addition, modification and removal.
+21. Freeze the authorized revision and manifest. Record newer public tips as
     provenance. Reuse valid evidence only for verified equivalent inputs.
 22. Build production binaries and packages through the configured private local
     Linux workflow. Use the production Linux architecture and runtime. Keep

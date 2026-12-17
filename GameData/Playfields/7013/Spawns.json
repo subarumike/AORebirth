@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 7013,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1146177105,
+      "hashText": "DQFQ",
+      "manifestHash": 1363562820,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 175,
+      "angleW": 1,
+      "position": [
+        86.13763,
+        2.36373,
+        102.32106
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1246253901,
+      "hashText": "JHSM",
+      "manifestHash": 1297303626,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 319,
+      "angleW": 1,
+      "position": [
+        114.073746,
+        2.1000834,
+        94.39089
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "agency_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1515016006,
+      "hashText": "ZMOF",
+      "manifestHash": 1179602266,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 151,
+      "angleW": 1,
+      "position": [
+        108.85172,
+        2.1650214,
+        75.60612
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1314409814,
+      "hashText": "NXMV",
+      "manifestHash": 1447909454,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 360,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 327,
+      "angleW": 1,
+      "position": [
+        112.617905,
+        2.7781477,
+        72.76378
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1347961932,
+      "hashText": "PXDL",
+      "manifestHash": 1279547472,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 10,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 39,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 7,
+      "angleW": 1,
+      "position": [
+        119.870575,
+        2.1998663,
+        81.37195
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1364541780,
+      "hashText": "QUAT",
+      "manifestHash": 1413567825,
+      "minLevel": 100,
+      "maxLevel": 130,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 285,
+      "angleW": 1,
+      "position": [
+        98.41231,
+        7.1187654,
+        25.1
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

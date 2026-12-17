@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 1651,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1330926657,
+      "hashText": "OTTA",
+      "manifestHash": 1096045647,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 60,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 11,
+      "angleW": 12,
+      "position": [
+        209.01323,
+        10,
+        151.35373
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330400332,
+      "hashText": "OLLL",
+      "manifestHash": 1280068687,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 60,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 137,
+      "angleW": 12,
+      "position": [
+        201.69922,
+        9.999966,
+        170.37631
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

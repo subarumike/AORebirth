@@ -1,0 +1,243 @@
+{
+  "ContactSamples": [
+    {
+      "Playfield": 6123,
+      "SourceId": 287984,
+      "SamplerId": 287993,
+      "Quest": "G5ZQ",
+      "Provenance": "Four KYGN placements. The tube checks the pool entry nano and the packed quest hash. Casts and the sample transformation come from the item functions."
+    }
+  ],
+  "SpawnEncounters": [
+    {
+      "TemplateIds": [284291, 284292, 284293, 284294],
+      "Playfields": [4474, 4475],
+      "Event": "OnUse",
+      "SpawnOffset": [2, 0, 0],
+      "WarpMilliseconds": 220,
+      "ArrivalHeight": 15,
+      "Destination": [230, 10.685, 190],
+      "Provenance": "Sector 10. The item supplies the delay, target requirements, level and NPC hash. Stationary observations give a two metre X offset. First SetPos in 13 resolved uses gives arrival height 15 and median delay about 220 ms. The server uses the settled floor. Rho is supported by item data."
+    },
+    {
+      "TemplateIds": [287981],
+      "Playfields": [6123],
+      "Event": "OnUseItemOn",
+      "LeaderHash": "KYTE",
+      "Provenance": "The empty slot's OnUseItemOn rows name the required core, the Technician and four support towers. Exact individual tower offsets are unresolved."
+    }
+  ],
+  "BrawlWeapons": [
+    {
+      "Tier": 1,
+      "LowId": 70292,
+      "HighId": 70293
+    },
+    {
+      "Tier": 2,
+      "LowId": 211401,
+      "HighId": 211402
+    },
+    {
+      "Tier": 3,
+      "LowId": 211403,
+      "HighId": 211404
+    }
+  ],
+  "DimachWeapons": [
+    {
+      "Profession": "MartialArtist",
+      "Tier": 1,
+      "LowId": 42033,
+      "HighId": 42032
+    },
+    {
+      "Profession": "MartialArtist",
+      "Tier": 2,
+      "LowId": 213260,
+      "HighId": 213261
+    },
+    {
+      "Profession": "MartialArtist",
+      "Tier": 3,
+      "LowId": 213262,
+      "HighId": 213263
+    },
+    {
+      "Profession": "Shade",
+      "Tier": 1,
+      "LowId": 213269,
+      "HighId": 213270
+    },
+    {
+      "Profession": "Shade",
+      "Tier": 2,
+      "LowId": 213271,
+      "HighId": 213272
+    },
+    {
+      "Profession": "Shade",
+      "Tier": 3,
+      "LowId": 213273,
+      "HighId": 213274
+    },
+    {
+      "Profession": "Keeper",
+      "Tier": 1,
+      "LowId": 211399,
+      "HighId": 211400
+    },
+    {
+      "Profession": "Keeper",
+      "Tier": 2,
+      "LowId": 213275,
+      "HighId": 213276
+    },
+    {
+      "Profession": "Keeper",
+      "Tier": 3,
+      "LowId": 213277,
+      "HighId": 213278
+    },
+    {
+      "Tier": 1,
+      "LowId": 42033,
+      "HighId": 42032
+    },
+    {
+      "Tier": 2,
+      "LowId": 213264,
+      "HighId": 213265
+    },
+    {
+      "Tier": 3,
+      "LowId": 213266,
+      "HighId": 213267
+    }
+  ],
+  "ProtectedItems": [
+    226994,
+    226824
+  ],
+  "Packages": [
+    {
+      "SourceIds": [
+        301782
+      ],
+      "ProductLowId": 301749,
+      "ProductHighId": 301749,
+      "Quality": 1,
+      "Unique": true
+    }
+  ],
+  "VitalItems": [
+    {
+      "TemplateIds": [
+        291043,
+        291044
+      ],
+      "Consumed": true,
+      "LockStat": "FirstAid",
+      "LockSeconds": 40,
+      "MinimumQuality": 1,
+      "MaximumQuality": 200,
+      "MinimumRestore": 30,
+      "MaximumRestore": 2400
+    },
+    {
+      "TemplateIds": [
+        291082,
+        291083
+      ],
+      "Consumed": false,
+      "LockStat": "Treatment",
+      "LockSeconds": 15,
+      "MinimumQuality": 1,
+      "MaximumQuality": 100,
+      "MinimumRestore": 200,
+      "MaximumRestore": 5000
+    }
+  ],
+  "FistWeapons": [
+    {
+      "Profession": "MartialArtist",
+      "Tier": 1,
+      "LowId": 211352,
+      "HighId": 211366
+    },
+    {
+      "Profession": "MartialArtist",
+      "Tier": 2,
+      "LowId": 211357,
+      "HighId": 211358
+    },
+    {
+      "Profession": "MartialArtist",
+      "Tier": 3,
+      "LowId": 211363,
+      "HighId": 211364
+    },
+    {
+      "Profession": "Shade",
+      "Tier": 1,
+      "LowId": 211349,
+      "HighId": 211351
+    },
+    {
+      "Profession": "Shade",
+      "Tier": 2,
+      "LowId": 211359,
+      "HighId": 211360
+    },
+    {
+      "Profession": "Shade",
+      "Tier": 3,
+      "LowId": 211365,
+      "HighId": 211366
+    },
+    {
+      "Tier": 1,
+      "LowId": 43712,
+      "HighId": 43713
+    },
+    {
+      "Tier": 2,
+      "LowId": 211355,
+      "HighId": 211356
+    },
+    {
+      "Tier": 3,
+      "LowId": 211361,
+      "HighId": 211362
+    }
+  ],
+  "WornMeshOverrides": [
+    {
+      "TemplateIds": [
+        302730
+      ],
+      "MeshId": 245106,
+      "OnlyWhenOverrideTextureId": 0,
+      "OverrideTextureId": 302715
+    }
+  ],
+  "Provenance": [
+    "Permanent passage-item bindings preserved from the former InventoryActionService compiled bridge.",
+    "Package content preserved from capture 20260806-rabbit and existing durable transactional grant behavior.",
+    "Vital item bindings and restoration curves preserved from the former explicit Legacy specialization; item Hit/LockSkill records remain authoritative when present.",
+    "Fist assignment rows preserved from MartialArtsFistResolver; generic skill-tier/QL formula remains runtime mechanics.",
+    "Awakened Burden of Competence worn back mesh override preserved from capture 20260718-125957: item 302730, BackMesh 245106, OverrideTexture 302715."
+  ],
+  "NanoStackingOverrides": [
+    {
+      "NanoId": 266820,
+      "ExcludedLine": 219
+    }
+  ],
+  "HolderProcs": [
+    {
+      "BuffId": 263366,
+      "ProcId": 266724
+    }
+  ]
+}

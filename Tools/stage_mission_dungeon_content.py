@@ -1,4 +1,4 @@
-"""Stage retained original mission dungeon resources for review in private GameData."""
+"""Stage retained original mission dungeon resources for review in a candidate GameData tree."""
 
 import argparse
 from hashlib import sha256
@@ -233,7 +233,7 @@ def main():
     parser.add_argument("--source-gamedata", required=True, type=Path)
     parser.add_argument("--output-gamedata", required=True, type=Path)
     parser.add_argument("--retain-from-gamedata", type=Path,
-                        help="Carry forward previously approved content-addressed revisions from this private tree.")
+                        help="Carry forward previously approved content-addressed revisions from this GameData tree.")
     args = parser.parse_args()
     try:
         revisions = stage(args.source_gamedata, args.output_gamedata, args.retain_from_gamedata)

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1001,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 3,
+      "tileY1": 41,
+      "tileX2": 9,
+      "tileY2": 47,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        188,
+        0,
+        144
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 108
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAKpShjFEEUQRbFMGKiYiZyImImciZyImIiYiRypLS2cyiCqCEAMJghACCQMJghBhAGUpZBlFKYUZQxEnKqUhaDKlIaUZIxkDEeYpAxEGKgMRwhAgAKYxKEJsU8lCqTrJQkQZS0thCEEIBCFJSoYxhjHHOQpDqTqIOqk6JBlHKocaohCnGqtDy0PjGAAAqTrFIQYqAAAAACIJxRmiEGUp4xhlKcMYZyqKOyMJq0OoMsc5RSkqQ+IIhRmFGYEIyUInMmgyJyqFIWQhpjFpQgAASDoHMqlC6kqlGQAApRkAAAAAxRlsU6k6AACpOgAAgghhCIIIYQhhCKIQJCEHMsYxKDrGMSQhGs9HMspCSDLKQiMRxiknMsYpBzKmKYIIYQjqQslCZSEnMgcySDonMoIIgggkIagyJCFnImciZyJLS0tDggiCCIIIggiiEKIQKDoHMig6KDppSkUpbFOpOmUpbFMrSyQhCkOpOgAAqTrFIYg6iDrGKek6hjGGMQkzKjvHOWlKAACpQupK6kpoOslChSFHMuYp5ikGKmg6ykKJQklK6kqpQmg6iULJQgAAyUKEGScyJzKFKUcyJyonKkcqRzJHMkUpaUqmMSg6ZSmqSsYpghBkGYIQZBmFIYIQrWOGMalKhjGJQsMY4xjDGMMY4xjjGCAApjHHOYYxxznnOYIQZSlpQmUpaDqCEEQZhimGMWUphjGiEKIQykKpQoUhhillKaYxhimiEKIQilJIMuc55inmIQYqykLJQsMYwxjDGMMY4xjjGIYxpjGGMYYxKEIAAOpKKEIoQsc5KEKJSspKykrqSupKykokISQhrnNLU0tTbFOEGYUhhSGoMq5zqDJlIWUhRSFlIWUhZSHrUutSylLKUsgipyKnIqcipyKoIq1bjFOsUyYqpjFlKQAAhBkDESMRpSEjESMRRBnGKaci5RmnIuUZ5RmnIqUZjFOlGSYqxSGoMqIIZBniCGEAhBlDEUtTZBGFIQMR5zlFKapKKDrGMSc6BzIkGYUhRBlEGUQZKDooOscxJzooOkUhZSkkIWUp4xjjGEUpaDpoOmg6aDplIWUhaDJFKWgy4xjjGOMY4xjjGOMYJCFFKSQhRSmpOsk6qTqpOsk6yTrqSupK6krqSgAAAAAnOgAABzKJQmxbbFsHMs1bT2zjGOMY4xjjGOMYAADjGCQhJBkkGUQhJBkgAEQh5zlEIQk7CTsJOwk7LmQqOwo7bFuMW2xbjFvJOsk6CktsU8k66koAACAAIAAgAIYxykqJQiQhJCEkIYlKiUoJO+kyCTvpMuk6Kjv+54xbD2yMWy9sT2zHMYlCiUIEGWxbzWNsW81jBzLnMQAAwxhlISQZpSlpQqUpaDqJQqYpLGPGMUhCxjFoQoEAgQCBCIEIAxkDGaIIxilIOsYpSDplISc6JBkkGYEIAABlISMZxinGKYUh5zmIOmg6iDonOic6IAAkGaIQwxjDGMMY4xjjGIg65iFoOogyiDKIOkUpJzrnMSc6hSHnOeMY4xjjGKIQxikEIcYpBCGFIeMY",
+      "cameraAttractors": []
+    }
+  ]
+}

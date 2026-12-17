@@ -17,5 +17,5 @@
     <ProjectReference Include="Utility.Linux.csproj" />
   </ItemGroup>
 
-  <Import Project="../source-inventory/AORebirth.Exceptions.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/AORebirth.Exceptions.CompileItems.props" />
 </Project>

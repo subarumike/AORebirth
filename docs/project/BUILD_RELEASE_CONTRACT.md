@@ -36,14 +36,14 @@ PATCH MODE follows this sequence:
    Windows build uses that exact source through its supported selection path.
    Replay the scoped private patch plan from the installed baseline when
    selecting a ZoneEngine-only runtime patch.
-2. Check the configured PRIVATE_CONTENT_UPSTREAM on every build. Reconcile only
-   actual approved GameData additions, modifications and removals; preserve
-   legitimate private runtime repairs and generated runtime content.
+2. Use the selected public commit for code and GameData. Restore and verify
+   the tracked navigation meshes. Compare the complete runtime tree with that
+   commit, including approved additions, updates and removals.
 3. Validate the affected build and content inputs. Accept either manual in-game
    validation or successful automated validation with explicit project-owner
    release authorization. Existing explicit authorization requirements for
    automated suites and client control still apply.
-4. Freeze the selected source SHA, content-dump SHA, GameData manifest and
+4. Freeze the selected source SHA, matching content SHA, GameData manifest and
    hash-bound validation evidence. Reuse evidence only for verified equivalent
    inputs. Keep original validation provenance and bind deployment authority
    to the selected release.
@@ -123,7 +123,7 @@ requirement to copy or reconstruct every file. Derive the target deterministical
 from a verified base plus the accepted delta and removal list; reuse validated
 unchanged entries/assets. Require Windows == Linux == live complete GameData
 manifests. Never preserve an unexplained Linux-only overlay, omit a removal,
-prune unrelated private content or substitute an unchecked cache for authority.
+prune unrelated reviewed content or substitute an unchecked cache for authority.
 
 Record a known baseline failure once with its subsystem/input fingerprint,
 failure signature and evidence. Reuse that record when the subsystem and relevant
@@ -157,7 +157,7 @@ rewrite an accepted package; any cleanup delta uses normal governed ownership,
 review and an explicit removal list.
 
 Use persistent local Linux caches for package restore, build intermediates,
-unchanged private assets and unchanged GameData. Cache keys/provenance must bind
+unchanged assets and unchanged GameData. Cache keys/provenance must bind
 relevant source/dependency/content identities and reject stale or corrupt reuse.
 Automatically derive impact, manifests, source audits and receipt metadata from
 verified inputs and actual execution. Do not stage policy/receipt files manually
@@ -220,12 +220,12 @@ unsupported switches, silently perform heavyweight work or relabel it FULL.
 | --- | --- |
 | Public product source | `https://github.com/subarumike/AORebirth`, branch `master`, is the only product/runtime source authority. |
 | `PUBLIC_PRODUCT_CHECKOUT` | The configured local Windows integration/build checkout; synchronize it from public master before each Windows build. Local edits do not create a competing product authority. |
-| `PRIVATE_CONTENT_UPSTREAM` | The configured private upstream authority for private GameData/content changes. Its exact repository binding stays in private governance. |
-| `CANONICAL_WINDOWS_GAMEDATA` | The reconciled private dataset used by Windows, including required coexisting private/generated content and canonical repairs. A cached tree is not upstream authority. |
+| `PUBLIC_PRODUCT_DATA` | Runtime definitions and packed navigation data from the selected public revision. |
+| `CANONICAL_WINDOWS_GAMEDATA` | The complete materialized root GameData tree for that revision. |
 | `PRIVATE_LINUX_CHECKOUT` / `PRIVATE_LINUX_REPOSITORY` | The private derived source, allowlisted Linux build/packaging/service adaptations, tooling and release provenance. They do not own independent product behavior or content. |
 | `LOCAL_LINUX_BUILDER` | The private production build workflow in a persistent WSL2-backed Linux environment with its own Linux outputs, intermediates and caches. |
 
-Private repository bindings, infrastructure, credentials, protected GameData,
+Private repository bindings, infrastructure, credentials, raw captures,
 build artifacts and release receipts remain private. Public documentation uses
 the role names above instead of publishing those private details. Existing
 deployment-tooling access and publication rules remain in force.
@@ -239,17 +239,10 @@ complete Windows manifest and its portable reconciliation summary. The Linux
 package verifier uses the runtime admission contract for the selected source.
 Keep unclassified paths denied.
 
-Review protected content in the configured private upstream. Publish approved
-data only after the authoritative intake can admit the path. If the upstream
-already contains the file from a previously denied projection, the existing
-`REQUIRED_CURRENT_CATALOGS` mapping can restore an absent canonical file from
-that exact source snapshot. Apply the measured, approved reconciliation and
-validate the installed file through its production reader.
-
-For NPC pet summons, the exact path is `NpcPetSummons.json`. ZoneEngine's
-`NpcPetSummonProfile` owns loading and reference validation. A source change
-that uses this optional catalog for an encounter must require and validate it
-before enabling the authored policy.
+Review the data and its production reader together in the official repository.
+Follow [canonical import and validation](CANONICAL_GAMEDATA.md). Store private
+generation receipts separately. Reject changes with unclear ownership,
+missing licenses or unresolved manual corrections.
 
 ## Source and canonical content preparation
 
@@ -257,78 +250,30 @@ before enabling the authored policy.
    public-master revision selected for the release as `PUBLIC_MASTER_SHA`.
    Verify the selected revision in the fetched history. Keep the observed tip
    and selected revision distinct in provenance.
-2. For an explicitly selected ZoneEngine-only runtime or mixed patch, require the
+2. For an explicitly selected ZoneEngine-only runtime patch, require the
    approved SHA-256 of the existing private planner JSON. Recompute the plan
    from the installed baseline, verify the selected source is an ancestor of
    the fetched tip, and verify the exact Zone-only dependency closure and
-   unchanged schema. A runtime-only patch requires an unchanged canonical
-   GameData manifest. A mixed patch requires both a changed authenticated
-   private dump and a changed reconciled canonical manifest. Retain the complete
-   Git source delta, including tracked public GameData projections. Verify each
-   projection against the runtime admission policy and match its Git blob
-   additions, modifications and removals to the validated public authority
-   snapshots. Protected canonical content retains its independent private
-   provenance through reconciliation. Record the selected SHA as
+   unchanged content and schema. Record the selected SHA as
    `PUBLIC_MASTER_SHA` and retain the fetched tip and plan separately.
    Require `LOCAL_WINDOWS_SOURCE_SHA == PUBLIC_MASTER_SHA` and no unapproved
    checkout changes before compilation. Record verified reuse of unchanged
    engine binaries separately from fresh compilation.
-3. Fetch/check `PRIVATE_CONTENT_UPSTREAM` and record `CONTENT_DUMP_SHA` on every
-   build/release attempt. Missing access or an unknown current upstream SHA
-   fails closed, even when a cached content tree exists.
-4. Compare the fetched dump content and SHA with the recorded basis of canonical
-   Windows GameData. Reconcile every approved addition, modification and removal
-   before building Windows. Apply upstream-owned removals against their recorded
-   ownership/basis; do not prune unrelated private/generated content. Preserve
-   legitimate coexisting content and canonical repairs. An unexplained conflict,
-   stale replacement or unreviewed content delta blocks the build.
+3. Verify root GameData and GameData.Packed against that same Git commit.
+   Record the selected commit in the compatibility field CONTENT_DUMP_SHA.
+4. Restore and verify each missing navigation mesh. Stop on a byte mismatch,
+   missing record, unknown file, unapproved delta or alternate authority.
 5. Produce the deterministic complete `WINDOWS_GAMEDATA_MANIFEST` using the
    shared inventory/hash algorithm. Cover the complete selected dataset, not
    only the files changed in this release. Record content reconciliation and
    source provenance without publishing protected content.
 
-Approved authored runtime catalogs use the existing reconciliation helper's
-private `PRIVATE_CATALOG_ADOPTIONS` profile mapping. The three chest runtime paths
-`Loot/MissionChestRKAllowlist.json`, `Loot/MissionChestSeasonalExclusions.json` and
-`Loot/MissionChestSpecialExclusions.json` remain eligible together;
-`QuestRewards.json`, `ObjectStateMachines.json` and runtime-consumed
-`Playfields/{numeric-id}/Spawns.json` are independently eligible. Each row binds
-`PATH`, an owning-checkout ignored `STAGED_PATH`, its approved `SHA256`, and
-`APPROVAL` containing `BY=Mike`, ignored `INSTRUCTION_PATH`, the actual user
-instruction's `INSTRUCTION_SHA256`, and a literal `TEXT` excerpt naming the
-policy. Use private paths only in the ignored profile. Normal preparation and
-hash-approved reconciliation adopt these bytes after upstream merging. Chest and
-object-state-machine catalogs replace only absent/empty public placeholders or
-retain identical approved bytes; quest rewards preserve every existing table.
-Spawn repairs require approval naming the complete relative path and an existing
-nonempty valid spawn catalog; they may add dictionary fields only, preserving
-every prior field, scalar type/value, list length and placement order. Reject
-unexplained private changes and empty replacement catalogs. Local replay
-retains exact instruction/before/after payloads; portable evidence carries bounded
-identities only. Never reset canonical state or copy policies directly into the
-selected data tree to bypass reconciliation. Generated-items, source verification
-and the release validation requirements below still apply.
-An already-present owner-approved modification can be recognized through
-`--already-present-content` on `prepare-build` and `reconcile-content`.
-Use an ignored JSON request with `FORMAT_VERSION=1`, `FILES` rows containing
-`PATH` and `SHA256`, and `APPROVAL` containing `BY=Mike`, the ignored
-`INSTRUCTION_PATH`, its `INSTRUCTION_SHA256`, and a literal `TEXT` excerpt
-that names every exact path and approved hash. Each changed path must exist
-at the applied checkpoint, be admitted runtime content, and match the exact
-bytes of a freshly authenticated private upstream addition or modification.
-Replay reverses only these measured rows to verify the previous applied
-manifest. The separate measured plan hash is required before applying the
-plan. Applying preserves the already-present bytes and records the verified
-full checkpoint.
-
-Content preparation and reconciliation may select `--content-source-worktree`
-when the owning checkout has unrelated source work. Run the selected clean
-linked worktree's tracked contract command with `--repository-root` referring
-to the owner of the existing canonical GameData, private profile and state.
-The source view must be ignored inside that owning checkout, share its Git
-common directory and match freshly fetched public master. This option is
-limited to content operations. Build and release acceptance still require
-their existing source, content and startup evidence.
+The selected Git tree is the review boundary. Import generated runtime changes
+before selecting the release. Retain old reconciliation receipts for historical
+replay. No release may fetch a separate gameplay tree, regenerate missing data
+from another repository or silently replace a corrected runtime definition.
+Validate the declared catalogs, complete content manifest and startup evidence
+before freezing a candidate. Protect private operating profiles and receipts.
 
 ## Release validation and owner authorization
 
@@ -439,9 +384,9 @@ Refuse the affected build, Linux release or deployment when:
 
 - public master cannot be fetched, the selected commit cannot be verified, or
   a new governed Windows build does not use its selected source;
-- private content upstream is inaccessible, its current SHA is unknown, or its
-  approved changes have not been reconciled before Windows build;
-- required canonical private/generated content or a repair would be silently
+- tracked content or a materialized mesh differs from its selected public SHA,
+  or the complete manifest is unavailable,
+- required canonical generated content or a repair would be silently
   lost, or a content conflict/removal has no approved ownership decision;
 - release validation or owner authorization is missing, corrupted, stale or
   fails to cover the selected source, deployable content or intended operation;

@@ -1,12 +1,16 @@
 # Editable content acceptance
 
 The exact public-master source commit supplies runtime content and Linux build
-tools. `accept-linux-sha.sh` requires that same commit, an isolated workspace and
-the explicit operator-supplied Playfields archive outside the checkout.
+tools. `accept-linux-sha.sh` verifies that commit in an isolated workspace and
+prepares the navigation meshes under `GameData/Playfields` using
+`GameData.Packed/index.json` and its tracked archives.
 
-Archive import validates paths, rejects overwrites and records SHA256, file count
-and bytes. Content manifests bind the published artifact to the accepted source.
-Content/package integrity does not authorize new gameplay content.
+The ZoneEngine offline check selects the checkout's `GameData` through
+`AO_REBIRTH_GAMEDATA_PATH` with overrides disabled. The build inventory binds
+the published Content and the complete runtime GameData to that source revision.
+A second GameData tree in the ZoneEngine publish output fails validation.
+The release builder rechecks the manifest before streaming GameData into its
+standalone package. Package verification uses the enclosed copies and hashes.
 
 Fresh zone builds contain only NewEngine. Historical recovery helpers, provenance
 validation and the recovery unit remain for existing backups. They do not build

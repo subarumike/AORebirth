@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 4102,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 6,
+      "tileY1": 8,
+      "tileX2": 11,
+      "tileY2": 19,
+      "center": [
+        2.5,
+        0,
+        5.5
+      ],
+      "template": [
+        166,
+        6.000459,
+        178
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 6
+        },
+        {
+          "zoneLink": 1,
+          "posRot": 157
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAMcxAAAEGYYpBBmjECUhRSHIMQk6RSGGKQk6akKGKSUhhimnMQAAi0JFIQkyhinoMZBjpylqQugx6DFvWwAAAACjEIMIAAAAAAAAAAAAAM1CxBBmGQky7kKjCIcpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZikAAGYpZiEAAAAAAAAAAAAASkIAAAQZCDqGKacxq0pmKW9bhikJMmpCsGNmGWchAAAAAAAAAAAAAAAAAAAAAKcpq1IAAMtSxzEpQq9zRSFOY49ry1INUwAAYQgAAAAAAAAAAGIIAACnKctSAADLWmUpxzHPcwAADFvPc8taikqCCOMYAAAAAAAAAAAAAAAAQQirUgAAq1LHOUlCTWOjEOtaAACrUilCYghBCAAAAAAAAAAAAAAAACEAxzkAAIpKKUJJQo5rZinsWgxbikpqSmIIAAAAAAAAAAAAAAAAAAAAAMtSAACOaylCSULwcyQhTWPwc45ry0qrSgAAAAAAAAAAAAAAAAAAhimLSgAAy1LHMeg5LVsAAG9jTmPLUmUpa0IAAAAAAAAAAAAAAAAAAAAAhilmIacppymoKWEIAABhCGEIAACCEKIQoxAAAAAA6DFFIWYhSTqCEC5TakLoMW9bKToAAAAAAAAAAAAAAAAAAAAAAACjCAAAJSHDGOQYZiFhCOgxhiklIekxZiFFIQAAAAAAAAAAAAAAAAQZAAAAAEEIQQgEGcMYCDqHKcMYhynjGCQh4xgAAEEIQQgkIatCpzEAAEEIwxAAAKcxAAAAAAAAAAAEGQAAAAAAACUh5BAlIQQZ5BAAAAAAAAAAAA==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 1,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 15,
+      "tileY1": 12,
+      "tileX2": 20,
+      "tileY2": 19,
+      "center": [
+        2.5,
+        0,
+        3.5
+      ],
+      "template": [
+        176,
+        5.600459,
+        182
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 0,
+          "posRot": 63
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAAAAAADjGEUpRSnDGAAAAADnOaIQAAAAAAQhxzkAAOMYBCEkIWUp5zkAAKIQRSmGMSQhKEIAAChChjHLWiAAaUoAAAAAxznLWmUpAADHOQAAQQjHOYpShjEAAEUpBCEkIcc5xznHOUUpJCEEIec5hjEkIec5y1qGMQAAZSmGMUUpKEJlKQAAohDjGKYxhjFlKaIQohBlKaIQYQiiEAAA4xiiEAAAhjFFKQAAohDjGGUppjGGMaYxJCGGMeMYBCHjGCQhQQgAAGEIYQiiEMMYohDDGIYxohCiECQhghBhCGEIAADjGGEIAACGMaYxAABFKQQhpjGGMUUpwxhFKYYxghBhCEEIAAAkIUEIAACmMUUpAABFKeMYYQhlKSQhwxhFKcMYYQgkIWUpAABlKWUp4xhlKQAAAADjGOMYhjEAAOc5hjEAAOMYAADjGAQhhjEoQgAABCFlKQhCAAAEIYIQpjEAAGUpBCFBCCQhYQiCEMc5pjE=",
+      "cameraAttractors": []
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1862,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 16,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "District",
+      "centre": [
+        124,
+        3.500001,
+        146
+      ],
+      "stats": [
+        0,
+        10,
+        16,
+        15,
+        16,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1296969783,
+          "hashText": "MN07",
+          "count": 1
+        },
+        {
+          "hash": 1296969784,
+          "hashText": "MN08",
+          "count": 1
+        },
+        {
+          "hash": 1296969785,
+          "hashText": "MN09",
+          "count": 1
+        },
+        {
+          "hash": 1296970032,
+          "hashText": "MN10",
+          "count": 1
+        },
+        {
+          "hash": 1296970033,
+          "hashText": "MN11",
+          "count": 1
+        },
+        {
+          "hash": 1296970034,
+          "hashText": "MN12",
+          "count": 1
+        },
+        {
+          "hash": 1296970035,
+          "hashText": "MN13",
+          "count": 1
+        },
+        {
+          "hash": 1296970036,
+          "hashText": "MN14",
+          "count": 1
+        },
+        {
+          "hash": 1296970037,
+          "hashText": "MN15",
+          "count": 1
+        },
+        {
+          "hash": 1296970038,
+          "hashText": "MN16",
+          "count": 1
+        },
+        {
+          "hash": 1296970039,
+          "hashText": "MN17",
+          "count": 1
+        },
+        {
+          "hash": 1296970040,
+          "hashText": "MN18",
+          "count": 1
+        },
+        {
+          "hash": 1296970041,
+          "hashText": "MN19",
+          "count": 1
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

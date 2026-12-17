@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1892,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 4,
+  "zoneToDistrictMap": "AAEBAQ==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Chickfight",
+      "centre": [
+        216,
+        5,
+        218
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Enjoy It While It Lasts",
+      "centre": [
+        214,
+        5,
+        236
+      ],
+      "stats": [
+        0,
+        39,
+        39,
+        41,
+        37,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 # AO Rebirth
 
+Engine code and runtime GameData share this repository. After checkout, run
+`python -B Tools/canonical_gamedata.py prepare` from the repository root.
+See the [canonical GameData workflow](docs/project/CANONICAL_GAMEDATA.md).
+
 Preserving the legacy of Rubi-Ka. Building its future.
 
 ## Project Overview

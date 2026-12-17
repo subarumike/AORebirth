@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1894,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 40,
+      "tileY1": 20,
+      "tileX2": 47,
+      "tileY2": 26,
+      "center": [
+        3.5,
+        0,
+        2.5
+      ],
+      "template": [
+        214,
+        5,
+        226
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 4,
+          "posRot": 53
+        },
+        {
+          "zoneLink": 1,
+          "posRot": 152
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAGMZAAChCMEQoQihCAAA4hAiGQAApCFjGaQhoQgAAKEIoQgiGQAA5CklKmUywRCkIQAA4hDCEMIQoQjCEAAAAACBCMIQgQhhCKEIAhEiGYMhoyEAAAAAIAAAAKQh5CkiGQIRAAAAAMQhQxkAAGEIgQgCEQAAgQjEIQQqwhBjGcEQIhkCEcEQwRACEWMZgQgAAMEQQxlDGaQhIhkiGWUyAhHBEMIQgQgAAGEIgQgiGaQhAhECEWMZgyFAAEAAQABAAAAAAAAgACAAQABAAGEIQAAAAAAAIhnBEKEIAAACEaEI5CkEKsEQQxmhCCIZwRACEcEQwRCBCIEIYQgAAEAAYQjiEEMZAAAAAIEIYQiBCAAApCFDGQAAwRAAAIEIgQjCEKQhwhBDGaEIoQgCEeIQpCEAAMQhAAACEeIQoQiBCOIQIhkiGeIQgQiBCOIQAhEAAAAAAAAgAEAAAhHBEGMZAhHEIQAAYxkEKuQpoQhDGQIR4hAEKsIQQxljGcIQoQihCAIRAhEAAAAAAABhCGAIAhEiGaQh5CkAAAAAIhkiGeIQwRBlMiUqYAjBEAAAIhmhCKQhAhHEIUMZAhHnOqEI4hChCCIZIAAAAEAAgQgAAAAAIAAAAAAAgQhhCKEIIhmBCAIRwRCkIQ==",
+      "cameraAttractors": [
+        {
+          "position": [
+            216.29036,
+            7.499979,
+            221.53804
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            212.93927,
+            7.5007043,
+            228.80338
+          ],
+          "range": 2.5,
+          "enabled": false
+        },
+        {
+          "position": [
+            216.3811,
+            7.4999914,
+            226.25552
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            211.03397,
+            7.500636,
+            223.35977
+          ],
+          "range": 2.5,
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 28,
+      "tileY1": 41,
+      "tileX2": 37,
+      "tileY2": 47,
+      "center": [
+        4.5,
+        0,
+        2.5
+      ],
+      "template": [
+        214,
+        5,
+        238
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 0,
+          "posRot": 18
+        },
+        {
+          "zoneLink": 3,
+          "posRot": 39
+        },
+        {
+          "zoneLink": 2,
+          "posRot": 69
+        },
+        {
+          "zoneLink": -1,
+          "posRot": 196
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAGYhAABBCGIIQQAhAEUhJBkIMggyoxDkGEUhZiEAAOgxxylqQiQZLVMAAOgxwxDkGCUhikIAAMcpoxDDECUh6DEAAMcxwxDjECUhxzElISUhCDLoMcMQAADDEGYhAAAAAGEIYQgAAMMQZSHDEAAACDJFIYYpRSEMSwAAxzHjGAQZJBkpOgAAJSFBAEEI4xBmIQAAAAAgAEEAIACiEAQZJBkEGegxxylFIQAAQQCCCEEAKToEGQgyBBkEGegxAAAAAAAAIQAAAAAAAAAAAAAAQQCCCEEAKTpiCGpC8GspOuQYJBnoMcMQ5BgIMuMQBBlJOoYpSToIMgQZxzEEGUEIQQgAACAAQQgEGacpBBkEGecxxykgAAAAIABhCAAAAAAAAAAAAAAAACAAAAAAAAAAYQghAIIIQQhFIcMQ4xjoMQAAYQgEGaIQFYWiEPBjBBkEGaIQZiHoMYIIAAAIMgQZCDIlGQgyohAEGcMQxymCCIIQghDsSpeVAAAAAAAAwxBBAGEI4xAAACAAIADjGKcpQQBhCIII4xAAAAAAAAAhAMMQgghFIcMQ4xDoMYYp4xAEGQQZy0opOik6ZSEAAEk6hinkGOxKKTrkGOMQ4xBJOscxAAAAAAAAQQBiCAQZ4xBqQoYpCDIAAIIIZiGiEOMYzEoIMqcpZiEAAKIQpymiEOMY7EoAAAAAohBhCOQYwxDLSmYhoxCGKQAAohCiEAxTZiHMSuQY5BjLSgAAAACCCCUZAAAAAAAAAAAAAAAARSGCCAAAohBhCKIQhimjEOQYhikMUw==",
+      "cameraAttractors": [
+        {
+          "position": [
+            209.40979,
+            7.5,
+            238.51414
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            217.67706,
+            7.4996476,
+            234.8259
+          ],
+          "range": 3,
+          "enabled": false
+        },
+        {
+          "position": [
+            216.06175,
+            7.499982,
+            237.96185
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            207.81938,
+            7.499582,
+            234.66049
+          ],
+          "range": 3,
+          "enabled": false
+        },
+        {
+          "position": [
+            212.86955,
+            7.499733,
+            233.16264
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            212.7702,
+            7.4984655,
+            241.01096
+          ],
+          "range": 3,
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 42,
+      "tileY1": 41,
+      "tileX2": 46,
+      "tileY2": 44,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        226,
+        5,
+        236
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 1,
+          "posRot": 19
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAOQYAABBAEEIIAAgAKIQAABmISUhAABhCIIQ5BgAAIYpBBmnKYIIikIAAAAA4xBlIYIISToAAAAAggjjEGEIYQhmIWEIggiGKUk65BgAACAAQQggAGUhohBFIaIQohBFISAAAAAgAEEAAAAAAAAAAAAAAAAAIQAAAGYhQQinKWUhAABlISQZAACCCCQZgggpOgAAAAAhACAAYQhBAOQYohCCCCUZAAAhAIIIggjsSgAAggiCCIpCAACCCEEIYQhmIWEIgghmIYpC",
+      "cameraAttractors": [
+        {
+          "position": [
+            224.8486,
+            7.499498,
+            236.80707
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            226.08417,
+            7.4987426,
+            234.81104
+          ],
+          "range": 2.5,
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "flags": 2,
+      "unused": 5,
+      "tileX1": 42,
+      "tileY1": 31,
+      "tileX2": 46,
+      "tileY2": 34,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        200,
+        5,
+        234
+      ],
+      "rotation": 2,
+      "doorConnections": [
+        {
+          "zoneLink": 1,
+          "posRot": 19
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAACUhAABhCIIIQQAgAKIQAADHKWUhAABiCOMYhiEAAIYpwxCKQoIIcnQAAAAAYQiCEIIIhikAAAAAQQhhCCEAQQjkGIIIohBlIccpJRkAAEEAgghBAMcpohCGKaIQohCGKSAAAAAgAGEIAAAAAAAAAAAAACAAYQggAIYpggiKQk5bAACCEIIQAABBCIIQohDHKQAAAABhCCAAgghBCGYh4xiCCEUhAABhCOgxggjsSgAAYQiCCIYpAABBCCEAgghlIUEIggjkGIYp",
+      "cameraAttractors": [
+        {
+          "position": [
+            201.75558,
+            7.499981,
+            233.26073
+          ],
+          "orientation": [
+            0,
+            1,
+            0,
+            -3.6199901E-06
+          ],
+          "target": [
+            199.99696,
+            7.4993124,
+            235.15901
+          ],
+          "range": 2.5,
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 42,
+      "tileY1": 36,
+      "tileX2": 46,
+      "tileY2": 39,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        224,
+        5,
+        224
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 0,
+          "posRot": 19
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAACQZAABBCIIIQQAgAKIQgginKUUhQQiCCOMQZSEAAIYp5zENU4IQy0oAAAAAYQiiEIIIhikAAAAAQQhhCEEAQQgEGWIIohBFIccpJRkAAEEAgghBAKcpohCGKaIQohCGKSAAAAAgAEEIAAAAAAAAAAAAACAAYQggAIYpgggNU8tKAACiEKIQAABBCKIQohDnMQAAAABBCCAAYggAAGUhwxAAAGUhAABBCMMQggiTdAAAYQiCCKcpAABBCEEAgghmIUEIggjkGKcp",
+      "cameraAttractors": [
+        {
+          "position": [
+            222.2896,
+            7.500964,
+            221.20535
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            224.51501,
+            7.501751,
+            223.52872
+          ],
+          "range": 2.5,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

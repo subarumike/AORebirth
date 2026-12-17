@@ -26,14 +26,14 @@ REQUIREMENTS = (
     "and verify that it belongs to master history.",
     "A governed Windows build uses that exact source through its supported selection path.",
     "Replay the scoped private patch plan from the installed baseline when selecting a ZoneEngine-only runtime patch.",
-    "Check the configured PRIVATE_CONTENT_UPSTREAM on every build.",
-    "Reconcile only actual approved GameData additions, modifications and removals; preserve legitimate private "
-    "runtime repairs and generated runtime content.",
+    "Use the selected public commit for code and GameData.",
+    "Restore and verify the tracked navigation meshes.",
+    "Compare the complete runtime tree with that commit, including approved additions, updates and removals.",
     "Validate the affected build and content inputs.",
     "Accept either manual in-game validation or successful automated validation with explicit project-owner "
     "release authorization.",
     "Existing explicit authorization requirements for automated suites and client control still apply.",
-    "Freeze the selected source SHA, content-dump SHA, GameData manifest and hash-bound validation evidence.",
+    "Freeze the selected source SHA, matching content SHA, GameData manifest and hash-bound validation evidence.",
     "Reuse evidence only for verified equivalent inputs.",
     "Keep original validation provenance and bind deployment authority to the selected release.",
     "Use dependency analysis and incremental detection in the private local Linux builder.",
@@ -56,7 +56,7 @@ REQUIREMENTS = (
     "Derive the target deterministically from a verified base plus the accepted delta and removal list; "
     "reuse validated unchanged entries/assets.",
     "Require Windows == Linux == live complete GameData manifests.",
-    "Never preserve an unexplained Linux-only overlay, omit a removal, prune unrelated private content "
+    "Never preserve an unexplained Linux-only overlay, omit a removal, prune unrelated reviewed content "
     "or substitute an unchecked cache for authority.",
     "Record a known baseline failure once with its subsystem/input fingerprint, failure signature and evidence. "
     "Reuse that record when the subsystem and relevant inputs are unchanged.",
@@ -77,7 +77,7 @@ REQUIREMENTS = (
     "Excluded material stays outside canonical GameData.",
     "Do not silently delete unique evidence or rewrite an accepted package; any cleanup delta uses normal "
     "governed ownership, review and an explicit removal list.",
-    "Use persistent local Linux caches for package restore, build intermediates, unchanged private assets "
+    "Use persistent local Linux caches for package restore, build intermediates, unchanged assets "
     "and unchanged GameData.",
     "Cache keys/provenance must bind relevant source/dependency/content identities and reject stale or corrupt reuse.",
     "Automatically derive impact, manifests, source audits and receipt metadata from verified inputs and actual execution.",

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 8009,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1499092809,
+      "hashText": "YZWI",
+      "manifestHash": 1230461529,
+      "minLevel": 15,
+      "maxLevel": 15,
+      "respawnChance": 80,
+      "flags": 1,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 39,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 269,
+      "angleW": 1,
+      "position": [
+        48.973106,
+        0.49787664,
+        49.252193
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

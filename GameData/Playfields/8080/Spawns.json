@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 8080,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1279604533,
+      "hashText": "LE75",
+      "manifestHash": 892814668,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 1,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 174,
+      "angleW": 1,
+      "position": [
+        127.2785,
+        7.00009,
+        70
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1279610959,
+      "hashText": "LEPO",
+      "manifestHash": 1330660684,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 1,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 174,
+      "angleW": 1,
+      "position": [
+        202.5,
+        0.2,
+        17
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

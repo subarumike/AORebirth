@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4530,
+  "spawns": [
+    {
+      "districtIndex": 1,
+      "hash": 1498368842,
+      "hashText": "YOKJ",
+      "manifestHash": 1246449497,
+      "minLevel": 50,
+      "maxLevel": 50,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 600,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 9,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 327,
+      "angleW": 5,
+      "position": [
+        305.1,
+        194.40001,
+        563.10004
+      ],
+      "radius": 0.5,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 1,
+      "hash": 1331057487,
+      "hashText": "OVSO",
+      "manifestHash": 1330861647,
+      "minLevel": 220,
+      "maxLevel": 220,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 15,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 27,
+      "angleW": 1,
+      "position": [
+        281.2571,
+        194.38042,
+        564.1269
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

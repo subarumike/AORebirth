@@ -1,8 +1,9 @@
 # Generated mission chest policies
 
-The three JSON files in `AORebirth/GameData/Loot` are empty schema placeholders.
-The reviewed content belongs in private canonical GameData. Empty placeholders
-are not a release loot pool. This documentation stays outside runtime GameData.
+The three reviewed policies live in the official repository's `GameData/Loot/`
+directory. Commit loot policy corrections there. Use the complete policies from
+the selected engine revision for validation, packaging and deployment. Keep
+research notes and raw observations outside the runtime tree.
 
 - `MissionChestRKAllowlist.json`: Version 1 with Entries containing LowId,
   HighId, MinQuality, MaxQuality, Classification (`OrdinaryRubiKa`) and nonempty

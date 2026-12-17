@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 4532,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 255,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAgICAgICAgICAgAAAAACAgICAgICAgICAgAAAAACAgICAgICAgICAgAAAAACAgICAgICAgICAgAAAAACAgICAgICAgICAgAAAAACAgICAgICAgICAgAAAAACAgICAgICAQEBAQAAAAACAgICAgICAQEBAQAAAAACAgICAgICAQEBAQAAAAACAgICAgICAQEBAQAAAAACAgICAgICAwMDAwAAAAACAgICAgICAwMDAwAAAAACAgICAgICAwMDAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Sea of Jobe",
+      "centre": [
+        540,
+        0,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Jobe Market District",
+      "centre": [
+        460,
+        0,
+        420
+      ],
+      "stats": [
+        252,
+        71,
+        71,
+        71,
+        69,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "Jobe Market Bridges District",
+      "centre": [
+        260,
+        0,
+        300
+      ],
+      "stats": [
+        252,
+        70,
+        70,
+        70,
+        70,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 3,
+      "name": "Jobe Market Balcony District",
+      "centre": [
+        460,
+        0,
+        540
+      ],
+      "stats": [
+        252,
+        72,
+        72,
+        73,
+        71,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

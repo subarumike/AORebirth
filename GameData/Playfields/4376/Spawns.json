@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4376,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1113015117,
+      "hashText": "BWCM",
+      "manifestHash": 1296258882,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 80,
+      "flags": 1,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 8,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 205,
+      "angleW": 1,
+      "position": [
+        192.82346,
+        6.506604,
+        240.76816
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1113015117,
+      "hashText": "BWCM",
+      "manifestHash": 1296258882,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 80,
+      "flags": 1,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 8,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 142,
+      "angleW": 1,
+      "position": [
+        157.97021,
+        6.5664043,
+        240.83755
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

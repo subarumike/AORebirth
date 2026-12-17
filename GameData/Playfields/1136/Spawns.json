@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 1136,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1413564748,
+      "hashText": "TAIL",
+      "manifestHash": 1279869268,
+      "minLevel": 193,
+      "maxLevel": 193,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 90,
+      "angleW": 1,
+      "position": [
+        144.98026,
+        5.3636365,
+        190.13448
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330467661,
+      "hashText": "OMSM",
+      "manifestHash": 1297304911,
+      "minLevel": 1,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 71,
+      "angleW": 30,
+      "position": [
+        143.11064,
+        5.3636365,
+        193.04024
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1129141068,
+      "hashText": "CMSL",
+      "manifestHash": 1280527683,
+      "minLevel": 1,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 301,
+      "angleW": 30,
+      "position": [
+        158.9501,
+        5.3636365,
+        193.00708
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

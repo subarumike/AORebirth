@@ -121,31 +121,7 @@
       <Link>Config\GmPermissions.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="../../Datafiles/nanos.dat">
-      <Link>GameData/nanos.dat</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
-    <Content Include="../../GameData/ItemBehavior.json">
-      <Link>GameData/%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
-    <Content Include="../../GameData/Teams/LevelEligibility.json">
-      <Link>GameData/Teams/LevelEligibility.json</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
-    <Content Include="../../GameData/Missions/**/*.json">
-      <Link>GameData/Missions/%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
-    <Content Include="../../GameData/Missions/Source/MissionLevels.csv">
-      <Link>GameData/Missions/Source/MissionLevels.csv</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
+    <!-- The engine reads the checkout or deployed GameData root through GameDataPaths. -->
     <Content Include="Content/Runtime/**/*">
       <Link>Content/Runtime/%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -225,12 +201,6 @@
     <Content Include="..\..\Libraries\Source\AORebirth.Database\SqlTables\*.sql">
       <Link>SqlTables\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <!-- Full GameData tree (items.dat, NpcTemplates, Playfields metadata/spawns). -->
-    <Content Include="..\..\GameData\**\*">
-      <Link>GameData\%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
 

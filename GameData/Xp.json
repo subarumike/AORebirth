@@ -1,0 +1,1332 @@
+{
+  "1": {
+    "KillAward": 109,
+    "LevelDelta": 4,
+    "NextLevelXp": 1450,
+    "XPKillRange": 4
+  },
+  "2": {
+    "KillAward": 129,
+    "LevelDelta": 4,
+    "NextLevelXp": 2600,
+    "XPKillRange": 4
+  },
+  "3": {
+    "KillAward": 148,
+    "LevelDelta": 4,
+    "NextLevelXp": 3100,
+    "XPKillRange": 4
+  },
+  "4": {
+    "KillAward": 169,
+    "LevelDelta": 4,
+    "NextLevelXp": 4000,
+    "XPKillRange": 4
+  },
+  "5": {
+    "KillAward": 188,
+    "LevelDelta": 4,
+    "NextLevelXp": 4500,
+    "XPKillRange": 4
+  },
+  "6": {
+    "KillAward": 209,
+    "LevelDelta": 4,
+    "NextLevelXp": 5000,
+    "XPKillRange": 4
+  },
+  "7": {
+    "KillAward": 232,
+    "LevelDelta": 4,
+    "NextLevelXp": 5500,
+    "XPKillRange": 4
+  },
+  "8": {
+    "KillAward": 252,
+    "LevelDelta": 4,
+    "NextLevelXp": 6000,
+    "XPKillRange": 4
+  },
+  "9": {
+    "KillAward": 274,
+    "LevelDelta": 4,
+    "NextLevelXp": 6500,
+    "XPKillRange": 4
+  },
+  "10": {
+    "KillAward": 297,
+    "LevelDelta": 5,
+    "NextLevelXp": 7000,
+    "XPKillRange": 5
+  },
+  "11": {
+    "KillAward": 320,
+    "LevelDelta": 5,
+    "NextLevelXp": 7700,
+    "XPKillRange": 5
+  },
+  "12": {
+    "KillAward": 344,
+    "LevelDelta": 5,
+    "NextLevelXp": 8300,
+    "XPKillRange": 5
+  },
+  "13": {
+    "KillAward": 368,
+    "LevelDelta": 5,
+    "NextLevelXp": 8900,
+    "XPKillRange": 5
+  },
+  "14": {
+    "KillAward": 392,
+    "LevelDelta": 5,
+    "NextLevelXp": 9600,
+    "XPKillRange": 5
+  },
+  "15": {
+    "KillAward": 418,
+    "LevelDelta": 6,
+    "NextLevelXp": 10400,
+    "XPKillRange": 6
+  },
+  "16": {
+    "KillAward": 442,
+    "LevelDelta": 6,
+    "NextLevelXp": 11000,
+    "XPKillRange": 6
+  },
+  "17": {
+    "KillAward": 469,
+    "LevelDelta": 6,
+    "NextLevelXp": 11900,
+    "XPKillRange": 6
+  },
+  "18": {
+    "KillAward": 496,
+    "LevelDelta": 6,
+    "NextLevelXp": 12700,
+    "XPKillRange": 6
+  },
+  "19": {
+    "KillAward": 522,
+    "LevelDelta": 6,
+    "NextLevelXp": 13700,
+    "XPKillRange": 6
+  },
+  "20": {
+    "KillAward": 551,
+    "LevelDelta": 6,
+    "NextLevelXp": 15400,
+    "XPKillRange": 6
+  },
+  "21": {
+    "KillAward": 580,
+    "LevelDelta": 6,
+    "NextLevelXp": 16400,
+    "XPKillRange": 6
+  },
+  "22": {
+    "KillAward": 610,
+    "LevelDelta": 7,
+    "NextLevelXp": 17600,
+    "XPKillRange": 7
+  },
+  "23": {
+    "KillAward": 640,
+    "LevelDelta": 7,
+    "NextLevelXp": 18800,
+    "XPKillRange": 7
+  },
+  "24": {
+    "KillAward": 669,
+    "LevelDelta": 7,
+    "NextLevelXp": 20100,
+    "XPKillRange": 7
+  },
+  "25": {
+    "KillAward": 702,
+    "LevelDelta": 7,
+    "NextLevelXp": 21500,
+    "XPKillRange": 7
+  },
+  "26": {
+    "KillAward": 733,
+    "LevelDelta": 8,
+    "NextLevelXp": 22900,
+    "XPKillRange": 8
+  },
+  "27": {
+    "KillAward": 767,
+    "LevelDelta": 8,
+    "NextLevelXp": 24500,
+    "XPKillRange": 8
+  },
+  "28": {
+    "KillAward": 801,
+    "LevelDelta": 8,
+    "NextLevelXp": 26100,
+    "XPKillRange": 8
+  },
+  "29": {
+    "KillAward": 835,
+    "LevelDelta": 8,
+    "NextLevelXp": 27800,
+    "XPKillRange": 8
+  },
+  "30": {
+    "KillAward": 871,
+    "LevelDelta": 9,
+    "NextLevelXp": 30900,
+    "XPKillRange": 9
+  },
+  "31": {
+    "KillAward": 906,
+    "LevelDelta": 9,
+    "NextLevelXp": 33000,
+    "XPKillRange": 9
+  },
+  "32": {
+    "KillAward": 944,
+    "LevelDelta": 9,
+    "NextLevelXp": 35100,
+    "XPKillRange": 9
+  },
+  "33": {
+    "KillAward": 981,
+    "LevelDelta": 9,
+    "NextLevelXp": 37400,
+    "XPKillRange": 9
+  },
+  "34": {
+    "KillAward": 1020,
+    "LevelDelta": 10,
+    "NextLevelXp": 39900,
+    "XPKillRange": 10
+  },
+  "35": {
+    "KillAward": 1061,
+    "LevelDelta": 10,
+    "NextLevelXp": 42400,
+    "XPKillRange": 10
+  },
+  "36": {
+    "KillAward": 1102,
+    "LevelDelta": 10,
+    "NextLevelXp": 45100,
+    "XPKillRange": 10
+  },
+  "37": {
+    "KillAward": 1144,
+    "LevelDelta": 10,
+    "NextLevelXp": 47900,
+    "XPKillRange": 10
+  },
+  "38": {
+    "KillAward": 1186,
+    "LevelDelta": 11,
+    "NextLevelXp": 50900,
+    "XPKillRange": 11
+  },
+  "39": {
+    "KillAward": 1230,
+    "LevelDelta": 11,
+    "NextLevelXp": 54000,
+    "XPKillRange": 11
+  },
+  "40": {
+    "KillAward": 1276,
+    "LevelDelta": 11,
+    "NextLevelXp": 57400,
+    "XPKillRange": 11
+  },
+  "41": {
+    "KillAward": 1322,
+    "LevelDelta": 11,
+    "NextLevelXp": 60900,
+    "XPKillRange": 11
+  },
+  "42": {
+    "KillAward": 1368,
+    "LevelDelta": 12,
+    "NextLevelXp": 64500,
+    "XPKillRange": 12
+  },
+  "43": {
+    "KillAward": 1418,
+    "LevelDelta": 12,
+    "NextLevelXp": 68400,
+    "XPKillRange": 12
+  },
+  "44": {
+    "KillAward": 1467,
+    "LevelDelta": 12,
+    "NextLevelXp": 76400,
+    "XPKillRange": 12
+  },
+  "45": {
+    "KillAward": 1517,
+    "LevelDelta": 12,
+    "NextLevelXp": 81000,
+    "XPKillRange": 12
+  },
+  "46": {
+    "KillAward": 1569,
+    "LevelDelta": 13,
+    "NextLevelXp": 85900,
+    "XPKillRange": 13
+  },
+  "47": {
+    "KillAward": 1624,
+    "LevelDelta": 13,
+    "NextLevelXp": 91000,
+    "XPKillRange": 13
+  },
+  "48": {
+    "KillAward": 1677,
+    "LevelDelta": 13,
+    "NextLevelXp": 96400,
+    "XPKillRange": 13
+  },
+  "49": {
+    "KillAward": 1734,
+    "LevelDelta": 13,
+    "NextLevelXp": 101900,
+    "XPKillRange": 13
+  },
+  "50": {
+    "KillAward": 1791,
+    "LevelDelta": 14,
+    "NextLevelXp": 108000,
+    "XPKillRange": 14
+  },
+  "51": {
+    "KillAward": 1849,
+    "LevelDelta": 14,
+    "NextLevelXp": 114300,
+    "XPKillRange": 14
+  },
+  "52": {
+    "KillAward": 1911,
+    "LevelDelta": 14,
+    "NextLevelXp": 120800,
+    "XPKillRange": 14
+  },
+  "53": {
+    "KillAward": 1972,
+    "LevelDelta": 14,
+    "NextLevelXp": 127700,
+    "XPKillRange": 14
+  },
+  "54": {
+    "KillAward": 2037,
+    "LevelDelta": 15,
+    "NextLevelXp": 135000,
+    "XPKillRange": 15
+  },
+  "55": {
+    "KillAward": 2103,
+    "LevelDelta": 15,
+    "NextLevelXp": 142600,
+    "XPKillRange": 15
+  },
+  "56": {
+    "KillAward": 2168,
+    "LevelDelta": 15,
+    "NextLevelXp": 150700,
+    "XPKillRange": 15
+  },
+  "57": {
+    "KillAward": 2236,
+    "LevelDelta": 15,
+    "NextLevelXp": 159100,
+    "XPKillRange": 15
+  },
+  "58": {
+    "KillAward": 2306,
+    "LevelDelta": 16,
+    "NextLevelXp": 167800,
+    "XPKillRange": 16
+  },
+  "59": {
+    "KillAward": 2379,
+    "LevelDelta": 16,
+    "NextLevelXp": 177100,
+    "XPKillRange": 16
+  },
+  "60": {
+    "KillAward": 2450,
+    "LevelDelta": 16,
+    "NextLevelXp": 203500,
+    "XPKillRange": 16
+  },
+  "61": {
+    "KillAward": 2525,
+    "LevelDelta": 16,
+    "NextLevelXp": 214700,
+    "XPKillRange": 16
+  },
+  "62": {
+    "KillAward": 2603,
+    "LevelDelta": 17,
+    "NextLevelXp": 226700,
+    "XPKillRange": 17
+  },
+  "63": {
+    "KillAward": 2681,
+    "LevelDelta": 17,
+    "NextLevelXp": 239100,
+    "XPKillRange": 17
+  },
+  "64": {
+    "KillAward": 2763,
+    "LevelDelta": 17,
+    "NextLevelXp": 251900,
+    "XPKillRange": 17
+  },
+  "65": {
+    "KillAward": 2845,
+    "LevelDelta": 17,
+    "NextLevelXp": 265700,
+    "XPKillRange": 17
+  },
+  "66": {
+    "KillAward": 2929,
+    "LevelDelta": 18,
+    "NextLevelXp": 280000,
+    "XPKillRange": 18
+  },
+  "67": {
+    "KillAward": 3017,
+    "LevelDelta": 18,
+    "NextLevelXp": 294800,
+    "XPKillRange": 18
+  },
+  "68": {
+    "KillAward": 3106,
+    "LevelDelta": 18,
+    "NextLevelXp": 310600,
+    "XPKillRange": 18
+  },
+  "69": {
+    "KillAward": 3197,
+    "LevelDelta": 18,
+    "NextLevelXp": 327000,
+    "XPKillRange": 18
+  },
+  "70": {
+    "KillAward": 3289,
+    "LevelDelta": 19,
+    "NextLevelXp": 344400,
+    "XPKillRange": 19
+  },
+  "71": {
+    "KillAward": 3385,
+    "LevelDelta": 19,
+    "NextLevelXp": 362300,
+    "XPKillRange": 19
+  },
+  "72": {
+    "KillAward": 3483,
+    "LevelDelta": 19,
+    "NextLevelXp": 381100,
+    "XPKillRange": 19
+  },
+  "73": {
+    "KillAward": 3581,
+    "LevelDelta": 19,
+    "NextLevelXp": 401000,
+    "XPKillRange": 19
+  },
+  "74": {
+    "KillAward": 3685,
+    "LevelDelta": 20,
+    "NextLevelXp": 421600,
+    "XPKillRange": 20
+  },
+  "75": {
+    "KillAward": 3789,
+    "LevelDelta": 20,
+    "NextLevelXp": 443300,
+    "XPKillRange": 20
+  },
+  "76": {
+    "KillAward": 3896,
+    "LevelDelta": 20,
+    "NextLevelXp": 508100,
+    "XPKillRange": 20
+  },
+  "77": {
+    "KillAward": 4005,
+    "LevelDelta": 20,
+    "NextLevelXp": 534200,
+    "XPKillRange": 20
+  },
+  "78": {
+    "KillAward": 4119,
+    "LevelDelta": 21,
+    "NextLevelXp": 561600,
+    "XPKillRange": 21
+  },
+  "79": {
+    "KillAward": 4232,
+    "LevelDelta": 21,
+    "NextLevelXp": 590200,
+    "XPKillRange": 21
+  },
+  "80": {
+    "KillAward": 4348,
+    "LevelDelta": 21,
+    "NextLevelXp": 620000,
+    "XPKillRange": 21
+  },
+  "81": {
+    "KillAward": 4470,
+    "LevelDelta": 21,
+    "NextLevelXp": 651000,
+    "XPKillRange": 21
+  },
+  "82": {
+    "KillAward": 4591,
+    "LevelDelta": 22,
+    "NextLevelXp": 683700,
+    "XPKillRange": 22
+  },
+  "83": {
+    "KillAward": 4719,
+    "LevelDelta": 22,
+    "NextLevelXp": 717900,
+    "XPKillRange": 22
+  },
+  "84": {
+    "KillAward": 4847,
+    "LevelDelta": 22,
+    "NextLevelXp": 753500,
+    "XPKillRange": 22
+  },
+  "85": {
+    "KillAward": 4976,
+    "LevelDelta": 22,
+    "NextLevelXp": 790800,
+    "XPKillRange": 22
+  },
+  "86": {
+    "KillAward": 5111,
+    "LevelDelta": 23,
+    "NextLevelXp": 829400,
+    "XPKillRange": 23
+  },
+  "87": {
+    "KillAward": 5248,
+    "LevelDelta": 23,
+    "NextLevelXp": 870000,
+    "XPKillRange": 23
+  },
+  "88": {
+    "KillAward": 5387,
+    "LevelDelta": 23,
+    "NextLevelXp": 912600,
+    "XPKillRange": 23
+  },
+  "89": {
+    "KillAward": 5530,
+    "LevelDelta": 23,
+    "NextLevelXp": 956800,
+    "XPKillRange": 23
+  },
+  "90": {
+    "KillAward": 5679,
+    "LevelDelta": 24,
+    "NextLevelXp": 1003000,
+    "XPKillRange": 24
+  },
+  "91": {
+    "KillAward": 5826,
+    "LevelDelta": 24,
+    "NextLevelXp": 1051300,
+    "XPKillRange": 24
+  },
+  "92": {
+    "KillAward": 5981,
+    "LevelDelta": 24,
+    "NextLevelXp": 1101500,
+    "XPKillRange": 24
+  },
+  "93": {
+    "KillAward": 6137,
+    "LevelDelta": 24,
+    "NextLevelXp": 1153900,
+    "XPKillRange": 24
+  },
+  "94": {
+    "KillAward": 6296,
+    "LevelDelta": 25,
+    "NextLevelXp": 1208800,
+    "XPKillRange": 25
+  },
+  "95": {
+    "KillAward": 6460,
+    "LevelDelta": 25,
+    "NextLevelXp": 1266000,
+    "XPKillRange": 25
+  },
+  "96": {
+    "KillAward": 6625,
+    "LevelDelta": 25,
+    "NextLevelXp": 1325500,
+    "XPKillRange": 25
+  },
+  "97": {
+    "KillAward": 6797,
+    "LevelDelta": 25,
+    "NextLevelXp": 1387700,
+    "XPKillRange": 25
+  },
+  "98": {
+    "KillAward": 6969,
+    "LevelDelta": 26,
+    "NextLevelXp": 1452300,
+    "XPKillRange": 26
+  },
+  "99": {
+    "KillAward": 7149,
+    "LevelDelta": 26,
+    "NextLevelXp": 1519900,
+    "XPKillRange": 26
+  },
+  "100": {
+    "KillAward": 7329,
+    "LevelDelta": 26,
+    "NextLevelXp": 1590300,
+    "XPKillRange": 26
+  },
+  "101": {
+    "KillAward": 7514,
+    "LevelDelta": 26,
+    "NextLevelXp": 1663500,
+    "XPKillRange": 26
+  },
+  "102": {
+    "KillAward": 7702,
+    "LevelDelta": 27,
+    "NextLevelXp": 1739900,
+    "XPKillRange": 27
+  },
+  "103": {
+    "KillAward": 7895,
+    "LevelDelta": 27,
+    "NextLevelXp": 1819600,
+    "XPKillRange": 27
+  },
+  "104": {
+    "KillAward": 8091,
+    "LevelDelta": 27,
+    "NextLevelXp": 1902200,
+    "XPKillRange": 27
+  },
+  "105": {
+    "KillAward": 8290,
+    "LevelDelta": 27,
+    "NextLevelXp": 1988900,
+    "XPKillRange": 27
+  },
+  "106": {
+    "KillAward": 8497,
+    "LevelDelta": 28,
+    "NextLevelXp": 2078600,
+    "XPKillRange": 28
+  },
+  "107": {
+    "KillAward": 8706,
+    "LevelDelta": 28,
+    "NextLevelXp": 2172100,
+    "XPKillRange": 28
+  },
+  "108": {
+    "KillAward": 8920,
+    "LevelDelta": 28,
+    "NextLevelXp": 2269800,
+    "XPKillRange": 28
+  },
+  "109": {
+    "KillAward": 9138,
+    "LevelDelta": 28,
+    "NextLevelXp": 2371100,
+    "XPKillRange": 28
+  },
+  "110": {
+    "KillAward": 9361,
+    "LevelDelta": 29,
+    "NextLevelXp": 2476600,
+    "XPKillRange": 29
+  },
+  "111": {
+    "KillAward": 9587,
+    "LevelDelta": 29,
+    "NextLevelXp": 2586600,
+    "XPKillRange": 29
+  },
+  "112": {
+    "KillAward": 9818,
+    "LevelDelta": 29,
+    "NextLevelXp": 2701000,
+    "XPKillRange": 29
+  },
+  "113": {
+    "KillAward": 10053,
+    "LevelDelta": 29,
+    "NextLevelXp": 2819800,
+    "XPKillRange": 29
+  },
+  "114": {
+    "KillAward": 10296,
+    "LevelDelta": 30,
+    "NextLevelXp": 2943600,
+    "XPKillRange": 30
+  },
+  "115": {
+    "KillAward": 10542,
+    "LevelDelta": 30,
+    "NextLevelXp": 3072400,
+    "XPKillRange": 30
+  },
+  "116": {
+    "KillAward": 10791,
+    "LevelDelta": 30,
+    "NextLevelXp": 3205800,
+    "XPKillRange": 30
+  },
+  "117": {
+    "KillAward": 11045,
+    "LevelDelta": 30,
+    "NextLevelXp": 3345200,
+    "XPKillRange": 30
+  },
+  "118": {
+    "KillAward": 11307,
+    "LevelDelta": 31,
+    "NextLevelXp": 3489700,
+    "XPKillRange": 31
+  },
+  "119": {
+    "KillAward": 11573,
+    "LevelDelta": 31,
+    "NextLevelXp": 3640200,
+    "XPKillRange": 31
+  },
+  "120": {
+    "KillAward": 11844,
+    "LevelDelta": 31,
+    "NextLevelXp": 3796500,
+    "XPKillRange": 31
+  },
+  "121": {
+    "KillAward": 12117,
+    "LevelDelta": 31,
+    "NextLevelXp": 3958900,
+    "XPKillRange": 31
+  },
+  "122": {
+    "KillAward": 12399,
+    "LevelDelta": 32,
+    "NextLevelXp": 4128000,
+    "XPKillRange": 32
+  },
+  "123": {
+    "KillAward": 12685,
+    "LevelDelta": 32,
+    "NextLevelXp": 4303400,
+    "XPKillRange": 32
+  },
+  "124": {
+    "KillAward": 12977,
+    "LevelDelta": 32,
+    "NextLevelXp": 4485700,
+    "XPKillRange": 32
+  },
+  "125": {
+    "KillAward": 13273,
+    "LevelDelta": 32,
+    "NextLevelXp": 4674800,
+    "XPKillRange": 32
+  },
+  "126": {
+    "KillAward": 13578,
+    "LevelDelta": 33,
+    "NextLevelXp": 4871700,
+    "XPKillRange": 33
+  },
+  "127": {
+    "KillAward": 13888,
+    "LevelDelta": 33,
+    "NextLevelXp": 5075700,
+    "XPKillRange": 33
+  },
+  "128": {
+    "KillAward": 14201,
+    "LevelDelta": 33,
+    "NextLevelXp": 5288100,
+    "XPKillRange": 33
+  },
+  "129": {
+    "KillAward": 14519,
+    "LevelDelta": 33,
+    "NextLevelXp": 5508200,
+    "XPKillRange": 33
+  },
+  "130": {
+    "KillAward": 14847,
+    "LevelDelta": 34,
+    "NextLevelXp": 5736800,
+    "XPKillRange": 34
+  },
+  "131": {
+    "KillAward": 15180,
+    "LevelDelta": 34,
+    "NextLevelXp": 5974600,
+    "XPKillRange": 34
+  },
+  "132": {
+    "KillAward": 15519,
+    "LevelDelta": 34,
+    "NextLevelXp": 6220700,
+    "XPKillRange": 34
+  },
+  "133": {
+    "KillAward": 15864,
+    "LevelDelta": 34,
+    "NextLevelXp": 6476500,
+    "XPKillRange": 34
+  },
+  "134": {
+    "KillAward": 16216,
+    "LevelDelta": 35,
+    "NextLevelXp": 6742200,
+    "XPKillRange": 35
+  },
+  "135": {
+    "KillAward": 16573,
+    "LevelDelta": 35,
+    "NextLevelXp": 7017500,
+    "XPKillRange": 35
+  },
+  "136": {
+    "KillAward": 16935,
+    "LevelDelta": 35,
+    "NextLevelXp": 7303700,
+    "XPKillRange": 35
+  },
+  "137": {
+    "KillAward": 17305,
+    "LevelDelta": 35,
+    "NextLevelXp": 7600100,
+    "XPKillRange": 35
+  },
+  "138": {
+    "KillAward": 17684,
+    "LevelDelta": 36,
+    "NextLevelXp": 7907600,
+    "XPKillRange": 36
+  },
+  "139": {
+    "KillAward": 18066,
+    "LevelDelta": 36,
+    "NextLevelXp": 8227000,
+    "XPKillRange": 36
+  },
+  "140": {
+    "KillAward": 18457,
+    "LevelDelta": 36,
+    "NextLevelXp": 8557700,
+    "XPKillRange": 36
+  },
+  "141": {
+    "KillAward": 18856,
+    "LevelDelta": 36,
+    "NextLevelXp": 8901000,
+    "XPKillRange": 36
+  },
+  "142": {
+    "KillAward": 19260,
+    "LevelDelta": 37,
+    "NextLevelXp": 9256800,
+    "XPKillRange": 37
+  },
+  "143": {
+    "KillAward": 19671,
+    "LevelDelta": 37,
+    "NextLevelXp": 9625800,
+    "XPKillRange": 37
+  },
+  "144": {
+    "KillAward": 20092,
+    "LevelDelta": 37,
+    "NextLevelXp": 10008600,
+    "XPKillRange": 37
+  },
+  "145": {
+    "KillAward": 20517,
+    "LevelDelta": 37,
+    "NextLevelXp": 10405300,
+    "XPKillRange": 37
+  },
+  "146": {
+    "KillAward": 20952,
+    "LevelDelta": 38,
+    "NextLevelXp": 10816600,
+    "XPKillRange": 38
+  },
+  "147": {
+    "KillAward": 21392,
+    "LevelDelta": 38,
+    "NextLevelXp": 11242500,
+    "XPKillRange": 38
+  },
+  "148": {
+    "KillAward": 21843,
+    "LevelDelta": 38,
+    "NextLevelXp": 11684300,
+    "XPKillRange": 38
+  },
+  "149": {
+    "KillAward": 22300,
+    "LevelDelta": 38,
+    "NextLevelXp": 12141900,
+    "XPKillRange": 38
+  },
+  "150": {
+    "KillAward": 22762,
+    "LevelDelta": 39,
+    "NextLevelXp": 12616200,
+    "XPKillRange": 39
+  },
+  "151": {
+    "KillAward": 23236,
+    "LevelDelta": 39,
+    "NextLevelXp": 13107200,
+    "XPKillRange": 39
+  },
+  "152": {
+    "KillAward": 23717,
+    "LevelDelta": 39,
+    "NextLevelXp": 13616100,
+    "XPKillRange": 39
+  },
+  "153": {
+    "KillAward": 24204,
+    "LevelDelta": 39,
+    "NextLevelXp": 14143600,
+    "XPKillRange": 39
+  },
+  "154": {
+    "KillAward": 24704,
+    "LevelDelta": 40,
+    "NextLevelXp": 14689700,
+    "XPKillRange": 40
+  },
+  "155": {
+    "KillAward": 25207,
+    "LevelDelta": 40,
+    "NextLevelXp": 15255300,
+    "XPKillRange": 40
+  },
+  "156": {
+    "KillAward": 25720,
+    "LevelDelta": 40,
+    "NextLevelXp": 15841000,
+    "XPKillRange": 40
+  },
+  "157": {
+    "KillAward": 26242,
+    "LevelDelta": 40,
+    "NextLevelXp": 16447900,
+    "XPKillRange": 40
+  },
+  "158": {
+    "KillAward": 26773,
+    "LevelDelta": 41,
+    "NextLevelXp": 17075800,
+    "XPKillRange": 41
+  },
+  "159": {
+    "KillAward": 27312,
+    "LevelDelta": 41,
+    "NextLevelXp": 17725900,
+    "XPKillRange": 41
+  },
+  "160": {
+    "KillAward": 27862,
+    "LevelDelta": 41,
+    "NextLevelXp": 18399400,
+    "XPKillRange": 41
+  },
+  "161": {
+    "KillAward": 28419,
+    "LevelDelta": 41,
+    "NextLevelXp": 19096100,
+    "XPKillRange": 41
+  },
+  "162": {
+    "KillAward": 28986,
+    "LevelDelta": 42,
+    "NextLevelXp": 19817500,
+    "XPKillRange": 42
+  },
+  "163": {
+    "KillAward": 29560,
+    "LevelDelta": 42,
+    "NextLevelXp": 20564100,
+    "XPKillRange": 42
+  },
+  "164": {
+    "KillAward": 30145,
+    "LevelDelta": 42,
+    "NextLevelXp": 21336600,
+    "XPKillRange": 42
+  },
+  "165": {
+    "KillAward": 30739,
+    "LevelDelta": 42,
+    "NextLevelXp": 22136100,
+    "XPKillRange": 42
+  },
+  "166": {
+    "KillAward": 31343,
+    "LevelDelta": 43,
+    "NextLevelXp": 22963600,
+    "XPKillRange": 43
+  },
+  "167": {
+    "KillAward": 31960,
+    "LevelDelta": 43,
+    "NextLevelXp": 23819700,
+    "XPKillRange": 43
+  },
+  "168": {
+    "KillAward": 32581,
+    "LevelDelta": 43,
+    "NextLevelXp": 24705200,
+    "XPKillRange": 43
+  },
+  "169": {
+    "KillAward": 33214,
+    "LevelDelta": 43,
+    "NextLevelXp": 25621100,
+    "XPKillRange": 43
+  },
+  "170": {
+    "KillAward": 33856,
+    "LevelDelta": 44,
+    "NextLevelXp": 26569000,
+    "XPKillRange": 44
+  },
+  "171": {
+    "KillAward": 34510,
+    "LevelDelta": 44,
+    "NextLevelXp": 27548800,
+    "XPKillRange": 44
+  },
+  "172": {
+    "KillAward": 35173,
+    "LevelDelta": 44,
+    "NextLevelXp": 28562900,
+    "XPKillRange": 44
+  },
+  "173": {
+    "KillAward": 35849,
+    "LevelDelta": 44,
+    "NextLevelXp": 29611100,
+    "XPKillRange": 44
+  },
+  "174": {
+    "KillAward": 36533,
+    "LevelDelta": 45,
+    "NextLevelXp": 30695300,
+    "XPKillRange": 45
+  },
+  "175": {
+    "KillAward": 37229,
+    "LevelDelta": 45,
+    "NextLevelXp": 31816300,
+    "XPKillRange": 45
+  },
+  "176": {
+    "KillAward": 37934,
+    "LevelDelta": 45,
+    "NextLevelXp": 32975100,
+    "XPKillRange": 45
+  },
+  "177": {
+    "KillAward": 38652,
+    "LevelDelta": 45,
+    "NextLevelXp": 34173500,
+    "XPKillRange": 45
+  },
+  "178": {
+    "KillAward": 39377,
+    "LevelDelta": 46,
+    "NextLevelXp": 35412500,
+    "XPKillRange": 46
+  },
+  "179": {
+    "KillAward": 40117,
+    "LevelDelta": 46,
+    "NextLevelXp": 36692500,
+    "XPKillRange": 46
+  },
+  "180": {
+    "KillAward": 40869,
+    "LevelDelta": 46,
+    "NextLevelXp": 38016500,
+    "XPKillRange": 46
+  },
+  "181": {
+    "KillAward": 41628,
+    "LevelDelta": 46,
+    "NextLevelXp": 39384400,
+    "XPKillRange": 46
+  },
+  "182": {
+    "KillAward": 42401,
+    "LevelDelta": 47,
+    "NextLevelXp": 40797700,
+    "XPKillRange": 47
+  },
+  "183": {
+    "KillAward": 43183,
+    "LevelDelta": 47,
+    "NextLevelXp": 42258500,
+    "XPKillRange": 47
+  },
+  "184": {
+    "KillAward": 43983,
+    "LevelDelta": 47,
+    "NextLevelXp": 43768300,
+    "XPKillRange": 47
+  },
+  "185": {
+    "KillAward": 44787,
+    "LevelDelta": 47,
+    "NextLevelXp": 45328100,
+    "XPKillRange": 47
+  },
+  "186": {
+    "KillAward": 45610,
+    "LevelDelta": 48,
+    "NextLevelXp": 46939900,
+    "XPKillRange": 48
+  },
+  "187": {
+    "KillAward": 46442,
+    "LevelDelta": 48,
+    "NextLevelXp": 48604900,
+    "XPKillRange": 48
+  },
+  "188": {
+    "KillAward": 47288,
+    "LevelDelta": 48,
+    "NextLevelXp": 50324600,
+    "XPKillRange": 48
+  },
+  "189": {
+    "KillAward": 48143,
+    "LevelDelta": 48,
+    "NextLevelXp": 52101200,
+    "XPKillRange": 48
+  },
+  "190": {
+    "KillAward": 49014,
+    "LevelDelta": 49,
+    "NextLevelXp": 53936300,
+    "XPKillRange": 49
+  },
+  "191": {
+    "KillAward": 49897,
+    "LevelDelta": 49,
+    "NextLevelXp": 55831600,
+    "XPKillRange": 49
+  },
+  "192": {
+    "KillAward": 50789,
+    "LevelDelta": 49,
+    "NextLevelXp": 57788700,
+    "XPKillRange": 49
+  },
+  "193": {
+    "KillAward": 51700,
+    "LevelDelta": 49,
+    "NextLevelXp": 59810000,
+    "XPKillRange": 49
+  },
+  "194": {
+    "KillAward": 52621,
+    "LevelDelta": 50,
+    "NextLevelXp": 61897000,
+    "XPKillRange": 50
+  },
+  "195": {
+    "KillAward": 53554,
+    "LevelDelta": 50,
+    "NextLevelXp": 64052200,
+    "XPKillRange": 50
+  },
+  "196": {
+    "KillAward": 54502,
+    "LevelDelta": 50,
+    "NextLevelXp": 66277200,
+    "XPKillRange": 50
+  },
+  "197": {
+    "KillAward": 55464,
+    "LevelDelta": 50,
+    "NextLevelXp": 68574400,
+    "XPKillRange": 50
+  },
+  "198": {
+    "KillAward": 56438,
+    "LevelDelta": 51,
+    "NextLevelXp": 70945700,
+    "XPKillRange": 51
+  },
+  "199": {
+    "KillAward": 57427,
+    "LevelDelta": 51,
+    "NextLevelXp": 73393900,
+    "XPKillRange": 51
+  },
+  "200": {
+    "KillAward": 58433,
+    "LevelDelta": 51,
+    "NextLevelXp": 80000,
+    "XPKillRange": 51
+  },
+  "201": {
+    "KillAward": 64998,
+    "LevelDelta": 40,
+    "NextLevelXp": 96000,
+    "XPKillRange": 40
+  },
+  "202": {
+    "KillAward": 75831,
+    "LevelDelta": 35,
+    "NextLevelXp": 115200,
+    "XPKillRange": 35
+  },
+  "203": {
+    "KillAward": 86664,
+    "LevelDelta": 30,
+    "NextLevelXp": 138240,
+    "XPKillRange": 30
+  },
+  "204": {
+    "KillAward": 97497,
+    "LevelDelta": 25,
+    "NextLevelXp": 165888,
+    "XPKillRange": 25
+  },
+  "205": {
+    "KillAward": 108330,
+    "LevelDelta": 22,
+    "NextLevelXp": 199066,
+    "XPKillRange": 22
+  },
+  "206": {
+    "KillAward": 119163,
+    "LevelDelta": 20,
+    "NextLevelXp": 238879,
+    "XPKillRange": 20
+  },
+  "207": {
+    "KillAward": 129996,
+    "LevelDelta": 20,
+    "NextLevelXp": 286654,
+    "XPKillRange": 20
+  },
+  "208": {
+    "KillAward": 140829,
+    "LevelDelta": 20,
+    "NextLevelXp": 343985,
+    "XPKillRange": 20
+  },
+  "209": {
+    "KillAward": 151662,
+    "LevelDelta": 20,
+    "NextLevelXp": 412782,
+    "XPKillRange": 20
+  },
+  "210": {
+    "KillAward": 162495,
+    "LevelDelta": 20,
+    "NextLevelXp": 495339,
+    "XPKillRange": 20
+  },
+  "211": {
+    "KillAward": 176061,
+    "LevelDelta": 20,
+    "NextLevelXp": 594407,
+    "XPKillRange": 20
+  },
+  "212": {
+    "KillAward": 179019,
+    "LevelDelta": 20,
+    "NextLevelXp": 713288,
+    "XPKillRange": 20
+  },
+  "213": {
+    "KillAward": 182016,
+    "LevelDelta": 20,
+    "NextLevelXp": 855946,
+    "XPKillRange": 20
+  },
+  "214": {
+    "KillAward": 185055,
+    "LevelDelta": 20,
+    "NextLevelXp": 1027135,
+    "XPKillRange": 20
+  },
+  "215": {
+    "KillAward": 188135,
+    "LevelDelta": 20,
+    "NextLevelXp": 1232562,
+    "XPKillRange": 20
+  },
+  "216": {
+    "KillAward": 191246,
+    "LevelDelta": 21,
+    "NextLevelXp": 1479074,
+    "XPKillRange": 21
+  },
+  "217": {
+    "KillAward": 194412,
+    "LevelDelta": 22,
+    "NextLevelXp": 1774889,
+    "XPKillRange": 22
+  },
+  "218": {
+    "KillAward": 197608,
+    "LevelDelta": 23,
+    "NextLevelXp": 2129867,
+    "XPKillRange": 23
+  },
+  "219": {
+    "KillAward": 200855,
+    "LevelDelta": 24,
+    "NextLevelXp": 2555840,
+    "XPKillRange": 24
+  },
+  "220": {
+    "KillAward": 204137,
+    "LevelDelta": 25,
+    "NextLevelXp": 3067008,
+    "XPKillRange": 25
+  },
+  "NoKillXpFamilies": [
+    {
+      "Family": 0,
+      "Note": "Guards and civilians"
+    },
+    {
+      "Family": 219,
+      "Note": "Unicorns, Dust Brigade barrier generators, Containment Unit, Strange Mist"
+    }
+  ]
+}

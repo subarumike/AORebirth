@@ -3,7 +3,6 @@ import difflib
 import os
 from pathlib import Path
 import subprocess
-import tempfile
 import time
 import uuid
 
@@ -79,42 +78,25 @@ def project(c, source, base, authority, fixture):
     parent = rev(source, authority + "^1")
     c.public_ancestor(source, base, parent)
     c.public_ancestor(source, base, fixture)
-    names = product_paths(changed(source, parent, authority))
-    require(names == product_paths(changed(source, base, fixture)), "Compatibility inputs differ")
-    # Compare *every* product byte, including retained project files, against the
-    # successful test commit. No test, exporter, portal or shared-project overlay.
-    def payload(ref, name):
+    require(fixture == authority, "Compatibility evidence must cover the selected public commit")
+    # Only reuse the other three engines when the whole installed-to-tip
+    # delta is limited to ZoneEngine, its reviewed tests, and runtime data.
+    # Do not synthesize a different commit from an older runtime.
+    paths = changed(source, base, authority)
+    names = product_paths([path for path in paths if not (
+        path.startswith(c.PUBLIC_CONTENT_PREFIX) and c.runtime_content_path(path[len(c.PUBLIC_CONTENT_PREFIX):]))])
+
+    def identity(ref, name):
         entry = git(source, "ls-tree", ref, "--", name)
         if not entry:
             return None
         require(entry.startswith(b"100644 blob "), "Only regular source files can be selected")
-        return git(source, "show", ref + ":" + name)
-    with tempfile.TemporaryDirectory() as scratch:
-        env = dict(os.environ, GIT_INDEX_FILE=str(Path(scratch) / "index"))
-        git(source, "read-tree", base, env=env)
-        rows = []
-        for name in names:
-            old, new, installed = (payload(ref, name) for ref in (parent, authority, base))
-            selected = replay(old, new, installed)
-            require(selected != installed and selected == payload(fixture, name),
-                    "Selected source differs from compatibility evidence: " + name)
-            if selected is None:
-                git(source, "update-index", "--force-remove", "--", name, env=env)
-            else:
-                oid = git(source, "hash-object", "-w", "--stdin", data=selected).decode().strip()
-                git(source, "update-index", "--add", "--cacheinfo", "100644," + oid + "," + name, env=env)
-            rows.append({"path": name, "blobs": [None if x is None else c.blob(x)
-                                                for x in (old, new, installed, selected)]})
-        tree = git(source, "write-tree", env=env).decode().strip()
-        require(sorted(changed(source, base, tree)) == names, "Projection escaped ZoneEngine")
-        stamp = git(source, "show", "-s", "--format=%cI", authority).decode().strip()
-        for role in ("AUTHOR", "COMMITTER"):
-            env.update({"GIT_" + role + "_NAME": "AORebirth Windows release",
-                        "GIT_" + role + "_EMAIL": "windows@localhost", "GIT_" + role + "_DATE": stamp})
-        commit = git(source, "commit-tree", tree, "-p", base, "-m", "Project ZoneEngine from " + authority,
-                     env=env).decode().strip()
-    return {"BASE": base, "PARENT": parent, "AUTHORITY": authority, "SOURCE": commit,
-            "TREE": tree, "PATHS": rows, "COMPATIBILITY_SOURCE": fixture}
+        return entry.split(b"\t", 1)[0].split()[2].decode()
+
+    rows = [{"path": name, "blobs": [identity(ref, name) for ref in (parent, authority, base, authority)]}
+            for name in names]
+    return {"BASE": base, "PARENT": parent, "AUTHORITY": authority, "SOURCE": authority,
+            "TREE": rev(source, authority + "^{tree}"), "PATHS": rows, "COMPATIBILITY_SOURCE": fixture}
 
 
 def compose(c, manifests):
@@ -204,18 +186,22 @@ def prepare_content(c, root, profile, source, build, bundle, request, projection
     canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"])
     scope = prior["SCOPED_DATA_ONLY"]
     rows = {row["path"]: row for row in before}
-    items = exporter(c, build, projection, prior["GENERATED_ITEMS_PROVENANCE"])
-    receipt = c.ignored_content_evidence(root, request["ITEMS_RECEIPT"])
-    bound(c, receipt, items["LOCAL_RECEIPT_SHA256"])
     plan = {"FORMAT_VERSION": 1, **{key: request[key] for key in c.TUPLE},
             "CANONICAL_BEFORE_MANIFEST": c.validate_manifest(before),
             "BEFORE_MANIFEST": c.stash(bundle, "before-manifest.json", c.encoded(before)),
             "PROTECTED_GENERATED_FILES": prior["PROTECTED_GENERATED_FILES"],
-            "GENERATED_ITEMS_PROVENANCE": items,
-            "GENERATED_ITEMS_LOCAL_RECEIPT": c.stash(bundle, "generated-items.json", receipt.read_bytes()),
             "PRIOR_LOCAL_RECONCILIATION": {"STATE_ROOT": str(old.parent),
                 "RECONCILIATION": c.descriptor(old.parent, old / "reconciliation.json")},
             "CHANGES": [], "SOURCE_SNAPSHOTS": {}}
+    if "GENERATED_ITEMS_PROVENANCE" in prior:
+        items = exporter(c, build, projection, prior["GENERATED_ITEMS_PROVENANCE"])
+        receipt = c.ignored_content_evidence(root, request["ITEMS_RECEIPT"])
+        bound(c, receipt, items["LOCAL_RECEIPT_SHA256"])
+        plan["GENERATED_ITEMS_PROVENANCE"] = items
+        plan["GENERATED_ITEMS_LOCAL_RECEIPT"] = c.stash(bundle, "generated-items.json", receipt.read_bytes())
+    require(prior["PUBLIC_MASTER_SHA"] == prior["CONTENT_DUMP_SHA"]
+            and not any(scope["DEFERRED_SOURCE_CHANGES"].values()),
+            "Projection requires a complete public baseline")
     seen = {}
     for role, key in (("PRIVATE_CONTENT_UPSTREAM", "CONTENT_DUMP_SHA"), ("PUBLIC_PRODUCT_DATA", "PUBLIC_MASTER_SHA")):
         prior_files = prior["SOURCE_SNAPSHOTS"][role]["AFTER"]
@@ -241,7 +227,8 @@ def prepare_content(c, root, profile, source, build, bundle, request, projection
                    for field, data in parts.items()}})
     require(seen and seen == request["CONTENT_PATHS"], "Selection does not cover the exact approved delta")
     after = sorted(rows.values(), key=lambda r: r["path"])
-    require(c.validate_manifest(after) == request["WINDOWS_GAMEDATA_MANIFEST"], "Candidate manifest mismatch")
+    require(c.verify_repository_gamedata(source, projection["SOURCE"], after) == request["WINDOWS_GAMEDATA_MANIFEST"],
+            "Candidate manifest mismatch")
     plan["CANONICAL_MANIFEST"] = c.stash(bundle, "manifest.json", c.encoded(after))
     c.write_json(bundle / "reconciliation.json", plan, exclusive=True)
     summary = c.summarize_reconciliation(bundle, plan)
@@ -307,30 +294,36 @@ def validate(c, bundle, attempt, rows, summary):
             local["CHANGES"] and local["SOURCE_SNAPSHOTS"] == summary["SOURCE_SNAPSHOTS"] and
             {x["PATH"]: (x["CANONICAL_AFTER"] or {}).get("sha256") for x in summary["CHANGES"]} ==
             request["CONTENT_PATHS"], "Scoped patch content changed")
-    original = raw["GENERATED_ITEMS_PROVENANCE"]
-    require({k: v for k, v in summary["GENERATED_ITEMS_PROVENANCE"].items() if k != "QUALIFIED_REUSE"} ==
-            {k: v for k, v in original.items() if k != "QUALIFIED_REUSE"} and original["OUTPUT"] in rows,
-            "Accepted exporter provenance changed")
+    original = raw.get("GENERATED_ITEMS_PROVENANCE")
+    if original:
+        require({k: v for k, v in summary["GENERATED_ITEMS_PROVENANCE"].items() if k != "QUALIFIED_REUSE"} ==
+                {k: v for k, v in original.items() if k != "QUALIFIED_REUSE"} and original["OUTPUT"] in rows,
+                "Accepted exporter provenance changed")
+    else:
+        require("GENERATED_ITEMS_PROVENANCE" not in summary, "Unexpected exporter provenance")
     return request
 
 
 def source_check(c, root, profile, bundle, attempt):
     projection = attempt["WINDOWS_RUNTIME_PROJECTION"]
     source = c.canonical_content_source_worktree(root, attempt["CONTENT_SOURCE_WORKTREE"])
-    public, private, _, _ = c.fresh_sources(source, profile, runtime_tool=projection["TOOL"])
-    require(public == attempt["PUBLIC_MASTER_SHA"] and private == attempt["CONTENT_DUMP_SHA"],
+    public, content, _, _ = c.fresh_sources(source, profile, runtime_tool=projection["TOOL"])
+    require(public == attempt["PUBLIC_MASTER_SHA"] and content == attempt["CONTENT_DUMP_SHA"],
             "Release authority advanced")
     request = c.read_json(c.load_descriptor(bundle, projection["REQUEST"]))
     build = Path(request["BUILD_ROOT"]).resolve(strict=True)
     compat = bound(c, Path(request["COMPATIBILITY"]), request["COMPATIBILITY_SHA256"])
-    fixture = verify_compatibility(c, compat, build, c.read_json(
-        c.load_descriptor(bundle, projection["PREVIOUS"]))["WINDOWS_GAMEDATA_MANIFEST"])
+    fixture = verify_compatibility(c, compat, build, attempt["WINDOWS_GAMEDATA_MANIFEST"])
     expected = project(c, source, projection["BASE"], public, fixture)
     require(all(projection[k] == v for k, v in expected.items()), "Runtime projection changed")
-    c.source_exact(build, projection["SOURCE"], (), projection["BASE"])
+    c.source_exact(build, projection["SOURCE"], (), projection["SOURCE"])
     plan = c.read_json(c.load_descriptor(bundle, projection["PLAN"]))
-    require(exporter(c, build, projection, plan["GENERATED_ITEMS_PROVENANCE"]) ==
-            plan["GENERATED_ITEMS_PROVENANCE"], "Retained exporter dependency changed")
+    if "GENERATED_ITEMS_PROVENANCE" in plan:
+        require(exporter(c, build, projection, plan["GENERATED_ITEMS_PROVENANCE"]) ==
+                plan["GENERATED_ITEMS_PROVENANCE"], "Retained exporter dependency changed")
+    rows = c.read_json(c.load_descriptor(bundle, plan["CANONICAL_MANIFEST"]))
+    require(c.verify_repository_gamedata(source, public, rows) == attempt["WINDOWS_GAMEDATA_MANIFEST"],
+            "Activated GameData differs from the selected commit")
     return build
 
 
@@ -356,17 +349,17 @@ def run(c, root, profile, args):
     build = Path(request["BUILD_ROOT"]).resolve(strict=True)
     require(build not in (root, source) and git(source, "rev-parse", "--path-format=absolute", "--git-common-dir") ==
             git(build, "rev-parse", "--path-format=absolute", "--git-common-dir"), "Isolated product checkout required")
-    public, private, pub, dump = c.fresh_sources(source, profile, runtime_tool=args.runtime_tool)
-    require((public, private) == (request["PUBLIC_MASTER_SHA"], request["CONTENT_DUMP_SHA"]), "Authority mismatch")
+    public, content, pub, dump = c.fresh_sources(source, profile, runtime_tool=args.runtime_tool)
+    require(public == content == request["PUBLIC_MASTER_SHA"] == request["CONTENT_DUMP_SHA"], "Authority mismatch")
     previous = prior_checkpoint(c, root, profile, request)
     old, prior, _, before, states = previous
     feature_path = Path(request["COMPATIBILITY"]).resolve(strict=True)
     build_profile = c.profile_for(build)
     require(feature_path.is_relative_to(Path(build_profile["STATE_ROOT"]).resolve()) and
-            Path(build_profile["CANONICAL_GAMEDATA_ROOT"]).resolve() == Path(profile["CANONICAL_GAMEDATA_ROOT"]).resolve(),
+            Path(build_profile["CANONICAL_GAMEDATA_ROOT"]).resolve() == build / "GameData",
             "Build or compatibility evidence belongs to another workspace")
     fixture = verify_compatibility(c, bound(c, feature_path, request["COMPATIBILITY_SHA256"]), build,
-                                   prior["WINDOWS_GAMEDATA_MANIFEST"])
+                                   request["WINDOWS_GAMEDATA_MANIFEST"])
     projection = project(c, source, prior["PUBLIC_MASTER_SHA"], public, fixture)
     require(not git(build, "status", "--porcelain") and rev(build, "HEAD") in
             (request["BEFORE_HEAD"], projection["SOURCE"]), "Build worktree is in use or has changed")
@@ -375,11 +368,11 @@ def run(c, root, profile, args):
     if args.mode == "select-projection":
         if rev(build, "HEAD") != projection["SOURCE"]:
             git(build, "switch", "--detach", projection["SOURCE"])
-        c.source_exact(build, projection["SOURCE"], (), projection["BASE"])
+        c.source_exact(build, projection["SOURCE"], (), projection["SOURCE"])
         print("LOCAL_WINDOWS_SOURCE_SHA=" + projection["SOURCE"])
         return
     require(rev(build, "HEAD") == projection["SOURCE"], "Run select-projection before the monitored build")
-    c.source_exact(build, projection["SOURCE"], (), projection["BASE"])
+    c.source_exact(build, projection["SOURCE"], (), projection["SOURCE"])
     times = {"SCOPE_SECONDS": round(time.monotonic() - t, 3)}
     t = time.monotonic()
     plan, rows = prepare_content(c, root, profile, source, build, bundle, request, projection, previous)
@@ -407,7 +400,10 @@ def run(c, root, profile, args):
     compiler = Path(build_profile["STATE_ROOT"]) / ("attempt-" + aid)
     compiler.mkdir()
     try:
-        c.compile_projection(build, build_profile, compiler, attempt, current, projection["BASE"])
+        c.prepare_repository_gamedata(build)
+        build_rows, build_states = c.inventory(build_profile["CANONICAL_GAMEDATA_ROOT"])
+        require(build_rows == rows, "Build checkout content differs from the selected release")
+        c.compile_projection(build, build_profile, compiler, attempt, build_states, projection["SOURCE"])
     finally:
         if (compiler / "build-observations").is_dir():
             for event in (compiler / "build-observations").glob("*.json"):
@@ -511,7 +507,7 @@ def activate(c, root, profile, args, undo=False):
         require(output_files(c, root) == projection["INSTALLED_OUTPUTS" if undo else "ZONE_OUTPUTS"],
                 "Final ZoneEngine bytes differ")
         if not undo:
-            required = c.release_catalog_contract().verify_runtime_catalogs(build, canonical, c.runtime_content_path)
+            required = c.release_catalog_contract().verify_runtime_catalogs(build, build / "GameData", c.runtime_content_path)
             require(c.catalog_manifest_validation(required, after, plan) == attempt["WINDOWS_RUNTIME_CATALOG_VALIDATION"],
                     "Activated catalog scope changed")
     except BaseException:

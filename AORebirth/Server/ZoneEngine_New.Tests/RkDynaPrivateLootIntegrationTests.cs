@@ -39,7 +39,7 @@ public sealed class RkDynaPrivateLootIntegrationTests
 {
     const int VariancePercent = 25;
     static readonly string[] ReconstructedHashes = ["AABC", "ARMO", "DIST", "INDI", "ITDC", "MELE", "OUDY"];
-    static readonly Lazy<PrivateCatalogs> Canonical = new(() => new PrivateCatalogs(PrivateRoot()));
+    internal static readonly Lazy<PrivateCatalogs> Canonical = new(() => new PrivateCatalogs(PrivateRoot()));
 
     [TestMethod]
     [DataRow(605, 153, "The Collector", false)]
@@ -267,7 +267,7 @@ public sealed class RkDynaPrivateLootIntegrationTests
         return Path.GetFullPath(root!);
     }
 
-    sealed class PrivateCatalogs
+    internal sealed class PrivateCatalogs
     {
         public GameDataStore Data { get; }
 
@@ -327,14 +327,14 @@ public sealed class RkDynaPrivateLootIntegrationTests
         int Maximum(HashInstance family) => family.TemplateIds.Max(CatalogQuality);
     }
 
-    sealed class CountingIds : IItemInstanceIdAllocator
+    internal sealed class CountingIds : IItemInstanceIdAllocator
     {
         public int Count { get; private set; }
 
         public int Allocate() => 500000 + ++Count;
     }
 
-    sealed class LootWorld : IDisposable
+    internal sealed class LootWorld : IDisposable
     {
         readonly PrivateCatalogs _catalogs;
         readonly ServiceProvider _services;

@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 127,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 46,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgMDAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Abandoned Mall",
+      "centre": [
+        184,
+        107.60483,
+        252
+      ],
+      "stats": [
+        35,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 0,
+          "value": 20
+        },
+        {
+          "id": 10,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 2
+        }
+      ],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Condemned Subway",
+      "centre": [
+        314,
+        99.2064,
+        208
+      ],
+      "stats": [
+        40,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 10,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 10
+        }
+      ],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "Fractured Sewers",
+      "centre": [
+        154,
+        73.00637,
+        98
+      ],
+      "stats": [
+        18,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 0,
+          "value": 2
+        },
+        {
+          "id": 13,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 15
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 8,
+          "value": 3
+        }
+      ],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 3,
+      "name": "Sewer Nucleus",
+      "centre": [
+        326,
+        67.00795,
+        100
+      ],
+      "stats": [
+        18,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 12,
+          "value": 1
+        },
+        {
+          "id": 14,
+          "value": 1
+        },
+        {
+          "id": 9,
+          "value": 10
+        }
+      ],
+      "spawnPoints": []
+    }
+  ]
+}

@@ -24,7 +24,7 @@ public sealed class EditableNpcContentTests
     public void ScarlettPlacementRotationAppearanceAndStatsChangeWithTheSameBinary()
     {
         using var fixture = new TempContent();
-        string original = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, GameDataPaths.RootFolderName, GameDataPaths.PlayfieldContentFolderName, "7010", "Npcs.json"));
+        string original = File.ReadAllText(Path.Combine(GameDataPaths.ResolveRuntimeRoot(), GameDataPaths.PlayfieldContentFolderName, "7010", "Npcs.json"));
         string playfieldPath = Path.Combine(fixture.Root, GameDataPaths.PlayfieldContentFolderName, "7010");
         Directory.CreateDirectory(playfieldPath);
         File.WriteAllText(Path.Combine(playfieldPath, "Npcs.json"), original);

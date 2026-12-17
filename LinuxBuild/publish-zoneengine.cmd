@@ -46,6 +46,11 @@ if errorlevel 1 goto :failed
 dotnet publish "%ZONE_PROJECT%" --configuration Release --runtime "%RUNTIME_ID%" --self-contained "%SELF_CONTAINED%" --output "artifacts\%ARTIFACT_NAME%\%RUNTIME_ID%\%PACKAGE_KIND%" --no-restore --nologo
 if errorlevel 1 goto :failed
 
+set PUBLISH_DIR=artifacts\%ARTIFACT_NAME%\%RUNTIME_ID%\%PACKAGE_KIND%
+call ..\Tools\select_python_runtime.cmd
+if errorlevel 1 goto :failed
+%AO_REBIRTH_PYTHON% Tools\content_provenance.py write "%PUBLISH_DIR%" "%SOURCE_SHA%" windows-hosted-linux-publish --repository-content > "%PUBLISH_DIR%\CONTENT_PROVENANCE.env"
+if errorlevel 1 goto :failed
 dotnet run --project Tools\BackendIntegrationGuard\BackendIntegrationGuard.csproj --configuration Release -- --repository-root .. --publish "artifacts\%ARTIFACT_NAME%\%RUNTIME_ID%\%PACKAGE_KIND%" --source-sha "%SOURCE_SHA%" --build-platform windows-hosted-linux-publish --self-test
 if errorlevel 1 goto :failed
 
@@ -56,12 +61,6 @@ git -C .. diff --quiet --
 if errorlevel 1 set TRACKED_SOURCE_CLEAN=FAIL
 git -C .. diff --cached --quiet --
 if errorlevel 1 set TRACKED_SOURCE_CLEAN=FAIL
-set PUBLISH_DIR=artifacts\%ARTIFACT_NAME%\%RUNTIME_ID%\%PACKAGE_KIND%
-:new_content_provenance
-call ..\Tools\select_python_runtime.cmd
-if errorlevel 1 goto :failed
-%AO_REBIRTH_PYTHON% Tools\content_provenance.py write "%PUBLISH_DIR%" "%SOURCE_SHA%" windows-hosted-linux-publish > "%PUBLISH_DIR%\CONTENT_PROVENANCE.env"
-if errorlevel 1 goto :failed
 
 :write_common_provenance
 > "%PUBLISH_DIR%\SOURCE_SHA" echo %SOURCE_SHA%

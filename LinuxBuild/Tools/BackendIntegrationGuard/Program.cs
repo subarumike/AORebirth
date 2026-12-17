@@ -21,7 +21,7 @@ internal static class Program
             {
                 string publish = Path.GetFullPath(Value(args, "--publish"));
                 CheckPackage(root, publish);
-                if (args.Contains("--source-sha")) CheckOfflineStartup(publish, Value(args, "--source-sha"), Value(args, "--build-platform"));
+                if (args.Contains("--source-sha")) CheckOfflineStartup(root, publish);
             }
             if (args.Contains("--self-test")) SelfTest();
             Console.WriteLine("BACKEND_INTEGRATION_GUARD=PASS");
@@ -32,6 +32,14 @@ internal static class Program
 
     private static void CheckDefaults(string root)
     {
+        var solution = XDocument.Load(Path.Combine(root, "LinuxBuild/AORebirth.Linux.slnx"));
+        string[] servers = solution.Descendants("Folder").Where(folder => (string?)folder.Attribute("Name") == "/Servers/")
+            .Elements("Project").Select(project => (string?)project.Attribute("Path") ?? "").ToArray();
+        EqualSet(new[]
+        {
+            "Projects/ChatEngine.Linux.csproj", "Projects/LoginEngine.Linux.csproj",
+            "../AORebirth/Server/WorldEngine/WorldEngine.csproj", "../" + Project
+        }, servers, "Linux engine solution inventory");
         string shell = File.ReadAllText(Path.Combine(root, "LinuxBuild/publish-zoneengine.sh"));
         string cmd = File.ReadAllText(Path.Combine(root, "LinuxBuild/publish-zoneengine.cmd"));
         string unit = File.ReadAllText(Path.Combine(root, "LinuxBuild/deployment/systemd/ao-rebirth-zoneengine.service"));
@@ -47,7 +55,7 @@ internal static class Program
         Console.WriteLine("DEFAULT_ENGINE_PARITY=PASS");
     }
 
-    private static void CheckSources(string root)
+    private static void CheckZoneSources(string root)
     {
         string[] windows = Evaluate(root, "win-x64", "Compile");
         string[] linux = Evaluate(root, "linux-x64", "Compile");
@@ -57,8 +65,19 @@ internal static class Program
             .Where(p => !Path.GetRelativePath(runtime, p).Split(Path.DirectorySeparatorChar).Any(s => s is "obj" or "bin"))
             .Select(Path.GetFullPath).ToArray();
         EqualSet(physical, windows.Where(p => p.StartsWith(runtime + Path.DirectorySeparatorChar, StringComparison.Ordinal)).ToArray(), "New runtime source omission");
+    }
+
+    private static void CheckSources(string root)
+    {
+        CheckZoneSources(root);
         foreach (string relative in new[]
         {
+            "AORebirth/Server/WorldEngine/WorldEngine.csproj",
+            "AORebirth/Libraries/Source/AORebirth.DungeonGenerator/AORebirth.DungeonGenerator.csproj",
+            "AORebirth/Libraries/Source/AORebirth.Modules.Abstractions/AORebirth.Modules.Abstractions.csproj",
+            "AORebirth/Libraries/Source/AORebirth.World.Collision/AORebirth.World.Collision.csproj",
+            "AORebirth/Libraries/Source/AORebirth.World.Pathfinding/AORebirth.World.Pathfinding.csproj",
+            "AORebirth/Libraries/Source/AORebirth.World.Contracts/AORebirth.World.Contracts.csproj",
             "AORebirth/Libraries/Source/AORebirth.Database.Schema/AORebirth.Database.Schema.csproj",
             "AORebirth/Libraries/Source/AORebirth.World.Package/AORebirth.World.Package.csproj"
         })
@@ -108,27 +127,27 @@ internal static class Program
 
     private static void CheckPlayfieldContentPackage(string root, string publish)
     {
-        string source = Path.Combine(root, "AORebirth/GameData/PlayfieldContent");
-        string packaged = Path.Combine(publish, "GameData/PlayfieldContent");
+        const string prefix = "GameData/PlayfieldContent/";
+        string source = Path.Combine(root, prefix);
         Require(Directory.Exists(source), "Editable PlayfieldContent source missing.");
-        Require(Directory.Exists(packaged), "Editable PlayfieldContent package missing.");
+        using JsonDocument manifest = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(publish, "CONTENT_MANIFEST.json")));
+        var packaged = manifest.RootElement.GetProperty("files").EnumerateArray()
+            .Where(row => row.GetProperty("path").GetString()!.StartsWith(prefix, StringComparison.Ordinal))
+            .ToDictionary(row => row.GetProperty("path").GetString()![prefix.Length..],
+                row => row.GetProperty("sha256").GetString(), StringComparer.Ordinal);
 
         string[] expected = Directory.GetFiles(source, "*", SearchOption.AllDirectories)
             .Select(p => Path.GetRelativePath(source, p).Replace('\\', '/'))
             .Order(StringComparer.Ordinal)
             .ToArray();
-        string[] actual = Directory.GetFiles(packaged, "*", SearchOption.AllDirectories)
-            .Select(p => Path.GetRelativePath(packaged, p).Replace('\\', '/'))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        EqualSet(expected, actual, "Editable PlayfieldContent package identity");
+        EqualSet(expected, packaged.Keys.ToArray(), "Editable PlayfieldContent package identity");
         Require(expected.Any(p => p.EndsWith("/Npcs.json", StringComparison.Ordinal)), "Editable playfield NPC content missing.");
 
         foreach (string relative in expected)
         {
             string sourceFile = Path.Combine(source, relative.Replace('/', Path.DirectorySeparatorChar));
-            string packagedFile = Path.Combine(packaged, relative.Replace('/', Path.DirectorySeparatorChar));
-            Require(SHA256.HashData(File.ReadAllBytes(sourceFile)).SequenceEqual(SHA256.HashData(File.ReadAllBytes(packagedFile))), "Editable PlayfieldContent hash mismatch: " + relative);
+            Require(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(sourceFile))) == packaged[relative],
+                "Editable PlayfieldContent hash mismatch: " + relative);
         }
         Console.WriteLine("PLAYFIELD_CONTENT_PACKAGE_PARITY=PASS");
     }
@@ -148,10 +167,12 @@ internal static class Program
             File.WriteAllText(Path.Combine(runtime, "Included.cs"), "internal class Included {}");
             File.WriteAllText(Path.Combine(runtime, "Omitted.cs"), "internal class Omitted {}");
             string fixtureProject = Path.Combine(temporary, Project);
+            File.WriteAllText(fixtureProject, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+            CheckZoneSources(temporary);
             File.WriteAllText(fixtureProject, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><Compile Remove=\"Omitted.cs\" /></ItemGroup></Project>");
-            RequireRejected(() => CheckSources(temporary), "physical C# omitted from both platforms");
+            RequireRejected(() => CheckZoneSources(temporary), "New runtime source omission");
             File.WriteAllText(fixtureProject, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup Condition=\"'$(RuntimeIdentifier)' == 'linux-x64'\"><Compile Remove=\"Omitted.cs\" /></ItemGroup></Project>");
-            RequireRejected(() => CheckSources(temporary), "Linux-only C# omission");
+            RequireRejected(() => CheckZoneSources(temporary), "Windows/Linux evaluated C# source");
             Console.WriteLine("SOURCE_OMISSION_NEGATIVE_FIXTURES=PASS (2/2)");
         }
         finally { Directory.Delete(temporary, true); }
@@ -159,7 +180,9 @@ internal static class Program
 
     private static void RequireRejected(Action action, string label)
     {
-        try { action(); } catch (InvalidOperationException) { return; }
+        try { action(); }
+        catch (InvalidOperationException error) when (error.Message.StartsWith(label + " mismatch.", StringComparison.Ordinal)
+            && error.Message.Contains("Omitted.cs", StringComparison.Ordinal)) { return; }
         throw new InvalidOperationException("Guard accepted " + label + ".");
     }
 
@@ -177,19 +200,27 @@ internal static class Program
         }
         finally { /* Preserve the ignored native audit receipt with acceptance artifacts. */ }
     }
-    private static void CheckOfflineStartup(string publish, string sha, string platform)
+    private static void CheckOfflineStartup(string root, string publish)
     {
-        RunEngine(publish, null, true, "--validate-startup");
-        RunEngine(publish, "NotPublic", false, "--validate-startup");
+        RunEngine(root, publish, null, true, "--validate-startup");
+        RunEngine(root, publish, "NotPublic", false, "--validate-startup");
         Console.WriteLine("LINUX_NEWENGINE_OFFLINE_STARTUP=PASS");
     }
 
-    private static void RunEngine(string publish, string? bind, bool success, params string[] args)
+    private static void RunEngine(string root, string publish, string? bind, bool success, params string[] args)
     {
         var info = new ProcessStartInfo("dotnet") { WorkingDirectory = publish, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (string arg in new[] { "exec", "--runtimeconfig", Path.ChangeExtension(typeof(Program).Assembly.Location, ".runtimeconfig.json"), "--depsfile", Path.Combine(publish, "ZoneEngine_New.deps.json"), Path.Combine(publish, "ZoneEngine_New.dll") }.Concat(args)) info.ArgumentList.Add(arg);
+        foreach (string arg in new[] { "exec", "--runtimeconfig", Path.Combine(publish, "ZoneEngine_New.runtimeconfig.json"), "--depsfile", Path.Combine(publish, "ZoneEngine_New.deps.json"), Path.Combine(publish, "ZoneEngine_New.dll") }.Concat(args)) info.ArgumentList.Add(arg);
         info.Environment["AO_REBIRTH_CONFIG_PATH"] = Path.Combine(publish, "Config.xml");
-        info.Environment["AO_REBIRTH_MYSQL_CONNECTION"] = "Server=127.0.0.1;Port=33067;Database=aorebirth_offline;Uid=offline;Pwd=REPLACE_WITH_OFFLINE_TEST_VALUE;SslMode=None";
+        info.Environment["AO_REBIRTH_GAMEDATA_PATH"] = Path.Combine(root, "GameData");
+        info.Environment.Remove("AO_REBIRTH_GAMEDATA_OVERRIDE_PATH");
+        string offlineSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        var connection = new System.Data.Common.DbConnectionStringBuilder
+        {
+            ["Server"] = "127.0.0.1", ["Port"] = 33067, ["Database"] = "aorebirth_offline",
+            ["Uid"] = "offline", ["Pwd"] = offlineSecret, ["SslMode"] = "None"
+        };
+        info.Environment["AO_REBIRTH_MYSQL_CONNECTION"] = connection.ConnectionString;
         info.Environment["AO_REBIRTH_REQUIRED_SQL_TYPE"] = "MySql";
         info.Environment["AO_REBIRTH_EXPECTED_DATABASE"] = "aorebirth_offline";
         info.Environment["AO_REBIRTH_BIND_MODE"] = bind ?? "Loopback";
@@ -200,7 +231,7 @@ internal static class Program
         Task<string> error = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(60000)) { process.Kill(true); throw new TimeoutException("Packaged offline validator timed out."); }
         string messages = output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult();
-        Require(!messages.Contains("REPLACE_WITH_OFFLINE_TEST_VALUE"), "Offline validator disclosed connection secret.");
+        Require(!messages.Contains(offlineSecret), "Offline validator disclosed connection secret.");
         Require((process.ExitCode == 0) == success, "Packaged offline validator returned unexpected status: " + messages);
     }
 

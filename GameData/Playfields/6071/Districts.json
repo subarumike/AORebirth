@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 6071,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 25,
+  "zoneToDistrictMap": "AQEBAQABAQEBAQEBAQEBAQEBAQEBAQEBAQ==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "AudioDistrict",
+      "centre": [
+        180,
+        0,
+        20
+      ],
+      "stats": [
+        0,
+        88,
+        88,
+        88,
+        88,
+        88,
+        88,
+        88,
+        88
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "District",
+      "centre": [
+        100,
+        0,
+        100
+      ],
+      "stats": [
+        0,
+        39,
+        41,
+        40,
+        36,
+        88,
+        88,
+        88,
+        88
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

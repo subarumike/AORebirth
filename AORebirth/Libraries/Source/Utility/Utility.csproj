@@ -40,6 +40,7 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -71,6 +72,9 @@
     <Compile Include="ServerConsoleCommands.cs" />
     <Compile Include="TestEmailRegex.cs" />
     <Compile Include="WeakReference.cs" />
+    <Compile Include="GameData\Missions\MissionDestinationCatalog.cs" />
+    <Compile Include="GameData\Missions\MissionDestinationCatalogData.cs" />
+    <Compile Include="GameData\Missions\MissionDestinationModels.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

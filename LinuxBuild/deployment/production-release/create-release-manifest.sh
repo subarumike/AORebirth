@@ -55,7 +55,7 @@ for pair in "${login_artifact_dir}:LoginEngine" "${zone_artifact_dir}:ZoneEngine
     grep -Fx "LINUX_ACCEPTANCE=PASS" "${artifact_dir}/LINUX_ACCEPTANCE.env" >/dev/null || fail "${apphost} Linux acceptance did not pass"
 done
 
-content_provenance_load "${zone_artifact_dir}" "${expected_sha}" linux \
+content_provenance_load "${zone_artifact_dir}" "${expected_sha}" linux "" --repository-content \
     || fail "ZoneEngine editable content manifest is invalid"
 content_require_build_provenance "${zone_artifact_dir}/BUILD_PROVENANCE.env" \
     || fail "ZoneEngine build provenance lacks editable content integrity"

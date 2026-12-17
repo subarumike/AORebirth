@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4833,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1414288457,
+      "hashText": "TLTI",
+      "manifestHash": 1230261332,
+      "minLevel": 50,
+      "maxLevel": 50,
+      "respawnChance": 80,
+      "flags": 1,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 61,
+      "angleW": 1,
+      "position": [
+        181.25044,
+        5.8084774,
+        173.7078
+      ],
+      "radius": 0,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

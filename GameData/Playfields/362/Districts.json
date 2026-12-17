@@ -1,0 +1,6459 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 362,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 68,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkM=",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "SL_mh_9",
+      "centre": [
+        72,
+        51.99867,
+        338
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            41.338837,
+            52.398666,
+            347.57428
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            43.156586,
+            52.398666,
+            337.33215
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            49.99231,
+            52.398666,
+            336.2127
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            59.75995,
+            52.398666,
+            338.16953
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            70.82562,
+            52.398666,
+            346.7243
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            70.85538,
+            52.398666,
+            338.08502
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            93.44864,
+            52.398666,
+            346.02078
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            90.15488,
+            52.398666,
+            337.874
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            80.40671,
+            52.398666,
+            336.26923
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            80.383575,
+            52.398666,
+            326.44073
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            79.63971,
+            52.398666,
+            318.31357
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            82.02316,
+            52.398666,
+            308.62195
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.864716,
+            52.398666,
+            306.3836
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            99.10474,
+            52.398666,
+            306.47815
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "SL_9x9_1",
+      "centre": [
+        176,
+        27.00217,
+        342
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            191.6,
+            27.80217,
+            368.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            205.3,
+            27.60217,
+            359.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            214.20001,
+            27.40217,
+            352.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            154.8,
+            27.80217,
+            370.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            146.2,
+            28.00217,
+            358.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            162.7,
+            27.60217,
+            336.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            152.7,
+            27.80217,
+            318.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            163.3,
+            27.40217,
+            309.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            187.6,
+            27.60217,
+            319.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            179.9,
+            27.80217,
+            337.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            195.9,
+            28.00217,
+            323.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            203.20001,
+            27.702171,
+            313.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174,
+            52.50217,
+            312.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174,
+            52.50217,
+            328.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174,
+            52.50217,
+            343.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174,
+            52.50217,
+            357.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174,
+            52.50217,
+            374
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "SL_9x9_2",
+      "centre": [
+        294,
+        1,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            293.6,
+            66.4,
+            325.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            299.3,
+            66.4,
+            326.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.2,
+            57.4,
+            325
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            260.9,
+            52.4,
+            302.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            285.40002,
+            52.4,
+            302.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            286.1,
+            43.3,
+            332.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            313.3,
+            48.5,
+            335.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            309.90002,
+            53.5,
+            311.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            298.1,
+            53.5,
+            321
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            285.90002,
+            53.5,
+            331.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            267.1,
+            56.5,
+            335
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            266.9,
+            59.4,
+            355.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            300.8,
+            52.5,
+            356
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            311.90002,
+            52.5,
+            365.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            302.7,
+            52.5,
+            376.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            293.2,
+            52.5,
+            369.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.8,
+            43.3,
+            367.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.8,
+            38.3,
+            344.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            284.8,
+            38.3,
+            349.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            306.6,
+            38.3,
+            349.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            323.90002,
+            38.3,
+            334.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            322,
+            38.3,
+            320.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            306.40002,
+            35.5,
+            320.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            324.90002,
+            52.5,
+            375.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            323.3,
+            61.4,
+            342.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            273.2,
+            52.4,
+            307.40002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "SL_mh_10",
+      "centre": [
+        70,
+        52,
+        232
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 4,
+      "name": "SL_mh_1",
+      "centre": [
+        174,
+        51.9993,
+        224
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            206.57315,
+            52.3993,
+            223.2119
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            195.14136,
+            52.3993,
+            223.58282
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            191.00919,
+            52.3993,
+            216.16309
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            189.05283,
+            52.3993,
+            229.86131
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            188.88226,
+            52.3993,
+            208.33868
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            179.26993,
+            52.3993,
+            222.24509
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            175.90192,
+            52.3993,
+            224.75218
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            166.3536,
+            52.3993,
+            221.93987
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            159.34839,
+            52.3993,
+            223.08623
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.00684,
+            52.3993,
+            213.46661
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            151.11945,
+            52.3993,
+            212.30487
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.94269,
+            52.3993,
+            203.76578
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.42963,
+            52.3993,
+            195.40572
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.96127,
+            52.3993,
+            188.72488
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            166.48648,
+            52.3993,
+            190.70493
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            154.93542,
+            52.3993,
+            181.95627
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.37823,
+            52.3993,
+            182.7852
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.50168,
+            52.3993,
+            214.858
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            138.09665,
+            52.3993,
+            222.86327
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.37778,
+            52.3993,
+            235.6367
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.95758,
+            52.3993,
+            245.83713
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            138.35992,
+            52.3993,
+            252.89066
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            148.6163,
+            52.3993,
+            252.07127
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            159.55179,
+            52.3993,
+            253.15842
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            169.28278,
+            52.3993,
+            253.20319
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            169.6654,
+            52.3993,
+            262.96704
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "SL_mh_6",
+      "centre": [
+        398,
+        52,
+        330
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            403.69635,
+            52.4,
+            367.63782
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            403.55316,
+            52.4,
+            360.11237
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            412.50964,
+            52.4,
+            358.8026
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            402.79688,
+            52.4,
+            350.77158
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            400.78076,
+            52.4,
+            340.97754
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            396.93237,
+            52.4,
+            338.50888
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            388.65808,
+            52.4,
+            339.13602
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            382.21332,
+            52.4,
+            338.3124
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            382.65613,
+            52.4,
+            329.58856
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            403.6228,
+            52.4,
+            331.4095
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            403.89642,
+            52.4,
+            321.2638
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            413.02374,
+            52.4,
+            318.713
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            402.8037,
+            52.4,
+            309.5026
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            402.3792,
+            52.4,
+            298.29202
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            403.51886,
+            52.4,
+            289.23016
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            394.3249,
+            52.4,
+            298.4962
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "SL_mh_7",
+      "centre": [
+        412,
+        52,
+        196
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            407.46637,
+            52.4,
+            162.30588
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            407.9906,
+            52.4,
+            170.17287
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            402.9001,
+            52.4,
+            180.011
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            412.13354,
+            52.4,
+            181.21532
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            418.3988,
+            52.4,
+            180.51567
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            428.1601,
+            52.4,
+            181.19415
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            394.2085,
+            52.4,
+            181.24567
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            407.13202,
+            52.4,
+            194.2724
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            407.49255,
+            52.4,
+            201.03531
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            406.8349,
+            52.4,
+            210.99068
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            410.55286,
+            52.4,
+            220.40268
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            398.021,
+            52.4,
+            221.39543
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            386.7727,
+            52.4,
+            222.03058
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            377.94006,
+            52.4,
+            220.74469
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            407.70648,
+            52.4,
+            228.02441
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            427.65637,
+            52.4,
+            218.91673
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            427.13928,
+            52.4,
+            211.60876
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            436.38647,
+            52.4,
+            211.00262
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            446.3119,
+            52.4,
+            210.15036
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "SL_mh_8",
+      "centre": [
+        410,
+        52,
+        76
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            429.21667,
+            52.4,
+            76.005356
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            418.6568,
+            52.4,
+            76.2571
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            419.7124,
+            52.4,
+            86.30863
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            418.71844,
+            52.4,
+            96.11572
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            418.53436,
+            52.4,
+            103.39456
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            399.41534,
+            52.4,
+            112.66603
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            399.2141,
+            52.4,
+            86.64526
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            399.35333,
+            52.4,
+            96.3602
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            391.04346,
+            52.4,
+            75.70782
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            399.82153,
+            52.4,
+            76.16006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            408.72894,
+            52.4,
+            75.448204
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            408.52972,
+            52.4,
+            66.16556
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            409.24066,
+            52.4,
+            55.309166
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            408.90796,
+            52.4,
+            45.10981
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            408.85303,
+            52.4,
+            35.829803
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            404.31024,
+            52.4,
+            105.220795
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            428.9137,
+            52.4,
+            104.43634
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "SL_mh_5",
+      "centre": [
+        294,
+        52,
+        92
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            294.16827,
+            52.4,
+            91.5827
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            293.7677,
+            52.4,
+            100.73612
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            303.34418,
+            52.4,
+            101.18279
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            312.91357,
+            52.4,
+            100.75849
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            323.43073,
+            52.4,
+            100.98495
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            333.03754,
+            52.4,
+            101.40472
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            333.07446,
+            52.4,
+            110.77187
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            332.97394,
+            52.4,
+            120.49802
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            333.31036,
+            52.4,
+            131.50502
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            321.78015,
+            52.4,
+            130.85422
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            312.6164,
+            52.4,
+            130.63782
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            304.2334,
+            52.4,
+            130.75272
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            293.2091,
+            52.4,
+            130.84254
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            272.05518,
+            52.4,
+            130.13628
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.08228,
+            52.4,
+            130.28635
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            331.59338,
+            52.4,
+            85.368774
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            332.42633,
+            52.4,
+            75.80425
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            331.86597,
+            52.4,
+            60.33596
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            333.22168,
+            52.4,
+            52.319557
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            322.12378,
+            52.4,
+            50.275944
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            311.97552,
+            52.4,
+            51.434685
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            300.83575,
+            52.4,
+            50.62083
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            292.25232,
+            52.4,
+            50.455826
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            282.0796,
+            52.4,
+            51.516457
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            270.83484,
+            52.4,
+            51.258263
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            260.87085,
+            52.4,
+            50.198605
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            254.85468,
+            52.4,
+            51.565033
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "SL_mh_4",
+      "centre": [
+        180,
+        52,
+        96
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            158.71466,
+            52.4,
+            64.16126
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.55518,
+            52.4,
+            53.900433
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.93805,
+            52.4,
+            73.95144
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            168.27045,
+            52.4,
+            75.59757
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            177.4826,
+            52.4,
+            75.42139
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            188.00342,
+            52.4,
+            76.70784
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            189.94775,
+            52.4,
+            64.79311
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            189.48944,
+            52.4,
+            57.417404
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            196.409,
+            52.4,
+            74.00338
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            189.13916,
+            52.4,
+            85.25823
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            188.29706,
+            52.4,
+            94.41924
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            189.04858,
+            52.4,
+            102.57329
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            197.98517,
+            52.4,
+            106.633095
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            207.16681,
+            52.4,
+            104.32646
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            187.62964,
+            52.4,
+            115.84478
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            189.38568,
+            52.4,
+            125.76045
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            188.92029,
+            52.4,
+            132.93712
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            199.53583,
+            52.4,
+            135.29309
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            178.32294,
+            52.4,
+            115.55491
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            168.6676,
+            52.4,
+            115.1866
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.76367,
+            52.4,
+            115.356606
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            149.74713,
+            52.4,
+            115.77848
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "SL_mh_3",
+      "centre": [
+        66,
+        52,
+        100
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            40.855774,
+            52.4,
+            129.64
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            50.64154,
+            52.4,
+            129.29659
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            51.6709,
+            52.4,
+            138.71738
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            60.936584,
+            52.4,
+            129.87442
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            71.33307,
+            52.4,
+            128.38971
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            81.42651,
+            52.4,
+            128.63914
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            90.13373,
+            52.4,
+            128.8583
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            92.06622,
+            52.4,
+            119.13797
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.51465,
+            52.4,
+            109.16575
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.79535,
+            52.4,
+            98.98679
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.40509,
+            52.4,
+            88.310036
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.90173,
+            52.4,
+            79.19091
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.062195,
+            52.4,
+            69.440506
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            100.2464,
+            52.4,
+            78.68409
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            80.74725,
+            52.4,
+            88.755714
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            69.87628,
+            52.4,
+            89.484535
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            60.45105,
+            52.4,
+            89.6756
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            50.82379,
+            52.4,
+            88.798416
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            51.27014,
+            52.4,
+            80.22278
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            40.665466,
+            52.4,
+            88.89856
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            32.761963,
+            52.4,
+            89.46524
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "SL_mh_2",
+      "centre": [
+        300,
+        52,
+        222
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            339.63873,
+            52.4,
+            259.34616
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            339.03372,
+            52.4,
+            251.78665
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            338.91846,
+            52.4,
+            241.815
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            339.2431,
+            52.4,
+            230.72942
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            339.02402,
+            52.4,
+            220.6752
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            338.13104,
+            52.4,
+            210.80072
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            328.84564,
+            52.4,
+            211.14066
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            320.52704,
+            52.4,
+            211.12753
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            308.65204,
+            52.4,
+            211.12827
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            299.7927,
+            52.4,
+            211.16432
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            298.62897,
+            52.4,
+            201.8848
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            298.78262,
+            52.4,
+            190.73547
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            299.20734,
+            52.4,
+            182.04993
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            288.71057,
+            52.4,
+            210.94688
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            277.72803,
+            52.4,
+            210.76978
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            266.70847,
+            52.4,
+            211.09402
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.89185,
+            52.4,
+            217.00201
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            259.08707,
+            52.4,
+            224.95769
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            257.78238,
+            52.4,
+            232.97424
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            259.32495,
+            52.4,
+            243.15506
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            258.95877,
+            52.4,
+            256.5186
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.69522,
+            52.4,
+            261.21603
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            273.4292,
+            52.4,
+            259.98502
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            279.45963,
+            52.4,
+            261.52545
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            290.15338,
+            52.4,
+            260.58698
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            298.53525,
+            52.4,
+            262.41837
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            306.49323,
+            52.4,
+            259.9461
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "SL_endblocker_s1_1",
+      "centre": [
+        462,
+        52,
+        362
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            459.3,
+            52.4,
+            360.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            463.2,
+            52.4,
+            360.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            461.2,
+            52.4,
+            357.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "SL_endblocker_s1_2",
+      "centre": [
+        458,
+        52,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            455.3,
+            52.4,
+            336.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            459.1,
+            52.4,
+            336.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            458.9,
+            52.4,
+            332
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            455,
+            52.4,
+            332
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "SL_endblocker_s1_3",
+      "centre": [
+        460,
+        52,
+        306
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            457.3,
+            52.4,
+            302.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            461.7,
+            52.4,
+            304.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            458.4,
+            52.4,
+            307.30002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "SL_endblocker_s1_4",
+      "centre": [
+        460,
+        52,
+        272
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            458.9,
+            52.4,
+            269.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            457.5,
+            52.4,
+            271
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            459.1,
+            52.4,
+            273
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            462.1,
+            52.4,
+            269.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            462.4,
+            52.4,
+            272.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "SL_endblocker_s1_5",
+      "centre": [
+        472,
+        52.000046,
+        234
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            473.8,
+            52.400047,
+            231.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            472,
+            52.400047,
+            235
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            468.5,
+            52.400047,
+            233.4
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "SL_endblocker_s2_1",
+      "centre": [
+        496,
+        52,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            493,
+            52.4,
+            364
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            498.5,
+            52.4,
+            362.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            495.3,
+            52.4,
+            360.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "SL_endblocker_s2_2",
+      "centre": [
+        496,
+        52,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            497.1,
+            52.4,
+            335.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            493.2,
+            52.4,
+            335.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            494.4,
+            52.4,
+            338
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "SL_endblocker_s2_3",
+      "centre": [
+        496,
+        52,
+        300
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            492.8,
+            52.4,
+            299.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            496.6,
+            52.4,
+            301.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            498,
+            52.4,
+            296.30002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "SL_endblocker_s2_4",
+      "centre": [
+        500,
+        52,
+        258
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            497.8,
+            52.4,
+            255.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            497.6,
+            52.4,
+            258.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            501.1,
+            52.4,
+            257.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "SL_endblocker_s2_5",
+      "centre": [
+        502,
+        52,
+        222
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            497.9,
+            52.4,
+            219.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            500.7,
+            52.4,
+            223.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            504.2,
+            52.4,
+            221.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            500.7,
+            52.4,
+            218.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "SL_TM_entrance_1",
+      "centre": [
+        550,
+        52,
+        356
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 23,
+      "name": "SL_TM_entrance_2",
+      "centre": [
+        614,
+        52,
+        350
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 24,
+      "name": "SL_3x3_1",
+      "centre": [
+        460,
+        52.00003,
+        112
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            463.8,
+            52.400032,
+            119.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            457,
+            52.400032,
+            121.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            461.9,
+            52.400032,
+            114.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            463.8,
+            52.400032,
+            101.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            452.4,
+            52.400032,
+            106.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            451.2,
+            52.400032,
+            99.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            468.2,
+            52.400032,
+            111.30002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "SL_3x3_2",
+      "centre": [
+        508,
+        48.2,
+        112
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            509.1,
+            52.4,
+            121.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            515,
+            52.4,
+            118
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            515.8,
+            52.4,
+            104.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            504,
+            52.4,
+            100.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            497.5,
+            52.4,
+            105.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            497.4,
+            52.4,
+            115.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "SL_3x3_3",
+      "centre": [
+        560,
+        52.001247,
+        112
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            552.7,
+            52.401245,
+            120.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            564.7,
+            52.401245,
+            120.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            556.8,
+            52.401245,
+            112.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            561.5,
+            52.401245,
+            111.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            558.2,
+            52.401245,
+            105.80002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "SL_3x3_4",
+      "centre": [
+        604,
+        52.001858,
+        112
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            610.7,
+            52.401855,
+            102.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            603,
+            52.401855,
+            102.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            598,
+            52.401855,
+            104.899994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            606.6,
+            52.401855,
+            116.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            604.3,
+            52.401855,
+            121.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            594.8,
+            52.401855,
+            120.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            596.4,
+            52.401855,
+            116.399994
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "SL_3x3_5",
+      "centre": [
+        650,
+        52.003048,
+        110
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            643.3,
+            52.403046,
+            112
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            648.3,
+            52.403046,
+            117.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            654.6,
+            52.403046,
+            113.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            653.8,
+            52.403046,
+            102.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            643.1,
+            52.403046,
+            101.70001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "SL_4x4_1",
+      "centre": [
+        608,
+        52,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            619.7,
+            52.4,
+            181.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            611.6,
+            52.4,
+            189.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            602.2,
+            52.4,
+            187.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            596.4,
+            52.4,
+            181.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            600.7,
+            52.4,
+            172.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            606.7,
+            52.4,
+            168.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            617,
+            52.4,
+            173.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "SL_4x4_2",
+      "centre": [
+        676,
+        51.997437,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            668.6,
+            52.397438,
+            164.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            676.6,
+            52.397438,
+            161.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            682.5,
+            52.397438,
+            173.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            679.1,
+            52.397438,
+            184.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            669.8,
+            52.397438,
+            185.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            691,
+            52.397438,
+            181.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            691.6,
+            52.397438,
+            171
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "SL_4x4_3",
+      "centre": [
+        736,
+        51.995796,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            724.2,
+            52.395798,
+            178.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            729.5,
+            52.395798,
+            184.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            735.9,
+            52.395798,
+            179.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            746.6,
+            52.395798,
+            181.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            740.3,
+            52.395798,
+            172.40001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            740.3,
+            52.395798,
+            162.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "SL_4x4_4",
+      "centre": [
+        794,
+        52,
+        172
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            789.9,
+            52.4,
+            160.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            792.4,
+            52.4,
+            165.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            788.3,
+            52.4,
+            175.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            790.9,
+            52.4,
+            183.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            786.3,
+            52.4,
+            182.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            793,
+            52.4,
+            175.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            786.2,
+            52.4,
+            161.90001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "SL_4x4_5",
+      "centre": [
+        852,
+        52,
+        168
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            842.8,
+            52.4,
+            168.40001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            848.9,
+            52.4,
+            168.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            854.9,
+            52.4,
+            164.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            855.4,
+            52.4,
+            173.40001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            862.4,
+            52.4,
+            170.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            862.8,
+            52.4,
+            164.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            857.7,
+            52.4,
+            155.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            858.1,
+            52.4,
+            179.30002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "SL_5x5_1_trench",
+      "centre": [
+        628,
+        52,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            614.8596,
+            52.4,
+            279.01367
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            620.44073,
+            52.4,
+            273.30878
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            620.2335,
+            52.4,
+            278.09967
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            627.9062,
+            52.4,
+            270.05185
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            625.23096,
+            52.4,
+            261.47235
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            632.4741,
+            52.4,
+            264.65564
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            636.2034,
+            52.4,
+            257.65387
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            641.8268,
+            52.4,
+            267.29962
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            641.7053,
+            52.4,
+            273.2972
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            644.6167,
+            52.4,
+            277.73633
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            622.01324,
+            52.4,
+            256.1506
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            617.42065,
+            52.4,
+            260.7109
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            616.0875,
+            52.4,
+            254.77185
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            614.43176,
+            52.4,
+            247.376
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            617.35895,
+            52.4,
+            242.31436
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "SL_5x5_2_machinery",
+      "centre": [
+        696,
+        52.001053,
+        266
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            710.8,
+            52.401054,
+            280.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            705.3,
+            52.401054,
+            272.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            692,
+            52.401054,
+            272.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            681.6,
+            52.401054,
+            271.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            685.1,
+            52.401054,
+            282.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            686.2,
+            52.401054,
+            261.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            698,
+            52.401054,
+            255
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            707.4,
+            52.401054,
+            260.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            710.4,
+            52.401054,
+            252.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            684.9,
+            52.401054,
+            249.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 36,
+      "name": "SL_5x5_3",
+      "centre": [
+        760,
+        51.998886,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            753.8,
+            60.398888,
+            259.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            750.8,
+            60.398888,
+            267.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            742.3,
+            60.398888,
+            255.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            758.4,
+            60.398888,
+            254.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            758.4,
+            56.398888,
+            278.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            769.3,
+            56.398888,
+            282.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            779.1,
+            56.398888,
+            273.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            779.4,
+            56.398888,
+            257.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "SL_5x5_4",
+      "centre": [
+        832,
+        51.99974,
+        268
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            831.9,
+            52.399742,
+            256.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            824.5,
+            52.399742,
+            258
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            838.8,
+            52.399742,
+            259
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            832.8,
+            52.399742,
+            262.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            843.3,
+            52.399742,
+            259.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            819.1,
+            52.399742,
+            261
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            812.8,
+            52.399742,
+            286.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            810.7,
+            52.399742,
+            279.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            849.9,
+            52.399742,
+            286.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            852.1,
+            52.399742,
+            280.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "SL_9x9_3",
+      "centre": [
+        752,
+        52,
+        60
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            730.4,
+            52.4,
+            39.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            735.3,
+            52.4,
+            43.200012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            724.5,
+            52.4,
+            52.799988
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            729.9,
+            52.4,
+            58.200012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            733,
+            52.4,
+            70.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            749.1,
+            64.600006,
+            85.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            765.30005,
+            65,
+            79.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            781.7,
+            65,
+            57.600037
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            776.1,
+            65,
+            64.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            778,
+            65,
+            42.200012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            765.7,
+            65,
+            39
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            756.6,
+            65,
+            38.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            742.4,
+            65,
+            39.900024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            746.8,
+            65,
+            59.700012
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "SL_9x9_4",
+      "centre": [
+        884,
+        40.00209,
+        60
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 40,
+      "name": "SL_5x5_5",
+      "centre": [
+        916,
+        51.998154,
+        266
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            919,
+            52.398155,
+            280.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            911.7,
+            52.398155,
+            280.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            917.6,
+            52.398155,
+            271.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            910.5,
+            52.398155,
+            267.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            913.9,
+            52.398155,
+            256.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            918.2,
+            52.398155,
+            250.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            909.30005,
+            52.398155,
+            250.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 41,
+      "name": "SL_6x6_1",
+      "centre": [
+        952,
+        51.99935,
+        168
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            943.2,
+            52.399353,
+            177
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            954.4,
+            52.399353,
+            176.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            964.4,
+            52.399353,
+            176.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            944.1,
+            52.399353,
+            161.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            953.9,
+            52.399353,
+            161
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            963.3,
+            52.399353,
+            161.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            945.8,
+            52.399353,
+            149.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            939.9,
+            52.399353,
+            193.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            931.8,
+            52.399353,
+            193.70001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 42,
+      "name": "SL_6x6_2",
+      "centre": [
+        1034,
+        51.998837,
+        168
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1033.1,
+            52.398834,
+            147.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1014.4,
+            52.398834,
+            148.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1016.5,
+            52.398834,
+            168.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1033.4,
+            52.398834,
+            168.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1034.6,
+            52.398834,
+            184.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1018.1,
+            52.398834,
+            184.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1052.1,
+            52.398834,
+            184.79999
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1049.9,
+            52.398834,
+            165
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1051.1,
+            52.398834,
+            148.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 43,
+      "name": "SL_6x6_3",
+      "centre": [
+        1126,
+        51.998325,
+        168
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1108.2,
+            52.398323,
+            147
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1124.5,
+            52.398323,
+            146.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1142.4,
+            52.398323,
+            146.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1144.7,
+            52.398323,
+            159.30002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1127.2,
+            52.398323,
+            166.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1108.2,
+            52.398323,
+            164.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1128.8,
+            52.398323,
+            177
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1137.3,
+            52.398323,
+            182.70001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 44,
+      "name": "SL_7x7_1",
+      "centre": [
+        994,
+        37,
+        258
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            965.2,
+            52.4,
+            277.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            973.3,
+            52.4,
+            277
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            982.7,
+            52.4,
+            277.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1001.1,
+            52.4,
+            275.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            987.4,
+            59.100002,
+            243.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1009.2,
+            59.100002,
+            249.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            991.8,
+            59.100002,
+            235.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            995.4,
+            59.100002,
+            251
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            981.2,
+            59.100002,
+            249.40002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 45,
+      "name": "SL_7x7_2",
+      "centre": [
+        1082,
+        51.998066,
+        258
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1077.5,
+            54.898064,
+            248.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1071.1,
+            54.898064,
+            267.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1059.8,
+            54.898064,
+            243.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1062.6,
+            54.898064,
+            273.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1081.6,
+            54.898064,
+            277.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1090.7,
+            54.898064,
+            262.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 46,
+      "name": "SL_7x7_3",
+      "centre": [
+        1174,
+        37,
+        262
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1184.2,
+            52.4,
+            256.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1178.1,
+            52.4,
+            262.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1182.5,
+            52.4,
+            240.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1166.5,
+            52.4,
+            259.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1155.1,
+            52.4,
+            260.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1145.5,
+            52.4,
+            261.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1184.1,
+            52.4,
+            231.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 47,
+      "name": "SL_8x8_1",
+      "centre": [
+        1270,
+        52,
+        260
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1269.6,
+            56.7,
+            265.60004
+          ],
+          "radius": 9.43
+        },
+        {
+          "position": [
+            1241.6,
+            67.4,
+            271.90002
+          ],
+          "radius": 3.59
+        },
+        {
+          "position": [
+            1241.6,
+            67.4,
+            263.50006
+          ],
+          "radius": 3.59
+        },
+        {
+          "position": [
+            1241.6,
+            77.100006,
+            263.5
+          ],
+          "radius": 3.59
+        },
+        {
+          "position": [
+            1248.1,
+            77.100006,
+            275.80005
+          ],
+          "radius": 3.59
+        },
+        {
+          "position": [
+            1292,
+            77.100006,
+            263
+          ],
+          "radius": 3.59
+        },
+        {
+          "position": [
+            1265.3,
+            67.4,
+            293.40002
+          ],
+          "radius": 3.59
+        }
+      ]
+    },
+    {
+      "districtIndex": 48,
+      "name": "SL_8x8_2",
+      "centre": [
+        1372,
+        51.99895,
+        262
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1385.1,
+            52.39895,
+            274.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1386.3,
+            52.39895,
+            285.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1375.1,
+            52.39895,
+            268.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1365.3,
+            52.39895,
+            274.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1370.6,
+            52.39895,
+            282.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1362.9,
+            52.39895,
+            288.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1354.2,
+            52.39895,
+            280.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1350,
+            52.39895,
+            270.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1339,
+            52.39895,
+            251.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1344.2,
+            52.39895,
+            241.79999
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1355.4,
+            52.39895,
+            247.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1359.3,
+            52.39895,
+            242.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1370.8,
+            52.39895,
+            250
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1378.2,
+            52.39895,
+            241.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1388.3,
+            52.39895,
+            241.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1396.6,
+            52.39895,
+            242.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1402,
+            52.39895,
+            276.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1400.7,
+            52.39895,
+            262.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 49,
+      "name": "SL_8x8_3",
+      "centre": [
+        1474,
+        51.99646,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1457.3,
+            52.39646,
+            244.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1485.6,
+            52.39646,
+            245.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1506.4,
+            64.49646,
+            275.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1499.4,
+            64.49646,
+            275.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1502.4,
+            64.49646,
+            285.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1510.6,
+            64.49646,
+            271.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1497.3,
+            64.49646,
+            271.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1498.1,
+            64.49646,
+            287.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1508,
+            64.49646,
+            287.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 50,
+      "name": "SL_TM_entrance_1_NATURAL",
+      "centre": [
+        1194,
+        52,
+        182
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 51,
+      "name": "SL_TM_entrance_2_NATURAL",
+      "centre": [
+        1240,
+        52,
+        180
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 52,
+      "name": "SL_TM_entrance_1_FIRE",
+      "centre": [
+        1284,
+        52.001183,
+        180
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 53,
+      "name": "SL_TM_entrance_2_FIRE",
+      "centre": [
+        1326,
+        52.00273,
+        180
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 54,
+      "name": "SL_TM_entrance_1_ICE",
+      "centre": [
+        1370,
+        52.00146,
+        182
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 55,
+      "name": "SL_TM_entrance_1_BRINK",
+      "centre": [
+        1414,
+        52.001717,
+        182
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 56,
+      "name": "SL_TM_entrance_2_BRINK",
+      "centre": [
+        1464,
+        52.00178,
+        184
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 57,
+      "name": "SL_TM_entrance_2_ICE",
+      "centre": [
+        1512,
+        52.001793,
+        186
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 58,
+      "name": "SL_TM_bossroom_1_ICE",
+      "centre": [
+        1198,
+        52.001503,
+        62
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1212.2612,
+            52.401505,
+            82.18948
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1177.7527,
+            52.401505,
+            79.72583
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1194.5392,
+            52.401505,
+            62.359894
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1196.1663,
+            52.401505,
+            41.585083
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1210.051,
+            52.401505,
+            42.40036
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1187.0972,
+            52.401505,
+            42.479584
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 59,
+      "name": "SL_TM_bossroom_2_ICE",
+      "centre": [
+        1294,
+        52.002354,
+        62
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1293.7156,
+            52.40235,
+            55.408173
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1293.6536,
+            52.40235,
+            69.10385
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1292.9646,
+            64.763954,
+            87.911316
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1309.0924,
+            64.763954,
+            85.966
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1318.5078,
+            64.763954,
+            67.0036
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1317.6959,
+            64.76395,
+            42.664154
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1298.1211,
+            64.76392,
+            37.521973
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1274.0195,
+            64.76355,
+            37.870544
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1270.1038,
+            64.76382,
+            65.19208
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 60,
+      "name": "SL_TM_bossroom_1_FIRE",
+      "centre": [
+        1390,
+        52,
+        62
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1389.3906,
+            52.399998,
+            63.09027
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1369.6235,
+            52.399998,
+            44.45932
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1408.3809,
+            52.399998,
+            44.539673
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1406.4956,
+            52.399998,
+            82.96832
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1375.2261,
+            52.399998,
+            82.45456
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 61,
+      "name": "SL_TM_bossroom_2_FIRE",
+      "centre": [
+        1500,
+        51.992332,
+        64
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1493.2014,
+            52.392334,
+            57.120636
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1492.3425,
+            52.392334,
+            67.64517
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1506.7277,
+            52.392334,
+            68.11926
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1508.1132,
+            52.392334,
+            55.547913
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1474.7615,
+            64.45898,
+            64.311005
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1473.6589,
+            64.45898,
+            43.989685
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1495.1796,
+            64.45869,
+            38.69217
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1522.2007,
+            64.459015,
+            39.118225
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1525.8745,
+            64.459015,
+            70.46231
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1504.9761,
+            64.45902,
+            89.57886
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1474.8029,
+            64.45902,
+            85.938995
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 62,
+      "name": "SL_TM_bossroom_1_NATURAL",
+      "centre": [
+        1612,
+        52.009483,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1614.9695,
+            52.409485,
+            261.07675
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1595.4261,
+            52.409485,
+            240.25012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1612.8562,
+            52.409485,
+            221.65411
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1632.1536,
+            52.409485,
+            242.74371
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 63,
+      "name": "SL_TM_bossroom_2_NATURAL",
+      "centre": [
+        1722,
+        51.987232,
+        238
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1717.7993,
+            64.40411,
+            262.92368
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1696.2941,
+            64.40411,
+            257.27963
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1696.1819,
+            64.40404,
+            232.58463
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1699.4858,
+            64.4038,
+            212.15067
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1726.1385,
+            64.40396,
+            212.00992
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1747.3582,
+            64.40411,
+            229.3179
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1744.7709,
+            64.40411,
+            263.25372
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 64,
+      "name": "SL_TM_bossroom_1_BRINK",
+      "centre": [
+        1612,
+        51.998528,
+        128
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1611.9126,
+            52.39853,
+            137.3794
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1612.6787,
+            52.39853,
+            117.28204
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1621.9087,
+            52.39853,
+            127.00787
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1602.2997,
+            52.39853,
+            127.09851
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1611.3624,
+            52.39853,
+            126.921936
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 65,
+      "name": "SL_TM_bossroom_2_BRINK",
+      "centre": [
+        1722,
+        51.99261,
+        124
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1721.6455,
+            52.39261,
+            131.59052
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1722.4247,
+            52.39261,
+            120.4939
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1722.446,
+            52.39261,
+            113.74945
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1713.8735,
+            52.39261,
+            120.52399
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1730.1453,
+            52.39261,
+            121.16455
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 66,
+      "name": "SL_TM_bossroom_1",
+      "centre": [
+        1844,
+        52.005966,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1824.3527,
+            52.405968,
+            185.22324
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1842.7247,
+            52.405968,
+            187.34775
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1864.361,
+            52.405968,
+            186.4338
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1865.0479,
+            52.405968,
+            165.76706
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1843.0471,
+            52.405968,
+            166.68002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1825.1033,
+            52.405968,
+            166.9892
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 67,
+      "name": "SL_TM_bossroom_2",
+      "centre": [
+        1952,
+        52.006065,
+        174
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1952.0817,
+            56.406067,
+            191.94345
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1951.604,
+            64.43194,
+            198.69107
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1927.4554,
+            64.432396,
+            197.97583
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1926.7261,
+            64.432396,
+            178.47348
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1927.2615,
+            64.43233,
+            162.17203
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1931.8097,
+            64.43233,
+            148.78372
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1954.1741,
+            64.43233,
+            149.73685
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1977.2902,
+            64.43232,
+            150.23062
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            1976.3141,
+            64.43231,
+            179.01941
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

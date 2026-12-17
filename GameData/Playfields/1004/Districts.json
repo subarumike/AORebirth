@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1004,
+  "recordVersion": 1,
+  "formatVersion": 5,
+  "zoneCount": 15,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "barracks",
+      "centre": [
+        168,
+        0,
+        156
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 120,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 3,
+      "spawnInfos": [
+        {
+          "hash": 1211117623,
+          "hashText": "H007",
+          "count": 25
+        },
+        {
+          "hash": 1211118391,
+          "hashText": "H037",
+          "count": 1
+        },
+        {
+          "hash": 1211118898,
+          "hashText": "H052",
+          "count": 1
+        },
+        {
+          "hash": 1211119159,
+          "hashText": "H067",
+          "count": 1
+        },
+        {
+          "hash": 1211119927,
+          "hashText": "H097",
+          "count": 1
+        },
+        {
+          "hash": 1211183671,
+          "hashText": "H127",
+          "count": 1
+        },
+        {
+          "hash": 1211314742,
+          "hashText": "H326",
+          "count": 1
+        },
+        {
+          "hash": 1211316021,
+          "hashText": "H375",
+          "count": 2
+        },
+        {
+          "hash": 1211381813,
+          "hashText": "H485",
+          "count": 2
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            162.98563,
+            0.0001,
+            174.55008
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            156.51414,
+            0.00010225353,
+            174.73618
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            191.35757,
+            0.0001,
+            146.04373
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            158.61932,
+            0.0001,
+            148.34033
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            175.81561,
+            0.0001,
+            148.27457
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            159.19547,
+            6.4001,
+            146.56831
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            143.46295,
+            0.0001,
+            145.90323
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            162.98488,
+            0.0001,
+            189.85942
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            162.63745,
+            0.0001,
+            185.72807
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            164.12863,
+            0.0001,
+            182.6701
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            160.20973,
+            0.0001,
+            182.31386
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            156.82318,
+            0.0001,
+            182.2444
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            175.90202,
+            6.4001,
+            148.48448
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            149.51352,
+            6.4001,
+            165.91238
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

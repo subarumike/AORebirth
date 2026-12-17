@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1612,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 15,
+      "tileY1": 39,
+      "tileX2": 22,
+      "tileY2": 46,
+      "center": [
+        3.5,
+        0,
+        3.5
+      ],
+      "template": [
+        186,
+        5,
+        126
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 180
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAE5LAAAyXPJb0VMzXNFTtWzxW9FTtWw3dXNk0VNvSy5DTksuQw1DAAANQ7BT8VtPS7BTb0urOi5L7UJvS9ZsU2RvS49LAAAAAG9L8VvRU05LsFNPS9FTsFNPS/ZsLkOwU/Fb8ltTZFNkElwAAC5DAABPS9FT0VMNQ7BT7ULRU7BT7UK1bO1CsFMSXDNclGy1bHNkV3W0bC5DLkOUZC5DsFO5haw6rDq+lpBTc2TtQk5LT0vtQg1D8VsOQxZ1AACQU7BTtWz/nr6WM1wuQ05LMlwuS05L9mzMOu1C0VMSXA5DrDqsOqw6KTIqMqw6azKsOgAAAAAAALBTb0tvS9FTT0vxW09LDkMyXNFTElxOSw1DzDprMos6qzoAAKchAACnIQkqCSqHIekpRRnIKachRhkJKmYh6ClqMqw6KjKLOsw6DUPMQkYZRRntQuQQCSprMoIIIADMOiUZzDphCE9L8VuQUw1Db0uQU+1CAACwU6chdGTtQpRsMlyUbBJcizoJKqw6izrtQo9LrDouS6chZiGrOi5DCSqLOi5LJRkFGcMQogghAGYhQQBmIQAA6CkAAAAAKjLIKegpizroKcgpyCnIKSoy6SmLOsgphiFmGcgphiFGGUUZAADoKegpKTJrMgkqazIlGcch6ClqMugpCSqLOugpZiFrOos6azqLOmsyizpqMsgpKjIlGSoyxyEAACkyKjKHIcgpajLoKSoyKTLoKegpajJKMgkqAAAAAEoySjJKMmsyizpKMkoyCSprMkoyizprOikyajIJKkoyrDoJKmYZhiFKMochCSpKMqchhyHtQioyazqHIYchpyGnIcgp6CnoKSUZAAAqMmYhKjJqMmYhajKnISUZRhlqMgkqZhmHIUoyhiEJKugp6CnIKWsypyFmGYYhhiGnIcghpyGnIQAARhkAAAAA6CkJKikySjJrOkoySjJKMioyajKLOmoyKTJKMkoyazJrMgAAAADoKSkyKjIJKkoySjJKMkoyKTKLOgkqSjIqMmsyajJrMms6hyHDEOQQ6CnDEOgpKjIEGcMQizolGQkqwxCHIegpKTIJKos6rDrkEAAARRnjEEUZRhmnIYchyCnoKcgpyCmnIcgpCSoJKos6wxDkEMMQRhkEGYchwxAAAAAAAAApMgkqKTJKMkoySjJKMikyazIqMmsySjIJKgkqCSopMgkqAAAAAGYhhyGnIYYhpyElGYchZiFmGachZiGnIach6CnIKQkqCSoAAAAAhyFGGYch6CnHIachpyFmISUZzDrMQochhyGHIWYhyCkJKqchyCntQu1CpyEAACAAQQAhACAAIABhCAAAoxAAACAAYQggAKMQAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAApyGHIach6CmnIQkqyCnoKQkq6CkJKsgpZiFmIcgphyGGIQ==",
+      "cameraAttractors": [
+        {
+          "position": [
+            180.64053,
+            8.7,
+            124.965324
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            180.64053,
+            8.7,
+            124.965324
+          ],
+          "range": 10,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

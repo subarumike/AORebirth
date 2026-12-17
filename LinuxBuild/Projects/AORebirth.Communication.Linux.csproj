@@ -25,5 +25,5 @@
     <ProjectReference Include="Utility.Linux.csproj" />
   </ItemGroup>
 
-  <Import Project="../source-inventory/AORebirth.Communication.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/AORebirth.Communication.CompileItems.props" />
 </Project>

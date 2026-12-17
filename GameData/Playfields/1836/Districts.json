@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1836,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 10,
+  "zoneToDistrictMap": "AAABAQEBAQEBAg==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Main room",
+      "centre": [
+        298,
+        7.0099998,
+        38
+      ],
+      "stats": [
+        0,
+        31,
+        32,
+        33,
+        34,
+        35,
+        32,
+        33,
+        35
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Backstage",
+      "centre": [
+        298,
+        7.81,
+        108
+      ],
+      "stats": [
+        0,
+        39,
+        41,
+        37,
+        40,
+        38,
+        36,
+        40,
+        37
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "sideroom",
+      "centre": [
+        272,
+        6.81,
+        100
+      ],
+      "stats": [
+        0,
+        29,
+        30,
+        57,
+        58,
+        29,
+        30,
+        57,
+        58
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

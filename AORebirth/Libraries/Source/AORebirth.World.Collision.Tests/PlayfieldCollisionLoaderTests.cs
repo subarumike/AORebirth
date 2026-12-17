@@ -15,7 +15,7 @@ namespace AORebirth.World.Collision.Tests
             get
             {
                 string repoRoot = FindRepoRoot();
-                return Path.Combine(repoRoot, "AORebirth", "GameData");
+                return Path.Combine(repoRoot, "GameData");
             }
         }
 
@@ -132,7 +132,7 @@ namespace AORebirth.World.Collision.Tests
             while (!string.IsNullOrEmpty(dir))
             {
                 if (File.Exists(Path.Combine(dir, "AGENTS.md"))
-                    && Directory.Exists(Path.Combine(dir, "AORebirth", "GameData", "Playfields")))
+                    && Directory.Exists(Path.Combine(dir, "GameData", "Playfields")))
                 {
                     return dir;
                 }

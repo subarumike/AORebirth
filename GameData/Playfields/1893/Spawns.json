@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 1893,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1414021954,
+      "hashText": "THCB",
+      "manifestHash": 1111705684,
+      "minLevel": 100,
+      "maxLevel": 150,
+      "respawnChance": 80,
+      "flags": 1,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 10,
+      "position": [
+        221.55408,
+        5.0099406,
+        199.1148
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1447646533,
+      "hashText": "VIUE",
+      "manifestHash": 1163217238,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 50,
+      "flags": 0,
+      "respawnTime": 1800,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 89,
+      "angleW": 30,
+      "position": [
+        207.87672,
+        5.3996005,
+        209.61128
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1128420692,
+      "hashText": "CBUT",
+      "manifestHash": 1414873667,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 50,
+      "flags": 0,
+      "respawnTime": 1800,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 89,
+      "angleW": 30,
+      "position": [
+        205.775,
+        5.399582,
+        204.88998
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

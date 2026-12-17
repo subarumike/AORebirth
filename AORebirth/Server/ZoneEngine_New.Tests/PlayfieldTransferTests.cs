@@ -614,7 +614,7 @@ public sealed class PlayfieldTransferTests
             var accepted = new NpcContentActivationService(world, registry, locality, itemBuilder, itemCatalog);
             var contentData = new StubGameData(HashItemCatalog.Parse("{}"))
             {
-                RootPath = Path.Combine(AppContext.BaseDirectory, "GameData"),
+                RootPath = AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot(),
                 ConfiguredExitProxyDoorInstances = []
             };
             // Tests without real geometry need an admissible destination that leaves their synthetic landings alone.

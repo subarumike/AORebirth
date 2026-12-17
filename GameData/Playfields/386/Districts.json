@@ -1,0 +1,2101 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 386,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 29,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxw=",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Mothership_mh_1",
+      "centre": [
+        374,
+        8,
+        30
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            372.8888,
+            8.399773,
+            34.86139
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            372.75043,
+            8.399906,
+            31.83313
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            373.0379,
+            8.399651,
+            25.457947
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            372.90347,
+            8.399801,
+            28.441284
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "Mothership_mh_2",
+      "centre": [
+        352,
+        8,
+        32
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            351.00226,
+            8.400213,
+            39.624573
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            350.96725,
+            8.400158,
+            36.214478
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            350.88623,
+            8.400324,
+            30.717041
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            350.94702,
+            8.40024,
+            22.82605
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            350.9245,
+            8.4004,
+            27.071655
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "Mothership_mh_3",
+      "centre": [
+        328,
+        8,
+        32
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            327.14972,
+            8.39999,
+            44.08075
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            327.14667,
+            8.400002,
+            40.01709
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            326.9562,
+            8.400015,
+            36.362305
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            326.91928,
+            8.400047,
+            27.464905
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            327.1,
+            8.4,
+            15.099976
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            326.89215,
+            8.4000435,
+            23.647705
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "Mothership_mh_4",
+      "centre": [
+        302,
+        8,
+        30
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            301.0711,
+            8.400194,
+            34.42224
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            300.9086,
+            8.400333,
+            30.893494
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            301.07562,
+            8.40019,
+            26.755066
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            300.99146,
+            8.400347,
+            23.17743
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "Mothership_mh_5",
+      "centre": [
+        272,
+        8,
+        26
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            271.1,
+            8.4,
+            32.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            278.4,
+            8.4,
+            24.900024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            273.9,
+            8.4,
+            25.099976
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            268.6,
+            8.4,
+            25.099976
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            263.6,
+            8.4,
+            25.099976
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            270.9,
+            8.4,
+            17.599976
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "Mothership_mh_6",
+      "centre": [
+        232,
+        8,
+        26
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            238.4,
+            8.4,
+            34.900024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            234.20001,
+            8.4,
+            34.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            227.30002,
+            8.4,
+            34.599976
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            223.6,
+            8.4,
+            35.099976
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            230.9,
+            8.4,
+            27.600037
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            230.9,
+            8.4,
+            17.599976
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "Mothership_mh_7",
+      "centre": [
+        190,
+        8,
+        32
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            179.1,
+            8.4,
+            38.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            179.1,
+            8.4,
+            28.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            196.4,
+            8.4,
+            20.900024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            186.4,
+            8.4,
+            20.900024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            180.2,
+            8.4,
+            22.600037
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "Mothership_mh_8",
+      "centre": [
+        152,
+        8,
+        32
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            150.8,
+            8.4,
+            38.100037
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            150.9,
+            8.4,
+            33.600037
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            150.9,
+            8.4,
+            23.599976
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "Mothership_endblocker_1",
+      "centre": [
+        120,
+        8,
+        22
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            118.99783,
+            8.399936,
+            20.613403
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "Mothership_endblocker_3",
+      "centre": [
+        90,
+        8,
+        20
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            88.03479,
+            8.400079,
+            18.700989
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "Mothership_endblocker_5",
+      "centre": [
+        58,
+        8,
+        22
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            56.576508,
+            8.399523,
+            20.865051
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "Mothership_endblocker_2",
+      "centre": [
+        114,
+        8,
+        44
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            112.734634,
+            8.400171,
+            42.4917
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "Mothership_endblocker_4",
+      "centre": [
+        82,
+        8,
+        42
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            80.434845,
+            8.399586,
+            41.082275
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "Mothership_entrance",
+      "centre": [
+        70,
+        8,
+        122
+      ],
+      "stats": [
+        401,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 14,
+      "name": "Mothership_bossroom",
+      "centre": [
+        174,
+        8,
+        124
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            174.90001,
+            8.4,
+            134.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            174.90001,
+            8.4,
+            134.59998
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "Mothership_breedingroom",
+      "centre": [
+        262,
+        8,
+        124
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            260.7,
+            8.4,
+            87.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            260.1,
+            8.4,
+            108.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            273.1,
+            8.4,
+            120.10004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            249.3,
+            8.4,
+            120.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.5,
+            8.4,
+            133
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            268.1,
+            8.4,
+            142.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            252.3,
+            8.4,
+            143.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.8,
+            8.4,
+            153.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "Mothership_dropship_hangar",
+      "centre": [
+        342,
+        8,
+        140
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            329.1,
+            8.4,
+            130.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            325.2,
+            8.4,
+            139.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            328.30002,
+            8.4,
+            149.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            342.2,
+            8.4,
+            149.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            353.5,
+            8.4,
+            147.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            355.9,
+            8.4,
+            138
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            344.4,
+            8.4,
+            128.79999
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "Mothership_Alienroom1",
+      "centre": [
+        412,
+        1.6,
+        122
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            410.80002,
+            9.6,
+            154.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            411.4,
+            10.700001,
+            145.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            411.2,
+            12.400002,
+            129.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            416.4,
+            13.300001,
+            121.60004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            406.9,
+            12.900002,
+            120.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            410.9,
+            12.900002,
+            114.79999
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            410.80002,
+            11.1,
+            96.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            411.9,
+            10,
+            87.900024
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "Mothership_engineroom",
+      "centre": [
+        480,
+        8,
+        122
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            479.7,
+            8.4,
+            85.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            483.9,
+            8.4,
+            95.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            479.30002,
+            8.4,
+            106
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            478.2,
+            8.4,
+            122.400024
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            482.9,
+            8.4,
+            136.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            476.2,
+            8.4,
+            147.29999
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "Mothership_fighter_hangar",
+      "centre": [
+        572,
+        8,
+        124
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            586.9494,
+            8.3996,
+            98.26599
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            587.2478,
+            8.3996,
+            117.788574
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            563.8795,
+            8.3996,
+            98.41736
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            564.4745,
+            8.3996,
+            120.39276
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            576.57,
+            8.3996,
+            133.85272
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            594.1964,
+            8.3996,
+            148.95178
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            575.6602,
+            8.3996,
+            150.7536
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            558.8249,
+            8.3996,
+            147.43164
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "Mothership_surveilance",
+      "centre": [
+        794,
+        7.994788,
+        120
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            801.62146,
+            8.394388,
+            93.483215
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            784.00006,
+            8.394388,
+            93.56177
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            763.1028,
+            8.394388,
+            111.67401
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            764.75684,
+            8.394388,
+            131.05267
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            783.49304,
+            8.394388,
+            149.4425
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            800.88947,
+            8.394388,
+            149.66205
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            815.9647,
+            8.394388,
+            132.8341
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            817.8594,
+            8.394388,
+            108.75745
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            802.89075,
+            8.394388,
+            109.86676
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            779.8177,
+            8.394388,
+            110.29352
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            782.05963,
+            8.394388,
+            134.8324
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            802.441,
+            8.394388,
+            134.43335
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "Mothership_lab",
+      "centre": [
+        688,
+        8,
+        122
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            659.1741,
+            8.3996,
+            114.6781
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            668.66974,
+            8.3996,
+            143.51807
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            697.7168,
+            8.3996,
+            149.16992
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            709.00323,
+            8.3996,
+            141.70581
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            717.3802,
+            8.3996,
+            121.551636
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            714.5408,
+            8.3996,
+            108.78424
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            696.15576,
+            8.3996,
+            90.53772
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            689.63934,
+            8.3996,
+            100.116394
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            662.3651,
+            8.3996,
+            100.29431
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "Mothership_alienroom02",
+      "centre": [
+        906,
+        8,
+        132
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            927.11005,
+            8.3996,
+            142.2478
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            922.1474,
+            8.3996,
+            132.55585
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            908.24066,
+            8.3996,
+            135.03186
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            896.7925,
+            8.3996,
+            140.55151
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            886.2119,
+            8.3996,
+            146.2973
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "Mothership_alienroom03",
+      "centre": [
+        912,
+        8,
+        246
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            907.53894,
+            8.3996,
+            265.44458
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            915.4072,
+            8.3996,
+            268.53906
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            920.2985,
+            8.3996,
+            251.1814
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            905.8489,
+            8.3996,
+            255.08606
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            899.84686,
+            8.3996,
+            243.26398
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            917.60925,
+            8.3996,
+            237.62958
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            909.5931,
+            8.3996,
+            227.56403
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "Mothership_alienroom04",
+      "centre": [
+        686,
+        8,
+        244
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            680.36774,
+            8.3996,
+            265.69226
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            690.12805,
+            8.3996,
+            266.2209
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            685.09894,
+            8.3996,
+            251.2774
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            686.49866,
+            8.3996,
+            230.92285
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            686.0927,
+            8.3996,
+            217.71552
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            691.7164,
+            8.3996,
+            226.19495
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            678.37463,
+            8.3996,
+            226.31189
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "Mothership_alienroom05",
+      "centre": [
+        582,
+        8,
+        240
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        22
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            569.174,
+            8.3996,
+            241.04974
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            593.26196,
+            8.3996,
+            241.06525
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            591.1873,
+            8.3996,
+            228.25177
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            571.3676,
+            8.3996,
+            224.30298
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            580.84827,
+            8.3996,
+            214.05096
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            588.1599,
+            8.3996,
+            214.96094
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "Mothership_alienroom06",
+      "centre": [
+        460,
+        8,
+        238
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            447.23895,
+            8.3996,
+            258.75238
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            440.5444,
+            8.3996,
+            241.22717
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            466.448,
+            8.3996,
+            258.72852
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            484.6421,
+            8.3996,
+            238.62561
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            474.9797,
+            8.3996,
+            214.4555
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            488.86917,
+            8.3996,
+            213.55609
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "Mothership_alienroom08",
+      "centre": [
+        222,
+        8,
+        238
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            203.89842,
+            8.3996,
+            218.21313
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            216.7665,
+            8.3996,
+            215.41699
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            212.34085,
+            8.3996,
+            244.00452
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            225.26215,
+            8.3996,
+            251.79004
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            236.92844,
+            8.3996,
+            241.90515
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            230.57953,
+            8.3996,
+            213.97131
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            239.56802,
+            8.3996,
+            220.19531
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "Mothership_alienroom07",
+      "centre": [
+        338,
+        8,
+        234
+      ],
+      "stats": [
+        0,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            340.8612,
+            8.3996,
+            212.5387
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            331.3224,
+            8.3996,
+            212.52966
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            340.33975,
+            8.3996,
+            224.50421
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            333.36005,
+            8.3996,
+            224.47638
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            337.8348,
+            8.3996,
+            237.21497
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            340.08676,
+            8.3996,
+            249.63898
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            333.81183,
+            8.3996,
+            251.02051
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

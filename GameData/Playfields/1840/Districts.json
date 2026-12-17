@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1840,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 4,
+  "zoneToDistrictMap": "AAECAw==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "main room",
+      "centre": [
+        234,
+        5,
+        152
+      ],
+      "stats": [
+        0,
+        29,
+        30,
+        29,
+        30,
+        25,
+        26,
+        27,
+        28
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "hallway",
+      "centre": [
+        242,
+        5,
+        130
+      ],
+      "stats": [
+        0,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "mensroom",
+      "centre": [
+        252,
+        5,
+        140
+      ],
+      "stats": [
+        0,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 3,
+      "name": "ladiesroom",
+      "centre": [
+        258,
+        5,
+        130
+      ],
+      "stats": [
+        0,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

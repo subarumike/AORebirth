@@ -111,6 +111,9 @@ namespace AORebirth.Core.GameData
 
         public const string NavMeshFileName = "Navmesh.dat";
 
+        private static readonly Lazy<string> ProcessRoot =
+            new Lazy<string>(() => ResolveDefaultRoot(AppContext.BaseDirectory));
+
         /// <summary>
         /// Outdoor SurfaceResource RDB instance id for a locality cell:
         /// <c>(playfieldId &lt;&lt; 16) | (cellId &amp; 0xFFFF)</c>.
@@ -130,7 +133,7 @@ namespace AORebirth.Core.GameData
 
         /// <summary>
         /// GameData directory for this process.
-        /// <see cref="EnvironmentVariableName"/> replaces the tree beside the runtime base directory.
+        /// <see cref="EnvironmentVariableName"/> takes precedence over both checkout and packaged data.
         /// </summary>
         public static string ResolveRuntimeRoot()
         {
@@ -148,6 +151,27 @@ namespace AORebirth.Core.GameData
                 string configured = Environment.GetEnvironmentVariable(EnvironmentVariableName);
                 if (!string.IsNullOrWhiteSpace(configured))
                     return Path.GetFullPath(configured.Trim());
+
+                return ProcessRoot.Value;
+            }
+
+            // Explicit fixture and standalone package roots stay isolated. A connected
+            // validator can also point at an engine built in the checkout without a copy.
+            string packaged = Path.Combine(baseDirectory, RootFolderName);
+            return Directory.Exists(packaged) || !Directory.Exists(baseDirectory)
+                ? packaged
+                : ResolveDefaultRoot(baseDirectory);
+        }
+
+        private static string ResolveDefaultRoot(string baseDirectory)
+        {
+            // Identify the source tree independently of its data. An incomplete checkout
+            // must report its missing inputs even when an older output contains a copy.
+            for (var dir = new DirectoryInfo(baseDirectory); dir != null; dir = dir.Parent)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "Directory.Build.targets"))
+                    && File.Exists(Path.Combine(dir.FullName, "AORebirth", "AORebirth.sln")))
+                    return Path.Combine(dir.FullName, RootFolderName);
             }
 
             return Path.Combine(baseDirectory, RootFolderName);

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 7101,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1414547778,
+      "hashText": "TPIB",
+      "manifestHash": 1112100948,
+      "minLevel": 5,
+      "maxLevel": 5,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        62.81093,
+        4.0093603,
+        58.530872
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null,
+      "npcTemplateHash": "PF7101_TPIB_2fb023e8c82c5a0d"
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1296454480,
+      "hashText": "MFSP",
+      "manifestHash": 1347634765,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 90,
+      "angleW": 1,
+      "position": [
+        56.541676,
+        3.694724,
+        67.75644
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null,
+      "npcTemplateHash": "PF7101_MFSP_67742aaf84c09814"
+    }
+  ]
+}

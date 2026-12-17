@@ -24,6 +24,10 @@ internal static class Program
             string configPath = string.IsNullOrWhiteSpace(options.ConfigPath)
                 ? NavMeshBuildSettings.DefaultPathBesideGameData(gameData)
                 : options.ConfigPath;
+            if (string.IsNullOrWhiteSpace(options.ConfigPath) && !File.Exists(configPath)
+                && Directory.GetParent(gameData) is { } checkout
+                && File.Exists(Path.Combine(checkout.FullName, "AORebirth", "AORebirth.sln")))
+                configPath = Path.Combine(checkout.FullName, "AORebirth", "Config", NavMeshBuildSettings.ConfigFileName);
             NavMeshBuildSettings settings = NavMeshBuildSettings.Load(configPath);
             Console.WriteLine("CONFIG " + configPath);
 
@@ -130,7 +134,7 @@ internal static class Program
         string? dir = Directory.GetCurrentDirectory();
         while (!string.IsNullOrEmpty(dir))
         {
-            string gameData = Path.Combine(dir, "AORebirth", GameDataPaths.RootFolderName);
+            string gameData = Path.Combine(dir, GameDataPaths.RootFolderName);
             if (File.Exists(Path.Combine(dir, "AGENTS.md")) && Directory.Exists(gameData))
                 return Path.GetFullPath(gameData);
 
@@ -138,7 +142,7 @@ internal static class Program
         }
 
         throw new DirectoryNotFoundException(
-            "Could not locate AORebirth/"
+            "Could not locate repository "
             + GameDataPaths.RootFolderName
             + " from "
             + Directory.GetCurrentDirectory()

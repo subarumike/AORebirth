@@ -15,6 +15,9 @@ import xml.etree.ElementTree as ET
 
 
 GAME_DATA_PATHS = "AORebirth/Libraries/Source/AORebirth.Core/GameData/GameDataPaths.cs"
+GAME_DATA = "GameData"
+# Check JSON structure before running the native faction catalog acceptance test.
+SUPPLEMENTAL_GAMEPLAY = ("Faction.json",)
 PORK_GAME_DATA = "Tools/PorkForAor/src/GameData.php"
 PRODUCTION_READERS = (
     "AORebirth/Server/ZoneEngine_New", "AORebirth/Server/ChatEngine",
@@ -267,27 +270,31 @@ def case_insensitive_fields(value):
     return fields
 
 
+def repository_catalog_root(source_root, selected=None):
+    canonical = Path(source_root).resolve(strict=True) / GAME_DATA
+    if not canonical.is_dir() or canonical.is_symlink() or getattr(canonical, "is_junction", lambda: False)():
+        fail("The repository GameData root must be a real directory")
+    if selected is not None and Path(selected).absolute() != canonical:
+        fail("The catalog root must be the proposal's repository GameData directory")
+    return canonical
+
+
 def verify_runtime_catalogs(source_root: Path, catalog_root: Path | None, is_admitted) -> tuple[str, ...]:
     source_root = Path(source_root)
     paths, csharp_reads = catalog_dependencies(source_root)
-    declared = set(paths) | {name for _, name in csharp_reads}
+    declared = set(paths) | {name for _, name in csharp_reads} | set(SUPPLEMENTAL_GAMEPLAY)
     denied = sorted(path for path in declared if not is_admitted(path))
     if denied:
         fail("Production readers reference unadmitted GameData: " + ", ".join(denied))
 
-    public_data = source_root / "AORebirth/GameData"
-    for name, section in PORK_NAME_SECTIONS.items():
-        validate_names(name, section, read_json(public_data / name))
-    validate_title_bands(read_json(public_data / PVP_TITLES))
-    if STEALTH_MULTIPLIERS in paths:
-        validate_stealth_multipliers(public_data / STEALTH_MULTIPLIERS)
-    if catalog_root is None:
-        return paths
-
-    canonical = Path(catalog_root).resolve(strict=True)
-    missing = [name for name in paths if not (canonical / name).is_file()]
+    canonical = repository_catalog_root(source_root, catalog_root)
+    missing = [name for name in (*paths, *SUPPLEMENTAL_GAMEPLAY) if not (canonical / name).is_file()]
     if missing:
         fail("Required catalogs unavailable in selected GameData: " + ", ".join(missing))
+    for name in SUPPLEMENTAL_GAMEPLAY:
+        document = read_json(content_path(canonical, name))
+        if not isinstance(document, dict) or not document:
+            fail(f"Invalid supplemental gameplay content {name}")
     files = {name: content_path(canonical, name) for name in paths}
     if STEALTH_MULTIPLIERS in files:
         validate_stealth_multipliers(files[STEALTH_MULTIPLIERS])
@@ -311,7 +318,7 @@ def git(root, *arguments, no_matches=False):
 
 def baseline_reads(root, base):
     shared = csharp_constants(without_comments(git(root, "show", f"{base}:{GAME_DATA_PATHS}")))
-    matches = git(root, "grep", "-l", "-z", "-F", "GameDataPaths.ResolveFile", base, "--",
+    matches = git(root, "grep", "-l", "-z", "-F", "-e", "GameDataPaths.ResolveFile", "-e", "ContentModule<", base, "--",
                   *PRODUCTION_READERS, no_matches=True)
     for entry in filter(None, matches.split("\0")):
         path = entry.removeprefix(f"{base}:")
@@ -336,7 +343,8 @@ def proposed_catalog_changes(root, base):
     new = names - old_names
     impacted = {name for _, name in reads ^ old}
     impacted.update(name for reader, name in reads | old if reader in changed
-                    or "AORebirth/GameData/" + name in changed or schema_path(name) in changed)
+                    or f"{GAME_DATA}/{name}" in changed or schema_path(name) in changed)
+    impacted.update(name for name in SUPPLEMENTAL_GAMEPLAY if f"{GAME_DATA}/{name}" in changed)
     if changed & VALIDATION_FILES:
         impacted.update(required)
     return {"added_dependencies": sorted(new), "removed_dependencies": sorted(old_names - names),
@@ -362,38 +370,27 @@ def require_new_catalog_coverage(root, paths):
 
 
 def reconciliation_work(required, rows, upstream, published, checkpoint, prior_rows):
+    """Compare any older caller's materialized rows solely against the public revision."""
     installed = {row["path"]: row for row in rows}
-    missing_authority, needs_reconciliation = [], []
-    for name in required:
-        authorities = [snapshot.get(name) for snapshot in (upstream, published)]
-        if authorities == [None, None]:
-            missing_authority.append(name)
-            continue
-        row = installed.get(name)
-        if row is None:
-            needs_reconciliation.append(name)
-            continue
-        previous = [checkpoint[authority]["AFTER"].get(name)
-                    for authority in ("PRIVATE_CONTENT_UPSTREAM", "PUBLIC_PRODUCT_DATA")]
-        retained = authorities == previous and prior_rows.get(name) == row
-        current = (upstream.get(name) or published[name])["blob"] == row["blob"]
-        if not (retained or current):
-            needs_reconciliation.append(name)
-    return {"missing_authority": missing_authority, "requires_reconciliation": needs_reconciliation}
+    missing = [name for name in required if name not in published]
+    changed = [name for name in required if name in published and
+               (name not in installed or installed[name]["blob"] != published[name]["blob"])]
+    return {"missing_authority": missing, "requires_reconciliation": changed}
 
 
 def exact_candidate(source, expected):
     if not re.fullmatch(r"[0-9a-f]{40}", expected) or git(source, "rev-parse", "HEAD").strip() != expected:
         fail("The proposed catalog source checkout differs from the requested head")
     if git(source, "status", "--porcelain", "--untracked-files=all"):
-        fail("Private catalog validation requires a clean exact proposed source checkout")
+        fail("Catalog validation requires a clean exact proposed source checkout")
 
 
 def run_private_readers(source, canonical, receipt_root, required):
     commands = {name: shutil.which(name) for name in ("php", "dotnet")}
     if not all(commands.values()):
-        fail("Private catalog validation requires the existing PHP and .NET runtimes")
-    environment = dict(os.environ, AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT=str(canonical))
+        fail("Catalog validation requires the existing PHP and .NET runtimes")
+    environment = dict(os.environ, AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT=str(canonical),
+                       AO_REBIRTH_GAMEDATA_PATH=str(canonical))
     environment.pop("AO_REBIRTH_GAMEDATA_OVERRIDE_PATH", None)
     environment.pop("GH_TOKEN", None)
     environment.pop("GITHUB_TOKEN", None)
@@ -412,80 +409,40 @@ def run_private_readers(source, canonical, receipt_root, required):
             result = subprocess.run(command, cwd=source, env=environment, stdout=log, stderr=subprocess.STDOUT,
                                     check=False, timeout=600)
         if result.returncode:
-            fail(f"The private {name} production reader check failed. Review its retained private log.")
+            fail(f"The {name} production reader check failed. Review its retained private log.")
     if not any(line.startswith("PORK_CATALOG_LOADER=PASS ")
                for line in (receipt_root / "pork-catalog-readers.log").read_text(encoding="utf-8").splitlines()):
-        fail("The private PORK production reader check did not report success")
+        fail("The PORK production reader check did not report success")
     try:
         results = ET.parse(receipt).findall(".//{*}UnitTestResult")
     except (OSError, ET.ParseError) as error:
-        raise ValueError("The private Zone reader test receipt is unavailable") from error
+        raise ValueError("The Zone reader test receipt is unavailable") from error
     if len(results) != len(methods) or {row.get("testName") for row in results} != methods or any(
             row.get("outcome") != "Passed" for row in results):
-        fail("Every required private production reader fixture must execute and pass")
+        fail("Every required production reader fixture must execute and pass")
 
 
 def verify_private_premerge(source, owner, expected, base, selected, changes, release):
     exact_candidate(source, expected)
-    profile = release.profile_for(owner)
-    if release.fresh_public(owner, profile) != base:
+    canonical = repository_catalog_root(source, selected)
+    if release.fresh_public(owner, {}) != base:
         fail("The proposal base differs from freshly fetched public master")
-    private = release.gh(profile, "commits/" + profile["PRIVATE_CONTENT_BRANCH"])
-    content_sha = private.get("sha", "")
-    if not re.fullmatch(r"[0-9a-f]{40}", content_sha):
-        fail("Fresh private GameData commit is unknown")
-    upstream = release.tree_files(owner, profile, "PRIVATE_CONTENT_UPSTREAM", content_sha)
-    published = release.tree_files(source, profile, "PUBLIC_PRODUCT_DATA", expected)
-
-    state = Path(profile["STATE_ROOT"])
-    baseline = release.read_json(release.checked(state, "canonical-state.json"))
-    prior = Path(baseline["APPLIED_RECONCILIATION_BUNDLE"])
-    plan_file = release.load_descriptor(state, {
-        "PATH": (prior / "reconciliation.json").relative_to(state).as_posix(),
-        "SHA256": baseline["APPLIED_RECONCILIATION_SHA256"],
-    })
-    plan = release.read_json(plan_file)
-    prior_rows = release.read_json(release.load_descriptor(prior, plan["CANONICAL_MANIFEST"]))
-    if release.validate_manifest(prior_rows) != baseline["WINDOWS_GAMEDATA_MANIFEST"]:
-        fail("Retained canonical checkpoint does not match its applied manifest")
-
-    canonical = Path(profile["CANONICAL_GAMEDATA_ROOT"])
-    if selected is not None:
-        selected = selected.absolute()
-        if not selected.is_relative_to(state):
-            fail("Private staging must stay inside the ignored release state root")
-        canonical = release.checked(state, selected.relative_to(state).as_posix())
+    release.prepare_repository_gamedata(source)
     rows, original = release.inventory(canonical)
-    manifest = release.validate_manifest(rows)
-    if selected is None and manifest != baseline["WINDOWS_GAMEDATA_MANIFEST"]:
-        fail("Selected canonical GameData differs from the applied reconciliation manifest")
-    prior_by_path = {row["path"]: row for row in prior_rows}
-    if selected is not None:
-        staged_by_path = {row["path"]: row for row in rows}
-        if prior_by_path.keys() - staged_by_path.keys():
-            fail("Private catalog staging cannot silently remove installed GameData")
-        for name, row in staged_by_path.items():
-            if row == prior_by_path.get(name):
-                continue
-            authority = upstream.get(name) or published.get(name)
-            if (not release.runtime_content_path(name) or authority is None
-                    or any(authority[key] != row[key] for key in ("blob", "size"))):
-                fail(f"Private staging includes an unverified changed catalog path: {name}")
-    required = required_catalog_paths(source)
-    work = reconciliation_work(required, rows, upstream, published, plan["SOURCE_SNAPSHOTS"],
-                               prior_by_path)
-    if any(work.values()):
-        fail("Canonical catalog work required: " + json.dumps(work, sort_keys=True))
-    if verify_runtime_catalogs(source, canonical, release.runtime_content_path) != required:
-        fail("Private production catalog requirements changed during validation")
-
+    manifest = release.verify_repository_gamedata(source, expected, rows)
+    required = verify_runtime_catalogs(source, canonical, release.runtime_content_path)
+    state = release.checked(owner, ".local", exists=False)
+    if not git(owner, "check-ignore", "--", ".local/premerge-catalog-receipt").strip():
+        fail("The local receipt directory must be ignored by Git")
+    state.mkdir(exist_ok=True)
     receipt_root = Path(tempfile.mkdtemp(prefix="premerge-catalog-", dir=state))
     run_private_readers(source, canonical, receipt_root, required)
     if release.content_states(canonical)[0] != original:
-        fail("Canonical catalog tree changed during private production reader checks")
+        fail("Repository GameData changed during production reader checks")
     exact_candidate(source, expected)
     release.write_json(receipt_root / "receipt.json", {
-        "PUBLIC_SOURCE_SHA": expected, "PUBLIC_BASE_SHA": base, "PRIVATE_CONTENT_SHA": content_sha,
+        "PUBLIC_SOURCE_SHA": expected, "PUBLIC_BASE_SHA": base, "GAMEDATA_SOURCE_SHA": expected,
+        "GAMEDATA_ROOT": GAME_DATA, "SUPPLEMENTAL_GAMEPLAY": list(SUPPLEMENTAL_GAMEPLAY),
         "CATALOG_MANIFEST": manifest, "DEPENDENCIES": changes, "CATALOGS": list(required),
         "PRODUCTION_READERS": "PASS",
         "VERIFIED_AT_UTC": release.now(),
@@ -502,19 +459,18 @@ def main():
     parser.add_argument("--source-root", type=Path, default=owning_root)
     parser.add_argument("--catalog-root", type=Path)
     parser.add_argument("--base", help="exact public base for changed catalog dependencies")
-    parser.add_argument("--authority-root", type=Path, help="owning product checkout for private premerge validation")
-    parser.add_argument("--expected-source", help="exact proposed head for private premerge validation")
+    parser.add_argument("--authority-root", type=Path, help="owning product checkout for premerge validation")
+    parser.add_argument("--expected-source", help="exact proposed head for premerge validation")
     args = parser.parse_args()
     try:
         source = args.source_root.resolve(strict=True)
         if args.authority_root or args.expected_source:
             if not all((args.authority_root, args.expected_source, args.base)):
-                fail("Private premerge requires the exact base, proposed head, and owning checkout")
+                fail("Premerge validation requires the exact base, proposed head, and owning checkout")
             if source != owning_root:
-                fail("Run the private premerge check from the reviewed proposal's own catalog contract")
+                fail("Run the premerge check from the reviewed proposal's own catalog contract")
             exact_candidate(source, args.expected_source)
-        paths = verify_runtime_catalogs(source, None if args.authority_root else args.catalog_root,
-                                        release.runtime_content_path)
+        paths = verify_runtime_catalogs(source, args.catalog_root, release.runtime_content_path)
         if args.base:
             changes = proposed_catalog_changes(source, args.base)
             require_new_catalog_coverage(source, changes["added_dependencies"])
@@ -524,13 +480,13 @@ def main():
                                                   args.base, args.catalog_root, changes, release)
                 print(f"RUNTIME_CATALOG_PRIVATE_RECEIPT={receipt}")
             elif changes["affected_catalogs"]:
-                print("RUNTIME_CATALOG_PRIVATE_REVIEW=REQUIRED_BEFORE_MERGE")
+                print("RUNTIME_CATALOG_READER_REVIEW=REQUIRED_BEFORE_MERGE")
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         print(f"RUNTIME_CATALOG_CONTRACT=FAIL {error}", file=sys.stderr)
         return 1
     print(f"RUNTIME_CATALOG_PUBLIC_STRUCTURE=PASS required_paths={len(paths)}")
-    private = "PRODUCTION_READERS_PASSED" if args.authority_root else "CHECKED" if args.catalog_root else "NOT_SUPPLIED"
-    print(f"RUNTIME_CATALOG_PRIVATE_DATA={private}")
+    status = "PRODUCTION_READERS_PASSED" if args.authority_root else "CHECKED"
+    print(f"RUNTIME_CATALOG_REPOSITORY_DATA={status}")
     return 0
 
 

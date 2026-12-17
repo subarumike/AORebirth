@@ -6,13 +6,15 @@ repository_root="$(cd -- "${script_dir}/.." && pwd)"
 
 expected_sha=""
 workspace=""
+candidate_output=""
 repo_url=""
 runtime_id="linux-x64"
 self_contained="true"
 
 usage()
 {
-    echo "usage: LinuxBuild/accept-linux-sha.sh --expected-sha <sha> --workspace <controlled-workspace> [--repo-url <url>] [--runtime linux-x64|linux-arm64] [--self-contained true|false]" >&2
+    echo "usage: LinuxBuild/accept-linux-sha.sh --expected-sha <sha> --candidate-output <external.tar.gz>" >&2
+    echo "       LinuxBuild/accept-linux-sha.sh --expected-sha <sha> --workspace <controlled-workspace> [--repo-url <url>] [--runtime linux-x64|linux-arm64] [--self-contained true|false]" >&2
 }
 
 fail()
@@ -26,6 +28,10 @@ while [[ "$#" -gt 0 ]]; do
     case "$1" in
         --expected-sha)
             expected_sha="${2:-}"
+            shift 2
+            ;;
+        --candidate-output)
+            candidate_output="$2"
             shift 2
             ;;
         --workspace)
@@ -57,6 +63,22 @@ done
 
 [[ "${expected_sha}" =~ ^[0-9a-fA-F]{40}$ ]] || fail "SOURCE_SHA_MISMATCH invalid expected SHA"
 expected_sha="${expected_sha,,}"
+if [[ -n "$candidate_output" ]]; then
+    # Offline validation of a caller-selected exact checkout. It cannot mint
+    # acceptance receipts or invoke any service, installer or promotion step.
+    [[ -z "$workspace" && -z "$repo_url" && "$runtime_id" == linux-x64 ]] || { usage; exit 2; }
+    [[ "$(git -C "$repository_root" rev-parse HEAD)" == "$expected_sha" ]] || fail "SOURCE_SHA_MISMATCH"
+    [[ -z "$(git -C "$repository_root" status --porcelain)" ]] || fail "DIRTY_BUILD_SOURCE"
+    [[ -z "${AO_REBIRTH_PLAYFIELD_PACKAGE_ARCHIVE:-}" ]] || fail "EXTERNAL_PLAYFIELD_PACKAGE_FORBIDDEN"
+    for test in test_linux_source_identity test_placement_parity test_content_provenance test_engine_retirement; do
+        python3 -B "$script_dir/Tools/$test.py"
+    done
+    python3 -B "$script_dir/deployment/production-release/tests/test-package-release.py"
+    python3 -B "$script_dir/deployment/production-release/package-release.py" \
+        --candidate --expected-sha "$expected_sha" --output "$candidate_output"
+    echo "LINUX_CANDIDATE_VALIDATION=PASS"
+    exit 0
+fi
 [[ -n "${workspace}" ]] || fail "LINUX_ACCEPTANCE_WORKSPACE_MISSING"
 case "${runtime_id}" in
     linux-x64|linux-arm64) ;;
@@ -89,15 +111,8 @@ if [[ ! -d "${repo_dir}/.git" ]]; then
     git clone --no-checkout "${repo_url}" "${repo_dir}"
 fi
 
-# Validate input location before cleanup, so a mistakenly supplied archive inside
-# the checkout is rejected rather than deleted by the governed clean operation.
-[[ -n "${AO_REBIRTH_PLAYFIELD_PACKAGE_ARCHIVE:-}" ]] || fail "PLAYFIELD_PACKAGE_ARCHIVE_REQUIRED"
-[[ -f "${AO_REBIRTH_PLAYFIELD_PACKAGE_ARCHIVE}" && ! -L "${AO_REBIRTH_PLAYFIELD_PACKAGE_ARCHIVE}" ]] \
-    || fail "PLAYFIELD_PACKAGE_ARCHIVE_INVALID"
-playfield_package_archive="$(realpath -e -- "${AO_REBIRTH_PLAYFIELD_PACKAGE_ARCHIVE}")"
-case "${playfield_package_archive}" in
-    "${repo_dir}"|"${repo_dir}"/*) fail "PLAYFIELD_PACKAGE_ARCHIVE_MUST_BE_OUTSIDE_CHECKOUT" ;;
-esac
+# Reject obsolete inputs before cleaning the workspace, including archives inside it.
+[[ -z "${AO_REBIRTH_PLAYFIELD_PACKAGE_ARCHIVE:-}" ]] || fail "EXTERNAL_PLAYFIELD_PACKAGE_FORBIDDEN"
 
 git -C "${repo_dir}" fetch origin
 git -C "${repo_dir}" checkout --detach "${expected_sha}"
@@ -131,16 +146,16 @@ python3 "${repo_dir}/LinuxBuild/Tools/linux_drift_audit.py" \
 python3 "${repo_dir}/LinuxBuild/Tools/test_linux_source_identity.py"
 python3 "${repo_dir}/LinuxBuild/Tools/test_placement_parity.py"
 
-# NewEngine consumes editable data. The safe importer verifies the complete
-# archive and rejects path escapes/symlinks/overwrites; final bytes are inventoried.
+# Runtime data and the mesh index belong to the same verified public revision.
+export AO_REBIRTH_GAMEDATA_PATH="${repo_dir}/GameData"
+unset AO_REBIRTH_GAMEDATA_OVERRIDE_PATH AO_REBIRTH_KNUBOT_PATH
+python3 "${repo_dir}/Tools/canonical_gamedata.py" prepare --root "${repo_dir}"
+
 # Historical artifact/recovery validation remains a separate offline regression gate.
 python3 "${repo_dir}/LinuxBuild/Tools/test_content_provenance.py"
 python3 "${repo_dir}/LinuxBuild/Tools/test_engine_retirement.py"
-python3 "${repo_dir}/LinuxBuild/Tools/import_editable_playfields.py" \
-    "${playfield_package_archive}" "${repo_dir}/AORebirth/GameData/Playfields" \
-    > "${workspace}/EDITABLE_PLAYFIELD_IMPORT.json"
 "${repo_dir}/LinuxBuild/build-linux.sh"
-dotnet test "${repo_dir}/AORebirth/Server/ZoneEngine_New.Tests/ZoneEngine_New.Tests.csproj" --configuration Release --nologo
+dotnet test "${repo_dir}/AORebirth/Server/ZoneEngine_New.Tests/ZoneEngine_New.Tests.csproj" --configuration Release --nologo -p:AORebirthLinuxDevelopment=true
 "${repo_dir}/LinuxBuild/publish-chatengine.sh" "${runtime_id}" "${self_contained}"
 "${repo_dir}/LinuxBuild/publish-loginengine.sh" "${runtime_id}" "${self_contained}"
 "${repo_dir}/LinuxBuild/publish-zoneengine.sh" "${runtime_id}" "${self_contained}"
@@ -150,7 +165,7 @@ bash "${repo_dir}/LinuxBuild/deployment/zone-stage9/test-artifact-provenance.sh"
 login_publish_dir="${repo_dir}/LinuxBuild/artifacts/loginengine/${runtime_id}/${package_kind}"
 zone_publish_dir="${repo_dir}/LinuxBuild/artifacts/zoneengine/${runtime_id}/${package_kind}"
 # No fresh Legacy executable is built; archived recovery behavior is unchanged.
-content_provenance_load "${zone_publish_dir}" "${expected_sha}" linux || fail "CONTENT_VALIDATION_FAILED"
+content_provenance_load "${zone_publish_dir}" "${expected_sha}" linux "" --repository-content || fail "CONTENT_VALIDATION_FAILED"
 content_require_build_provenance "${zone_publish_dir}/BUILD_PROVENANCE.env" || fail "CONTENT_BUILD_PROVENANCE_INVALID"
 dotnet_sdk_version="$(dotnet --version)"
 [[ -z "$(git -C "${repo_dir}" status --porcelain --untracked-files=no)" ]] || fail "TRACKED_SOURCE_CHANGED_DURING_ACCEPTANCE"
@@ -168,6 +183,7 @@ write_accepted_provenance()
 REPOSITORY=AORebirth
 COMMIT_SHA=${expected_sha}
 PUBLIC_MASTER_SHA=${expected_sha}
+CONTENT_DUMP_SHA=${expected_sha}
 LINUX_SOURCE_PATCH_LAYER=NONE
 BUILD_PLATFORM=linux
 RUNTIME_IDENTIFIER=${runtime_id}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4107,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1180193093,
+      "hashText": "FXQE",
+      "manifestHash": 1162958918,
+      "minLevel": 160,
+      "maxLevel": 160,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 60,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        298.1997,
+        102,
+        66.986084
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

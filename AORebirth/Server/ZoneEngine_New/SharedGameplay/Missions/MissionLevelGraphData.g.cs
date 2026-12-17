@@ -9,7 +9,7 @@ namespace ZoneEngine.Core.Missions
         internal const int FormatVersion = 1;
 
         internal const string SourceRepositoryPath =
-            "AORebirth/GameData/Missions/Source/MissionLevels.csv";
+            "GameData/Missions/Source/MissionLevels.csv";
 
         internal const string SourceSha256 =
             "295ade2cac00ddfc975bbf1c3f0d7f953f3726e08cc21c0c1f32a5b5b30eb70f";

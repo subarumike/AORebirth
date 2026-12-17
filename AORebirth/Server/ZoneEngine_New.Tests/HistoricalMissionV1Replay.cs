@@ -10,7 +10,6 @@ using System.Text.Json;
 using AORebirth.Interfaces.Persistence.Missions;
 using AORebirth.World.Collision;
 using SmokeLounge.AOtomation.Messaging.GameData;
-using SmokeLounge.AOtomation.Messaging.Messages;
 using ZoneEngine.Core.Missions;
 using Quaternion = System.Numerics.Quaternion;
 using Vector3 = System.Numerics.Vector3;
@@ -70,7 +69,7 @@ internal static class HistoricalMissionV1Replay
             .Where(dynel => dynel.GetProperty("Category").GetInt32() == 1)
             .OrderBy(dynel => dynel.GetProperty("Slot").GetInt32())
             .Select(dynel => ReadDoor(dynel, sourcePlayfield)).ToArray();
-        Placement exit = ReadDirectPlacement(row.GetProperty("Exit"), sourcePlayfield);
+        Placement exit = ReadPlacement(row.GetProperty("Exit"), sourcePlayfield);
         JsonElement objective = row.GetProperty("ObjectiveSlots").EnumerateArray().Single();
         if (objective.GetProperty("TemplateId").GetInt32() != binding.ObjectiveTemplateId)
             throw new InvalidDataException("The original accepted objective template does not match the captured slot.");
@@ -96,65 +95,62 @@ internal static class HistoricalMissionV1Replay
         }
         var originalGeometry = new DungeonWorldLayout(styleGeometry.Collision, styleGeometry.Rooms, originalDoors, styleGeometry.Placements);
         return new Layout(generator, playfieldX, playfieldZ, ReadVector(row.GetProperty("EntryPoint")), exit,
-            ReadDirectPlacement(objective, sourcePlayfield), doors, originalGeometry, styleGeometry.Doors,
+            ReadPlacement(objective, sourcePlayfield), doors, originalGeometry, styleGeometry.Doors,
             binding.LivePlayfield, offer.DestinationPlayfield, new Vector3(offer.DestinationX, offer.DestinationY, offer.DestinationZ));
     }
 
     static CapturedDoor ReadDoor(JsonElement dynel, int sourcePlayfield)
     {
-        JsonElement wire = dynel.GetProperty("Wire");
-        byte[] bytes = VerifyPacket(wire, "PacketHex", "PacketSha256");
-        // AcgLayoutExtractor.ParseDoorFullUpdate ends at Unknown6+Unknown7. The signed halves of
-        // Unknown7 are the two generator room indices, with -1 as the exterior boundary.
-        if (BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(16)) != (int)N3MessageType.DoorFullUpdate)
-            throw new InvalidDataException("A captured door record must contain DoorFullUpdate.");
-        return new CapturedDoor(ReadPlacement(dynel, bytes, sourcePlayfield),
-            BinaryPrimitives.ReadInt16BigEndian(bytes.AsSpan(bytes.Length - 4)),
-            BinaryPrimitives.ReadInt16BigEndian(bytes.AsSpan(bytes.Length - 2)));
+        short room = dynel.GetProperty("Room").GetInt16();
+        short linkedRoom = dynel.GetProperty("LinkedRoom").GetInt16();
+        return new CapturedDoor(ReadPlacement(dynel, sourcePlayfield, (room, linkedRoom)), room, linkedRoom);
     }
 
-    static Placement ReadDirectPlacement(JsonElement dynel, int sourcePlayfield)
-        => ReadPlacement(dynel, VerifyPacket(dynel, "RawPacketHex", "RawPacketSha256"), sourcePlayfield);
-
-    static byte[] VerifyPacket(JsonElement wire, string hexProperty, string hashProperty)
+    static Placement ReadPlacement(JsonElement dynel, int sourcePlayfield, (short Room, short LinkedRoom)? link = null)
     {
-        byte[] bytes = Convert.FromHexString(wire.GetProperty(hexProperty).GetString()!);
-        if (bytes.Length < 73 || !HashEquals(Convert.ToHexString(SHA256.HashData(bytes)), wire.GetProperty(hashProperty).GetString()))
-            throw new InvalidDataException("A captured placement packet fails its source hash or minimum size.");
-        return bytes;
-    }
-
-    static Placement ReadPlacement(JsonElement dynel, byte[] packet, int sourcePlayfield)
-    {
-        // These are the offline capture extractor's original common FullUpdate and SimpleCharFullUpdate offsets.
-        var message = (N3MessageType)BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(16));
-        int positionOffset = message switch
-        {
-            N3MessageType.SimpleCharFullUpdate => 38,
-            N3MessageType.DoorFullUpdate or N3MessageType.SimpleItemFullUpdate or N3MessageType.WeaponItemFullUpdate => 41,
-            _ => throw new InvalidDataException("The captured placement packet type has no verified position offsets.")
-        };
-        int type = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(20));
-        int instance = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(24));
-        int playfield = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(message == N3MessageType.SimpleCharFullUpdate ? 34 : 69));
-        var position = new Vector3(ReadSingle(packet, positionOffset), ReadSingle(packet, positionOffset + 4), ReadSingle(packet, positionOffset + 8));
-        var heading = new Quaternion(ReadSingle(packet, positionOffset + 12), ReadSingle(packet, positionOffset + 16),
-            ReadSingle(packet, positionOffset + 20), ReadSingle(packet, positionOffset + 24));
         JsonElement identity = dynel.GetProperty("CapturedIdentity");
+        int type = identity.GetProperty("Type").GetInt32();
+        int instance = identity.GetProperty("Instance").GetInt32();
+        int playfield = dynel.GetProperty("CapturedPlayfield2").GetInt32();
+        Vector3 position = ReadVector(dynel.GetProperty("Position"));
         JsonElement rotation = dynel.GetProperty("Heading");
-        if (type != identity.GetProperty("Type").GetInt32() || instance != identity.GetProperty("Instance").GetInt32()
-            || playfield != sourcePlayfield || dynel.GetProperty("CapturedPlayfield2").GetInt32() != sourcePlayfield
-            || position != ReadVector(dynel.GetProperty("Position"))
-            || heading != new Quaternion(rotation.GetProperty("X").GetSingle(), rotation.GetProperty("Y").GetSingle(),
-                rotation.GetProperty("Z").GetSingle(), rotation.GetProperty("W").GetSingle()))
-            throw new InvalidDataException("The captured placement packet conflicts with the original structured placement.");
-        return new Placement(type, instance, sourcePlayfield, position, heading);
+        var heading = new Quaternion(rotation.GetProperty("X").GetSingle(), rotation.GetProperty("Y").GetSingle(),
+            rotation.GetProperty("Z").GetSingle(), rotation.GetProperty("W").GetSingle());
+        if (playfield != sourcePlayfield || !float.IsFinite(heading.X) || !float.IsFinite(heading.Y)
+            || !float.IsFinite(heading.Z) || !float.IsFinite(heading.W))
+            throw new InvalidDataException("Mission placement has an invalid playfield or heading.");
+
+        // Each expected digest came from the original big-endian identity, playfield, position,
+        // heading and optional door links. The fixture retains only those structured fields.
+        Span<byte> fields = stackalloc byte[link.HasValue ? 44 : 40];
+        BinaryPrimitives.WriteInt32BigEndian(fields, type);
+        BinaryPrimitives.WriteInt32BigEndian(fields[4..], instance);
+        BinaryPrimitives.WriteInt32BigEndian(fields[8..], playfield);
+        BinaryPrimitives.WriteSingleBigEndian(fields[12..], position.X);
+        BinaryPrimitives.WriteSingleBigEndian(fields[16..], position.Y);
+        BinaryPrimitives.WriteSingleBigEndian(fields[20..], position.Z);
+        BinaryPrimitives.WriteSingleBigEndian(fields[24..], heading.X);
+        BinaryPrimitives.WriteSingleBigEndian(fields[28..], heading.Y);
+        BinaryPrimitives.WriteSingleBigEndian(fields[32..], heading.Z);
+        BinaryPrimitives.WriteSingleBigEndian(fields[36..], heading.W);
+        if (link is { } door)
+        {
+            BinaryPrimitives.WriteInt16BigEndian(fields[40..], door.Room);
+            BinaryPrimitives.WriteInt16BigEndian(fields[42..], door.LinkedRoom);
+        }
+        if (!HashEquals(Convert.ToHexString(SHA256.HashData(fields)), dynel.GetProperty("ExpectedPlacementSha256").GetString()))
+            throw new InvalidDataException("Mission placement differs from the original layout.");
+        return new Placement(type, instance, playfield, position, heading);
     }
 
     static Vector3 ReadVector(JsonElement vector)
-        => new(vector.GetProperty("X").GetSingle(), vector.GetProperty("Y").GetSingle(), vector.GetProperty("Z").GetSingle());
-
-    static float ReadSingle(byte[] bytes, int offset) => BinaryPrimitives.ReadSingleBigEndian(bytes.AsSpan(offset));
+    {
+        var position = new Vector3(vector.GetProperty("X").GetSingle(), vector.GetProperty("Y").GetSingle(),
+            vector.GetProperty("Z").GetSingle());
+        if (!float.IsFinite(position.X) || !float.IsFinite(position.Y) || !float.IsFinite(position.Z))
+            throw new InvalidDataException("Mission layout contains a non-finite position.");
+        return position;
+    }
 
     static bool HashEquals(string actual, string? expected) => string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
 }
