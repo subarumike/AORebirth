@@ -55,7 +55,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool isTick = false,
             int templateDamageType = 0,
             ItemTemplate? sourceTemplate = null,
-            bool weaponHit = false)
+            bool weaponHit = false,
+            DateTime? effectUtc = null)
         {
             ArgumentNullException.ThrowIfNull(target);
             ArgumentNullException.ThrowIfNull(spell);
@@ -121,7 +122,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.TeamCastNano:
                 case FunctionType.PlayfieldNano:
                 case FunctionType.CastOnPets:
-                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository);
+                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository, effectUtc);
                 case FunctionType.Teleport:
                     return target is Player teleportPlayer && Teleport(teleportPlayer, spell);
                 case FunctionType.LineTeleport:
@@ -142,7 +143,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.NpcCastNanoIfPossible:
                 case FunctionType.CastNanoIfPossibleOnFightTarget:
                 case FunctionType.NpcCastNanoIfPossibleOnFightTarget:
-                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository);
+                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository, effectUtc);
                 case FunctionType.CastChance:
                     return CastChance(target, source, spell, items, inventoryRepository, criteria, weaponHit);
                 case FunctionType.AddOffProc:

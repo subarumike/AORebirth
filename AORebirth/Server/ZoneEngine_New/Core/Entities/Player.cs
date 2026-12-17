@@ -173,6 +173,9 @@ namespace ZoneEngine_New.Core.Entities
             Inventory = new PlayerInventory();
             // The client's IP is what is left to spend; it never sees the level bonus or UsedIP split.
             Stats.WireValueOverride = stat => stat == CharacterStat.IP ? Math.Max(0, AvailableIp)
+                // FullCharacter rebuilds the local learned-area words. Include active SetFlag grants
+                // while keeping both persistent base words and absent optional fields intact.
+                : IsShadowlandsMap(stat) && Stats.TryGetValue(stat, out int areas) ? areas
                 : Stats.GetOrOne(CharacterStat.Level) >= 200 ? stat switch
                 {
                     CharacterStat.SK => Stats.GetOrZero(CharacterStat.SK, StatDetail.Base),
@@ -2572,6 +2575,8 @@ namespace ZoneEngine_New.Core.Entities
         public override void RebaseStats()
         {
             int previousShape = Stats.GetOrZero(CharacterStat.MonsterData);
+            int previousMapsC = Stats.GetOrZero(CharacterStat.MapsC);
+            int previousMapsD = Stats.GetOrZero(CharacterStat.MapsD);
             // Bonuses first: skill trickle, max health and max nano read the full (base + bonus)
             // ability values, so equipment and buffs have to be in place before those are
             // recomputed. Worn appearance follows the bonus pass because its spells carry stat
@@ -2586,6 +2591,14 @@ namespace ZoneEngine_New.Core.Entities
             ApplyBonusLayers();
             for (int pass = 0; pass < MaxOverEquipPasses && Inventory.IsHydrated && Inventory.ApplyOverEquip(Stats); pass++)
                 ApplyBonusLayers();
+            // Compare only the final union. Clearing and reapplying the same grants is not a map change.
+            if (Session?.State == SessionState.InPlay)
+            {
+                if (previousMapsC != Stats.GetOrZero(CharacterStat.MapsC))
+                    Stats.MarkDirty(CharacterStat.MapsC);
+                if (previousMapsD != Stats.GetOrZero(CharacterStat.MapsD))
+                    Stats.MarkDirty(CharacterStat.MapsD);
+            }
             ActionRestrictionFlags = CombatRules.CollectActionRestrictions(Buffs, Stats);
             RebaseWearAppearance();
             bool maxHealthChanged = RebaseMaxHealth();
@@ -2631,6 +2644,8 @@ namespace ZoneEngine_New.Core.Entities
                 RebaseWeapons();
         }
 
+        static bool IsShadowlandsMap(CharacterStat stat) => stat is CharacterStat.MapsC or CharacterStat.MapsD;
+
         public override void FlushDirtyStats()
         {
             var dirty = Stats.DrainDirty();
@@ -2643,6 +2658,14 @@ namespace ZoneEngine_New.Core.Entities
             {
                 _teamHealthRecipients?.Clear();
                 return;
+            }
+            // Learned areas belong to this session, including when vitals change in the same pass.
+            if (dirty.Any(s => IsShadowlandsMap(s.Value1)))
+            {
+                Session?.Send(StatUpdate(dirty.Where(s => IsShadowlandsMap(s.Value1)).ToArray()));
+                dirty = dirty.Where(s => !IsShadowlandsMap(s.Value1)).ToArray();
+                if (dirty.Length == 0 && !observerMaximumChanged)
+                    return;
             }
             var locality = playfield.GetRequiredService<PlayfieldLocality>();
             int maximum = Stats.GetOrZero(CharacterStat.MaxHealth);

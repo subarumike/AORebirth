@@ -29,7 +29,8 @@ namespace ZoneEngine_New.Core.Nanos
             Character? source,
             ItemSpell spell,
             IItemBuilder items,
-            IInventoryRepository inventory)
+            IInventoryRepository inventory,
+            DateTime? effectUtc = null)
         {
             ArgumentNullException.ThrowIfNull(target);
             ArgumentNullException.ThrowIfNull(spell);
@@ -37,7 +38,7 @@ namespace ZoneEngine_New.Core.Nanos
             ArgumentNullException.ThrowIfNull(inventory);
 
             Character caster = source ?? target;
-            DateTime nowUtc = DateTime.UtcNow;
+            DateTime nowUtc = effectUtc ?? DateTime.UtcNow;
             int depth = Depth.Value;
             if (depth >= MaxDepth)
                 return false;

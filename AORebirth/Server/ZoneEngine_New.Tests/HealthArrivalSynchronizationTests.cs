@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -143,6 +144,213 @@ public sealed class HealthArrivalSynchronizationTests
         AssertSettledSnapshots(world, reconnect, player, expectObserverSpawn: false);
     }
 
+
+    [TestMethod]
+    [DataRow(272412, 215717, 250, 40, false)]
+    [DataRow(272413, 215719, 400, 90, true)]
+    [DataRow(272414, 215720, 640, 155, false)]
+    [DataRow(272415, 215721, 725, 201, true)]
+    [DataRow(272416, 215722, 820, 201, false)]
+    public void FixerAuraKeepsItsPulseThroughCrossInstanceArrival(
+        int auraId, int childId, int bonus, int requiredLevel, bool teammateArrivesFirst)
+    {
+        var items = new ItemBuilder(RequirementMaskTests.Catalog, new StubLogger());
+        using var world = new ArrivalWorld(items);
+        const int casterId = 95051;
+        const int mateId = 95052;
+        DateTime castAt = DateTime.UtcNow.AddSeconds(-575);
+        DateTime pulseAt = castAt.AddMinutes(10);
+
+        RecordingZoneSession Arrive(int id, int level, params ActiveNanoRecord[] active)
+            => world.Arrive(new TransferEnvelope(), ArrivalWorld.Hydration(id, level, active));
+
+        RecordingZoneSession? teammate = teammateArrivesFirst
+            ? Arrive(mateId, requiredLevel, Persisted(childId, 650)) : null;
+        RecordingZoneSession casterSession = Arrive(casterId, 220, Persisted(auraId, 14400));
+        teammate ??= Arrive(mateId, requiredLevel, Persisted(childId, 650));
+        RecordingZoneSession tooLow = Arrive(95053, requiredLevel - 1);
+        RecordingZoneSession spectator = Arrive(95054, 220);
+
+        Player caster = casterSession.Player!;
+        Player member = teammate.Player!;
+        Player ineligible = tooLow.Player!;
+        world.SetTeam(casterId, mateId, ineligible.Identity.Instance);
+        Assert.IsTrue(world.Playfield.GetRequiredService<PlayfieldLocality>().IsVisibleTo(member, caster));
+        Assert.IsTrue(member.MaxNcu >= 2);
+        var childSpell = NanoSpell.From(items.CreateTemplate(childId, childId, quality: 1));
+        Assert.IsTrue(childSpell.MeetsRecipientRequirements(caster, member));
+        Assert.IsFalse(childSpell.MeetsRecipientRequirements(caster, ineligible));
+
+        Buff before = member.Buffs.Single(buff => buff.Id == childId);
+        int boosted = member.Stats.GetOrZero(CharacterStat.RunSpeed);
+        Assert.IsTrue(boosted >= bonus);
+        teammate.Sent.Clear();
+        world.OnOwner(() => NanoRuntime.Tick(caster, pulseAt.AddTicks(-1)));
+        Assert.AreSame(before, member.Buffs.Single(buff => buff.Id == childId));
+
+        world.OnOwner(() =>
+        {
+            NanoRuntime.Tick(caster, pulseAt);
+            world.Playfield.RebasePendingStats(member);
+        });
+        Buff after = member.Buffs.Single(buff => buff.Id == childId);
+        Assert.AreNotSame(before, after, "The original aura deadline determines the first pulse after zoning.");
+        Assert.AreEqual(pulseAt.AddSeconds(650), after.ExpiresAtUtc);
+        Assert.AreEqual(caster.Identity, after.Source);
+        Assert.AreEqual(boosted, member.Stats.GetOrZero(CharacterStat.RunSpeed));
+        Assert.AreEqual(auraId, caster.Buffs.Single().Id);
+        Assert.IsFalse(ineligible.TryGetBuff(childId, out _));
+        Assert.IsFalse(spectator.Player!.TryGetBuff(childId, out _));
+        ReadAuraDuration(teammate, casterId, childId);
+
+        // Cancellation stops delivery but leaves the current child until its original expiry.
+        world.OnOwner(() =>
+        {
+            Assert.AreEqual(BuffRemovalOutcome.Removed, NanoRuntime.TryCancelBuff(caster, auraId));
+            NanoRuntime.Tick(caster, pulseAt.AddMinutes(10));
+            NanoRuntime.Tick(member, after.ExpiresAtUtc);
+            world.Playfield.RebasePendingStats(member);
+        });
+        Assert.IsFalse(member.TryGetBuff(childId, out _));
+        Assert.AreEqual(boosted - bonus, member.Stats.GetOrZero(CharacterStat.RunSpeed));
+
+        ActiveNanoRecord Persisted(int nanoId, int duration) => new()
+        {
+            NanoId = nanoId, NanoInstance = 1, Strain = 150, DurationCentiseconds = duration * 100,
+            ExpiresAtUtcTicks = castAt.AddSeconds(duration).Ticks,
+        };
+    }
+
+
+    [TestMethod]
+    public void FixerAuraPulsesAfterASeparateTeammateArrivalAndStopsAfterDeath()
+    {
+        const int auraId = 272416;
+        const int childId = 215722;
+        const int casterId = 95055;
+        const int memberId = 95056;
+        var items = new ItemBuilder(RequirementMaskTests.Catalog, new StubLogger());
+        using var sourceInstance = new ArrivalWorld(items);
+        using var destination = new ArrivalWorld(items);
+        DateTime castAt = DateTime.UtcNow.AddSeconds(-570);
+        DateTime firstPulse = castAt.AddMinutes(10);
+        DateTime secondPulse = firstPulse.AddMinutes(10);
+        var keptAura = new ActiveNanoRecord
+        {
+            NanoId = auraId, NanoInstance = 1, Strain = 150,
+            DurationCentiseconds = 1440000, ExpiresAtUtcTicks = castAt.AddHours(4).Ticks,
+        };
+        Player caster = destination.Arrive(new TransferEnvelope(), ArrivalWorld.Hydration(casterId, 220, [keptAura])).Player!;
+        Player elsewhere = sourceInstance.Arrive(null, ArrivalWorld.Hydration(memberId, 220, [])).Player!;
+        destination.SetTeam(casterId, memberId);
+        destination.OnOwner(() => NanoRuntime.Tick(caster, firstPulse));
+        Assert.IsFalse(elsewhere.TryGetBuff(childId, out _), "A team member in another zone instance is not a pulse target.");
+
+        // The old instance relinquishes the character before the destination hydrates it.
+        elsewhere.SnapshotActiveNanosForTransfer();
+        IReadOnlyList<ActiveNanoRecord> persisted = elsewhere.TakeDirtyActiveNanos()!;
+        elsewhere.ReleaseOnlineOwnership();
+        var recipient = destination.Arrive(new TransferEnvelope(),
+            ArrivalWorld.Hydration(memberId, 220, persisted.ToArray()));
+        // Team state is delivered by World after local registration.
+        destination.SetTeam(casterId, memberId);
+        Player member = recipient.Player!;
+        Assert.IsTrue(destination.Playfield.GetRequiredService<PlayfieldLocality>().IsVisibleTo(member, caster));
+        Assert.IsTrue(member.MaxNcu >= 2);
+        recipient.Sent.Clear();
+        destination.OnOwner(() => NanoRuntime.Tick(caster, secondPulse.AddTicks(-1)));
+        Assert.IsFalse(member.TryGetBuff(childId, out _));
+        destination.OnOwner(() =>
+        {
+            NanoRuntime.Tick(caster, secondPulse);
+            destination.Playfield.RebasePendingStats(member);
+        });
+        Buff landed = member.Buffs.Single(buff => buff.Id == childId);
+        Assert.AreEqual(caster.Identity, landed.Source);
+        Assert.AreEqual(2, member.UsedNcu);
+        ReadAuraDuration(recipient, casterId, childId);
+
+        destination.OnOwner(() =>
+        {
+            NanoRuntime.ClearBuffsOnDeath(caster);
+            NanoRuntime.Tick(caster, secondPulse.AddMinutes(10));
+        });
+        Assert.AreEqual(0, caster.Buffs.Count);
+        Assert.AreSame(landed, member.Buffs.Single());
+        destination.OnOwner(() => NanoRuntime.Tick(member, landed.ExpiresAtUtc));
+        Assert.AreEqual(0, member.Buffs.Count);
+        Assert.AreEqual(0, member.UsedNcu);
+    }
+
+
+    [TestMethod]
+    public void ActiveShadowlandsMapIsInTheOwnerWireSnapshotAfterTransferAndReconnect()
+    {
+        const int mapId = 227508;
+        const int characterId = 95057;
+        var items = new ItemBuilder(RequirementMaskTests.Catalog, new StubLogger());
+        using var world = new ArrivalWorld(items);
+        var saved = new ActiveNanoRecord
+        {
+            NanoId = mapId, NanoInstance = 3, ExpiresAtUtcTicks = DateTime.UtcNow.AddMinutes(45).Ticks,
+        };
+        var arrival = world.Arrive(new TransferEnvelope(), ArrivalWorld.Hydration(characterId, 100, [saved]));
+        Player owner = arrival.Player!;
+        Check(arrival);
+
+        arrival.UnbindPlayer();
+        owner.EnterLinkDead(TimeSpan.FromSeconds(60));
+        var reconnect = new RecordingZoneSession { State = SessionState.Loading };
+        world.OnOwner(() => world.Spawn.CompletePendingReconnect(reconnect, new PendingReconnectInboundItem
+        {
+            Session = reconnect, CharacterId = characterId,
+        }));
+        Assert.AreSame(owner, reconnect.Player);
+        Check(reconnect);
+        Assert.AreEqual(0, owner.Stats.GetOrZero(CharacterStat.MapsC, StatDetail.Base));
+        Assert.AreEqual(0, owner.Stats.GetOrZero(CharacterStat.MapsD, StatDetail.Base));
+
+        void Check(RecordingZoneSession session)
+        {
+            var full = session.Sent.OfType<FullCharacterMessage>().Single();
+            byte[] frame = new ZoneMessageCodec().Serialize(full, sender: 0, receiver: characterId);
+            uint Word(int offset) => BinaryPrimitives.ReadUInt32BigEndian(frame.AsSpan(offset, sizeof(uint)));
+            Assert.AreEqual(0x29304349u, Word(16));
+            Assert.AreEqual((uint)characterId, Word(24));
+            Assert.AreEqual(26u, Word(29));
+            // This fixture has empty inventory, upload and auxiliary lists and no lock rows.
+            foreach (int field in new[] { 33, 37, 41 })
+                Assert.AreEqual(1009u, Word(field));
+            foreach (int field in new[] { 49, 57, 65 })
+                Assert.AreEqual(0u, Word(field));
+            uint encodedCount = Word(69);
+            Assert.IsTrue(encodedCount >= 1009 && encodedCount % 1009 == 0);
+            uint count = encodedCount / 1009 - 1;
+            Assert.IsTrue(count <= (frame.Length - 73) / 8);
+            var values = new Dictionary<uint, uint>();
+            for (int i = 0; i < count; i++)
+                values.Add(Word(73 + i * 8), Word(77 + i * 8));
+            Assert.AreEqual(0xe0001f80u, values[585]);
+            Assert.AreEqual(1u, values[586]);
+        }
+    }
+
+    static void ReadAuraDuration(RecordingZoneSession teammate, int casterId, int childId)
+    {
+        var notice = teammate.Sent.OfType<CharacterActionMessage>()
+            .Single(message => message.Action == CharacterActionType.SetNanoDuration && message.Target.Instance == childId);
+        byte[] frame = new ZoneMessageCodec().Serialize(notice, sender: 0, receiver: teammate.Player!.Identity.Instance);
+        int Word(int offset) => BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(offset, sizeof(int)));
+        Assert.AreEqual(55, frame.Length);
+        Assert.AreEqual(0x5e477770, Word(16));
+        Assert.AreEqual(teammate.Player.Identity.Instance, Word(24));
+        Assert.AreEqual(0x62, Word(29));
+        Assert.AreEqual(0xCF1B, Word(37));
+        Assert.AreEqual(childId, Word(41));
+        Assert.AreEqual(casterId, Word(45));
+        Assert.AreEqual(65000, Word(49));
+    }
+
     static void AssertSettledSnapshots(ArrivalWorld world, RecordingZoneSession owner, Player player, bool expectObserverSpawn = true)
     {
         int expectedBase = ExpectedBaseHealth(player);
@@ -188,6 +396,7 @@ public sealed class HealthArrivalSynchronizationTests
         readonly Lock _tick = new();
         readonly ServiceProvider _services;
         readonly InventoryFlushService _flush;
+        readonly List<Player> _arrivals = [];
         readonly PlayfieldManager _manager = Blank<PlayfieldManager>();
         readonly PlayfieldLocality _locality = new(500, null);
         readonly Player _observer = TestWorld.CreatePlayer(95042);
@@ -195,7 +404,7 @@ public sealed class HealthArrivalSynchronizationTests
         public SpawnService Spawn { get; }
         public RecordingZoneSession ObservingSession { get; } = new() { State = SessionState.InPlay };
 
-        public ArrivalWorld()
+        public ArrivalWorld(IItemBuilder? itemBuilder = null)
         {
             var logger = new StubLogger();
             var data = new ArrivalGameData();
@@ -211,12 +420,12 @@ public sealed class HealthArrivalSynchronizationTests
                     new() { StatNumber = (int)CharacterStat.Level, Operator = (int)Operator.GreaterThan, Value = 200 },
                 ],
             });
-            var items = new StubItemBuilder().Add(TestNanos.Create(RetainedNanoId, flags: NanoFlags.IsBuff,
+            IItemBuilder items = itemBuilder ?? new StubItemBuilder().Add(TestNanos.Create(RetainedNanoId, flags: NanoFlags.IsBuff,
                 modifiers: [TestNanos.Modify(CharacterStat.MaxHealth, RetainedHealthBonus)]))
                 .Add(playshiftRestricted);
             _services = new ServiceCollection().AddSingleton<IZoneLogger>(logger).AddSingleton<IItemBuilder>(items)
                 .AddSingleton<IGameData>(data).AddSingleton(new PlayerHydrator(items, data)).AddSingleton(registry)
-                .AddSingleton(_locality).AddSingleton(teams).AddSingleton(new WorldSimulationAccess())
+                .AddSingleton(_manager).AddSingleton(_locality).AddSingleton(teams).AddSingleton(new WorldSimulationAccess())
                 .AddSingleton<IInventoryRepository>(new StubInventoryRepository())
                 .AddSingleton(new PetService(Playfield, data, logger)).BuildServiceProvider();
             Set(_manager, "_sync", new Lock());
@@ -251,47 +460,63 @@ public sealed class HealthArrivalSynchronizationTests
                 action();
         }
 
-        public RecordingZoneSession Arrive(TransferEnvelope? envelope)
+        public RecordingZoneSession Arrive(TransferEnvelope? envelope, CharacterHydrationResult? hydration = null)
         {
             var session = new RecordingZoneSession { State = SessionState.Loading };
             OnOwner(() => Spawn.CompletePendingSpawn(session, new PendingSpawnInboundItem
             {
                 Session = session,
-                Hydration = Hydration(),
+                Hydration = hydration ?? Hydration(),
                 Envelope = envelope,
             }));
+            _arrivals.Add(session.Player!);
             return session;
+        }
+
+        public void SetTeam(int leader, params int[] members)
+        {
+            var roster = new TeamState { TeamId = 0x2800100, Leader = leader, CoordinationLevel = 1 };
+            foreach (int id in new[] { leader }.Concat(members))
+                roster.Members.Add(new TeamMember { CharacterId = id, RaidTeam = -1 });
+            var teams = _services.GetRequiredService<TeamService>();
+            var receive = typeof(TeamService).GetMethod("OnWorldMessage", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            OnOwner(() => receive.Invoke(teams, [new WorldToService
+            {
+                Team = new TeamEvent { Update = new TeamUpdate { Team = roster, Sync = true } },
+            }]));
         }
 
         public void Dispose()
         {
-            if (_manager.FindPlayer(ArrivingCharacterId, out Player player))
+            foreach (Player player in _arrivals)
                 player.ReleaseOnlineOwnership();
             _flush.Dispose();
             _services.Dispose();
         }
 
-        static CharacterHydrationResult Hydration()
+        public static CharacterHydrationResult Hydration(
+            int id = ArrivingCharacterId, int level = 1, ActiveNanoRecord[]? active = null)
         {
             var stats = new Dictionary<CharacterStat, int>
             {
                 [CharacterStat.Flags] = 0x00081241, [CharacterStat.Breed] = 1, [CharacterStat.Sex] = 2,
                 [CharacterStat.Profession] = 1, [CharacterStat.Fatness] = 0, [CharacterStat.Race] = 1,
                 [CharacterStat.HeadMesh] = 40683, [CharacterStat.VisualFlags] = 31, [CharacterStat.Scale] = 100,
-                [CharacterStat.Level] = 1, [CharacterStat.TitleLevel] = 1, [CharacterStat.Side] = 0,
+                [CharacterStat.Level] = level, [CharacterStat.TitleLevel] = 1, [CharacterStat.Side] = 0,
                 [CharacterStat.Expansion] = 171, [CharacterStat.Strength] = 6, [CharacterStat.Agility] = 6,
                 [CharacterStat.Stamina] = 6, [CharacterStat.Intelligence] = 6, [CharacterStat.Sense] = 6,
                 [CharacterStat.Psychic] = 6, [CharacterStat.BodyDevelopment] = 5, [CharacterStat.NanoPool] = 5,
                 [CharacterStat.Health] = 50, [CharacterStat.MaxHealth] = 100, [CharacterStat.PercentRemainingHealth] = 50,
                 [CharacterStat.MaxNanoEnergy] = 29, [CharacterStat.CurrentNano] = 20, [CharacterStat.RunSpeed] = 100,
+                [CharacterStat.MaxNCU] = 40,
             };
             long deadline = DateTime.UtcNow.AddHours(1).Ticks;
             return new CharacterHydrationResult
             {
-                Character = new CharacterRecord { Id = ArrivingCharacterId, Name = "HP arrival", Playfield = 500,
+                Character = new CharacterRecord { Id = id, Name = "HP arrival " + id, Playfield = 500,
                     X = 10, Z = 10, HeadingW = 1 },
                 Stats = stats.Select(entry => new StatRecord { StatId = (int)entry.Key, StatValue = entry.Value }).ToArray(),
-                ActiveNanos = [
+                ActiveNanos = active ?? [
                     new ActiveNanoRecord { NanoId = RetainedNanoId, NanoInstance = 1, ExpiresAtUtcTicks = deadline },
                     new ActiveNanoRecord { NanoId = RemovedNanoId, NanoInstance = 2, ExpiresAtUtcTicks = deadline },
                 ],

@@ -765,7 +765,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool isTick = false,
             bool skipRequirements = false,
             bool weaponHit = false,
-            Predicate<ItemRequirement>? omitRequirement = null)
+            Predicate<ItemRequirement>? omitRequirement = null,
+            DateTime? effectUtc = null)
         {
             // Each function names who it applies to (User / Wearer / Self: whoever used the item or cast the
             // nano; Target: the event target). A nano cast on someone else can still act on its caster, e.g. a
@@ -808,7 +809,8 @@ namespace ZoneEngine_New.Core.Inventory
                 isTick: isTick,
                 templateDamageType: Stats.TryGetValue(CharacterStat.DamageType, out int damageType) ? damageType : 0,
                 sourceTemplate: this,
-                weaponHit: weaponHit);
+                weaponHit: weaponHit,
+                effectUtc: effectUtc);
         }
 
         static bool IsStatBuffEffect(ItemSpell spell)
@@ -823,9 +825,9 @@ namespace ZoneEngine_New.Core.Inventory
                 || spell.Is(FunctionType.ChangeVariable) || spell.Is(FunctionType.HeadMesh) || Nanos.Buff.IsDelayedOnce(spell);
 
         internal bool ExecutePeriodicSpell(Character target, Character? source, ItemSpell spell,
-            IInventoryRepository inventoryRepository, IItemBuilder items)
+            IInventoryRepository inventoryRepository, IItemBuilder items, DateTime? effectUtc = null)
             => ExecuteSpell(target, source, spell, inventoryRepository, items,
-                skipPassiveModifiers: false, new SpellCriteria(), isTick: true);
+                skipPassiveModifiers: false, new SpellCriteria(), isTick: true, effectUtc: effectUtc);
 
         /// <summary>
         /// A context-free leaf retains the real-profession retry. Nano admission and effect

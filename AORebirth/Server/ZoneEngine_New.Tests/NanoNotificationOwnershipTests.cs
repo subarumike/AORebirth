@@ -1,0 +1,248 @@
+namespace ZoneEngine_New.Tests;
+
+using System;
+using System.Buffers.Binary;
+using System.Linq;
+using AORebirth.Core.GameData;
+using AORebirth.Enums;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using ZoneEngine_New.Core.Characters;
+using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Nanos;
+using ZoneEngine_New.Core.Network;
+using ZoneEngine_New.Core.Playfield;
+using ZoneEngine_New.Core.Teams;
+
+[TestClass]
+public sealed class NanoNotificationOwnershipTests
+{
+    const int TiredLimbs = 99578;
+    const int Insight = 252319;
+    readonly ItemBuilder items = new(RequirementMaskTests.Catalog, new StubInstanceIdAllocator(), new StubLogger());
+
+    TriggerTestWorld World(TeamService? teams = null) => new(teams: teams, items: items, trackPlayers: true,
+        data: RequirementMaskTests.Data, templates: RequirementMaskTests.Catalog);
+
+    static void Prepare(Character actor)
+    {
+        actor.Stats.Set(CharacterStat.Level, 220);
+        actor.Stats.Set(CharacterStat.MaxNCU, 500);
+        actor.Stats.Set(CharacterStat.MaxHealth, 1000);
+        actor.Stats.Set(CharacterStat.Health, 1000);
+        actor.Stats.Set(CharacterStat.MaxNanoEnergy, 1000);
+        actor.Stats.Set(CharacterStat.CurrentNano, 1000);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void HostileNanoLeavesPlayerReadyAndOwnedByNpc(bool timed)
+    {
+        using var world = World();
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 11 }, items)
+        {
+            Playfield = world.Playfield, Attackable = true
+        };
+        world.Registry.Register(npc);
+        world.Locality.RegisterDynel(npc);
+        var player = world.First;
+        Prepare(npc);
+        Prepare(player);
+        npc.Stats.Set(CharacterStat.VisualProfession, (int)Profession.Doctor);
+        npc.Stats.Set(CharacterStat.BiologicalMetamorphosis, 2000);
+        npc.Stats.Set(CharacterStat.PsychologicalModification, 2000);
+        npc.Stats.Set(CharacterStat.AMSModifier, 10000);
+        var now = DateTime.UtcNow;
+        if (timed)
+        {
+            Assert.AreEqual(NanoCastRefusal.None, NanoRuntime.TryStartCast(npc, TiredLimbs, player.Identity, now));
+            Assert.IsNotNull(npc.PendingCast);
+            now = npc.PendingCast.CompletesAtUtc;
+            NanoRuntime.Tick(npc, now);
+        }
+        else
+        {
+            Assert.IsTrue(NanoRuntime.TryApplyImmediate(npc, player, TiredLimbs, items, new StubInventoryRepository(), now));
+        }
+        Assert.IsNull(npc.PendingCast);
+        Assert.AreEqual(timed, npc.IsInNanoRecharge(now));
+        Assert.AreEqual(timed ? 980 : 1000, npc.Stats.Get(CharacterStat.CurrentNano));
+        Assert.AreEqual(0, npc.Buffs.Count);
+        foreach (var session in new[] { world.FirstSession, world.SecondSession })
+        {
+            AssertRecipient(session, player, npc, TiredLimbs, now, timed);
+            Assert.AreEqual(1, session.Sent.OfType<CharacterActionMessage>()
+                .Count(m => m.Action == CharacterActionType.FinishNanoCasting && m.Parameter2 == TiredLimbs));
+        }
+    }
+
+    [TestMethod]
+    public void GmGrantToAnotherPlayerDoesNotQueueOrFinishACastOnTheGrantor()
+    {
+        using var world = World();
+        var grantor = world.First;
+        var recipient = world.Second;
+        var observer = world.AddPlayer(3);
+        Prepare(grantor);
+        Prepare(recipient);
+        var now = DateTime.UtcNow;
+        Assert.IsTrue(NanoRuntime.TryApplyImmediate(grantor, recipient, TiredLimbs, items,
+            new StubInventoryRepository(), now, gmApply: true));
+
+        AssertRecipient(world.SecondSession, recipient, grantor, TiredLimbs, now);
+        AssertRecipient((RecordingZoneSession)observer.Session!, recipient, grantor, TiredLimbs, now);
+        Assert.IsNull(grantor.PendingCast);
+        Assert.IsFalse(grantor.IsInNanoRecharge(now));
+        Assert.AreEqual(1000, grantor.Stats.Get(CharacterStat.CurrentNano));
+        Assert.AreEqual(0, grantor.Buffs.Count);
+        var sent = world.FirstSession.Sent;
+        Assert.IsFalse(sent.OfType<CastNanoSpellMessage>().Any(m => m.NanoId == TiredLimbs));
+        Assert.IsFalse(sent.OfType<CharacterActionMessage>().Any(m =>
+            m.Action == CharacterActionType.FinishNanoCasting && m.Parameter2 == TiredLimbs));
+        var duration = sent.OfType<CharacterActionMessage>().Single(m =>
+            m.Action == CharacterActionType.SetNanoDuration && m.Target.Instance == TiredLimbs);
+        Assert.AreEqual(recipient.Identity, duration.Identity);
+        Assert.AreEqual(grantor.Identity.Instance, duration.Parameter1);
+        Assert.AreEqual(recipient.Buffs.Single(b => b.Id == TiredLimbs).DurationCentiseconds, duration.Parameter2);
+    }
+
+    [TestMethod]
+    public void ImmediateEffectOnMobRetainsRecipientPresentation()
+    {
+        using var world = World();
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 11 }, items)
+        {
+            Playfield = world.Playfield, Attackable = true
+        };
+        world.Registry.Register(npc);
+        world.Locality.RegisterDynel(npc);
+        Prepare(npc);
+        Prepare(world.First);
+        Assert.IsTrue(NanoRuntime.TryApplyImmediate(world.First, npc, TiredLimbs, items,
+            new StubInventoryRepository(), DateTime.UtcNow));
+        var effect = world.FirstSession.Sent.OfType<CastNanoSpellMessage>().Single(m => m.NanoId == TiredLimbs);
+        Assert.AreEqual(npc.Identity, effect.Identity);
+        Assert.AreEqual(npc.Identity, effect.Target);
+        Assert.AreEqual(world.First.Identity, effect.Caster);
+        Assert.AreEqual(1, effect.Unknown1);
+    }
+
+    [TestMethod]
+    public void CrusadeSixInsightAppliesToTeamButOnlyPerformerOwnsTheAction()
+    {
+        var teams = new TeamService(dispatchOnOwner: (_, action) => action());
+        using var world = World(teams);
+        var session = new RecordingZoneSession { State = SessionState.InPlay };
+        var root = GameDataPaths.ResolveRuntimeRoot();
+        var keeper = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = 10 }, new StubLogger(), items)
+        {
+            Playfield = world.Playfield, Session = session,
+            PerkCatalog = PerkCatalog.Load(root), PerkActionCatalog = PerkActionCatalog.Load(root)
+        };
+        session.BindPlayer(keeper);
+        keeper.Inventory.Apply(new CharacterHydrationResult(), keeper.Identity.Instance, items);
+        world.Registry.Register(keeper);
+        world.Locality.RegisterDynel(keeper);
+        world.Playfield.GetRequiredService<PlayfieldManager>().RegisterPlayer(keeper);
+        var mate = world.First;
+        foreach (var player in new[] { keeper, mate })
+        {
+            Prepare(player);
+            teams.AttachPlayer(player);
+            world.Locality.ActivatePlayerVisibility(player);
+        }
+        Assert.IsTrue(teams.TryHandle(keeper, new CharacterActionMessage
+        {
+            Identity = keeper.Identity, Action = CharacterActionType.TeamRequestInvite, Target = mate.Identity
+        }));
+        Assert.IsTrue(teams.TryHandle(mate, new CharacterActionMessage
+        {
+            Identity = mate.Identity, Action = CharacterActionType.TeamRequestReply, Target = keeper.Identity, Parameter2 = 1
+        }));
+        Assert.IsTrue(teams.AreTeammates(keeper, mate));
+        keeper.LoadTrainedPerks(Enumerable.Range(1130, 6));
+        int hash = PerkActionCatalog.PackHash("JGTG");
+        Assert.IsTrue(keeper.PerkActions.Any(a => a.Hash == hash && a.ActionTemplateId == 252324));
+        var uses = new ItemUseService(world.Playfield, new StubLogger(),
+            world.Playfield.GetRequiredService<InventoryMoveService>(), new StubInventoryRepository(), items);
+        Assert.AreEqual(ItemUseStart.Started, uses.TryBeginPerkAction(keeper, hash));
+        uses.Tick(5);
+        Assert.IsFalse(uses.HasPending(keeper.Identity.Instance));
+        Assert.IsTrue(keeper.PerkLocks.TryGet(1135, out _, out var duration));
+        Assert.AreEqual(TimeSpan.FromSeconds(110), duration);
+        Assert.IsFalse(mate.PerkLocks.TryGet(1135, out _, out _));
+        Assert.IsTrue(keeper.Buffs.Any(b => b.Id == Insight && b.Source == keeper.Identity));
+        Assert.IsFalse(keeper.IsInNanoRecharge(DateTime.UtcNow));
+        Assert.IsFalse(world.Second.Buffs.Any(b => b.Id == Insight));
+        Assert.AreEqual(keeper.Identity, session.Sent.OfType<TemplateActionMessage>()
+            .Single(m => m.Action == TemplateActionType.PerkAction && m.ItemLowId == 252324).Identity);
+        foreach (int id in new[] { 252325, Insight })
+        {
+            AssertRecipient(world.FirstSession, mate, keeper, id, DateTime.UtcNow);
+            var self = session.Sent.OfType<CastNanoSpellMessage>().Single(m => m.NanoId == id);
+            Assert.AreEqual(keeper.Identity, self.Identity);
+            Assert.AreEqual(keeper.Identity, self.Target);
+            Assert.AreEqual(keeper.Identity, self.Caster);
+            Assert.AreEqual(1, self.Unknown1);
+            Assert.AreEqual(keeper.Identity, session.Sent.OfType<CharacterActionMessage>()
+                .Single(m => m.Action == CharacterActionType.FinishNanoCasting && m.Parameter2 == id).Identity);
+        }
+    }
+
+    static void AssertRecipient(RecordingZoneSession session, Player recipient, Character source, int id,
+        DateTime now, bool timed = false)
+    {
+        var buff = recipient.Buffs.Single(b => b.Id == id);
+        Assert.AreEqual(source.Identity, buff.Source);
+        Assert.IsNull(recipient.PendingCast);
+        Assert.IsFalse(recipient.IsInNanoRecharge(now));
+        Assert.AreEqual(1000, recipient.Stats.Get(CharacterStat.CurrentNano));
+        var duration = session.Sent.OfType<CharacterActionMessage>().Single(m =>
+            m.Identity == recipient.Identity && m.Action == CharacterActionType.SetNanoDuration && m.Target.Instance == id);
+        Assert.AreEqual(source.Identity.Instance, duration.Parameter1);
+        Assert.AreEqual(buff.DurationCentiseconds, duration.Parameter2);
+        Assert.IsFalse(session.Sent.OfType<CastNanoSpellMessage>().Any(m => m.Identity == recipient.Identity && m.NanoId == id),
+            "An incoming effect must not occupy the recipient's cast queue.");
+        Assert.IsFalse(session.Sent.OfType<CharacterActionMessage>().Any(m => m.Identity == recipient.Identity &&
+            m.Action == CharacterActionType.FinishNanoCasting && m.Parameter2 == id));
+        var start = session.Sent.OfType<CastNanoSpellMessage>()
+            .Single(m => m.NanoId == id && m.Target == recipient.Identity);
+        Assert.AreEqual(source.Identity, start.Identity);
+        Assert.AreEqual(timed ? Identity.None : source.Identity, start.Caster);
+        Assert.AreEqual(timed ? 0 : 1, start.Unknown1);
+        int finish = session.Sent.FindIndex(session.Sent.IndexOf(start) + 1, m => m is CharacterActionMessage action &&
+            action.Identity == start.Identity && action.Action == CharacterActionType.FinishNanoCasting &&
+            action.Parameter1 == 1 && action.Parameter2 == id);
+        Assert.IsTrue(finish >= 0 && finish < session.Sent.IndexOf(duration));
+
+        ReadCastFrame(new ZoneMessageCodec().Serialize(start, 0, session.Player!.Identity.Instance),
+            source.Identity.Instance, recipient.Identity.Instance, id, timed);
+        var release = (CharacterActionMessage)session.Sent[finish];
+        byte[] wire = new ZoneMessageCodec().Serialize(release, 0, session.Player.Identity.Instance);
+        Assert.AreEqual(55, wire.Length);
+        Assert.AreEqual(0x5e477770, Word(wire, 16));
+        Assert.AreEqual(source.Identity.Instance, Word(wire, 24));
+        Assert.AreEqual(0x6b, Word(wire, 29));
+        Assert.AreEqual(1, Word(wire, 45));
+        Assert.AreEqual(id, Word(wire, 49));
+    }
+
+    // Incoming CastNanoSpell (25314d6d) carries a common actor and a separate
+    // effect target. Read the words without invoking the production decoder.
+    static void ReadCastFrame(byte[] frame, int actor, int target, int nano, bool timed)
+    {
+        Assert.AreEqual(53, frame.Length);
+        Assert.AreEqual(0x25314d6d, Word(frame, 16));
+        Assert.AreEqual(actor, Word(frame, 24));
+        Assert.AreEqual(nano, Word(frame, 29));
+        Assert.AreEqual(target, Word(frame, 37));
+        Assert.AreEqual(timed ? 0 : 1, Word(frame, 41));
+        Assert.AreEqual(timed ? 0 : actor, Word(frame, 49));
+    }
+
+    static int Word(byte[] frame, int offset) => BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(offset, 4));
+}

@@ -822,6 +822,7 @@ namespace ZoneEngine_New.Tests
             Player a = world.Player(1, 0, 0, 0);
             Player b = world.Player(2, 10, 0, 0);
             world.Join(a, b);
+            world.MakeVisible(a, b);
 
             Assert.IsTrue(UseCast(a, items, FunctionType.TeamCastNano, BuffId));
             Assert.AreEqual(1, a.Buffs.Count);
@@ -943,6 +944,7 @@ namespace ZoneEngine_New.Tests
             Player mate = world.Player(2, 10, 0, 0);
             Player bystander = world.Player(3, 5, 0, 0);
             world.Join(caster, mate);
+            world.MakeVisible(caster, mate, bystander);
             DateTime start = DateTime.UtcNow;
 
             Assert.IsTrue(NanoRuntime.TryApplyImmediate(caster, caster, BuffId, items, new SilentInventory(), start));
@@ -995,6 +997,7 @@ namespace ZoneEngine_New.Tests
             Player caster = world.Player(1, 0, 0, 0);
             Player mate = world.Player(2, 10, 0, 0);
             world.Join(caster, mate);
+            world.MakeVisible(caster, mate);
             DateTime start = DateTime.UtcNow;
             Assert.IsTrue(NanoRuntime.TryApplyImmediate(caster, caster, BuffId, items, new SilentInventory(), start));
             NanoRuntime.Tick(caster, start.AddSeconds(1));
