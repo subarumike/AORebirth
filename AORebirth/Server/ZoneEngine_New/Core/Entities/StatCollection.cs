@@ -49,6 +49,18 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         internal int Full { get; private set; }
+
+        // Part of Bonus produced by percentage scaling and trickle. Native mode 3
+        // includes direct adjustments only. This is rebuilt, never persisted.
+        internal int DerivedBonus { get; set; }
+        internal int Percentage { get; set; }
+
+        // G+6427f and +65a27. One binary32 multiplier on the stored value.
+        internal int PercentageDelta(int percent)
+        {
+            float factor = (float)(unchecked(100 + percent) / 100d);
+            return factor == 0 || factor == 1 ? 0 : unchecked((int)((double)Base * factor) - Base);
+        }
     }
 
     /// <summary>
@@ -153,7 +165,13 @@ namespace ZoneEngine_New.Core.Entities
                 yield return (pair.Key, pair.Value.Base, pair.Value.Bonus, pair.Value.Full);
         }
 
+        internal int GetWithoutDerivedBonus(CharacterStat stat)
+            => _values.TryGetValue(stat, out var cell) ? cell.Full - cell.DerivedBonus : (int)CharacterStat.Unset;
+
         public void Set(CharacterStat stat, int value, StatDetail detail = StatDetail.Base, bool dirty = false)
+            => Set(stat, value, detail, dirty, derivedBonus: 0);
+
+        void Set(CharacterStat stat, int value, StatDetail detail, bool dirty, int derivedBonus, int percentage = 0)
         {
             bool isInitialSet = !_values.TryGetValue(stat, out StatValue? existing);
             existing ??= new StatValue();
@@ -162,11 +180,23 @@ namespace ZoneEngine_New.Core.Entities
             int previousBase = existing.Base;
 
             if (detail == StatDetail.Bonus)
+            {
                 existing.Bonus = value;
+                existing.DerivedBonus = derivedBonus;
+                existing.Percentage = percentage;
+            }
+            else if (existing.Percentage != 0)
+            {
+                int old = existing.PercentageDelta(existing.Percentage);
+                existing.Base = value;
+                int difference = existing.PercentageDelta(existing.Percentage) - old;
+                existing.DerivedBonus += difference;
+                existing.Bonus += difference;
+            }
             else
                 existing.Base = value;
 
-            if (!isInitialSet && previousFull == existing.Full)
+            if (!isInitialSet && previousFull == existing.Full && previousBase == existing.Base)
                 return;
 
             _values[stat] = existing;
@@ -180,11 +210,32 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         public void AddBonus(CharacterStat stat, int delta, bool dirty = false)
+            => AddBonus(stat, delta, dirty, derived: false);
+
+        internal void AddDerivedBonus(CharacterStat stat, int delta, bool dirty = false)
+            => AddBonus(stat, delta, dirty, derived: true);
+
+        void AddBonus(CharacterStat stat, int delta, bool dirty, bool derived)
         {
             if (delta == 0)
                 return;
 
-            Set(stat, GetOrZero(stat, StatDetail.Bonus) + delta, StatDetail.Bonus, dirty);
+            _values.TryGetValue(stat, out var cell);
+            int bonus = Normalize(cell?.Bonus ?? 0) + delta;
+            int computed = (cell?.DerivedBonus ?? 0) + (derived ? delta : 0);
+            Set(stat, bonus, StatDetail.Bonus, dirty, computed, cell?.Percentage ?? 0);
+        }
+
+        internal void AddPercentage(CharacterStat stat, int percent)
+        {
+            if (percent == 0)
+                return;
+
+            if (!_values.TryGetValue(stat, out var cell))
+                cell = new StatValue();
+            int total = unchecked(cell.Percentage + percent);
+            int change = cell.PercentageDelta(total) - cell.PercentageDelta(cell.Percentage);
+            Set(stat, cell.Bonus + change, StatDetail.Bonus, false, cell.DerivedBonus + change, total);
         }
 
         public void ClearBonuses(bool dirty = false)
@@ -196,7 +247,7 @@ namespace ZoneEngine_New.Core.Entities
             for (int i = 0; i < stats.Count; i++)
             {
                 CharacterStat stat = stats[i];
-                if (GetOrZero(stat, StatDetail.Bonus) == 0)
+                if (_values.TryGetValue(stat, out var cell) && cell.Bonus == 0 && cell.DerivedBonus == 0 && cell.Percentage == 0)
                     continue;
 
                 Set(stat, 0, StatDetail.Bonus, dirty);

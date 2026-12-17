@@ -106,7 +106,7 @@ namespace ZoneEngine_New.Core.Entities
             return Template.ExecuteOnUseSpells(
                 player,
                 Playfield.GetRequiredService<IInventoryRepository>(),
-                Playfield.GetRequiredService<IItemBuilder>());
+                Playfield.GetRequiredService<IItemBuilder>(), source: player);
         }
 
         public override MessageBody BuildSpawnMessage()

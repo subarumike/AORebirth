@@ -361,6 +361,22 @@ namespace AORebirth.Core.Items
         {
         }
 
+        private int InterpolateRequirement(Requirement low, Requirement high, float factor)
+        {
+            if (low.Statnumber == high.Statnumber && low.Operator == high.Operator
+                && (low.Operator == Operator.HasWornItem || low.Operator == Operator.HasNotWornItem
+                    || low.Operator == Operator.HasWieldedItem || low.Operator == Operator.HasNotWieldedItem))
+            {
+                // Preserve the fractional QL and round positive equipment IDs up on ties (Gamecode +cb909).
+                double fraction = (double)(this.Quality - this.templateLow.Quality)
+                                  / (this.templateHigh.Quality - this.templateLow.Quality);
+                return (int)Math.Round(low.Value + fraction * ((double)high.Value - low.Value),
+                    MidpointRounding.AwayFromZero);
+            }
+
+            return Convert.ToInt32(low.Value + factor * (high.Value - low.Value));
+        }
+
         /// <summary>
         /// </summary>
         public void CreateInterpolatedRequirements()
@@ -396,12 +412,8 @@ namespace AORebirth.Core.Items
                         AOAction lowActions = action;
                         for (int reqnum = 0; reqnum < highActions.Requirements.Count; reqnum++)
                         {
-                            temp.Requirements[reqnum].Value =
-                                Convert.ToInt32(
-                                    lowActions.Requirements[reqnum].Value
-                                    + (factor
-                                       * (highActions.Requirements[reqnum].Value
-                                          - lowActions.Requirements[reqnum].Value)));
+                            temp.Requirements[reqnum].Value = this.InterpolateRequirement(
+                                lowActions.Requirements[reqnum], highActions.Requirements[reqnum], factor);
                         }
 
                         this.actions.Add(temp);
@@ -433,13 +445,9 @@ namespace AORebirth.Core.Items
                                 reqnum < this.templateLow.Events[evnum].Functions[funcnum].Requirements.Count;
                                 reqnum++)
                             {
-                                temp.Functions[funcnum].Requirements[reqnum].Value =
-                                    Convert.ToInt32(
-                                        factor
-                                        * (this.templateHigh.Events[evnum].Functions[funcnum].Requirements[reqnum].Value
-                                           - this.templateLow.Events[evnum].Functions[funcnum].Requirements[reqnum]
-                                               .Value)
-                                        + this.templateLow.Events[evnum].Functions[funcnum].Requirements[reqnum].Value);
+                                temp.Functions[funcnum].Requirements[reqnum].Value = this.InterpolateRequirement(
+                                    this.templateLow.Events[evnum].Functions[funcnum].Requirements[reqnum],
+                                    this.templateHigh.Events[evnum].Functions[funcnum].Requirements[reqnum], factor);
                             }
 
                             for (int argnum = 0;

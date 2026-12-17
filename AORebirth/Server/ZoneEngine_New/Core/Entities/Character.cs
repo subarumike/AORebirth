@@ -2521,10 +2521,14 @@ namespace ZoneEngine_New.Core.Entities
         void GrantAbsorbs(Buff buff)
         {
             foreach ((CharacterStat stat, int amount) in buff.AbsorbGrants)
-            {
-                buff.SetAbsorbLeft(stat, amount);
-                Stats.Set(stat, Math.Max(0, Stats.GetOrZero(stat, StatDetail.Base)) + amount, StatDetail.Base);
-            }
+                AssignAbsorb(buff, stat, amount);
+        }
+
+        void AssignAbsorb(Buff buff, CharacterStat stat, int amount)
+        {
+            int other = Math.Max(0, Stats.GetOrZero(stat, StatDetail.Base) - buff.AbsorbLeft(stat));
+            buff.SetAbsorbLeft(stat, amount);
+            Stats.Set(stat, other + amount, StatDetail.Base);
         }
 
         /// <summary>Takes what is left of <paramref name="buff"/>'s absorb layers back out of the pools: unspent absorb leaves with its buff.</summary>
@@ -2561,7 +2565,8 @@ namespace ZoneEngine_New.Core.Entities
             {
                 int pool = Math.Max(0, Stats.GetOrZero(stat, StatDetail.Base));
                 int unclaimed = pool;
-                for (int i = 0; i < _buffs.Count; i++)
+                // SpendAbsorb consumes oldest first, so the newest grants retain the remainder.
+                for (int i = _buffs.Count - 1; i >= 0; i--)
                 {
                     Buff buff = _buffs[i];
                     foreach ((CharacterStat granted, int amount) in buff.AbsorbGrants)
@@ -2861,6 +2866,12 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         protected bool RebaseVital(CharacterStat currentStat, CharacterStat maxStat, CharacterStat percentStat, int newMax)
         {
+            // A first rebase may have processed a negative life modifier before a
+            // calculated MaxHealth existed. Keep the base and bound the contribution.
+            if (maxStat == CharacterStat.MaxHealth && newMax > 0
+                && Stats.GetOrZero(maxStat, StatDetail.Bonus) < 1 - newMax)
+                Stats.Set(maxStat, 1 - newMax, StatDetail.Bonus);
+
             // The max this vital was last scaled against. The live max stat cannot serve: the bonus pass runs before the
             // rebase, so it already carries the new gear / buff bonus and the ratio would come out at about 1.
             int current = Stats.Get(currentStat);
@@ -2947,18 +2958,43 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>Active NCU entries, oldest first.</summary>
         public IReadOnlyList<Buff> Buffs => _buffs;
 
+        // Resolve only line membership for callers that have no other actor predicates bound.
+        internal bool? ResolveNanoLineRequirement(ItemRequirement requirement)
+        {
+            Operator op = (Operator)requirement.Operator;
+            if (op is not (Operator.HasRunningNanoLine or Operator.HasNotRunningNanoLine))
+                return null;
+
+            foreach (Buff buff in _buffs)
+                if (buff.RequirementLines.Contains(requirement.Value))
+                    return op == Operator.HasRunningNanoLine;
+            return op == Operator.HasNotRunningNanoLine;
+        }
+
         /// <summary>
         /// Requirement leaves a stat value cannot answer, read from this character's NCU: HasRunningNano /
         /// HasNotRunningNano (Value = nano id) and HasRunningNanoLine / HasNotRunningNanoLine (Value = nano line,
-        /// matched against the running buff's strain). Null leaves every other leaf to the stat comparison.
+        /// matched against any of the running template's six lines). Null leaves every other leaf to the stat comparison.
         /// </summary>
         public virtual bool? ResolveRequirement(ItemRequirement requirement)
         {
             ArgumentNullException.ThrowIfNull(requirement);
 
+            // Gamecode +68fa reads mode 3, +6f20 reads mode 2. The signed
+            // threshold operators still use the caller's effective value.
+            var stat = (CharacterStat)requirement.StatNumber;
+            if ((Operator)requirement.Operator is Operator.EqualTo or Operator.Unequal
+                && SkillCatalog.IsSkill(stat))
+            {
+                int points = (Operator)requirement.Operator == Operator.EqualTo
+                    ? Stats.GetWithoutDerivedBonus(stat)
+                    : Stats.Get(stat, StatDetail.Base);
+                return ItemTemplate.EvaluateRequirement(StatCollection.Normalize(points), requirement);
+            }
+
             // AMS (22) is not a stored stat: it is the attack rating the wielded weapon gives (Force Opponent 252313
             // picks its DoT tier by "OnCaster AMS GreaterThan 466").
-            if ((CharacterStat)requirement.StatNumber == CharacterStat.AMS)
+            if (ItemTemplate.IsStatComparison(requirement) && (CharacterStat)requirement.StatNumber == CharacterStat.AMS)
                 return ItemTemplate.EvaluateRequirement(DamageCalculator.ResolveAttackRating(this), requirement);
 
             int value = requirement.Value;
@@ -2966,18 +3002,21 @@ namespace ZoneEngine_New.Core.Entities
             {
                 Operator.HasRunningNano => _buffs.Any(buff => buff.Id == value),
                 Operator.HasNotRunningNano => !_buffs.Any(buff => buff.Id == value),
-                Operator.HasRunningNanoLine => _buffs.Any(buff => buff.NanoStrain == value),
-                Operator.HasNotRunningNanoLine => !_buffs.Any(buff => buff.NanoStrain == value),
+                Operator.HasRunningNanoLine or Operator.HasNotRunningNanoLine => ResolveNanoLineRequirement(requirement),
                 // Value = nano id among this character's uploaded nanos (a nano crystal's ToUse: HasNotFormula).
-                Operator.HasFormula => UploadedNanoIds.Contains(value),
-                Operator.HasNotFormula => !UploadedNanoIds.Contains(value),
+                Operator.HasFormula or Operator.HasNotFormula => RequirementPredicates.EvaluateFormula((Operator)requirement.Operator,
+                    value, UploadedNanoIds.Contains(value), Playfield?.GetService<IItemTemplateCatalog>()),
+                Operator.IsNpc => this is NpcCharacter,
+                Operator.IsFlying => Motor.State == MovementState.Fly,
+                Operator.IsFalling => Motor.IsFalling,
+                RequirementPredicates.NpcFamilyOrFlag => this is NpcCharacter
+                    && (Stats.GetOrZero(CharacterStat.NPCFamily, StatDetail.Base) == 90 || (Stats.GetOrZero(CharacterStat.NPCFlags, StatDetail.Base) & 2) != 0),
+                RequirementPredicates.LandControlDistrict => DistrictFightModes.HasPositiveLandControlMax(this),
                 // Gamecode.dll FUN_100065d8 case 0x70: fails when the playfield forbids flying
                 // ("FlyingMustMeAllowedOnThePlayfield"). Hoverboards (Phasefront 281569), Yalmahas, wings. The server also
                 // refuses indoors and in the Shadowlands (PlayfieldEntryFlags.IsFlyingAllowed).
                 Operator.FlyingAllowed => PlayfieldEntryFlags.IsFlyingAllowed(Playfield?.MetaData),
-                // Gamecode.dll FUN_100588c4 (case 0x7c): the client refuses while dead or mid-teleport from its own
-                // character state before it sends the use; the server needs the character alive on a playfield.
-                Operator.MustBeAbleToTeleport => !IsDead && Playfield != null,
+                Operator.MustBeAbleToTeleport => this is Player player && RequirementPredicates.CanTeleport(player),
                 _ => null
             };
         }
@@ -3074,8 +3113,8 @@ namespace ZoneEngine_New.Core.Entities
             => spell.TryReadInt(0, out int restricted) && (restricted & RestrictFightingBit) != 0;
 
         /// <summary>
-        /// Percent chance, 0-100, to resist a hostile nano of <paramref name="strain"/>: every ResistNanoStrain
-        /// [strain, percent] on a running buff or a worn item's OnWear, added up (70300: 10% Snare 145, 10% Root 146).
+        /// Percent chance to resist a hostile nano. Add eligible buff, equipment and trained
+        /// rank contributions for this strain before clamping the combined result.
         /// </summary>
         public int NanoStrainResistPercent(int strain)
         {
@@ -3095,6 +3134,9 @@ namespace ZoneEngine_New.Core.Entities
                 }
             }
 
+            if (this is Player player)
+                total += player.TrainedStrainResist(strain);
+
             return Math.Clamp(total, 0, 100);
         }
 
@@ -3105,14 +3147,16 @@ namespace ZoneEngine_New.Core.Entities
             return percent > 0 && Random.Shared.Next(100) < percent;
         }
 
-        static int StrainResist(IReadOnlyList<ItemSpell> spells, int strain)
+        protected int StrainResist(IReadOnlyList<ItemSpell> spells, int strain)
         {
             int total = 0;
             for (int s = 0; s < spells.Count; s++)
             {
                 if (spells[s].Is(FunctionType.ResistNanoStrain)
                     && spells[s].TryReadInt(0, out int resisted) && resisted == strain
-                    && spells[s].TryReadInt(1, out int percent))
+                    && spells[s].TryReadInt(1, out int percent)
+                    && (spells[s].Requirements.Count == 0
+                        || ItemTemplate.MeetsRequirements(spells[s].Requirements, stat => Stats.Get(stat), ResolveRequirement)))
                     total += percent;
             }
 
@@ -3327,6 +3371,12 @@ namespace ZoneEngine_New.Core.Entities
             ArgumentNullException.ThrowIfNull(spell);
 
             applied = null;
+            if (!Buff.CanBindScaled(spell, this))
+            {
+                replaced = [];
+                return BuffApplyDecision.RefusedInvalidModifier;
+            }
+
             BuffApplyDecision decision = BuffApplyRules.Evaluate(spell, _buffs, BuffNcuCapacity, out replaced);
             if (decision != BuffApplyDecision.Apply && decision != BuffApplyDecision.Replace)
                 return decision;
@@ -3355,7 +3405,7 @@ namespace ZoneEngine_New.Core.Entities
 
             _nextNanoInstance++;
             applied = prepared ?? Buff.Create(spell, source, _nextNanoInstance, nowUtc);
-            _buffs.Add(applied);
+            AttachBuff(applied, replaced.Count != 0);
             GrantAbsorbs(applied);
 
             OnBuffsChanged();
@@ -3379,6 +3429,8 @@ namespace ZoneEngine_New.Core.Entities
             int nextInstance = _nextNanoInstance;
             foreach (NanoSpell spell in spells)
             {
+                if (!Buff.CanBindScaled(spell, this))
+                    return false;
                 if (planned.Any(change => change.Applied.Id == spell.Id || spell.SharesStackingLine(change.Applied)))
                     return false;
 
@@ -3413,7 +3465,7 @@ namespace ZoneEngine_New.Core.Entities
             }
             foreach (var change in planned)
             {
-                _buffs.Add(change.Applied);
+                AttachBuff(change.Applied, leaving.Count != 0);
                 GrantAbsorbs(change.Applied);
             }
 
@@ -3435,7 +3487,14 @@ namespace ZoneEngine_New.Core.Entities
                 return null;
 
             Buff buff = Buff.Restore(spell, source, nanoInstance, expiresAtUtc);
-            _buffs.Add(buff);
+            if (buff.NeedsModifierSnapshot())
+            {
+                // The first restored entry can arrive before any equipped/trickle pass.
+                RebaseStats();
+                if (!Buff.CanBindScaled(spell, this))
+                    return null;
+            }
+            AttachBuff(buff);
             if (nanoInstance > _nextNanoInstance)
                 _nextNanoInstance = nanoInstance;
 
@@ -3563,8 +3622,50 @@ namespace ZoneEngine_New.Core.Entities
             // would otherwise keep running on the last held input while its client already stands still.
             if (IsRooted)
                 StopInPlace();
+            _pendingBuffRebase = true;
             MarkRebaseDirty();
             SnapshotActiveNanosForPersistence();
+        }
+
+        // A playfield queues rebases. A new modifier may need its predecessor's
+        // result before that queue drains, especially on a same-line refresh.
+        bool _pendingBuffRebase;
+
+        void AttachBuff(Buff buff, bool replacing = false)
+        {
+            if (buff.NeedsModifierSnapshot())
+            {
+                if ((_pendingBuffRebase || replacing) && buff.ReadsPriorBonuses())
+                    RebaseStats();
+                buff.BindModifiers(this);
+            }
+            _buffs.Add(buff);
+            _pendingBuffRebase = true;
+        }
+
+        internal void SettleBuffBonuses()
+        {
+            if (_pendingBuffRebase)
+                RebaseStats();
+        }
+
+        internal void AdmitTimedModifier(Buff buff, ItemSpell spell)
+        {
+            // An assignment replaces only this entry's remaining pool.
+            if (spell.Is(FunctionType.ChangeVariable) && spell.Requirements.Count == 0
+                && spell.TryReadInt(0, out int key) && DamageCalculator.IsAbsorbStat((CharacterStat)key)
+                && spell.TryReadInt(1, out int amount) && amount > 0)
+            {
+                AssignAbsorb(buff, (CharacterStat)key, amount);
+                return;
+            }
+
+            SettleBuffBonuses();
+            if (buff.AdmitModifier(this, spell))
+            {
+                _pendingBuffRebase = true;
+                MarkRebaseDirty();
+            }
         }
 
         void SyncUsedNcu()
@@ -3705,6 +3806,7 @@ namespace ZoneEngine_New.Core.Entities
         protected void ApplyBuffBonuses()
         {
             ApplyBuffStatBonuses(Stats);
+            _pendingBuffRebase = false;
 
             CombatRestricted = HasCombatRestriction;
             IsStunned = HasBuffFunction(FunctionType.Stun);
@@ -3718,7 +3820,11 @@ namespace ZoneEngine_New.Core.Entities
         {
             ResetVisualProfession(stats);
             for (int i = 0; i < _buffs.Count; i++)
+            {
                 StatModifierSpells.Apply(_buffs[i].ModifierSpells, stats);
+                if (ReferenceEquals(stats, Stats))
+                    _buffs[i].BonusesApplied = true;
+            }
         }
 
         protected Action<StatCollection> CaptureProgressionBonuses()

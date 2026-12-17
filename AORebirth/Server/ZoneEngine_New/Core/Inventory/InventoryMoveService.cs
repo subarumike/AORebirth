@@ -233,14 +233,9 @@ namespace ZoneEngine_New.Core.Inventory
             if (!TryResolveAddTarget(player, message.Target, out Container destPage))
                 return;
 
-            // A bag goes into the bank but never into another bag. An open bag closes as it is put away.
-            if (IsBagItem(item))
-            {
-                if (!ReferenceEquals(destPage, player.Inventory.Bank))
-                    return;
-                if (player.Inventory.TryGetBackpackPage(item.Identity, out Container bagPage) && bagPage.IsOpen)
-                    Item.CloseBackpack(player, bagPage, item.Identity);
-            }
+            // A bag goes into the bank but never into another bag.
+            if (IsBagItem(item) && !ReferenceEquals(destPage, player.Inventory.Bank))
+                return;
 
             if (ReferenceEquals(sourcePage, destPage))
                 return;
@@ -1088,6 +1083,11 @@ namespace ZoneEngine_New.Core.Inventory
                 }, expectedSources: expectedSources);
             if (committed)
             {
+                // A refused or failed deposit must leave the carried backpack open.
+                if (ReferenceEquals(destPage, player.Inventory.Bank) && IsBagItem(item)
+                    && player.Inventory.TryGetBackpackPage(item.Identity, out Container bagPage) && bagPage.IsOpen)
+                    Item.CloseBackpack(player, bagPage, item.Identity);
+
                 lootSource?.NotifyLootChanged();
                 if (lootSource is Corpse corpse)
                     player.Playfield?.GetService<Chat.VicinityChatRelay>()?.AnnounceLoot(player, corpse, item);

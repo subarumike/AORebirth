@@ -14,39 +14,22 @@ namespace AORebirth.Core.Requirements
     /// </summary>
     internal static class EquipmentRequirementChecks
     {
-        internal static bool HasWornItemTemplate(Character character, int templateId)
+        internal static bool Matches(Character character, int templateId, Operator op)
         {
-            if (character == null || templateId <= 0)
-            {
-                return false;
-            }
-
-            return PageContainsTemplate(character, (int)IdentityType.ArmorPage, templateId)
-                   || PageContainsTemplate(character, (int)IdentityType.ImplantPage, templateId)
-                   || PageContainsTemplate(character, (int)IdentityType.SocialPage, templateId);
-        }
-
-        internal static bool HasWieldedItemTemplate(Character character, int templateId)
-        {
-            if (character == null || templateId <= 0)
-            {
-                return false;
-            }
-
-            return PageContainsTemplate(character, (int)IdentityType.WeaponPage, templateId);
-        }
-
-        private static bool PageContainsTemplate(Character character, int pageType, int templateId)
-        {
+            bool wielded = op == Operator.HasWieldedItem || op == Operator.HasNotWieldedItem;
+            bool expected = op == Operator.HasWornItem || op == Operator.HasWieldedItem;
+            int pageType = (int)(wielded ? IdentityType.WeaponPage : IdentityType.ArmorPage);
+            int first = wielded ? 0 : 16;
             IInventoryPage page;
-            if (character.BaseInventory == null
+            if (character == null || templateId <= 0 || character.BaseInventory == null
+                || !character.BaseInventory.IsHydrated
                 || !character.BaseInventory.Pages.TryGetValue(pageType, out page))
             {
                 return false;
             }
 
             BaseInventoryPage concretePage = page as BaseInventoryPage;
-            if (concretePage == null)
+            if (concretePage == null || !concretePage.IsHydrated)
             {
                 return false;
             }
@@ -54,13 +37,13 @@ namespace AORebirth.Core.Requirements
             foreach (KeyValuePair<int, IItem> kv in concretePage.List())
             {
                 IItem item = kv.Value;
-                if (item != null && (item.LowID == templateId || item.HighID == templateId))
+                if (kv.Key >= first && kv.Key < first + 16 && item != null && item.LowID == templateId)
                 {
-                    return true;
+                    return expected;
                 }
             }
 
-            return false;
+            return !expected;
         }
     }
 }

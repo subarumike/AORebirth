@@ -160,7 +160,7 @@ namespace ZoneEngine_New.Core.Inventory
                     new CooldownKey(CooldownKind.SkillLock, lockedStat), lockedFor);
             }
 
-            if (!item.CanBeginUse(player, useTarget))
+            if (!item.CanBeginUse(player, useTarget, slot))
             {
                 bool noFightingTarget = item.UsesFightingTarget && player.TryResolveFightingTarget() == null;
                 if (noFightingTarget)

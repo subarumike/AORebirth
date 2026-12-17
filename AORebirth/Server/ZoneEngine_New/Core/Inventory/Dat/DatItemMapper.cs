@@ -12,7 +12,7 @@ namespace ZoneEngine_New.Core.Inventory.Dat
     {
         public static ItemTemplate ToTemplate(DatItemTemplate dat, string name)
         {
-            Dictionary<EventType, List<ItemSpell>> spellList = ToSpellList(dat.Events);
+            Dictionary<EventType, List<ItemSpell>> spellList = ToSpellList(dat.Events, dat.Rdb?.Events);
             List<ItemAction> actions = ToActions(dat.Actions);
 
             return new ItemTemplate
@@ -64,7 +64,8 @@ namespace ZoneEngine_New.Core.Inventory.Dat
             return entries;
         }
 
-        private static Dictionary<EventType, List<ItemSpell>> ToSpellList(List<DatEvent>? events)
+        private static Dictionary<EventType, List<ItemSpell>> ToSpellList(List<DatEvent>? events,
+            Dictionary<int, List<DatSpell>>? original)
         {
             var spellList = new Dictionary<EventType, List<ItemSpell>>();
             if (events == null)
@@ -75,8 +76,18 @@ namespace ZoneEngine_New.Core.Inventory.Dat
                 var spells = new List<ItemSpell>();
                 if (ev.Functions != null)
                 {
-                    foreach (DatFunction function in ev.Functions)
-                        spells.Add(ToSpell(function));
+                    // The runtime projection omits SpellStat 35. Pair by event and
+                    // occurrence, including identical duplicates. No selector is inferred.
+                    List<DatSpell>? raw = null;
+                    original?.TryGetValue((int)ev.EventType, out raw);
+                    for (int i = 0; i < ev.Functions.Count; i++)
+                    {
+                        ItemSpell spell = ToSpell(ev.Functions[i]);
+                        if (raw != null && raw.Count == ev.Functions.Count && raw[i].TypeId == spell.FunctionType
+                            && raw[i].Stats.TryGetValue(35, out int metadata))
+                            spell.Metadata35 = metadata;
+                        spells.Add(spell);
+                    }
                 }
 
                 if (spellList.TryGetValue(ev.EventType, out List<ItemSpell>? existing))

@@ -21,6 +21,7 @@ namespace AORebirth.Tools.RDBDataExtractor
             TestItemsDatFileName();
             TestTextExport();
             TestItemsDatDynelTypeRoundTrip();
+            TestRecoveredItemPrograms();
             TestCollisionDatFraming();
             TestSurfacesDatFraming();
             Console.WriteLine("RDBDataExtractor self-test PASS");
@@ -439,6 +440,47 @@ namespace AORebirth.Tools.RDBDataExtractor
                     + ":"
                     + id
                     + " was unexpected.");
+            }
+        }
+
+        private static void TestRecoveredItemPrograms()
+        {
+            // Two repeated effect rows under the same event, and an independent
+            // ordered use condition. The typed reader stops at event 24.
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            void Words(params int[] words)
+            {
+                foreach (int word in words)
+                    writer.Write(word);
+            }
+            Words(51051, 3);
+            for (int i = 0; i < 2; i++)
+            {
+                Words(2, 24, 2 * 1009, 53045, 0, 4, 1, 33, -1, 0);
+                Words(1, 0, 2, 9, 91, -10);
+            }
+            Words(22, 36, 2 * 1009, 3, 4 * 1009, 389, 1, 22, 0, 0, 80, 0, 0, 4);
+            byte[] payload = stream.ToArray();
+            var programs = ItemProgramReader.Read(payload, 51051, 1);
+            if (programs.Events.Count != 1 || programs.Events[24].Count != 2
+                || programs.Events[24][1].Criteria[0].Value2 != -1
+                || programs.ActionCriteria[3].Count != 3 || programs.ActionCriteria[3][2].Operator != 4)
+                throw new InvalidOperationException("Lost event multiplicity or grouped conditions.");
+
+            foreach (byte[] invalid in new[] { payload[..^1], new byte[payload.Length + 1], (byte[])payload.Clone() })
+            {
+                if (invalid.Length > payload.Length)
+                    payload.CopyTo(invalid, 0);
+                if (invalid.Length == payload.Length)
+                    invalid[16] ^= 1; // malformed 1009 framing
+                try
+                {
+                    ItemProgramReader.Read(invalid, 51051, 1);
+                    throw new InvalidOperationException("Accepted malformed item program.");
+                }
+                catch (InvalidDataException) { }
+                catch (EndOfStreamException) { }
             }
         }
 

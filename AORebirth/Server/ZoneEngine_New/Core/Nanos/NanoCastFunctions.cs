@@ -238,7 +238,7 @@ namespace ZoneEngine_New.Core.Nanos
             void ApplyTo(Character candidate)
             {
                 if (candidate.IsDead
-                    || !child.MeetsActionRequirements(stat => candidate.Stats.Get(stat), ActionType.ToUse, candidate.ResolveRequirement))
+                    || !child.MeetsRecipientRequirements(caster, candidate))
                     return;
 
                 NanoRuntime.TryApplyTeamChild(caster, candidate, child, items, inventory, nowUtc);
@@ -303,7 +303,7 @@ namespace ZoneEngine_New.Core.Nanos
             {
                 if (pet.IsDead || !ReferenceEquals(pet.Playfield, caster.Playfield))
                     continue;
-                if (!child.MeetsActionRequirements(stat => pet.Stats.Get(stat), ActionType.ToUse, pet.ResolveRequirement))
+                if (!child.MeetsRecipientRequirements(caster, pet))
                     continue;
 
                 NanoRuntime.TryApplyImmediate(caster, pet, nanoId, items, inventory, nowUtc);
@@ -342,8 +342,7 @@ namespace ZoneEngine_New.Core.Nanos
                 if (child.IsHostile)
                     return hostileRecipient;
 
-                return !hostileRecipient && child.MeetsActionRequirements(
-                    stat => candidate.Stats.Get(stat), ActionType.ToUse, candidate.ResolveRequirement);
+                return !hostileRecipient && child.MeetsRecipientRequirements(source, candidate);
             }
             if ((can & (CanFlags.ApplyOnSelf | CanFlags.ApplyOnFriendly | CanFlags.ApplyOnHostile)) == 0)
             {

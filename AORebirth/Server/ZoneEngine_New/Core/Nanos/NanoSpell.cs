@@ -21,6 +21,7 @@ namespace ZoneEngine_New.Core.Nanos
             : base(template)
         {
             NanoStrain = ReadStat(CharacterStat.MetaType);
+            RequirementLines = ReadRequirementLines();
             _stackingLines = ReadStackingLines();
             StackingOrder = ReadStat(CharacterStat.StackingOrder);
             NcuCost = Math.Max(0, ReadStat(CharacterStat.Level));
@@ -64,6 +65,19 @@ namespace ZoneEngine_New.Core.Nanos
             CharacterStat.StackingLine5,
             CharacterStat.StackingLine6,
         ];
+
+        // Gamecode +4f7ed and +51e9e compare all six words, independently of stacking policy.
+        // +86142 initializes the primary to the template ID and the other five to zero.
+        internal IReadOnlyList<int> RequirementLines { get; }
+
+        int[] ReadRequirementLines()
+        {
+            var lines = new int[1 + ExtraStackingLineStats.Length];
+            lines[0] = Stats.GetValueOrDefault(CharacterStat.MetaType, Id);
+            for (int i = 0; i < ExtraStackingLineStats.Length; i++)
+                lines[i + 1] = Stats.GetValueOrDefault(ExtraStackingLineStats[i]);
+            return lines;
+        }
 
         readonly int[] _stackingLines;
 

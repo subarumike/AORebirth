@@ -73,16 +73,19 @@ public partial class Player
             stats.Set(entry.Stat, entry.Base);
             stats.AddBonus(entry.Stat, entry.Bonus);
         }
+        bool weaponReady = Inventory.IsHydrated && Inventory.Equipment.IsHydrated;
+        bool armorReady = Inventory.IsHydrated && Inventory.Armor.IsHydrated;
         ProgressionEquipment[] equipment = EnumerateProgressionEquipment().ToArray();
         int[] trained = TrainedPerks.Snapshot();
         var locked = PerkLocks.ActiveUntil(DateTime.UtcNow).Select(entry => entry.Id).ToHashSet();
         var nanoIds = Buffs.Select(buff => buff.Id).ToHashSet();
-        var nanoLines = Buffs.Select(buff => buff.NanoStrain).ToHashSet();
+        var nanoLines = Buffs.SelectMany(buff => buff.RequirementLines).ToHashSet();
         var uploaded = UploadedNanoIds.ToHashSet();
+        var templates = Playfield?.GetService<IItemTemplateCatalog>();
         bool petOverEquipped = OwnedPets.All.Any(pet => pet.Pet?.IsOverEquipped == true);
         bool alliedCombat = IsAlliedInCombat();
         bool flyingAllowed = PlayfieldEntryFlags.IsFlyingAllowed(Playfield?.MetaData);
-        bool canTeleport = !IsDead && Playfield != null;
+        bool canTeleport = RequirementPredicates.CanTeleport(this);
         int attackRating = DamageCalculator.ResolveAttackRating(this);
 
         return new WorldKillXpInputs(stats, Research.Snapshot(), trained, _perkTemplates, equipment,
@@ -97,22 +100,25 @@ public partial class Player
                 Operator.HasPerk or Operator.HasNotPerk => trained.Contains(id) == (op == Operator.HasPerk),
                 Operator.IsPerkLocked or Operator.IsPerkUnlocked => locked.Contains(id) == (op == Operator.IsPerkLocked),
                 Operator.IsPetOverEquipped => petOverEquipped,
-                Operator.HasWornItem or Operator.HasNotWornItem => Wears(id, wieldedOnly: false) == (op == Operator.HasWornItem),
-                Operator.HasWieldedItem or Operator.HasNotWieldedItem => Wears(id, wieldedOnly: true) == (op == Operator.HasWieldedItem),
+                Operator.HasWornItem => Wears(id, wieldedOnly: false),
+                Operator.HasNotWornItem => !Wears(id, wieldedOnly: false),
+                Operator.HasWieldedItem => Wears(id, wieldedOnly: true),
+                Operator.HasNotWieldedItem => !Wears(id, wieldedOnly: true),
                 Operator.MustNotAlliedCombat or Operator.MustAlliedCombat => alliedCombat == (op == Operator.MustAlliedCombat),
                 Operator.ObtainedItem => true,
-                _ when (CharacterStat)requirement.StatNumber == CharacterStat.AMS => ItemTemplate.EvaluateRequirement(attackRating, requirement),
+                _ when ItemTemplate.IsStatComparison(requirement) && (CharacterStat)requirement.StatNumber == CharacterStat.AMS => ItemTemplate.EvaluateRequirement(attackRating, requirement),
                 Operator.HasRunningNano or Operator.HasNotRunningNano => nanoIds.Contains(id) == (op == Operator.HasRunningNano),
                 Operator.HasRunningNanoLine or Operator.HasNotRunningNanoLine => nanoLines.Contains(id) == (op == Operator.HasRunningNanoLine),
-                Operator.HasFormula or Operator.HasNotFormula => uploaded.Contains(id) == (op == Operator.HasFormula),
+                Operator.HasFormula or Operator.HasNotFormula => RequirementPredicates.EvaluateFormula(op, id, uploaded.Contains(id), templates),
                 Operator.FlyingAllowed => flyingAllowed,
                 Operator.MustBeAbleToTeleport => canTeleport,
                 _ => null
             };
         }
 
-        bool Wears(int id, bool wieldedOnly) => equipment.Any(slot => (!wieldedOnly || slot.Page == IdentityType.WeaponPage)
-            && (slot.Item.LowId == id || slot.Item.HighId == id));
+        bool? Wears(int id, bool wieldedOnly) => (wieldedOnly ? weaponReady : armorReady)
+            ? equipment.Any(slot => PlayerInventory.MatchesEquipment(slot.Page, slot.Slot, slot.Item, id, wieldedOnly))
+            : null;
     }
 
     private IEnumerable<ProgressionEquipment> EnumerateProgressionEquipment()

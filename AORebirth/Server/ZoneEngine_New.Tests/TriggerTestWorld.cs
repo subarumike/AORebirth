@@ -40,15 +40,16 @@ namespace ZoneEngine_New.Tests
         public RecordingZoneSession SecondSession => (RecordingZoneSession)Second.Session!;
 
         public TriggerTestWorld(StaticObjectStateMachineCatalog? catalog = null, TeamService? teams = null,
-            IItemBuilder? items = null, bool trackPlayers = false)
+            IItemBuilder? items = null, bool trackPlayers = false,
+            int playfieldId = 1, IGameData? data = null, IItemTemplateCatalog? templates = null)
         {
             Playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
-            Locality = new PlayfieldLocality(1, null);
+            Locality = new PlayfieldLocality(playfieldId, null);
             // The real constructor initializes door ownership/LOS. No geometry, database or native collision is needed.
-            var gameData = new StubGameData(HashItemCatalog.Parse(null), mobs: new Dictionary<string, MobTemplate>());
+            var gameData = data ?? new StubGameData(HashItemCatalog.Parse(null), mobs: new Dictionary<string, MobTemplate>());
             World = (PlayfieldWorldSimulation)Activator.CreateInstance(typeof(PlayfieldWorldSimulation),
                 BindingFlags.Instance | BindingFlags.NonPublic, binder: null,
-                args: new object?[] { 1, null, null, null, gameData, new StubLogger() }, culture: null)!;
+                args: new object?[] { playfieldId, null, null, null, gameData, new StubLogger() }, culture: null)!;
             var access = new WorldSimulationAccess { Instance = World };
             var services = new ServiceCollection()
                 .AddSingleton(Playfield).AddSingleton(Registry).AddSingleton(Locality).AddSingleton(access)
@@ -64,6 +65,16 @@ namespace ZoneEngine_New.Tests
                 .AddSingleton<AreaTriggerService>();
             if (teams != null)
                 services.AddSingleton(teams);
+            if (templates != null && items != null)
+            {
+                // Inventory uses its real dirty tracking without a background database writer.
+                var flush = (InventoryFlushService)RuntimeHelpers.GetUninitializedObject(typeof(InventoryFlushService));
+                typeof(InventoryFlushService).GetField("_disposed", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(flush, true);
+                services.AddSingleton(templates).AddSingleton(new HashItemMinter(gameData, templates, items)).AddSingleton(flush);
+                SetField("<ResourceId>k__BackingField", playfieldId);
+                SetField("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield, Instance = playfieldId });
+            }
             if (trackPlayers)
             {
                 _players = new Dictionary<int, Player>();

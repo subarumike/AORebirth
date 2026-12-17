@@ -32,19 +32,21 @@ public sealed class SkillTrainingTests
     }
 
     [TestMethod]
-    public void One_packet_charges_the_whole_raise_once_from_stored_ip()
+    public void One_packet_charges_the_whole_raise_once_through_used_ip()
     {
         Player player = SolitusSoldier();
 
         Assert.IsTrue(SkillTraining.TryTrain(player, Pairs((CharacterStat.Strength, 7), (CharacterStat.MartialArts, 6)), SkillCatalog.Default));
 
-        Assert.AreEqual(1478, player.Stats.GetOrZero(CharacterStat.IP, StatDetail.Base));
+        Assert.AreEqual(1478, player.AvailableIp);
+        Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.IP, StatDetail.Base));
+        Assert.AreEqual(22, player.Stats.GetOrZero(CharacterStat.UsedIP, StatDetail.Base));
         Assert.AreEqual(7, player.Stats.GetOrZero(CharacterStat.Strength, StatDetail.Base));
         Assert.AreEqual(6, player.Stats.GetOrZero(CharacterStat.MartialArts, StatDetail.Base));
         Assert.AreEqual(7, player.Stats.GetOrZero(CharacterStat.MartialArts), "floor((0.2*7 + 0.5*6 + 0.3*6) / 4) = 1 trickle");
 
         Assert.IsTrue(SkillTraining.TryTrain(player, Pairs((CharacterStat.MartialArts, 7)), SkillCatalog.Default));
-        Assert.AreEqual(1466, player.Stats.GetOrZero(CharacterStat.IP, StatDetail.Base), "prices base 6, not the trickled 7");
+        Assert.AreEqual(1466, player.AvailableIp, "prices base 6, not the trickled 7");
     }
 
     [TestMethod]
@@ -91,13 +93,13 @@ public sealed class SkillTrainingTests
     {
         Player soldier = SolitusSoldier();
         Assert.IsTrue(SkillTraining.TryTrain(soldier, Pairs((CharacterStat.Pistol, 8)), SkillCatalog.Default));
-        Assert.AreEqual(1500 - (5 + 6 + 7), soldier.Stats.GetOrZero(CharacterStat.IP, StatDetail.Base));
+        Assert.AreEqual(1500 - (5 + 6 + 7), soldier.AvailableIp);
 
         Player atrox = SolitusSoldier();
         atrox.Stats.Set(CharacterStat.Breed, (int)Breed.Atrox, StatDetail.Base);
         atrox.Stats.Set(CharacterStat.Strength, 15, StatDetail.Base);
         Assert.IsTrue(SkillTraining.TryTrain(atrox, Pairs((CharacterStat.Strength, 17)), SkillCatalog.Default));
-        Assert.AreEqual(1500 - (15 + 16), atrox.Stats.GetOrZero(CharacterStat.IP, StatDetail.Base));
+        Assert.AreEqual(1500 - (15 + 16), atrox.AvailableIp);
     }
 
     [TestMethod]
@@ -136,7 +138,7 @@ public sealed class SkillTrainingTests
         AssertUntouched(player, strength: 6);
 
         Assert.IsTrue(SkillTraining.TryTrain(player, Pairs((CharacterStat.Pistol, 10), (CharacterStat.Strength, 9)), SkillCatalog.Default));
-        Assert.AreEqual(1500 - (5 + 6 + 7 + 8 + 9) - 2 * (6 + 7 + 8), player.Stats.GetOrZero(CharacterStat.IP, StatDetail.Base));
+        Assert.AreEqual(1500 - (5 + 6 + 7 + 8 + 9) - 2 * (6 + 7 + 8), player.AvailableIp);
 
         Player overCap = SolitusSoldier();
         overCap.Stats.Set(CharacterStat.Pistol, 20, StatDetail.Base);
@@ -185,7 +187,7 @@ public sealed class SkillTrainingTests
     public void Rejections_report_the_reason_with_cost_and_ip()
     {
         Player player = SolitusSoldier();
-        player.Stats.Set(CharacterStat.IP, 10, StatDetail.Base);
+        player.Stats.Set(CharacterStat.UsedIP, 1490, StatDetail.Base);
 
         Assert.IsFalse(SkillTraining.TryTrain(player, Pairs((CharacterStat.Pistol, 8)), SkillCatalog.Default, out string? rejection));
         Assert.AreEqual("cost 18 exceeds ip 10 (short 8)", rejection);
@@ -315,7 +317,8 @@ public sealed class SkillTrainingTests
         player.Stats.Set(CharacterStat.Profession, (int)Profession.Soldier, StatDetail.Base);
         player.Stats.Set(CharacterStat.Level, 1, StatDetail.Base);
         player.Stats.Set(CharacterStat.TitleLevel, 1, StatDetail.Base);
-        player.Stats.Set(CharacterStat.IP, 1500, StatDetail.Base);
+        player.Stats.Set(CharacterStat.IP, 0, StatDetail.Base);
+        player.Stats.Set(CharacterStat.IP, 1500, StatDetail.Bonus);
         for (CharacterStat ability = CharacterStat.Strength; ability <= CharacterStat.Psychic; ability++)
             player.Stats.Set(ability, 6, StatDetail.Base);
         for (CharacterStat skill = CharacterStat.MartialArts; skill <= CharacterStat.NanoAC; skill++)
@@ -325,7 +328,7 @@ public sealed class SkillTrainingTests
 
     static void AssertUntouched(Player player, int strength)
     {
-        Assert.AreEqual(1500, player.Stats.GetOrZero(CharacterStat.IP, StatDetail.Base));
+        Assert.AreEqual(1500, player.AvailableIp);
         Assert.AreEqual(strength, player.Stats.GetOrZero(CharacterStat.Strength, StatDetail.Base));
         Assert.AreEqual(5, player.Stats.GetOrZero(CharacterStat.MartialArts, StatDetail.Base));
         Assert.AreEqual(5, player.Stats.GetOrZero(CharacterStat.Pistol, StatDetail.Base));

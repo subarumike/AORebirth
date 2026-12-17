@@ -208,7 +208,7 @@ namespace ZoneEngine_New.Core.Inventory
                     return true;
             }
 
-            if (!CanBeginUse(player))
+            if (!CanBeginUse(player, activeSlot: slotIdentity))
                 return false;
             return ExecuteUse(player, slotIdentity, inventoryRepository, items);
         }
@@ -218,12 +218,16 @@ namespace ZoneEngine_New.Core.Inventory
             => Identity.Type == IdentityType.Container && Identity.Instance != 0 && Can(CanFlags.Use);
 
         /// <summary>Gates checked when a use starts: <see cref="CanStillUse"/> plus the ToUse requirements.</summary>
-        public bool CanBeginUse(Player player, Character? target = null)
+        public bool CanBeginUse(Player player, Character? target = null, Identity? activeSlot = null)
             => CanStillUse(player)
-                && Definition.MeetsActionRequirements(stat => player.Stats.Get(stat), ActionType.ToUse,
-                    ItemTemplate.WithActionTarget(player.ResolvePerkRequirement, player, target ?? player),
-                    target == null ? null : stat => target.Stats.Get(stat),
-                    target == null ? null : ItemTemplate.WithActionTarget(target.ResolveRequirement, player, target));
+                && Definition.MeetsActionRequirements(
+                    new RequirementSubject(stat => player.Stats.Get(stat),
+                        ItemTemplate.WithActionTarget(player.ResolvePerkRequirement, player, target ?? player),
+                        stat => player.Stats.Get(stat, StatDetail.Base)), ActionType.ToUse,
+                    target == null ? null : new RequirementSubject(stat => target.Stats.Get(stat),
+                        ItemTemplate.WithActionTarget(target.ResolveRequirement, player, target),
+                        stat => target.Stats.Get(stat, StatDetail.Base)), activeSlot)
+                && Definition.CanBindUseRequirements(target ?? player, player, activeSlot: activeSlot);
 
         /// <summary>
         /// Gates checked again when a delayed use completes. ToUse requirements are not among them: met when the use

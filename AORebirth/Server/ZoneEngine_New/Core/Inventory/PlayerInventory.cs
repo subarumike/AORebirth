@@ -18,7 +18,10 @@ namespace ZoneEngine_New.Core.Inventory
     {
         public const int BackpackCapacity = 21;
 
-        public const int BankCapacity = 104;
+        // The client allocates 102 positions. Two more positions were previously
+        // writable by this server. Keep those rows for ownership and recovery only.
+        public const int BankCapacity = 102;
+        const int PreviousBankCapacity = 104;
 
         /// <summary>Matches the legacy OverflowInventoryPage geometry (64 slots starting at 0).</summary>
         public const int OverflowCapacity = 0x40;
@@ -170,7 +173,7 @@ namespace ZoneEngine_New.Core.Inventory
                 IdentityType.ImplantPage => Implant,
                 IdentityType.SocialPage => Social,
                 IdentityType.OverflowWindow => Overflow,
-                IdentityType.BankByRef => Bank.IsHydrated ? Bank : null,
+                IdentityType.BankByRef => Bank.IsHydrated && (uint)placement < BankCapacity ? Bank : null,
                 _ => null
             };
 
@@ -637,25 +640,37 @@ namespace ZoneEngine_New.Core.Inventory
             if (!IsHydrated)
                 CreatePages(characterId);
 
-            if (Bank.IsHydrated)
+            if (Bank.IsHydrated || Bank.Identity.Instance != characterId)
                 return;
 
-            Bank.Content.Clear();
+            // Validate the whole snapshot before exposing any free slot. A skipped
+            // occupied position could otherwise be reused by the next deposit.
+            var loaded = new Dictionary<int, Item>();
+            var instances = new HashSet<int>();
             foreach (ItemInstanceRecord row in repository.GetBankItems(characterId))
             {
-                if (!items.TryFromInstanceRecord(row, out Item content))
-                    continue;
-
-                Bank.Add(row.ContainerPlacement, content);
+                if (row.ContainerType != (int)IdentityType.BankByRef || row.ContainerInstance != characterId
+                    || (uint)row.ContainerPlacement >= PreviousBankCapacity
+                    || row.InstanceId <= 0 || !instances.Add(row.InstanceId)
+                    || !items.TryFromInstanceRecord(row, out Item content)
+                    || !loaded.TryAdd(row.ContainerPlacement, content))
+                    return;
             }
 
+            // Keep saved positions 102 and 103 in the owner's existing collection.
+            // Only hydration may restore them. Container.Add and FindFreeSlot remain bounded.
+            Bank.Content.Clear();
+            foreach (var pair in loaded)
+                Bank.Content.Add(pair.Key, pair.Value);
             Bank.IsHydrated = true;
         }
 
         public BankMessage BuildBankMessage(Identity owner)
         {
-            BankSlot[] slots = Bank.Content
-                .OrderBy(static pair => pair.Key)
+            if (owner.Instance != Bank.Identity.Instance)
+                throw new ArgumentException("Bank owner does not match the inventory.", nameof(owner));
+
+            BankSlot[] slots = Bank.EnumerateSlots()
                 .Select(pair =>
                 {
                     Item item = pair.Value;
@@ -679,9 +694,7 @@ namespace ZoneEngine_New.Core.Inventory
             return new BankMessage
             {
                 Identity = owner,
-                BankSlots = slots,
-                Unknown1 = 0,
-                Unknown2 = Identity.None
+                BankSlots = slots
             };
         }
 
@@ -1162,31 +1175,34 @@ namespace ZoneEngine_New.Core.Inventory
         }
 
         /// <summary>
-        /// True when an item of template <paramref name="itemId"/> (low or high id) is equipped: on the weapon page when
-        /// <paramref name="wieldedOnly"/>, else on the weapon, armor or implant page. Social clothing never counts.
-        /// <paramref name="ignore"/> and <paramref name="ignoreToo"/> are items being moved, which do not count where
-        /// they stand (moving a one-only item between hands, or swapping, must not be blocked by the item itself).
+        /// Tests the occupied armor or weapon slots for the low ID published in the inventory row.
+        /// Exclude both participants while validating a move. Unknown inventory cannot prove absence.
         /// </summary>
-        public bool IsEquipped(int itemId, bool wieldedOnly, Item? ignore = null, Item? ignoreToo = null)
+        public bool? IsEquipped(int itemId, bool wieldedOnly, Item? ignore = null, Item? ignoreToo = null)
         {
             if (!IsHydrated)
-                return false;
+                return null;
 
-            foreach (Container page in WornPages())
+            Container page = wieldedOnly ? Equipment : Armor;
+            if (!page.IsHydrated)
+                return null;
+
+            foreach (var (slot, item) in page.Content)
             {
-                if (wieldedOnly && !ReferenceEquals(page, Equipment))
+                if (ReferenceEquals(item, ignore) || ReferenceEquals(item, ignoreToo))
                     continue;
-                foreach (Item item in page.Content.Values)
-                {
-                    if (ReferenceEquals(item, ignore) || ReferenceEquals(item, ignoreToo))
-                        continue;
-                    if (item.LowId == itemId || item.HighId == itemId)
-                        return true;
-                }
+                if (MatchesEquipment(page.Identity.Type, slot, item, itemId, wieldedOnly))
+                    return true;
             }
 
             return false;
         }
+
+        // Gamecode +47390 compares the first ACG word and checks the global placement class.
+        internal static bool MatchesEquipment(IdentityType page, int slot, Item item, int itemId, bool wieldedOnly) =>
+            item.LowId == itemId && (wieldedOnly
+                ? page == IdentityType.WeaponPage && slot is >= 0 and < 16
+                : page == IdentityType.ArmorPage && slot is >= 16 and < 32);
 
         /// <summary>Every equipped item: weapons, armor and implants (not social clothing).</summary>
         /// <summary>Equipped items that take effect; <paramref name="includeIneffective"/> adds those a playshift requirement holds off.</summary>

@@ -200,12 +200,28 @@ namespace ZoneEngine_New.Core.Inventory
 
         static bool OpenBank(Player player, IInventoryRepository inventoryRepository, IItemBuilder items)
         {
-            if (player.Session == null)
+            var session = player.Session;
+            if (session?.State != Network.SessionState.InPlay || !ReferenceEquals(session.Player, player)
+                || player.IsDead || player.IsPersistenceQuarantined)
                 return false;
 
             int characterId = player.Identity.Instance;
             player.Inventory.EnsureBankHydrated(characterId, inventoryRepository, items);
-            player.Session.Send(player.Inventory.BuildBankMessage(player.Identity));
+            if (!ReferenceEquals(player.Session, session) || session.State != Network.SessionState.InPlay
+                || !ReferenceEquals(session.Player, player))
+                return false;
+
+            Container bank = player.Inventory.Bank;
+            if (!bank.IsHydrated || bank.Identity.Instance != characterId)
+            {
+                RequirementFeedback.SendText(player, "Your bank could not be loaded safely.");
+                return false;
+            }
+
+            BankMessage message = player.Inventory.BuildBankMessage(player.Identity);
+            session.Send(message);
+            if (message.BankSlots.Length < bank.Content.Count)
+                RequirementFeedback.SendText(player, "Some saved items are outside the bank window. They remain stored in your bank.");
             return true;
         }
 

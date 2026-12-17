@@ -97,6 +97,11 @@ namespace ZoneEngine_New.Core.Nanos
                 (Buff buff, ItemSpell spell) = due[i];
                 if (!character.TryGetBuff(buff.Id, out Buff? active) || !ReferenceEquals(buff, active))
                     continue;
+                if (Buff.IsScheduledModifier(spell))
+                {
+                    character.AdmitTimedModifier(buff, spell);
+                    continue;
+                }
                 // Attributed to the caster while it is still here; otherwise the owner takes it.
                 Character? source = registry.TryGet(buff.Source, out Dynel? dynel) && dynel is Character caster
                     ? caster
@@ -719,16 +724,19 @@ namespace ZoneEngine_New.Core.Nanos
         internal static bool MeetsPaidRecipientRequirements(NpcCharacter source, Player target, ItemTemplate template,
             bool usesNativeRecipientRequirements = false)
         {
-            if (!template.MeetsActionRequirements(stat => target.Stats.Get(stat), ActionType.PlayShiftRequirements,
+            if (!template.CanBindUseRequirements(target, source)
+                || !template.MeetsActionRequirements(stat => target.Stats.Get(stat), ActionType.PlayShiftRequirements,
                 target.ResolveRequirement))
                 return false;
 
             if (usesNativeRecipientRequirements)
-                return template.MeetsActionRequirements(stat => target.Stats.Get(stat), ActionType.ToUse, target.ResolveRequirement);
+                return template.MeetsRecipientRequirements(source, target);
 
             var recipient = new RequirementSubject(stat => target.Stats.Get(stat),
                 ItemTemplate.WithActionTarget(target.ResolveRequirement, source, target));
-            return template.MeetsTargetActionRequirements(ActionType.ToUse, recipient);
+            var provider = new RequirementSubject(stat => source.Stats.Get(stat),
+                ItemTemplate.WithActionTarget(source.ResolveRequirement, source, target));
+            return template.MeetsTargetActionRequirements(ActionType.ToUse, provider, recipient);
         }
 
         /// <summary>Applies a reviewed passive environment effect using existing NCU and announcement machinery.</summary>
@@ -812,6 +820,8 @@ namespace ZoneEngine_New.Core.Nanos
             Action<IReadOnlyList<ActiveNanoRecord>>? persistAdmission = null,
             bool paidServiceHeal = false)
         {
+            if (!Buff.CanBindScaled(spell, target))
+                return false;
             bool isHostileApplication = spell.IsHostile && !beneficialApplication;
             if (!gmApply)
             {
@@ -1216,11 +1226,12 @@ namespace ZoneEngine_New.Core.Nanos
                     stat => caster.Stats.Get(stat),
                     ActionType.ToUse,
                     resolve: ItemTemplate.WithActionTarget(
-                        caster is Player casterPlayer ? casterPlayer.ResolvePerkRequirement : null, caster, recipient),
+                        caster.ResolveRequirement, caster, recipient),
                     getTargetStat: recipient == null ? null : stat => recipient.Stats.Get(stat),
                     resolveTarget: recipient == null
                         ? null
-                        : ItemTemplate.WithActionTarget(recipient.ResolveRequirement, caster, recipient)),
+                        : ItemTemplate.WithActionTarget(recipient.ResolveRequirement, caster, recipient))
+                    && (recipient == null || spell.CanBindUseRequirements(recipient, caster)),
                 TargetExists = recipient != null,
                 TargetIsDead = recipient?.IsDead == true,
                 CurrentNano = caster.Stats.GetOrZero(CharacterStat.CurrentNano),
@@ -1705,6 +1716,10 @@ namespace ZoneEngine_New.Core.Nanos
 
             // End effects run after the clear: an OnTerminate that recasts the same nano (Minor Regeneration of
             // Health and Nano 291081) lands a fresh copy the client must not then see removed.
+            // A source added and removed before the first queue drain never
+            // published a bonus. Recomputing unrelated vitals here would be premature.
+            if (buff.BonusesApplied && buff.TerminateSpells.Count != 0 && !owner.IsDead)
+                owner.SettleBuffBonuses();
             ExecuteBuffEnd(owner, buff);
         }
 
@@ -1846,24 +1861,12 @@ namespace ZoneEngine_New.Core.Nanos
                 return " failedReqs=(no ToUse action)";
 
             var parts = new List<string>();
-            Character subject = caster;
-            foreach (ItemRequirement requirement in action.Requirements)
+            var failed = spell.UnmetActionRequirements(stat => caster.Stats.Get(stat), ActionType.ToUse,
+                ItemTemplate.WithActionTarget(caster.ResolveRequirement, caster, recipient),
+                recipient == null ? null : stat => recipient.Stats.Get(stat),
+                recipient == null ? null : ItemTemplate.WithActionTarget(recipient.ResolveRequirement, caster, recipient));
+            foreach (var (requirement, have, onTarget) in failed)
             {
-                if (ItemTemplate.IsRequirementLinkOperator(requirement))
-                    continue;
-                if (ItemTemplate.IsSubjectSelector(requirement))
-                {
-                    subject = (Operator)requirement.Operator is Operator.OnTarget or Operator.OnFightingTarget
-                        ? recipient ?? caster
-                        : caster;
-                    continue;
-                }
-
-                Character reader = subject;
-                int have = reader.Stats.Get((CharacterStat)requirement.StatNumber);
-                if (ItemTemplate.EvaluateLeaf(requirement, stat => reader.Stats.Get(stat)))
-                    continue;
-
                 parts.Add(
                     string.Format(
                         CultureInfo.InvariantCulture,
@@ -1874,7 +1877,7 @@ namespace ZoneEngine_New.Core.Nanos
                         requirement.Operator,
                         requirement.Value,
                         requirement.ChildOperator,
-                        ReferenceEquals(reader, caster) ? string.Empty : " onTarget"));
+                        onTarget ? " onTarget" : string.Empty));
             }
 
             return parts.Count == 0

@@ -360,7 +360,12 @@ namespace ZoneEngine_New.Core.Entities
                 Operator.IsPerkLocked => PerkLocks.IsLocked(id, DateTime.UtcNow),
                 Operator.IsPerkUnlocked => !PerkLocks.IsLocked(id, DateTime.UtcNow),
                 Operator.IsPetOverEquipped => OwnedPets.All.Any(pet => pet.Pet?.IsOverEquipped == true),
-                Operator.MustBeInRaid => Playfield?.GetService<TeamService>()?.HasRaidMembership(this) == true,
+                Operator.SameAsSelectedTarget => RequirementPredicates.SelectedStat(this, (CharacterStat)requirement.StatNumber),
+                RequirementPredicates.InGrace => Playfield == null ? null : SuppressionGas.InGrace,
+                RequirementPredicates.MinimumFreeSlots or RequirementPredicates.NoVehicle or RequirementPredicates.NoEquipment
+                    => RequirementPredicates.Inventory(Inventory, (Operator)requirement.Operator, id),
+                RequirementPredicates.InRaid => Playfield?.GetService<TeamService>() is { } teams
+                    ? teams.HasRaidMembership(this) : null,
                 // Value is the item id. Social clothing is never equipped for these (PlayerInventory.IsEquipped).
                 Operator.HasWornItem => Inventory.IsEquipped(id, wieldedOnly: false),
                 Operator.HasNotWornItem => !Inventory.IsEquipped(id, wieldedOnly: false),
@@ -1025,7 +1030,7 @@ namespace ZoneEngine_New.Core.Entities
             _wornShadowBreedItemId = Stats.GetOrZero(CharacterStat.ShadowBreedTemplate, StatDetail.Base);
             _perkTemplates = ResolvePerkTemplates(TrainedPerks.Snapshot(), _wornShadowBreedItemId);
             RebasePerkActions();
-            RebasePerkPulses();
+            RebasePerkEffects();
         }
 
         ItemTemplate[] ResolvePerkTemplates(IReadOnlyList<int> perkIds, int shadowBreedItemId)
@@ -1423,9 +1428,10 @@ namespace ZoneEngine_New.Core.Entities
                 return "perk action no longer held";
             if (IsPerkActionLocked(use.Template))
                 return PerkLockedFailure;
-            if (starting && !use.Template.MeetsActionRequirements(stat => PerkActionStat(stat, use.Target),
+            if (starting && (!use.Template.MeetsActionRequirements(stat => PerkActionStat(stat, use.Target),
                 ActionType.ToUse, ItemTemplate.WithActionTarget(ResolvePerkRequirement, this, use.Target),
-                stat => use.Target.Stats.Get(stat), ItemTemplate.WithActionTarget(use.Target.ResolveRequirement, this, use.Target)))
+                stat => use.Target.Stats.Get(stat), ItemTemplate.WithActionTarget(use.Target.ResolveRequirement, this, use.Target))
+                || !use.Template.CanBindUseRequirements(use.Target, this)))
                 return UseRequirementsFailure;
             if (!ReferenceEquals(use.Target, this))
             {
@@ -1666,59 +1672,110 @@ namespace ZoneEngine_New.Core.Entities
         }
 
 
-        /// <summary>
-        /// A perk's pulsing OnWear cast: Duration -1 with an Interval in centiseconds, e.g. Bureaucrat Directorship 223630
-        /// TeamCastNano every 180 s and Commanding Presence 210931 every 60 s. Each tier's function requires HasPerk of its
-        /// tier and not the next, so only the highest trained tier fires.
-        /// </summary>
+        // Cache owners only. A level or profession change can suppress a still-trained rank.
+        ItemTemplate[] _resistancePerks = [];
+
+        internal int TrainedStrainResist(int strain)
+        {
+            int total = 0;
+            foreach (ItemTemplate perk in _resistancePerks)
+            {
+                if (perk.MeetsActionRequirements(stat => Stats.Get(stat), ActionType.ToWear, ResolvePerkRequirement))
+                    total += StrainResist(perk.SpellList[EventType.OnWear], strain);
+            }
+
+            return total;
+        }
+
+        // The evidenced recurring Hit is a fixed, positive wearer nano restore. Do not
+        // admit damage, random ranges or other targets to the trained pulse clock.
+        static bool IsNanoRestorePulse(ItemSpell spell)
+            => spell.Is(FunctionType.Hit) && spell.TickCount == -1 && spell.TickInterval > 0
+                && spell.Target == (int)ItemTarget.Wearer && spell.ArgumentCount == 4
+                && spell.TryReadInt(0, out int stat) && stat == (int)CharacterStat.CurrentNano
+                && spell.TryReadInt(1, out int low) && low > 0
+                && spell.TryReadInt(2, out int high) && high == low
+                && spell.TryReadInt(3, out int type) && type == 0
+                // Select only rank-based alternatives here. Dynamic wear conditions run at tick time.
+                && spell.Requirements.Exists(r => (Operator)r.Operator == Operator.HasPerk)
+                && spell.Requirements.TrueForAll(r => (Operator)r.Operator is Operator.HasPerk or Operator.Not or Operator.And);
+
         readonly record struct PerkPulse(int PerkItemId, int SpellIndex, ItemTemplate Perk, ItemSpell Spell, TimeSpan Interval);
 
         const double CentisecondsPerMillisecond = 0.1;
 
         PerkPulse[] _perkPulses = [];
         DateTime[] _perkPulseDueUtc = [];
-        DateTime _nextPerkPulseUtc = DateTime.MaxValue;
+        internal DateTime NextPerkPulseUtc { get; private set; } = DateTime.MaxValue;
 
         /// <summary>
-        /// Rebuilds the pulse list from <see cref="_perkTemplates"/> (one entry per perk item, though each trained tier
-        /// lists it again). A pulse that was already scheduled keeps its time; a new one fires on the next tick.
+        /// Keep the deadline of an unchanged row. New recurring Hits wait a full interval.
+        /// Preserve the existing first-tick behavior of perk casts.
         /// </summary>
-        void RebasePerkPulses()
+        void RebasePerkEffects()
         {
             var previous = new Dictionary<(int, int), DateTime>();
             for (int i = 0; i < _perkPulses.Length; i++)
                 previous[(_perkPulses[i].PerkItemId, _perkPulses[i].SpellIndex)] = _perkPulseDueUtc[i];
 
+            var resistance = new List<ItemTemplate>();
             var pulses = new List<PerkPulse>();
             var seen = new HashSet<int>();
             foreach (ItemTemplate perk in _perkTemplates)
             {
                 if (!seen.Add(perk.Id) || !perk.SpellList.TryGetValue(EventType.OnWear, out List<ItemSpell>? wear))
                     continue;
+
+                // PerkTemplates also includes the shadowbreed. Only a completed rank
+                // owns trained effects, even if the same template occurs twice.
+                bool trained = PerkCatalog.TryGetPerkId(perk.Id, out int rank) && TrainedPerks.Contains(rank);
+                if (trained && wear.Exists(s => s.Is(FunctionType.ResistNanoStrain)))
+                    resistance.Add(perk);
+
+                PerkPulse? restore = null;
+                bool ambiguous = false;
                 for (int i = 0; i < wear.Count; i++)
                 {
                     ItemSpell spell = wear[i];
                     if (spell.TickCount < 0 && spell.TickInterval > 0 && WearCastNano.IsCastFunction(spell))
                         pulses.Add(new PerkPulse(perk.Id, i, perk, spell,
                             TimeSpan.FromMilliseconds(spell.TickInterval / CentisecondsPerMillisecond)));
+                    else if (trained && IsNanoRestorePulse(spell)
+                        && ItemTemplate.MeetsRequirements(spell.Requirements, stat => Stats.Get(stat), ResolvePerkRequirement))
+                    {
+                        // HasPerk tier selectors are exclusive. A broken prefix on
+                        // reload must not grant multiple tiers or pick one arbitrarily.
+                        ambiguous |= restore.HasValue;
+                        restore = new PerkPulse(perk.Id, i, perk, spell,
+                            TimeSpan.FromMilliseconds(spell.TickInterval / CentisecondsPerMillisecond));
+                    }
                 }
+
+                if (!ambiguous && restore is { } selected)
+                    pulses.Add(selected);
             }
 
+            _resistancePerks = resistance.ToArray();
+            DateTime nowUtc = DateTime.UtcNow;
             _perkPulses = pulses.ToArray();
             _perkPulseDueUtc = new DateTime[_perkPulses.Length];
             for (int i = 0; i < _perkPulses.Length; i++)
-                _perkPulseDueUtc[i] = previous.TryGetValue((_perkPulses[i].PerkItemId, _perkPulses[i].SpellIndex), out DateTime due)
-                    ? due : DateTime.MinValue;
-            _nextPerkPulseUtc = _perkPulseDueUtc.Length == 0 ? DateTime.MaxValue : _perkPulseDueUtc.Min();
+            {
+                PerkPulse pulse = _perkPulses[i];
+                if (!previous.TryGetValue((pulse.PerkItemId, pulse.SpellIndex), out DateTime due))
+                    due = pulse.Spell.Is(FunctionType.Hit) ? nowUtc + pulse.Interval : DateTime.MinValue;
+                _perkPulseDueUtc[i] = due;
+            }
+
+            NextPerkPulseUtc = _perkPulseDueUtc.Length == 0 ? DateTime.MaxValue : _perkPulseDueUtc.Min();
         }
 
         /// <summary>Fires each due perk pulse whose perk and function requirements pass, then schedules its next one.</summary>
-        void TickPerkPulses()
+        internal void TickPerkPulses(DateTime nowUtc)
         {
             if (_perkPulses.Length == 0 || IsDead || Playfield == null)
                 return;
-            DateTime nowUtc = DateTime.UtcNow;
-            if (nowUtc < _nextPerkPulseUtc)
+            if (nowUtc < NextPerkPulseUtc)
                 return;
             IInventoryRepository? inventory = Playfield.GetService<IInventoryRepository>();
             if (inventory == null)
@@ -1735,7 +1792,14 @@ namespace ZoneEngine_New.Core.Entities
                         && ItemTemplate.MeetsRequirements(pulse.Spell.Requirements, stat => Stats.Get(stat), ResolvePerkRequirement))
                     {
                         using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("perk.pulse", pulse.PerkItemId))
-                            Nanos.NanoCastFunctions.TryExecute(this, this, pulse.Spell, _items, inventory);
+                        {
+                            if (!pulse.Spell.Is(FunctionType.Hit))
+                                Nanos.NanoCastFunctions.TryExecute(this, this, pulse.Spell, _items, inventory);
+                            else if (Stats.TryGetValue(CharacterStat.CurrentNano, out int current)
+                                && !StatCollection.IsUnset(current) && current >= 0
+                                && Stats.GetOrZero(CharacterStat.MaxNanoEnergy) > current)
+                                pulse.Perk.ExecutePeriodicSpell(this, this, pulse.Spell, inventory, _items);
+                        }
                     }
                 }
 
@@ -1743,7 +1807,7 @@ namespace ZoneEngine_New.Core.Entities
                     next = _perkPulseDueUtc[i];
             }
 
-            _nextPerkPulseUtc = next;
+            NextPerkPulseUtc = next;
         }
 
         /// <summary>
@@ -1821,7 +1885,7 @@ namespace ZoneEngine_New.Core.Entities
             }
 
             TickPerkLocks();
-            TickPerkPulses();
+            TickPerkPulses(DateTime.UtcNow);
             TickSelfTermination();
             SuppressionGas.Update(this, DateTime.UtcNow);
             if (QuestLog?.Quests.Values.Any(quest => quest.IsRewardPending

@@ -19,6 +19,9 @@ namespace ZoneEngine_New.Core.Nanos
 
         /// <summary>The target does not have enough free NCU.</summary>
         RefusedNotEnoughNcu,
+
+        /// <summary>A scaled running effect lacks a valid target value or lifetime.</summary>
+        RefusedInvalidModifier,
     }
 
     /// <summary>
