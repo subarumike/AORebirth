@@ -129,6 +129,12 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(row);
             try
             {
+                // A bank snapshot names both endpoints on the wire. Do not turn
+                // an unresolved persisted row into a placeholder or an empty slot.
+                if (row.ContainerType == (int)IdentityType.BankByRef
+                    && (!_catalog.TryGet(row.LowId, out _) || !_catalog.TryGet(row.HighId, out _)))
+                    throw new InvalidOperationException("Persisted bank item has an unresolved template endpoint.");
+
                 Identity identity = row.ItemType != 0
                     ? new Identity { Type = (IdentityType)row.ItemType, Instance = row.InstanceId }
                     : Identity.None;
@@ -207,6 +213,7 @@ namespace ZoneEngine_New.Core.Inventory
             return new ItemTemplate
             {
                 Id = low.Id,
+                IsNanoProgram = low.IsNanoProgram,
                 Name = low.Name,
                 Quality = quality,
                 Flags = low.Flags,
@@ -242,6 +249,7 @@ namespace ZoneEngine_New.Core.Inventory
             return new ItemTemplate
             {
                 Id = source.Id,
+                IsNanoProgram = source.IsNanoProgram,
                 Name = source.Name,
                 Quality = quality,
                 Flags = source.Flags,
@@ -312,7 +320,7 @@ namespace ZoneEngine_New.Core.Inventory
             ItemSpell copy = low.Copy();
             int reqCount = Math.Min(copy.Requirements.Count, high.Requirements.Count);
             for (int i = 0; i < reqCount; i++)
-                copy.Requirements[i].Value = LerpInt(low.Requirements[i].Value, high.Requirements[i].Value, factor);
+                copy.Requirements[i].Value = LerpRequirement(low.Requirements[i], high.Requirements[i], factor);
 
             int argCount = Math.Min(copy.Arguments.Count, high.Arguments.Count);
             for (int i = 0; i < argCount; i++)
@@ -354,17 +362,26 @@ namespace ZoneEngine_New.Core.Inventory
                 ItemAction copy = lowAction.Copy();
                 int reqCount = Math.Min(copy.Requirements.Count, highAction.Requirements.Count);
                 for (int i = 0; i < reqCount; i++)
-                {
-                    copy.Requirements[i].Value = LerpInt(
-                        lowAction.Requirements[i].Value,
-                        highAction.Requirements[i].Value,
-                        factor);
-                }
+                    copy.Requirements[i].Value = LerpRequirement(lowAction.Requirements[i], highAction.Requirements[i], factor);
 
                 result.Add(copy);
             }
 
             return result;
+        }
+
+        private static int LerpRequirement(ItemRequirement low, ItemRequirement high, float factor)
+        {
+            // Gamecode +cbe10/+cb909 rounds a positive equipment operand up at a half step.
+            if (low.StatNumber == high.StatNumber && low.Operator == high.Operator &&
+                (Operator)low.Operator is Operator.HasWornItem or Operator.HasNotWornItem
+                    or Operator.HasWieldedItem or Operator.HasNotWieldedItem)
+            {
+                double value = low.Value + factor * ((double)high.Value - low.Value);
+                return (int)Math.Round(value, MidpointRounding.AwayFromZero);
+            }
+
+            return LerpInt(low.Value, high.Value, factor);
         }
 
         /// <summary>

@@ -205,25 +205,54 @@ namespace ZoneEngine_New.Core.Inventory
         /// </param>
         /// <param name="getTargetStat">
         /// The action's target, for checks an OnTarget marker aims at it (Fists of Stellar Harmony: the target must
-        /// also be a Martial Artist). Null reads those checks from <paramref name="getStat"/>.
+        /// also be a Martial Artist). A missing selected target aborts evaluation.
         /// </param>
         public bool MeetsActionRequirements(Func<CharacterStat, int> getStat, ActionType actionType,
             Func<ItemRequirement, bool?>? resolve = null, Func<CharacterStat, int>? getTargetStat = null,
-            Func<ItemRequirement, bool?>? resolveTarget = null)
+            Func<ItemRequirement, bool?>? resolveTarget = null, Identity? activeSlot = null)
         {
             ArgumentNullException.ThrowIfNull(getStat);
+            return MeetsActionRequirements(new RequirementSubject(getStat, resolve), actionType,
+                getTargetStat == null ? null : new RequirementSubject(getTargetStat, resolveTarget), activeSlot);
+        }
 
-            ItemAction? action = null;
-            foreach (ItemAction candidate in Actions)
-            {
-                if (candidate.ActionType == (int)actionType)
-                {
-                    action = candidate;
-                    break;
-                }
-            }
+        internal bool MeetsActionRequirements(RequirementSubject actor, ActionType actionType,
+            RequirementSubject? target, Identity? activeSlot)
+        {
+            var action = Actions.Find(row => row.ActionType == (int)actionType);
+            return action == null || EvaluateProgram(action.Requirements, new(actor, actor, target,
+                Auxiliary: this, ActiveSlot: activeSlot, LiteralVisualProfession: IsNanoProgram && actionType == ActionType.ToUse)) == true;
+        }
 
-            return action == null || MeetsRequirements(action.Requirements, getStat, resolve, getTargetStat, resolveTarget);
+        // GenericCmd 5 calls the source's virtual +54. +81c30 and +88486 start
+        // a fresh group-5 frame on each item, both with the same initial actor.
+        internal bool MeetsItemPairRequirements(ItemTemplate destination, RequirementSubject actor)
+            => MeetsActionRequirements(actor, ActionType.UseItemOnItem, null, null)
+                && destination.MeetsActionRequirements(actor, ActionType.UseItemOnItem, null, null);
+
+        // +8a3c0 uses the character as initial subject and this item as auxiliary.
+        internal bool MeetsVicinityRequirements(Player actor, StaticDynel? owner = null)
+        {
+            var action = Actions.Find(row => row.ActionType == (int)ActionType.ToTriggerTargetInVicinity);
+            if (action == null)
+                return true;
+            var subject = new RequirementSubject(stat => actor.Stats.Get(stat), actor.ResolveRequirement,
+                stat => actor.Stats.Get(stat, StatDetail.Base));
+            return EvaluateProgram(action.Requirements, new(subject, subject, subject,
+                Auxiliary: this, PlacedOwner: owner)) == true;
+        }
+
+        // Child nano gates start on the recipient but retain the parent caster.
+        internal bool MeetsRecipientRequirements(Character caster, Character recipient)
+        {
+            var action = Actions.Find(row => row.ActionType == (int)ActionType.ToUse);
+            if (action == null)
+                return true;
+            var target = new RequirementSubject(stat => recipient.Stats.Get(stat),
+                WithActionTarget(recipient.ResolveRequirement, caster, recipient));
+            var origin = new RequirementSubject(stat => caster.Stats.Get(stat), caster.ResolveRequirement);
+            return EvaluateProgram(action.Requirements, new(target, origin, target, origin,
+                SecondarySubject(recipient, action.Requirements), LiteralVisualProfession: IsNanoProgram)) == true;
         }
 
         /// <summary>
@@ -238,43 +267,18 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(getStat);
 
             ItemAction? action = Actions.Find(candidate => candidate.ActionType == (int)actionType);
-            if (action == null || MeetsRequirements(action.Requirements, getStat, resolve, getTargetStat, resolveTarget))
+            if (action == null)
                 return [];
 
+            var actor = new RequirementSubject(getStat, resolve);
+            var context = new RequirementContext(actor, actor,
+                getTargetStat == null ? null : new RequirementSubject(getTargetStat, resolveTarget), Auxiliary: this,
+                LiteralVisualProfession: IsNanoProgram && actionType == ActionType.ToUse);
             var unmet = new List<UnmetRequirement>();
-            bool onTarget = false;
-            foreach (ItemRequirement requirement in action.Requirements)
-            {
-                // A selector holds until the next selector (see TryEvaluatePostfix).
-                if (IsRequirementLinkOperator(requirement))
-                    continue;
-                if (IsSubjectSelector(requirement))
-                {
-                    onTarget = (Operator)requirement.Operator is Operator.OnTarget or Operator.OnFightingTarget
-                        && getTargetStat != null;
-                    continue;
-                }
-
-                bool leafOnTarget = onTarget && !IsEventCriterion(requirement);
-                Func<CharacterStat, int> reader = leafOnTarget ? getTargetStat! : getStat;
-                if (!EvaluateLeaf(requirement, reader, leafOnTarget ? resolveTarget ?? resolve : resolve))
-                    unmet.Add(new UnmetRequirement(requirement, reader((CharacterStat)requirement.StatNumber), leafOnTarget));
-                if (requirement.ChildOperator != 0)
-                    onTarget = false;
-            }
-
-            return unmet;
+            return EvaluateProgram(action.Requirements, context, failures: unmet) == true ? [] : unmet;
         }
 
-        /// <summary>
-        /// Legacy requirement expression fold (Events / Criteria):
-        /// <list type="bullet">
-        /// <item><see cref="IsRequirementLinkOperator"/> rows (And/Or/Not) are structural markers;
-        /// <see cref="Operator.Not"/> inverts the accumulated result.</item>
-        /// <item>Leaf rows are compared via <see cref="EvaluateRequirement"/> and combined with
-        /// <see cref="ItemRequirement.ChildOperator"/> (<see cref="Operator.Or"/> or And).</item>
-        /// </list>
-        /// </summary>
+        /// <summary>Evaluate native postfix criteria using only the supplied actor and target.</summary>
         public static bool MeetsRequirements(
             IReadOnlyList<ItemRequirement> requirements,
             Func<CharacterStat, int> getStat,
@@ -283,170 +287,140 @@ namespace ZoneEngine_New.Core.Inventory
             Func<ItemRequirement, bool?>? resolveTarget = null)
         {
             ArgumentNullException.ThrowIfNull(getStat);
-
-            return MeetsRequirements(
-                requirements,
-                new RequirementSubject(getStat, resolve),
-                user: null,
-                target: getTargetStat != null ? new RequirementSubject(getTargetStat, resolveTarget ?? resolve) : null);
+            var actor = new RequirementSubject(getStat, resolve);
+            return MeetsRequirements(requirements, actor, user: null,
+                target: getTargetStat == null ? null : new RequirementSubject(getTargetStat, resolveTarget));
         }
 
-        /// <summary>
-        /// Same fold with a subject per selector: OnUser / OnCaster read <paramref name="user"/>, OnTarget reads
-        /// <paramref name="target"/>, OnSelf and leaves without a selector read <paramref name="self"/>. A missing subject
-        /// falls back to <paramref name="self"/>. Each subject brings its own resolver for leaves a stat value cannot
-        /// answer (HasRunningNano, HasRunningNanoLine, HasPerk, ...).
-        /// </summary>
+        /// <summary>Selectors always resolve from the initial binding, never from the last selection.</summary>
         public static bool MeetsRequirements(
             IReadOnlyList<ItemRequirement> requirements,
             RequirementSubject self,
             RequirementSubject? user,
-            RequirementSubject? target)
-            => MeetsRequirements(requirements, self, user, target, targetOnly: false);
+            RequirementSubject? target,
+            RequirementSubject? caster = null,
+            RequirementSubject? secondaryItem = null)
+            => EvaluateProgram(requirements, new(self, user, target, caster, secondaryItem)) == true;
 
         /// <summary>Checks the target side of an outside service's authored use expression.</summary>
-        internal bool MeetsTargetActionRequirements(ActionType actionType, RequirementSubject target)
+        internal bool MeetsTargetActionRequirements(ActionType actionType, RequirementSubject source, RequirementSubject target)
         {
             ItemAction? action = Actions.Find(candidate => candidate.ActionType == (int)actionType);
-            return action == null || MeetsRequirements(action.Requirements, target, user: null, target: target, targetOnly: true);
+            return action == null || EvaluateProgram(action.Requirements, new(source, source, target,
+                LiteralVisualProfession: IsNanoProgram && actionType == ActionType.ToUse), targetOnly: true) == true;
         }
 
         internal bool MeetsTravelActionRequirements(ActionType actionType, RequirementSubject subject,
             Predicate<ItemRequirement> omitRequirement)
         {
             ItemAction? action = Actions.Find(candidate => candidate.ActionType == (int)actionType);
-            return action == null || MeetsRequirements(action.Requirements, subject, user: subject, target: null,
-                targetOnly: false, omitRequirement);
+            return action == null || EvaluateProgram(action.Requirements, new(subject, subject, null, Auxiliary: this),
+                omitRequirement: omitRequirement) == true;
         }
 
-        static bool MeetsRequirements(IReadOnlyList<ItemRequirement> requirements,
-            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly,
+        // Gamecode +21ff -> +1fba resolves 1/2/3/4 from the initial subject. Role 14
+        // returns no object in this resolver. Effect dispatch has a different target table.
+        internal readonly record struct RequirementContext(RequirementSubject Initial,
+            RequirementSubject? User, RequirementSubject? Target, RequirementSubject? Caster = null,
+            RequirementSubject? SecondaryItem = null, ItemTemplate? Auxiliary = null,
+            Identity? ActiveSlot = null, StaticDynel? PlacedOwner = null,
+            bool LiteralVisualProfession = false)
+        {
+            internal RequirementSubject? Select(Operator selector) => selector switch
+            {
+                Operator.OnSelf => Initial,
+                Operator.OnUser => User,
+                Operator.OnTarget => Target,
+                Operator.OnSecondaryItem => SecondaryItem,
+                Operator.OnCaster => Caster,
+                Operator.OnFightingTarget => null,
+                _ => null
+            };
+        }
+
+        // Gamecode +65d8. null as a program result is an abort. On the operand stack
+        // null only represents a deliberately omitted leaf in a projected expression.
+        internal static bool? EvaluateProgram(IReadOnlyList<ItemRequirement> requirements, RequirementContext context,
+            bool targetOnly = false, List<UnmetRequirement>? failures = null, bool bindingsOnly = false,
             Predicate<ItemRequirement>? omitRequirement = null)
         {
             ArgumentNullException.ThrowIfNull(requirements);
-            ArgumentNullException.ThrowIfNull(self.GetStat);
-
-            int count = requirements.Count;
-            if (count == 0)
+            ArgumentNullException.ThrowIfNull(context.Initial.GetStat);
+            if (requirements.Count == 0)
                 return true;
 
-            if (TryEvaluatePostfix(requirements, self, user, target, targetOnly, omitRequirement, out bool expression))
-                return expression;
-
-            bool result = true;
-            bool hasReal = false;
-            RequirementSubject? subject = null;
-            bool targetSelected = false;
-            for (int i = 0; i < count; i++)
-            {
-                ItemRequirement requirement = requirements[i];
-
-                if (IsRequirementLinkOperator(requirement))
+            // The authored child-link representation combines leaves in order. It
+            // must never be used as recovery after a malformed native expression.
+            bool childLinks = false;
+            foreach (var row in requirements)
+                if (row.ChildOperator != 0 && !IsRequirementLinkOperator(row) && !IsSubjectSelector(row))
                 {
-                    if (hasReal && (Operator)requirement.Operator == Operator.Not)
-                        result = !result;
-                    continue;
+                    if ((Operator)row.ChildOperator is not (Operator.And or Operator.Or))
+                        return null;
+                    childLinks = true;
                 }
-
-                if (IsSubjectSelector(requirement))
-                {
-                    subject = SelectSubject(requirement, self, user, target);
-                    targetSelected = IsTargetSelector(requirement);
-                    continue;
-                }
-
-                RequirementSubject reader = subject ?? self;
-                subject = null;
-                bool applies = !targetOnly || (targetSelected && !IsEventCriterion(requirement));
-                targetSelected = false;
-                if (!applies || omitRequirement?.Invoke(requirement) == true)
-                    continue;
-                bool pass = EvaluateLeaf(requirement, reader.GetStat, reader.Resolve);
-
-                if (!hasReal)
-                {
-                    result = pass;
-                    hasReal = true;
-                    continue;
-                }
-
-                if ((Operator)requirement.ChildOperator == Operator.Or)
-                    result |= pass;
-                else
-                    result &= pass;
-            }
-
-            return !hasReal || result;
-        }
-
-        // AODB exports Criteria as postfix leaves and link operators. Older data can instead
-        // carry ChildOperator on leaves; retain that representation's existing fold above.
-        static bool TryEvaluatePostfix(IReadOnlyList<ItemRequirement> requirements,
-            RequirementSubject self, RequirementSubject? user, RequirementSubject? target, bool targetOnly,
-            Predicate<ItemRequirement>? omitRequirement, out bool result)
-        {
-            result = false;
-            bool hasLeaf = false;
-            bool hasLink = false;
-            foreach (ItemRequirement requirement in requirements)
-            {
-                if (IsRequirementLinkOperator(requirement))
-                    hasLink = true;
-                else if (!IsSubjectSelector(requirement))
-                {
-                    if (requirement.ChildOperator != 0)
-                        return false;
-                    hasLeaf = true;
-                }
-            }
-            // A link-only placeholder and the older leaf fold are not postfix expressions.
-            if (!hasLeaf || !hasLink)
-                return false;
 
             var values = new Stack<bool?>();
-            RequirementSubject? subject = null;
-            bool targetSelected = false;
-            foreach (ItemRequirement requirement in requirements)
+            RequirementSubject selected = context.Initial;
+            bool onTarget = false;
+            foreach (var row in requirements)
             {
-                if (IsSubjectSelector(requirement))
+                Operator op = (Operator)row.Operator;
+                if (IsSubjectSelector(row))
                 {
-                    subject = SelectSubject(requirement, self, user, target);
-                    targetSelected = IsTargetSelector(requirement);
+                    onTarget = op == Operator.OnTarget;
+                    if (context.Select(op) is not { GetStat: not null } subject)
+                        return null;
+                    selected = subject;
                     continue;
                 }
 
-                if (!IsRequirementLinkOperator(requirement))
+                if (IsRequirementLinkOperator(row))
                 {
-                    bool eventCriterion = IsEventCriterion(requirement);
-                    RequirementSubject reader = eventCriterion ? self : subject ?? self;
-                    values.Push((targetOnly && (!targetSelected || eventCriterion)) || omitRequirement?.Invoke(requirement) == true
-                        ? null
-                        : EvaluateLeaf(requirement, reader.GetStat, reader.Resolve));
+                    if (!values.TryPop(out bool? right))
+                        return null;
+                    if (op == Operator.Not)
+                        values.Push(!right);
+                    else if (!values.TryPop(out bool? left))
+                        return null;
+                    else
+                        values.Push(Combine(left, right, op));
                     continue;
                 }
 
-                // A selector holds until the next selector; links do not reset it (Gamecode.dll 0x100065d8 case 0x12
-                // sets the subject and only another selector changes it). Instill With Malign Intent 116814:
-                // [..., OnTarget, Breed = 7, And, NPCFamily = 97, And] reads both from the target.
-                if (values.Count == 0)
-                    return true;
-                bool? right = values.Pop();
-                if ((Operator)requirement.Operator == Operator.Not)
-                    values.Push(!right);
-                else
+                bool eventValue = IsEventCriterion(row);
+                bool? value = null;
+                if ((!targetOnly || (onTarget && !eventValue)) && omitRequirement?.Invoke(row) != true)
                 {
-                    if (values.Count == 0)
-                        return true;
-                    bool? left = values.Pop();
-                    // An omitted caster branch is irrelevant to the projected recipient expression.
-                    values.Push(left == null || right == null ? left ?? right
-                        : (Operator)requirement.Operator == Operator.Or ? left.Value || right.Value : left.Value && right.Value);
+                    var reader = eventValue ? context.Initial : selected;
+                    value = ReadProgramLeaf(row, reader, context, bindingsOnly);
+                    if (value == null)
+                        return null;
+                    if (!value.Value && failures != null)
+                        failures.Add(new UnmetRequirement(row, reader.GetStat((CharacterStat)row.StatNumber), onTarget && !eventValue));
                 }
+                // Outside services waive caster skill thresholds. An unknown
+                // predicate is not a threshold and must still abort before payment.
+                else if (targetOnly && !IsScalar(row) && ReadProgramLeaf(row, selected, context, true) == null)
+                    return null;
+
+                if (childLinks)
+                {
+                    if (values.TryPop(out bool? previous))
+                        value = Combine(previous, value, (Operator)row.ChildOperator);
+                    selected = context.Initial;
+                    onTarget = false;
+                }
+                values.Push(value);
             }
 
-            if (values.Count == 1)
-                result = values.Pop() ?? true;
-            return true;
+            // +9147 combines all residual operands. No early Boolean shortcut
+            // may hide a later unsupported instruction or failed selection.
+            return !values.Contains(false);
+
+            static bool? Combine(bool? left, bool? right, Operator link)
+                => left == null || right == null ? left ?? right
+                    : link == Operator.Or ? left.Value || right.Value : left.Value && right.Value;
         }
 
         /// <summary>
@@ -458,36 +432,145 @@ namespace ZoneEngine_New.Core.Inventory
                 && (CharacterStat)requirement.StatNumber is CharacterStat.Rnd or CharacterStat.LastRnd
                     or CharacterStat.SecondaryItemTemplate;
 
-        static bool IsStatComparison(ItemRequirement requirement)
+        internal static bool IsStatComparison(ItemRequirement requirement)
             => (Operator)requirement.Operator is Operator.EqualTo or Operator.Unequal or Operator.GreaterThan
                 or Operator.LessThan or Operator.BitAnd or Operator.NotBitAnd;
 
-        /// <summary>
-        /// OnTarget / OnFightingTarget / OnSelf / OnUser / OnCaster rows select the subject for the following check group;
-        /// they are not checks themselves (Fists of Stellar Harmony ToUse: caster skills, caster VisualProfession 2,
-        /// OnTarget, VisualProfession 2).
-        /// </summary>
+        static bool? ReadProgramLeaf(ItemRequirement row, RequirementSubject reader,
+            RequirementContext context, bool bindingsOnly)
+        {
+            Operator op = (Operator)row.Operator;
+            if (bindingsOnly && IsScalar(row))
+                return true;
+
+            // Unlike selectors, operand B here resolves a role for this leaf
+            // only. In the installed corpus these predicates start on the
+            // initial character, except 138 which compares the user to role 3.
+            if (op is Operator.IsNpc or Operator.IsFlying or RequirementPredicates.NpcFamilyOrFlag
+                or RequirementPredicates.NoEquipment or Operator.MustBeAbleToTeleport or RequirementPredicates.SameTeam)
+            {
+                RequirementSubject? role = row.Value switch
+                {
+                    1 => reader,
+                    2 => context.User,
+                    3 => context.Target,
+                    _ => null
+                };
+                if (role is not { GetStat: not null } selected)
+                    return null;
+                if (op == RequirementPredicates.SameTeam)
+                {
+                    int ours = (reader.StoredStat ?? reader.GetStat)(CharacterStat.Team);
+                    int theirs = (selected.StoredStat ?? selected.GetStat)(CharacterStat.Team);
+                    if (StatCollection.IsUnset(ours) || StatCollection.IsUnset(theirs))
+                        return null;
+                    return theirs != 0 && ours == theirs;
+                }
+                return selected.Resolve?.Invoke(row);
+            }
+
+            if (op == Operator.UseLocation)
+                return RequirementPredicates.Location(context.ActiveSlot, row.Value);
+            if (op == RequirementPredicates.DifferentSide)
+            {
+                if (context.Auxiliary == null)
+                    return null;
+                int side = context.PlacedOwner != null
+                    ? context.PlacedOwner.Stats.Get(CharacterStat.Side, StatDetail.Base)
+                    : context.Auxiliary.Stats.GetValueOrDefault(CharacterStat.Side, (int)CharacterStat.Unset);
+                if (StatCollection.IsUnset(side))
+                    return false;
+                int actorSide = (reader.StoredStat ?? reader.GetStat)(CharacterStat.Side);
+                return StatCollection.IsUnset(actorSide) ? null : actorSide != side;
+            }
+            if (op == RequirementPredicates.LandControlDistrict && context.Auxiliary == null)
+                return null;
+            // +4fe7d (nano group 3) and +a6011 (effect criteria) pass both
+            // rewrite and filter off. A disguise is the current visual profession.
+            // Any real-profession alternative must occur in the program itself.
+            if (context.LiteralVisualProfession && row.StatNumber == (int)CharacterStat.VisualProfession
+                && op is Operator.EqualTo or Operator.Unequal or Operator.LessThan or Operator.GreaterThan)
+            {
+                int visual = reader.GetStat(CharacterStat.VisualProfession);
+                return StatCollection.IsUnset(visual) ? null : EvaluateRequirement(visual, row);
+            }
+            return ReadLeaf(row, reader.GetStat, reader.Resolve);
+        }
+
+        static bool IsScalar(ItemRequirement row)
+            => IsStatComparison(row) || (Operator)row.Operator is Operator.TestNumPets or Operator.True or Operator.False;
+
+        /// <summary>Subject selectors do not push an operand, even when they occur at the end.</summary>
         public static bool IsSubjectSelector(ItemRequirement requirement)
         {
             ArgumentNullException.ThrowIfNull(requirement);
-
             return (Operator)requirement.Operator is Operator.OnTarget or Operator.OnFightingTarget or Operator.OnSelf
-                or Operator.OnUser or Operator.OnCaster;
+                or Operator.OnUser or Operator.OnCaster or Operator.OnSecondaryItem;
         }
 
-        static bool IsTargetSelector(ItemRequirement requirement)
-            => (Operator)requirement.Operator is Operator.OnTarget or Operator.OnFightingTarget;
+        // This path runs before an invocation that could spend a charge or nano.
+        // Check dispatch and actor availability without rolling Rnd or judging
+        // ordinary false conditions. Conditional siblings still execute in order.
+        internal bool CanBindUseRequirements(Character target, Character? source, EventType eventType = EventType.OnUse,
+            Identity? activeSlot = null)
+        {
+            if (!SpellList.TryGetValue(eventType, out var rows))
+                return true;
+            if (eventType == EventType.OnUse && !Nanos.Buff.CanBindScaled(this, target))
+                return false;
 
-        // OnFightingTarget reads the target subject: a hostile action's target is the character being fought
-        // (Pistol Mastery's follow-up needs "Affected by Quick Shot" 209924 running on it).
-        static RequirementSubject SelectSubject(ItemRequirement selector, RequirementSubject self,
-            RequirementSubject? user, RequirementSubject? target)
-            => (Operator)selector.Operator switch
+            foreach (var row in rows)
             {
-                Operator.OnTarget or Operator.OnFightingTarget => target ?? self,
-                Operator.OnUser or Operator.OnCaster => user ?? self,
-                _ => self
-            };
+                if (row.Requirements.Count == 0)
+                    continue;
+                Character initial = ResolveApplyOn(target, source, row);
+                var context = EffectContext(initial, source, target, null, row.Requirements) with
+                {
+                    ActiveSlot = activeSlot
+                };
+                if (EvaluateProgram(row.Requirements, context, bindingsOnly: true) == null)
+                    return false;
+            }
+            return true;
+        }
+
+        internal static RequirementSubject? SecondarySubject(Dynel initial, IReadOnlyList<ItemRequirement> rows)
+        {
+            if (initial is not Character actor)
+                return null;
+            foreach (var row in rows)
+            {
+                if ((Operator)row.Operator != Operator.OnSecondaryItem)
+                    continue;
+                // Gamecode +1fba role 4. A template number or the object a
+                // player clicked is insufficient. Both identity words must resolve.
+                int type = actor.Stats.GetOrZero(CharacterStat.SecondaryItemType);
+                int instance = actor.Stats.GetOrZero(CharacterStat.SecondaryItemInstance);
+                if (type == 0 || instance == 0 || actor.Playfield is not { } field
+                    || field.GetService<Playfield.DynelRegistry>() is not { } registry
+                    || !registry.TryGet(actor.Identity, out var current) || !ReferenceEquals(current, actor))
+                    return null;
+                var identity = new Identity { Type = (IdentityType)type, Instance = instance };
+                if (!registry.TryGet(identity, out var item) || item is not (StaticDynel or Door or LootableDynel)
+                    || !ReferenceEquals(item.Playfield, field) || item.Identity != identity)
+                    return null;
+                return new RequirementSubject(stat => item.Stats.GetOrZero(stat));
+            }
+            return null;
+        }
+
+        static RequirementContext EffectContext(Character initial, Character? source, Character target,
+            SpellCriteria? criteria, IReadOnlyList<ItemRequirement> rows)
+        {
+            static RequirementSubject Actor(Character actor) => new(stat => actor.Stats.Get(stat), actor.ResolveRequirement,
+                stat => actor.Stats.Get(stat, StatDetail.Base));
+            RequirementSubject? origin = source == null ? null : Actor(source);
+            var self = criteria == null ? Actor(initial) : new RequirementSubject(
+                stat => criteria.Resolve(stat, id => initial.Stats.Get(id)), initial.ResolveRequirement,
+                stat => initial.Stats.Get(stat, StatDetail.Base));
+            return new(self, origin, Actor(target), origin, SecondarySubject(initial, rows),
+                ActiveSlot: criteria?.Subject == null ? null : criteria.SubjectSlot, LiteralVisualProfession: true);
+        }
 
         /// <summary>
         /// And/Or/Not rows are expression-tree link operators, not stat checks.
@@ -510,7 +593,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// rebase already supplies the stats and appearance from active buffs.
         /// </param>
         /// <param name="source">
-        /// Optional source for damage attribution (nano caster). Defaults to <paramref name="target"/>.
+        /// Optional source for damage attribution. Caster criteria require an explicit source.
         /// </param>
         public bool ExecuteOnUseSpells(
             Character target,
@@ -558,6 +641,15 @@ namespace ZoneEngine_New.Core.Inventory
                 (source ?? target).SendSkillLocked(lockedStat, remaining);
                 return false;
             }
+
+            if ((eventType is EventType.OnUse or EventType.OnUseItemOn) && !CanBindUseRequirements(target, source, eventType,
+                criteria?.Subject == null ? null : criteria.SubjectSlot))
+                return false;
+
+            // The deferred path owns the complete scaled list. A standalone
+            // invocation cannot run just the successful siblings without an undo owner.
+            if (!skipPassiveModifiers && spells.Exists(row => row.Is(FunctionType.ModifyCurrentPercentage)))
+                return false;
 
             criteria ??= new SpellCriteria();
             bool executed = false;
@@ -682,7 +774,6 @@ namespace ZoneEngine_New.Core.Inventory
             // 225317: stage 1 while no line-495 nano runs on the user, each later stage while the previous one runs)
             // pick exactly one branch.
             Character eventTarget = target;
-            Character user = source ?? target;
             // A timed nano transfer attached to another character (Escrow, Rigid Liquidation) acts on the original
             // buff owner and caster. Fightingtarget must not follow a later fight, and a missing caster gets no restore.
             bool transferredNano = this is Nanos.NanoSpell && !UserIsRecipient && spell.TickCount > 1
@@ -697,12 +788,8 @@ namespace ZoneEngine_New.Core.Inventory
             target = transferredNano && spell.Target == (int)ItemTarget.Fightingtarget
                 ? eventTarget : ResolveApplyOn(target, source, spell);
             Character applyOn = target;
-            if (!skipRequirements && !ItemTemplate.MeetsRequirements(
-                    spell.Requirements,
-                    new RequirementSubject(stat => criteria.Resolve(stat, id => applyOn.Stats.Get(id)), applyOn.ResolveRequirement),
-                    new RequirementSubject(stat => user.Stats.Get(stat), user.ResolveRequirement),
-                    new RequirementSubject(stat => eventTarget.Stats.Get(stat), eventTarget.ResolveRequirement),
-                    targetOnly: false, omitRequirement))
+            if (!skipRequirements && spell.Requirements.Count != 0 && EvaluateProgram(spell.Requirements,
+                    EffectContext(applyOn, source, eventTarget, criteria, spell.Requirements), omitRequirement: omitRequirement) != true)
                 return false;
 
             if (IsStatBuffEffect(spell))
@@ -710,7 +797,7 @@ namespace ZoneEngine_New.Core.Inventory
                 if (skipPassiveModifiers)
                     return true;
 
-                StatModifierSpells.Apply([spell], target.Stats);
+                StatModifierSpells.ApplyEvaluated(spell, target.Stats);
                 return true;
             }
 
@@ -731,7 +818,8 @@ namespace ZoneEngine_New.Core.Inventory
 
         // These effects are represented by the active buff, including delayed single ticks.
         internal static bool IsDeferredBuffEffect(ItemSpell spell)
-            => IsStatBuffEffect(spell) || spell.Is(FunctionType.SetFlag) || spell.Is(FunctionType.ChangeActionRestriction)
+            => IsStatBuffEffect(spell) || spell.Is(FunctionType.ModifyCurrentPercentage)
+                || spell.Is(FunctionType.SetFlag) || spell.Is(FunctionType.ChangeActionRestriction)
                 || spell.Is(FunctionType.ChangeVariable) || spell.Is(FunctionType.HeadMesh) || Nanos.Buff.IsDelayedOnce(spell);
 
         internal bool ExecutePeriodicSpell(Character target, Character? source, ItemSpell spell,
@@ -740,8 +828,8 @@ namespace ZoneEngine_New.Core.Inventory
                 skipPassiveModifiers: false, new SpellCriteria(), isTick: true);
 
         /// <summary>
-        /// One requirement leaf against the character. A VisualProfession requirement also passes on the
-        /// real Profession, so a disguise (False Profession) never locks a character out of its own nanos.
+        /// A context-free leaf retains the real-profession retry. Nano admission and effect
+        /// programs select literal VisualProfession reads in their requirement context.
         /// </summary>
         public static bool EvaluateLeaf(ItemRequirement requirement, Func<CharacterStat, int> getStat,
             Func<ItemRequirement, bool?>? resolve = null)
@@ -749,8 +837,39 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(requirement);
             ArgumentNullException.ThrowIfNull(getStat);
 
+            return ReadLeaf(requirement, getStat, resolve) == true;
+        }
+
+        static bool? ReadLeaf(ItemRequirement requirement, Func<CharacterStat, int> getStat,
+            Func<ItemRequirement, bool?>? resolve)
+        {
+            Operator op = (Operator)requirement.Operator;
+            if (op is Operator.True or Operator.False)
+                return op == Operator.True;
+            if (op == Operator.IsPlayerOrPlayerControlledPet)
+                return null; // +9267 is an exit, including under NOT, regardless of any supplied resolver.
+            if (op is RequirementPredicates.StatEqual or RequirementPredicates.StatLess
+                or RequirementPredicates.StatGreater or RequirementPredicates.StatUnequal)
+            {
+                int left = getStat((CharacterStat)requirement.StatNumber);
+                int right = getStat((CharacterStat)requirement.Value);
+                return StatCollection.IsUnset(left) || StatCollection.IsUnset(right)
+                    ? null : RequirementPredicates.CompareStats(op, left, right);
+            }
+            if (op == Operator.TestNumPets)
+                return Pets.PetTypes.TestNumPets(StatCollection.Normalize(getStat(CharacterStat.Pets)), requirement.Value);
+            // Both client literal outcomes can grant through composition. Keep
+            // unsupported server predicates distinct from invertible false.
+            if (RequirementPredicates.ClientLiteral(op).HasValue)
+                return resolve?.Invoke(requirement);
             if (resolve?.Invoke(requirement) is bool resolved)
                 return resolved;
+
+            if (!IsScalar(requirement))
+            {
+                RejectUnimplemented(requirement);
+                return null;
+            }
 
             // A stat the character does not hold reads as 0 (the Unset sentinel would fail "MonsterData EqualTo 0",
             // the not-morphed check on Holiday Hologram Blast, and pass any GreaterThan).
@@ -766,7 +885,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// Adds the action's target to <paramref name="resolve"/> for leaves that compare the user with it:
         /// <list type="bullet">
         /// <item>IsSameAs: <paramref name="user"/> is <paramref name="target"/>. Every IsSameAs in items.dat is a ToUse
-        /// <c>IsSameAs, Not</c> pair ("not on yourself": Deprive Skills, Red Tape). No target is never the user.</item>
+        /// <c>IsSameAs, Not</c> pair ("not on yourself": Deprive Skills, Red Tape). An absent target cannot establish identity.</item>
         /// <item>MustBeCastersPet: <paramref name="target"/> is a pet the user owns (Health and Nano Recharger 291082's
         /// alternative to a sitting non-NPC target; pet Trimmers).</item>
         /// </list>
@@ -777,8 +896,8 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(user);
             return requirement => (Operator)requirement.Operator switch
             {
-                Operator.IsSameAs => ReferenceEquals(user, target),
-                Operator.MustBeCastersPet => target is NpcCharacter { Pet: { } pet } && ReferenceEquals(pet.Owner, user),
+                Operator.IsSameAs when target != null && requirement.StatNumber == 1 && requirement.Value == 3 => ReferenceEquals(user, target),
+                Operator.MustBeCastersPet when target != null => target is NpcCharacter { Pet: { } pet } && ReferenceEquals(pet.Owner, user),
                 _ => resolve?.Invoke(requirement)
             };
         }
@@ -793,7 +912,8 @@ namespace ZoneEngine_New.Core.Inventory
                 Operator.EqualTo => statValue == required,
                 Operator.GreaterThan => statValue > required,
                 Operator.LessThan => statValue < required,
-                Operator.BitAnd => (statValue & required) != 0,
+                // Gamecode +717a requires every mask bit, including for the empty mask.
+                Operator.BitAnd => (statValue & required) == required,
                 Operator.NotBitAnd => (statValue & required) == 0,
                 Operator.Unequal => statValue != required,
                 Operator.TestNumPets => Pets.PetTypes.TestNumPets(statValue, required),
@@ -818,9 +938,9 @@ namespace ZoneEngine_New.Core.Inventory
         }
     }
 
-    /// <summary>Whose stats and character state a requirement leaf reads (see <see cref="ItemTemplate.MeetsRequirements(IReadOnlyList{ItemRequirement}, RequirementSubject, RequirementSubject?, RequirementSubject?)"/>).</summary>
     /// <summary>A failing requirement leaf, the value it read and whether it read the target.</summary>
     public readonly record struct UnmetRequirement(ItemRequirement Requirement, int Have, bool OnTarget);
 
-    public readonly record struct RequirementSubject(Func<CharacterStat, int> GetStat, Func<ItemRequirement, bool?>? Resolve = null);
+    public readonly record struct RequirementSubject(Func<CharacterStat, int> GetStat, Func<ItemRequirement, bool?>? Resolve = null,
+        Func<CharacterStat, int>? StoredStat = null);
 }

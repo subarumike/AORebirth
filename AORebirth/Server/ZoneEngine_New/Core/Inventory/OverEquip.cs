@@ -103,9 +103,23 @@ namespace ZoneEngine_New.Core.Inventory
                 ? 0
                 : level;
 
-        /// <summary>An OnWear Modify of an OE armor item: penalised stats lose 25% per level, truncated toward zero.</summary>
-        public static int ScaleModifier(CharacterStat stat, int delta, int level)
-            => level <= 0 || !PenalisedStats.Contains((int)stat) ? delta : Scale(delta, level);
+        /// <summary>An admitted OnWear Modify row loses 25% per OE level on penalised stats.</summary>
+        public static int ScaleModifier(CharacterStat stat, int delta, int level,
+            Dictionary<CharacterStat, int>? replacements = null)
+        {
+            if (level <= 0 || !PenalisedStats.Contains((int)stat))
+                return delta;
+
+            int scaled = Scale(delta, level);
+            if (replacements == null)
+                return scaled;
+
+            // Initial equip (+26d0) adds rows. OE rejudgment (+4b81e) removes the
+            // previous contribution of this slot and stat before each replacement.
+            int previous = replacements.GetValueOrDefault(stat);
+            replacements[stat] = scaled;
+            return scaled - previous;
+        }
 
         /// <summary>A hand weapon's MinDamage / MaxDamage / DamageBonus at OE <paramref name="level"/>.</summary>
         public static int ScaleDamage(int value, int level) => level <= 0 ? value : Scale(value, level);

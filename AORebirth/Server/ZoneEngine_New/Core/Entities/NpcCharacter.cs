@@ -122,7 +122,7 @@ namespace ZoneEngine_New.Core.Entities
         public override bool? ResolveRequirement(ItemRequirement requirement)
         {
             ArgumentNullException.ThrowIfNull(requirement);
-            if ((CharacterStat)requirement.StatNumber == CharacterStat.NPCHatelistSize)
+            if (ItemTemplate.IsStatComparison(requirement) && (CharacterStat)requirement.StatNumber == CharacterStat.NPCHatelistSize)
                 return ItemTemplate.EvaluateRequirement(Brain?.Hate.Count ?? 0, requirement);
 
             return (Operator)requirement.Operator switch

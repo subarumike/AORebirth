@@ -19,11 +19,23 @@ namespace ZoneEngine_New.Core.Inventory
         /// <param name="overEquipLevel">The source item's over-equipped level (<see cref="Inventory.OverEquip"/>); it scales Modify only.</param>
         public static void Apply(IReadOnlyList<ItemSpell> spells, StatCollection stats, int overEquipLevel = 0,
             Func<ItemRequirement, bool?>? resolve = null)
+            => ApplyCore(spells, stats, overEquipLevel, resolve, evaluated: false);
+
+        // ExecuteSpell already evaluated this row with the live caster, target and event roll.
+        // Replaying against stats alone would change its subjects and could discard a valid effect.
+        internal static void ApplyEvaluated(ItemSpell spell, StatCollection stats)
+            => ApplyCore([spell], stats, 0, null, evaluated: true);
+
+        static void ApplyCore(IReadOnlyList<ItemSpell> spells, StatCollection stats, int overEquipLevel,
+            Func<ItemRequirement, bool?>? resolve, bool evaluated)
         {
             if (spells == null || stats == null)
                 return;
 
-            Func<CharacterStat, int> getStat = stat => stats.Get(stat);
+            var subject = new RequirementSubject(stat => stats.Get(stat), resolve);
+            var context = new ItemTemplate.RequirementContext(subject, null, null, LiteralVisualProfession: true);
+            // Each OnWear invocation owns one item's replacement amounts.
+            Dictionary<CharacterStat, int>? replacements = overEquipLevel > 0 ? new() : null;
             for (int i = 0; i < spells.Count; i++)
             {
                 ItemSpell spell = spells[i];
@@ -36,7 +48,7 @@ namespace ZoneEngine_New.Core.Inventory
                     && !spell.Is(FunctionType.Modify) && !spell.Is(FunctionType.ScalingModify)
                     && !spell.Is(FunctionType.Skill))
                     continue;
-                if (!ItemTemplate.MeetsRequirements(spell.Requirements, getStat, resolve))
+                if (!evaluated && ItemTemplate.EvaluateProgram(spell.Requirements, context) != true)
                     continue;
                 if (canFly)
                 {
@@ -81,10 +93,16 @@ namespace ZoneEngine_New.Core.Inventory
                     continue;
 
                 if (spell.Is(FunctionType.Modify))
-                    delta = Inventory.OverEquip.ScaleModifier(stat, delta, overEquipLevel);
+                    delta = Inventory.OverEquip.ScaleModifier(stat, delta, overEquipLevel, replacements);
                 else if (spell.Is(FunctionType.ScalingModify))
-                    delta = ScaleByLevel(delta, stats.GetOrOne(CharacterStat.Level));
-                stats.AddBonus(stat, delta, dirty: true);
+                {
+                    int level = stats.Get(CharacterStat.Level, StatDetail.Base);
+                    if (StatCollection.IsUnset(level))
+                        continue;
+                    delta = ScaleByLevel(delta, level);
+                }
+
+                stats.AddBonus(stat, LimitLifeChange(stats, stat, delta), dirty: true);
             }
         }
 
@@ -93,10 +111,20 @@ namespace ZoneEngine_New.Core.Inventory
         /// client shows Supressive Horde 248182's 200 damage as 220 at level 220, and 293685's 1000 Max Health/Nano as
         /// 1100. Truncates toward zero.
         /// </summary>
-        static int ScaleByLevel(int value, int level)
+        internal static int ScaleByLevel(int value, int level)
             => (int)((long)value * level / ScalingModifyReferenceLevel);
 
         const int ScalingModifyReferenceLevel = 200;
+
+        // +64a0e measures the admitted amount after the stat-1 minimum.
+        // An uninitialized player gets its first computed maximum after this pass.
+        internal static int LimitLifeChange(StatCollection stats, CharacterStat stat, int delta)
+        {
+            if (stat != CharacterStat.MaxHealth || delta >= 0)
+                return delta;
+            int life = stats.GetWithoutDerivedBonus(stat);
+            return life > 0 && !StatCollection.IsUnset(life) ? Math.Max(1 - life, delta) : delta;
+        }
 
         static void ApplySetFlag(ItemSpell spell, StatCollection stats)
         {
@@ -129,9 +157,8 @@ namespace ZoneEngine_New.Core.Inventory
         }
 
         /// <summary>
-        /// ModifyPercentage {stat, percent}: adds percent of the stat's base value as a bonus
-        /// (e.g. False Profession: -25% to each nano skill). Based on base so the order of sources
-        /// does not change the result; the fraction truncates toward zero.
+        /// ModifyPercentage accumulates in the actor's percentage map. The single
+        /// scaled base is truncated before trickle and direct additions.
         /// </summary>
         static void ApplyModifyPercentage(ItemSpell spell, StatCollection stats)
         {
@@ -140,9 +167,7 @@ namespace ZoneEngine_New.Core.Inventory
             if (stat == CharacterStat.Cash || stat == CharacterStat.Health)
                 return;
 
-            long delta = (long)stats.GetOrZero(stat, StatDetail.Base) * percent / 100;
-            if (delta != 0)
-                stats.AddBonus(stat, (int)delta, dirty: true);
+            stats.AddPercentage(stat, percent);
         }
 
         /// <summary>Total flat Modify these functions add to <paramref name="stat"/>.</summary>

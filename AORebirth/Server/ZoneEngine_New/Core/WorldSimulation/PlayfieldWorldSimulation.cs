@@ -1417,6 +1417,15 @@
             if (events == null || player.Session == null)
                 return;
 
+            if (pad.StaticEvent == EventType.OnEnter && events.Actions.Count != 0)
+            {
+                StaticDynel? placed = playfield.GetService<DynelRegistry>() is { } registry
+                    && registry.TryGet(pad.DynelIdentity, out var entry) && entry is StaticDynel current
+                    && current.Template.Id == events.Id && ReferenceEquals(current.Playfield, playfield) ? current : null;
+                if (!events.MeetsVicinityRequirements(player, placed))
+                    return;
+            }
+
             var criteria = new SpellCriteria { SourceDoorInstance = pad.DynelInstance };
             if (pad.StaticEvent == EventType.OnTargetInVicinity
                 && ShadowlandsPortalTravel.TryActivate(playfield, player, pad.DynelIdentity, events,
@@ -1441,7 +1450,7 @@
                 player,
                 playfield.GetRequiredService<IInventoryRepository>(),
                 playfield.GetRequiredService<IItemBuilder>(),
-                criteria);
+                criteria, source: player);
         }
 
         void BakeVicinityTriggers(PlayfieldDynels? dynels, IItemTemplateCatalog? itemTemplates)
@@ -1509,12 +1518,9 @@
                 // crossing or execute its Teleport again merely because it also has entry functions.
                 if (PortalDoorLandingResolver.TryReadPortal(dynel, out _))
                     continue;
-                ItemTemplate events = DynelEventSpells.WithOnUseFromDynel(new ItemTemplate { Id = dynel.TemplateId }, dynel);
-                if (!events.SpellList.ContainsKey(EventType.OnEnter)
-                    && itemTemplates != null && itemTemplates.TryGet(dynel.TemplateId, out ItemTemplate? template))
-                {
-                    events = template;
-                }
+                var basis = itemTemplates != null && itemTemplates.TryGet(dynel.TemplateId, out ItemTemplate? template)
+                    ? template : new ItemTemplate { Id = dynel.TemplateId };
+                ItemTemplate events = DynelEventSpells.WithOnUseFromDynel(basis, dynel);
                 if (!events.SpellList.TryGetValue(EventType.OnEnter, out List<ItemSpell>? rows)
                     || !rows.Exists(DynelEventSpells.IsAreaTrigger))
                     continue;

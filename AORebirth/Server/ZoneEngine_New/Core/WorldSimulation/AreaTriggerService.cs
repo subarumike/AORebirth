@@ -104,6 +104,10 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 || user.Session?.State != SessionState.InPlay)
                 return false;
 
+            if (eventType == EventType.OnEnter
+                && !owner.Template.MeetsVicinityRequirements(user, owner))
+                return false;
+
             ObjectRuntime runtime = Get(owner);
             var context = new AreaTriggerContext(owner, user, user, user, user.Session)
             {
@@ -121,7 +125,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
             if (runtime.Machine == null && !hasAreaTrigger && !consumableVicinity)
                 return owner.Template.ExecuteSpells(eventType, user,
                     _playfield.GetRequiredService<IInventoryRepository>(),
-                    _playfield.GetRequiredService<IItemBuilder>(), criteria);
+                    _playfield.GetRequiredService<IItemBuilder>(), criteria, source: user);
 
             return ApplyRows(rows, context, consumableVicinity);
         }
@@ -420,14 +424,21 @@ namespace ZoneEngine_New.Core.WorldSimulation
         {
             // Native effect criteria receive the selected Beholder, just like the effect itself.
             ObjectRuntime runtime = Get(context.ExecutionTarget);
+            // Ordinary false still consumes the signal in order. An aborted
+            // program must leave it available for the next valid transition.
+            int pending = runtime.SignalMask;
             RequirementSubject Subject(Dynel subject) => new(
                 stat => subject.Stats.GetOrZero(stat),
                 requirement => requirement.Operator == 20
-                    ? ConsumeSignal(runtime, requirement.StatNumber)
+                    ? ConsumeSignal(ref pending, requirement.StatNumber)
                     : subject is Character character ? character.ResolveRequirement(requirement) : null);
-            return ItemTemplate.MeetsRequirements(row.Requirements,
+            bool? result = ItemTemplate.EvaluateProgram(row.Requirements, new(
                 Subject(context.ExecutionTarget), Subject(context.Source),
-                context.Target != null ? Subject(context.Target) : null);
+                context.Target != null ? Subject(context.Target) : null,
+                SecondaryItem: ItemTemplate.SecondarySubject(context.ExecutionTarget, row.Requirements)));
+            if (result.HasValue)
+                runtime.SignalMask = pending;
+            return result == true;
         }
 
         bool Execute(ItemSpell row, AreaTriggerContext context)
@@ -590,7 +601,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 }
                 else if (condition.Operator == 20)
                 {
-                    values.Push(ConsumeSignal(runtime, condition.Value1));
+                    values.Push(ConsumeSignal(ref runtime.SignalMask, condition.Value1));
                 }
                 else
                 {
@@ -601,11 +612,11 @@ namespace ZoneEngine_New.Core.WorldSimulation
             return values.Pop();
         }
 
-        static bool ConsumeSignal(ObjectRuntime runtime, int mask)
+        static bool ConsumeSignal(ref int signals, int mask)
         {
-            if ((runtime.SignalMask & mask) == 0)
+            if ((signals & mask) == 0)
                 return false;
-            runtime.SignalMask &= ~mask;
+            signals &= ~mask;
             return true;
         }
 
@@ -646,7 +657,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
             public List<RetainedAction> Retained { get; } = new();
             public List<SignalTimer> Timers { get; } = new();
             public StaticObjectStateMachine? Machine { get; set; }
-            public int SignalMask { get; set; }
+            public int SignalMask;
             public bool UseEnabled { get; set; } = true;
             public bool Initialized { get; set; }
             public bool EntryPending { get; set; }

@@ -72,8 +72,11 @@ namespace ZoneEngine_New.Core.Pets
         /// </summary>
         public static bool TestNumPets(int petsStat, int value)
         {
-            bool room = OwnedInSlot(petsStat, Math.Abs(value)) < MaxOwned(Math.Abs(value));
-            return value >= 0 ? room : !room;
+            // Gamecode +7ca7 wraps abs(INT_MIN), uses signed IDIV, then an unsigned comparison.
+            int magnitude = value < 0 ? unchecked(-value) : value;
+            int shift = ((magnitude / 1000) & 7) * 4;
+            int owned = (petsStat >> shift) & 15;
+            return ((uint)owned < unchecked((uint)(magnitude % 1000))) != (value < 0);
         }
     }
 

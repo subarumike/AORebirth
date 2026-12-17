@@ -74,22 +74,28 @@ namespace AORebirth.Tools.RDBDataExtractor
                 DynelType = item.TemplateType,
                 Quality = 1,
                 Name = item.Name,
-                Rdb = ToRdb(item),
             };
 
+            ItemBase programs = item;
+            byte[] payload = null;
             if ((!item.ReadComplete || item.BytesLeft > 0) && record != null && record.Length > RecordHeaderSize)
             {
-                template.Rdb.Record = new byte[record.Length - RecordHeaderSize];
-                Array.Copy(record, RecordHeaderSize, template.Rdb.Record, 0, template.Rdb.Record.Length);
+                payload = new byte[record.Length - RecordHeaderSize];
+                Array.Copy(record, RecordHeaderSize, payload, 0, payload.Length);
+                if (!item.ReadComplete && item is ItemObject && item.TemplateType is 0 or 51029 or 51051)
+                    programs = ItemProgramReader.Read(payload, item.TemplateType, item.RecordId);
             }
+            // Retain the typed reader's diagnostic and raw bytes alongside the programs.
+            template.Rdb = ToRdb(item, programs);
+            template.Rdb.Record = payload;
 
             MapStats(template, fileStats.Stats18);
             MapStats(template, fileStats.Stats2B);
             MapStats(template, fileStats.Stats);
             MapSkillList(template.Attack, item.SkillPstLists, AttackSkillList);
             MapSkillList(template.Defend, item.SkillPstLists, DefenseSkillList);
-            MapEvents(template, item.Events);
-            MapActions(template, item.ActionCriteria);
+            MapEvents(template, programs.Events);
+            MapActions(template, programs.ActionCriteria);
             return template;
         }
 
@@ -315,7 +321,7 @@ namespace AORebirth.Tools.RDBDataExtractor
             return result;
         }
 
-        static DatRdbTemplate ToRdb(ItemBase item)
+        static DatRdbTemplate ToRdb(ItemBase item, ItemBase programs)
         {
             var rdb = new DatRdbTemplate
             {
@@ -340,7 +346,7 @@ namespace AORebirth.Tools.RDBDataExtractor
             foreach (KeyValuePair<int, List<KeyValuePair<int, int>>> list in item.SkillPstLists)
                 rdb.SkillPstLists[list.Key] = ToPairs(list.Value);
 
-            foreach (KeyValuePair<int, List<SpellData>> eventPair in item.Events)
+            foreach (KeyValuePair<int, List<SpellData>> eventPair in programs.Events)
             {
                 var spells = new List<DatSpell>(eventPair.Value.Count);
                 foreach (SpellData spell in eventPair.Value)
@@ -348,7 +354,7 @@ namespace AORebirth.Tools.RDBDataExtractor
                 rdb.Events[eventPair.Key] = spells;
             }
 
-            foreach (KeyValuePair<int, List<Criterion>> action in item.ActionCriteria)
+            foreach (KeyValuePair<int, List<Criterion>> action in programs.ActionCriteria)
                 rdb.ActionCriteria[action.Key] = ToCriteria(action.Value);
 
             foreach (ShopItem line in item.ShopInventory)

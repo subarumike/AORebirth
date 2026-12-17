@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.Characters
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
 
@@ -75,10 +76,9 @@ namespace ZoneEngine_New.Core.Characters
             foreach (int nanoId in hydration.UploadedNanoIds)
                 player.TryAddUploadedNano(nanoId);
 
-            RestoreActiveNanos(player, hydration);
-
             player.LoadTrainedPerks(hydration.TrainedPerkIds);
             player.LoadResearch(hydration.Research);
+            RestoreActiveNanos(player, hydration);
 
             DateTime nowUtc = DateTime.UtcNow;
             foreach (SkillLockRecord record in hydration.SkillLocks)
@@ -118,7 +118,9 @@ namespace ZoneEngine_New.Core.Characters
             DateTime nowUtc = DateTime.UtcNow;
             var instances = new HashSet<int>();
             int invalid = 0;
-            foreach (ActiveNanoRecord record in hydration.ActiveNanos)
+            // Persistence groups by strain. Owner contributions and pool debits
+            // follow application order, including across different strains.
+            foreach (ActiveNanoRecord record in hydration.ActiveNanos.OrderBy(r => r?.NanoInstance))
             {
                 if (record == null || !record.HasValidPersistenceFields || instances.Contains(record.NanoInstance))
                 {

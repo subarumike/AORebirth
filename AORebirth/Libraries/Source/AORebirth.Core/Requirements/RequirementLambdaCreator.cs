@@ -53,7 +53,7 @@ namespace AORebirth.Core.Requirements
         /// </returns>
         public static Expression<Func<int, int, bool>> BitAndExpression()
         {
-            return (i, i1) => (i & i1) > 0;
+            return (value, mask) => (value & mask) == mask;
         }
 
         /// <summary>
@@ -107,25 +107,11 @@ namespace AORebirth.Core.Requirements
                 case Operator.HasNotPerk:
                     return k => !((Character)GetTarget(t).Compile().Invoke(k)).HasPerk(statValue);
                 case Operator.HasWornItem:
-                    return k =>
-                        EquipmentRequirementChecks.HasWornItemTemplate(
-                            (Character)GetTarget(t).Compile().Invoke(k),
-                            statValue);
                 case Operator.HasNotWornItem:
-                    return k =>
-                        !EquipmentRequirementChecks.HasWornItemTemplate(
-                            (Character)GetTarget(t).Compile().Invoke(k),
-                            statValue);
                 case Operator.HasWieldedItem:
-                    return k =>
-                        EquipmentRequirementChecks.HasWieldedItemTemplate(
-                            (Character)GetTarget(t).Compile().Invoke(k),
-                            statValue);
                 case Operator.HasNotWieldedItem:
-                    return k =>
-                        !EquipmentRequirementChecks.HasWieldedItemTemplate(
-                            (Character)GetTarget(t).Compile().Invoke(k),
-                            statValue);
+                    return k => EquipmentRequirementChecks.Matches(
+                        (Character)GetTarget(t).Compile().Invoke(k), statValue, o);
                 case Operator.True:
                     return k => true;
                 case Operator.False:

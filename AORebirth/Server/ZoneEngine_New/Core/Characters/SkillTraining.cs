@@ -10,7 +10,7 @@ namespace ZoneEngine_New.Core.Characters
     using ZoneEngine_New.Core.Inventory;
 
     /// <summary>
-    /// Applies a client SkillMessage: absolute ability and skill bases, paid from the stored IP balance.
+    /// Applies a client SkillMessage: absolute ability and skill bases, charged against available IP through UsedIP.
     /// </summary>
     public static class SkillTraining
     {
@@ -52,6 +52,8 @@ namespace ZoneEngine_New.Core.Characters
                 return Reject(out rejection, $"breed {breed} profession {profession} not trainable");
 
             int level = stats.GetOrZero(CharacterStat.Level, StatDetail.Base);
+            if (level <= 0)
+                return Reject(out rejection, $"invalid training level {level}");
             var seen = new HashSet<CharacterStat>();
             var abilityRaises = new Dictionary<CharacterStat, int>();
             var skillRaises = new List<(CharacterStat Skill, int Target)>();
@@ -67,7 +69,8 @@ namespace ZoneEngine_New.Core.Characters
 
                 CharacterStat stat = pair.Value1;
                 int target = (int)pair.Value2;
-                int current = CurrentBase(stats, stat);
+                if (!stats.TryGetValue(stat, out int current, StatDetail.Base) || StatCollection.IsUnset(current))
+                    return Reject(out rejection, $"{stat} has no stored base");
                 if (target < current)
                     return Reject(out rejection, $"{stat} {current}->{target} lowers the base");
                 int levelCap = target > current ? catalog.LevelCap(breed, profession, stat, level) : target;

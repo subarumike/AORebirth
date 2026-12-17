@@ -230,7 +230,8 @@ namespace ZoneEngine_New.Core.Inventory
             return slot.Type == IdentityType.Backpack && handle != 0 && player.Inventory.IsHydrated
                 && player.Inventory.Bank.IsHydrated
                 && player.Inventory.TryGetBackpackPageByHandle(handle, out page)
-                && page.LinkedItem is { Locked: false } bag && player.Inventory.Bank.Content.ContainsValue(bag)
+                && page.LinkedItem is { Locked: false } bag
+                && player.Inventory.Bank.EnumerateSlots().Any(pair => ReferenceEquals(pair.Value, bag))
                 && page.IsHydrated && (page.Flags & ContainerFlags.CanRemove) != 0
                 && placement >= page.Offset && placement < page.Offset + page.Capacity
                 && page.Content.TryGetValue(placement, out item!) && !item.Locked && item.InstanceId > 0;

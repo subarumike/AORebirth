@@ -7,6 +7,7 @@ namespace ZoneEngine_New.Core.Nanos
 
     using SmokeLounge.AOtomation.Messaging.GameData;
 
+    using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Helpers;
     using ZoneEngine_New.Core.Inventory;
 
@@ -77,6 +78,21 @@ namespace ZoneEngine_New.Core.Nanos
             for (int i = 0; i < spells.Count; i++)
             {
                 ItemSpell spell = spells[i];
+                if (IsScheduledModifier(spell))
+                {
+                    // +a5fa4 backdates the first attempt in whole seconds only for a repeated row.
+                    int remaining = spell.TickCount - (FirstAtLand(spell) ? 1 : 0);
+                    long period = spell.TickInterval * 10L * TimeSpan.TicksPerMillisecond;
+                    // The stored deadline bounds the remaining budget. Do not replay
+                    // missed attempts or give a spent one-shot another condition check.
+                    long elapsed = restoring ? Math.Max(0, (nowUtc - landedUtc).Ticks) : 0;
+                    int spent = (int)Math.Min(remaining, elapsed / period);
+                    if (spent < remaining)
+                        _periodic.Add(new PeriodicEffect(spell, remaining - spent,
+                            nowUtc.AddTicks(period - elapsed % period)));
+                    continue;
+                }
+
                 if (IsDelayedOnce(spell))
                 {
                     _periodic.Add(new PeriodicEffect(spell, 1, landedUtc.AddMilliseconds(spell.TickInterval * 10.0)));
@@ -122,6 +138,18 @@ namespace ZoneEngine_New.Core.Nanos
             for (int i = 0; i < _periodic.Count; i++)
             {
                 PeriodicEffect effect = _periodic[i];
+                if (IsScheduledModifier(effect.Spell))
+                {
+                    // +2fc7 attempts a row only once per update. A late update cannot catch up missed applications.
+                    if (effect.Remaining > 0 && effect.NextUtc <= nowUtc && nowUtc < ExpiresAtUtc)
+                    {
+                        due.Add(effect.Spell);
+                        effect.Remaining--;
+                        effect.NextUtc = nowUtc.AddMilliseconds(effect.Spell.TickInterval * 10d);
+                    }
+                    continue;
+                }
+
                 while (effect.Remaining > 0 && effect.NextUtc <= nowUtc && effect.NextUtc < ExpiresAtUtc)
                 {
                     due.Add(effect.Spell);
@@ -158,6 +186,165 @@ namespace ZoneEngine_New.Core.Nanos
                 ExpiresAtUtc -= amount;
         }
 
+        // One running entry owns these amounts. Never change the shared template rows.
+        // Rebase and offline projections replay the admitted rows, not their original
+        // percentage or their admission test. Removing the entry drops its whole share.
+        List<ItemSpell>? _appliedModifiers;
+
+        internal static bool IsScheduledModifier(ItemSpell row)
+            => row.TickInterval != 0 && row.TickCount > 0
+                && (row.Is(FunctionType.Modify) || IsAbsorbAssignment(row));
+
+        static bool IsAbsorbAssignment(ItemSpell row)
+            => row.Is(FunctionType.ChangeVariable) && row.TryReadInt(0, out int key)
+                && DamageCalculator.IsAbsorbStat((CharacterStat)key);
+
+        static bool FirstAtLand(ItemSpell row)
+            => row.TickCount > 1 && row.TickInterval % 100 == 0;
+
+        static bool NeedsSnapshot(ItemSpell row)
+            => row.Is(FunctionType.ModifyCurrentPercentage) || row.Is(FunctionType.ScalingModify)
+                || IsScheduledModifier(row) || (IsAbsorbAssignment(row) && row.Requirements.Count != 0)
+                || ((row.Is(FunctionType.Modify) || row.Is(FunctionType.Skill))
+                    && (row.TickCount < 0 || row.Requirements.Exists(r => (Operator)r.Operator
+                        is Operator.HasRunningNano or Operator.HasNotRunningNano or Operator.OnUser)
+                        || row.TryReadInt(0, out int key) && key == (int)CharacterStat.MaxHealth
+                            && row.TryReadInt(1, out int amount) && amount < 0));
+
+        internal bool BonusesApplied { get; set; }
+
+        internal bool ReadsPriorBonuses()
+        {
+            foreach (var row in ModifierSpells)
+                if (NeedsSnapshot(row) && (row.Is(FunctionType.ModifyCurrentPercentage)
+                    || row.Requirements.Count != 0 || row.Is(FunctionType.Modify) || row.Is(FunctionType.Skill)))
+                    return true;
+            return false;
+        }
+
+        internal bool NeedsModifierSnapshot()
+        {
+            foreach (var row in ModifierSpells)
+                if (NeedsSnapshot(row))
+                    return true;
+            return false;
+        }
+
+        internal void BindModifiers(Character owner)
+        {
+            var rows = ModifierSpells;
+            _appliedModifiers = new List<ItemSpell>(rows.Count);
+            foreach (var row in rows)
+            {
+                // Pure stat conditions (including live mission masks) continue to
+                // re-evaluate in order. Mutually conditional alternatives to a
+                // cached scaled amount must make the same admission decision.
+                if (!NeedsSnapshot(row) && !IsScaleAlternative(row, rows))
+                    _appliedModifiers.Add(row);
+                else if (row.TickCount >= 0 && (!IsScheduledModifier(row) || FirstAtLand(row)))
+                    AdmitModifier(owner, row);
+            }
+        }
+
+        static bool IsScaleAlternative(ItemSpell row, IReadOnlyList<ItemSpell> rows)
+        {
+            if (!row.Is(FunctionType.Modify) || row.Requirements.Count == 0 || !row.TryReadInt(0, out int key))
+                return false;
+            foreach (var other in rows)
+                if (other.Is(FunctionType.ScalingModify) && other.Requirements.Count != 0
+                    && other.TryReadInt(0, out int scaled) && scaled == key)
+                    return true;
+            return false;
+        }
+
+        internal static bool CanBindScaled(ItemTemplate template, Character target)
+        {
+            if (!template.SpellList.TryGetValue(EventType.OnUse, out var rows))
+                return true;
+            foreach (var row in rows)
+            {
+                if (row.Is(FunctionType.ModifyCurrentPercentage)
+                    && (template is not NanoSpell { IsBuff: true } || !TryScaleCurrent(row, target.Stats, out _)))
+                    return false;
+                if (row.Is(FunctionType.ScalingModify) && template is NanoSpell { IsBuff: true }
+                    && StatCollection.IsUnset(target.Stats.Get(CharacterStat.Level, StatDetail.Base)))
+                {
+                    // An inactive sibling does not require a level. Both authored gates
+                    // are deterministic family comparisons on the recipient.
+                    var self = new RequirementSubject(stat => target.Stats.Get(stat), target.ResolveRequirement,
+                        stat => target.Stats.Get(stat, StatDetail.Base));
+                    if (EvaluateProgram(row.Requirements, new(self, self, self, LiteralVisualProfession: true)) != false)
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        // +a8e44 stores the factor as float before multiplying the signed mode-0
+        // value. The product itself is not rounded to float before truncation.
+        internal static bool TryScaleCurrent(ItemSpell row, StatCollection stats, out int delta)
+        {
+            delta = 0;
+            if (row.Target != (int)ItemTarget.Target || row.TickCount != 1 || row.TickInterval != 0
+                || !row.TryReadInt(0, out int key) || !row.TryReadInt(1, out int percent)
+                || !stats.TryGetValue((CharacterStat)key, out int current) || StatCollection.IsUnset(current))
+                return false;
+            double product = (double)current * (float)(percent / 100d);
+            if (Math.Truncate(product) is < int.MinValue or > int.MaxValue)
+                return false;
+            delta = (int)product;
+            return true;
+        }
+
+        internal bool AdmitModifier(Character owner, ItemSpell row)
+        {
+            if (_appliedModifiers == null || !row.TryReadInt(0, out int key) || !row.TryReadInt(1, out int amount))
+                return false;
+            if (row.Requirements.Count != 0)
+            {
+                var self = new RequirementSubject(s => owner.Stats.Get(s), owner.ResolveRequirement,
+                    s => owner.Stats.Get(s, StatDetail.Base));
+                if (EvaluateProgram(row.Requirements, new(self, self, self, LiteralVisualProfession: true)) != true)
+                    return false;
+            }
+
+            if (row.Is(FunctionType.ChangeVariable))
+            {
+                if (row.Requirements.Count == 0)
+                    _appliedModifiers.Add(row);
+                else
+                {
+                    var admitted = row.Copy();
+                    admitted.Requirements.Clear();
+                    _appliedModifiers.Add(admitted);
+                }
+                return true;
+            }
+
+            if (row.Is(FunctionType.ModifyCurrentPercentage))
+            {
+                if (!TryScaleCurrent(row, owner.Stats, out amount))
+                    return false;
+            }
+            else if (row.Is(FunctionType.ScalingModify))
+            {
+                int level = owner.Stats.Get(CharacterStat.Level, StatDetail.Base);
+                if (StatCollection.IsUnset(level))
+                    return false;
+                amount = StatModifierSpells.ScaleByLevel(amount, level);
+            }
+
+            amount = StatModifierSpells.LimitLifeChange(owner.Stats, (CharacterStat)key, amount);
+            var applied = row.Copy();
+            applied.FunctionType = (int)FunctionType.Modify;
+            applied.Arguments[1] = amount;
+            applied.Requirements.Clear();
+            applied.TickCount = 1;
+            applied.TickInterval = 0;
+            _appliedModifiers.Add(applied);
+            return true;
+        }
+
         /// <summary>
         /// Buff functions the target runs while the nano is up. Reapplied by every rebase,
         /// so a removed buff needs no inverse operation.
@@ -166,6 +353,8 @@ namespace ZoneEngine_New.Core.Nanos
         {
             get
             {
+                if (_appliedModifiers != null)
+                    return _appliedModifiers;
                 if (SpellList.TryGetValue(EventType.OnUse, out List<ItemSpell>? use))
                     return use;
                 return SpellList.TryGetValue(EventType.OnWear, out List<ItemSpell>? wear) ? wear : [];
@@ -182,7 +371,10 @@ namespace ZoneEngine_New.Core.Nanos
             get
             {
                 IReadOnlyList<ItemSpell> spells = ModifierSpells;
-                for (int i = 0; i < spells.Count; i++)
+                // ChangeVariable assigns a pool. Repeated assignments on one source
+                // do not confer multiple independently spendable grants.
+                HashSet<CharacterStat>? granted = null;
+                for (int i = spells.Count - 1; i >= 0; i--)
                 {
                     ItemSpell spell = spells[i];
                     if (!spell.Is(FunctionType.ChangeVariable)
@@ -190,7 +382,7 @@ namespace ZoneEngine_New.Core.Nanos
                         continue;
 
                     var stat = (CharacterStat)statId;
-                    if (amount > 0 && DamageCalculator.IsAbsorbStat(stat))
+                    if (amount > 0 && DamageCalculator.IsAbsorbStat(stat) && (granted ??= new()).Add(stat))
                         yield return (stat, amount);
                 }
             }

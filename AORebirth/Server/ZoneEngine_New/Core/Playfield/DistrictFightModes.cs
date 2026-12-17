@@ -7,7 +7,9 @@ namespace ZoneEngine_New.Core.Playfield
 
     using AORebirth.Core.GameData;
 
+    using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Logging;
+    using ZoneEngine_New.Core.Playfield.Locality;
 
     /// <summary>
     /// The client's FightTypeAllowed_e, a district's suppression gas. Gamecode.dll
@@ -50,15 +52,15 @@ namespace ZoneEngine_New.Core.Playfield
         public const int GraceSeconds = 15;
 
         readonly byte[]? _zoneToDistrict;
-        readonly Dictionary<int, FightMode> _byDistrict;
+        readonly Dictionary<int, (FightMode Mode, int LandControlMaxLevel)> _byDistrict;
         readonly HashSet<int> _landControl;
         readonly FightMode? _uniform;
 
         /// <summary>No district data: everywhere is <see cref="FightMode.Normal"/>.</summary>
-        public static readonly DistrictFightModes None = new(null, new Dictionary<int, FightMode>(), [], FightMode.Normal);
+        public static readonly DistrictFightModes None = new(null, [], [], FightMode.Normal);
 
-        DistrictFightModes(byte[]? zoneToDistrict, Dictionary<int, FightMode> byDistrict, HashSet<int> landControl,
-            FightMode? uniform)
+        DistrictFightModes(byte[]? zoneToDistrict, Dictionary<int, (FightMode Mode, int LandControlMaxLevel)> byDistrict,
+            HashSet<int> landControl, FightMode? uniform)
         {
             _zoneToDistrict = zoneToDistrict;
             _byDistrict = byDistrict;
@@ -75,7 +77,21 @@ namespace ZoneEngine_New.Core.Playfield
             if (_uniform is FightMode uniform)
                 return uniform;
 
-            return _byDistrict.TryGetValue(DistrictOf(zone), out FightMode mode) ? mode : UnknownDistrict;
+            return _byDistrict.TryGetValue(DistrictOf(zone), out var district) ? district.Mode : UnknownDistrict;
+        }
+
+        // Gamecode +81a8 reads the signed maximum at the actor's current position. Grace uses the minimum.
+        // An unresolved position or district supplies no observation for a server requirement.
+        internal static bool? HasPositiveLandControlMax(Character? actor)
+        {
+            if (actor?.Playfield is not { } field || field.FightModes is not { } modes
+                || field.GetService<PlayfieldLocality>() is not { } locality
+                || !locality.Grid.TryGetCellId(actor.Position, out int zone, clampToGrid: false))
+                return null;
+
+            int id = modes.DistrictOf(zone);
+            return id >= 0 && modes._byDistrict.TryGetValue(id, out var district)
+                ? district.LandControlMaxLevel > 0 : null;
         }
 
         /// <summary>
@@ -109,7 +125,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (data?.Districts == null || data.Districts.Length == 0)
                 return None;
 
-            var byDistrict = new Dictionary<int, FightMode>(data.Districts.Length);
+            var byDistrict = new Dictionary<int, (FightMode Mode, int LandControlMaxLevel)>(data.Districts.Length);
             var landControl = new HashSet<int>();
             FightMode? uniform = null;
             bool mixed = false;
@@ -120,7 +136,7 @@ namespace ZoneEngine_New.Core.Playfield
 
                 // The client clamps the mode into 0..4.
                 var mode = (FightMode)Math.Clamp(district.FightMode, (int)FightMode.NoFight, (int)FightMode.All);
-                byDistrict[district.DistrictIndex] = mode;
+                byDistrict[district.DistrictIndex] = (mode, district.LandControlMaxLevel);
                 if (district.LandControlMinLevel > 0)
                     landControl.Add(district.DistrictIndex);
                 if (uniform == null)

@@ -14,7 +14,7 @@ namespace ZoneEngine_New.Tests
     public sealed class RequirementExpressionTests
     {
         [TestMethod]
-        public void AndLinkOperatorAloneDoesNotBlock()
+        public void LinkWithoutOperandsAborts()
         {
             var template = new ItemTemplate
             {
@@ -36,7 +36,7 @@ namespace ZoneEngine_New.Tests
                 ]
             };
 
-            Assert.IsTrue(template.MeetsActionRequirements(_ => 528961, ActionType.ToUse));
+            Assert.IsFalse(template.MeetsActionRequirements(_ => 528961, ActionType.ToUse));
         }
 
         [TestMethod]
@@ -97,7 +97,9 @@ namespace ZoneEngine_New.Tests
             ItemRequirement orLink = new() { Operator = (int)Operator.Or };
             Assert.IsFalse(ItemTemplate.MeetsRequirements([leaf, orLink], _ => 100));
             Assert.IsFalse(ItemTemplate.MeetsRequirements([orLink, leaf], _ => 100));
-            Assert.IsFalse(ItemTemplate.MeetsRequirements([leaf, leaf, orLink, leaf], _ => 100));
+            // +9147 explicitly ANDs all residual results, even after a link.
+            Assert.IsTrue(ItemTemplate.MeetsRequirements([leaf, leaf, orLink, leaf], _ => 100));
+            Assert.IsFalse(ItemTemplate.MeetsRequirements([leaf, leaf, orLink, leaf], _ => 99));
         }
 
         [TestMethod]

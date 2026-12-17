@@ -16,7 +16,7 @@ namespace ZoneEngine_New.Core.GameData
     /// <summary>
     /// Skill trickle, IP training costs and training caps from SkillTrickle.json, SkillCosts.json and
     /// AbilityCosts.json. Trickle factors are held as whole percents and skill multipliers as tenths,
-    /// so the floors in trickle, cost and caps are exact integer math.
+    /// so signed dependency contributions can truncate without losing precision.
     /// </summary>
     public sealed class SkillCatalog
     {
@@ -70,11 +70,11 @@ namespace ZoneEngine_New.Core.GameData
 
         public int Trickle(StatCollection stats, CharacterStat skill)
             => _tricklePercents.TryGetValue(skill, out int[]? percents)
-                ? Saturate(Math.Floor(Weighted(percents, stats, null) / 400d))
+                ? TruncateTrickle(Weighted(percents, stats, StatDetail.Full, null) ?? 0)
                 : 0;
 
         /// <summary>
-        /// Highest trained base a skill's abilities allow: floor(2 * weighted abilities) over ability finals
+        /// Highest trained base a skill's abilities allow. Gamecode +65923 uses stored abilities
         /// with <paramref name="abilityRaises"/> added to them. Past the cap level the client adds the skill's
         /// per-level step on top of this bound as well as the title cap, so both grow together.
         /// </summary>
@@ -85,10 +85,13 @@ namespace ZoneEngine_New.Core.GameData
             int level,
             IReadOnlyDictionary<CharacterStat, int>? abilityRaises = null)
         {
-            if (!_tricklePercents.TryGetValue(skill, out int[]? percents))
-                return int.MaxValue;
+            if (!_tricklePercents.TryGetValue(skill, out int[]? percents)
+                || Weighted(percents, stats, StatDetail.Base, abilityRaises) is not long total)
+                return 0;
 
-            long bound = Weighted(percents, stats, abilityRaises) / 50;
+            // Multiply the untruncated dependency by eight. A known nonpositive
+            // bound is unconstrained, unlike a missing input.
+            long bound = total / 50;
             if (bound <= 0)
                 return int.MaxValue;
             if (level > _skillCaps.CapLevel && _skillCostTenths.TryGetValue((profession, skill), out int tenths))
@@ -132,7 +135,7 @@ namespace ZoneEngine_New.Core.GameData
             foreach (CharacterStat skill in _tricklePercents.Keys)
             {
                 if (stats.TryGetValue(skill, out _))
-                    stats.AddBonus(skill, Trickle(stats, skill));
+                    stats.AddDerivedBonus(skill, Trickle(stats, skill));
             }
         }
 
@@ -266,14 +269,25 @@ namespace ZoneEngine_New.Core.GameData
             return new SkillCaps(starts, file.CapLevel, tiers);
         }
 
-        long Weighted(int[] percents, StatCollection stats, IReadOnlyDictionary<CharacterStat, int>? raises)
+        // +65008 -> +65a27 truncates toward zero. With integral percent weights
+        // and ordinary ability values, signed division gives the same whole points
+        // as the two float stores. Keep the existing wide range for outliers.
+        internal static int TruncateTrickle(long weighted) => Saturate(weighted / 400);
+
+        long? Weighted(int[] percents, StatCollection stats, StatDetail detail,
+            IReadOnlyDictionary<CharacterStat, int>? raises)
         {
             long weighted = 0;
             for (int i = 0; i < percents.Length; i++)
             {
+                if (percents[i] == 0)
+                    continue;
                 CharacterStat ability = _trickleAbilities[i];
-                int value = stats.GetOrZero(ability) + (raises?.GetValueOrDefault(ability) ?? 0);
-                weighted += (long)percents[i] * value;
+                int value = stats.Get(ability, detail);
+                if (detail == StatDetail.Base && StatCollection.IsUnset(value))
+                    return null;
+                long points = (long)StatCollection.Normalize(value) + (raises?.GetValueOrDefault(ability) ?? 0);
+                weighted += percents[i] * points;
             }
 
             return weighted;
@@ -284,7 +298,7 @@ namespace ZoneEngine_New.Core.GameData
         static int Above(int cap, int levels, int perLevel)
             => (int)Math.Min(int.MaxValue, cap + (long)levels * perLevel);
 
-        static int Saturate(double value)
+        static int Saturate(long value)
             => (int)Math.Clamp(value, int.MinValue, int.MaxValue);
 
         static SkillCatalog LoadOrEmpty(string root)

@@ -184,8 +184,13 @@ namespace ZoneEngine_New.Core.MessageHandlers
                             Deny(session, message);
                     }
                     else if (message.Target is { Length: >= 2 }
-                        && TryUseItemOnItem(player, playfield, message.Target[0], message.Target[1]))
-                        Acknowledge(session, message, message.Target[1]);
+                        && TryUseItemOnItem(player, playfield, message.Target[0], message.Target[1]) is bool used)
+                    {
+                        if (used)
+                            Acknowledge(session, message, message.Target[1]);
+                        else
+                            Deny(session, message);
+                    }
                     else if (message.Target is { Length: >= 2 } && _tradeskills != null
                         && _tradeskills.TryCombineDrag(player, message.Target[0], message.Target[1]) is var combine
                         && combine != Tradeskills.TradeskillService.CombineOutcome.NoRecipe)
@@ -465,14 +470,15 @@ namespace ZoneEngine_New.Core.MessageHandlers
         /// Target's OnUseItemOn functions. Criteria stat 273 is the used item's low id, so a
         /// statue can teleport for the right key and reject everything else.
         /// </summary>
-        bool TryUseItemOnItem(Player player, Playfield playfield, Identity sourceSlot, Identity target)
+        // Null leaves an unclaimed pair for the recipe path. A rejected interaction is final.
+        bool? TryUseItemOnItem(Player player, Playfield playfield, Identity sourceSlot, Identity target)
         {
             // The used item comes from the inventory or a carried bag (packed Backpack handle/slot), as a plain use does.
             if (!player.Inventory.IsHydrated
                 || sourceSlot.Type is not (IdentityType.Inventory or IdentityType.Backpack))
-                return false;
+                return null;
             if (!player.Inventory.TryGetUseItem(sourceSlot, out Item source) || source.Locked)
-                return false;
+                return null;
 
             ItemTemplate? template = null;
             if (playfield.GetRequiredService<DynelRegistry>().TryGet(target, out Dynel? dynel) && dynel is StaticDynel staticDynel)
@@ -481,7 +487,7 @@ namespace ZoneEngine_New.Core.MessageHandlers
                     || player.Playfield == null
                     || staticDynel.Playfield.Identity.Instance != player.Playfield.Identity.Instance
                     || staticDynel.GetEdgeDistanceTo(player) > LootableDynel.OpenRange)
-                    return false;
+                    return null;
 
                 template = staticDynel.Template;
             }
@@ -489,16 +495,20 @@ namespace ZoneEngine_New.Core.MessageHandlers
             {
                 // Same reach as a plain use: carried pages and bags, never the bank or overflow; a locked item is never used on.
                 if (targetItem.Locked || ReferenceEquals(targetItem, source))
-                    return false;
+                    return null;
                 template = targetItem.Definition;
             }
 
             if (template == null)
-                return false;
+                return null;
             if (!template.SpellList.ContainsKey(EventType.OnUseItemOn))
+                return null;
+            if (!PairAllowed(template))
                 return false;
-            if (!template.MeetsActionRequirements(stat => player.Stats.Get(stat), ActionType.UseItemOnItem, player.ResolveRequirement))
-                return false;
+
+            bool PairAllowed(ItemTemplate destination)
+                => source.Definition.MeetsItemPairRequirements(destination,
+                    new RequirementSubject(stat => player.Stats.Get(stat), Resolve: player.ResolveRequirement));
 
             return template.ExecuteSpells(
                 EventType.OnUseItemOn,
@@ -510,7 +520,7 @@ namespace ZoneEngine_New.Core.MessageHandlers
                     SecondaryItemTemplate = source.LowId,
                     Subject = source,
                     SubjectSlot = sourceSlot
-                });
+                }, source: player);
         }
 
         static string FormatTargets(GenericCmdMessage message)

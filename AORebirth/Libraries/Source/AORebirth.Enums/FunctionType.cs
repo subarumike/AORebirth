@@ -359,6 +359,7 @@ namespace AORebirth.Enums
         /// <summary>
         /// </summary>
         ModifyPercentage = 53184,
+        ModifyCurrentPercentage = 53237,
 
         /// <summary>
         /// </summary>

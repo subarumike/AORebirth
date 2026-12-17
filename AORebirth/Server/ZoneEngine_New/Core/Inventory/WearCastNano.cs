@@ -60,7 +60,8 @@ namespace ZoneEngine_New.Core.Inventory
             for (int i = 0; i < spells.Count; i++)
             {
                 ItemSpell spell = spells[i];
-                if (!IsCastFunction(spell) || !spell.MeetsRequirements(wearer.Stats))
+                if (!IsCastFunction(spell) || !ItemTemplate.MeetsRequirements(spell.Requirements,
+                        stat => wearer.Stats.Get(stat), wearer.ResolveNanoLineRequirement))
                     continue;
 
                 using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("equip.cast", item.LowId))

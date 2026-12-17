@@ -53,14 +53,9 @@ namespace SmokeLounge.AOtomation.Messaging.Messages.N3Messages
 
         #region AoMember Properties
 
+        // BankIIR ends immediately after its sparse rows, including when the count is zero.
         [AoMember(0, SerializeSize = ArraySizeType.X3F1)]
         public BankSlot[] BankSlots { get; set; }
-
-        [AoMember(1)]
-        public int Unknown1 { get; set; }
-
-        [AoMember(2)]
-        public Identity Unknown2 { get; set; }
 
         #endregion
     }
