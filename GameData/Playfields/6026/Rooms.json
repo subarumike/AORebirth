@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 6026,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 7,
+      "tileY1": 1,
+      "tileX2": 12,
+      "tileY2": 4,
+      "center": [
+        2.5,
+        0,
+        1.5
+      ],
+      "template": [
+        160,
+        0,
+        196
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 5,
+          "posRot": 37
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAAAAAABBCGEIIAAgAAAAAACFOUQxAAAAAKIQAykAAOZBgRDjIAAA5kEAAGhaohjmSQAAiGIAAAZKgRADKQAAB0oAAAAAYRADKUEIAABEKQAAZDGFOUdSAAAAACAAYQggAAAAhTnmQWEI4yDjIGha5kkGSgZKAykDKQAAYRADKYU5Z1qFOYUxR1JoWkEIAABBCIEQAAAAAAAAAAAAAEEIYRBBCAAAAABBCCAAAAAAAAMpohAAAEQxAABBCIEQAADmQQAAohiFOahiAACBEAAAB0oAAGEQQQgAAKU5AAAAAEQpB0o=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 1,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 22,
+      "tileY1": 27,
+      "tileX2": 27,
+      "tileY2": 34,
+      "center": [
+        2.5,
+        0,
+        3.5
+      ],
+      "template": [
+        144,
+        0,
+        204
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 6,
+          "posRot": 77
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAAAAAAAoMspCiToHMgAAAABoOo1bAADOW41brltIOmUhSDppOgAAAAAAAOtKAAAAAAAAAABlIQAAqkIAAAAAAAAAAAAA5ylIOutKBzILSwAAAADnKUg6hiErSwtLK0vKQgtLykJpOmk65ynqQgAAiTqtWwtLximNU85bTFPKQutKzltpOqpCbVOFIUg6ykIAACgyykJtU0gyjVtUhQAAL2QAAAAAAAAAAHy3cGwvZO5j7mPnMStLAABpOitLD2RpOi9kVIUAAC9kAAAAAAAAAAB8t3BsL2TuY+5j5zErSwAAaTorSytLaToPZC9kUGwvZC9kUGwAAAAAgggDGQAAwhAAAIII6kIAAK1bC0vGKY1TzltMU85brVtpOm1ThSHKQgAAKDLKQitLbVNIMo1bAAAAAMpCiTplIWg6AACmKetKykJlIapCAABIOgAA5ylIOspC5ynKQgAAAAAoMgcyzlsAAK5bK0sAACtLSDppOkg6AAAoMkgyaTrOWw9kAAAAAAAAAAAAAAAA5ykHMutKC0sAAOcphiEAACtLAAALSytL60ppOmk6BzI=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 2,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 14,
+      "tileY1": 1,
+      "tileX2": 19,
+      "tileY2": 6,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        204,
+        1.009988,
+        196
+      ],
+      "rotation": 0,
+      "doorConnections": [],
+      "name": "",
+      "lightmap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 3,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 1,
+      "tileY1": 12,
+      "tileX2": 8,
+      "tileY2": 19,
+      "center": [
+        3.5,
+        0,
+        3.5
+      ],
+      "template": [
+        172,
+        0,
+        186
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 8,
+          "posRot": 87
+        },
+        {
+          "zoneLink": 5,
+          "posRot": 176
+        }
+      ],
+      "name": "Reception",
+      "lightmap": "AAAAAIuDAAAAAI+sAAAAAAAApTkAAMyLpTlkMcyLrIsAAAAAAAAAAAAAi4MAANC0zIsAAGQxAAAKcwAAJ1LJagAAAAAAAIhaAAADKeZBAAAAAAAA5kkAAKIYRCkAAMIYAABkMQAAYQjiIAAAohgAAAAAAABhCAAARClHUkQpAABHUmhaAAAAAAAAjIMAAAAAks0AAAAAAAAAAKyDj6zQtBTma3snUkdaCWsDKSMp5kmiGKIYhTFhCGEIAAAAAGEIaFoAAOZBKnMAAMlaAAAAAMlqRCkqc8liyVpqe4U5K4TjIMZBgRBkMWEIAAAAAGEIR1IAAAAAiFoAAAAAJzoAAAAAqVIDIUdKJCkDIUdShTkAAIU5IAgAAAAAAAAAAIhiJzonOkdSZCkAAKIYAABhEEQxQQgAAAAAQQgGSgAApTnmSQAAAABrQwAAAAAAAAAA5kmtS2tDZ1JkIWlrwhBoa0EIIylACAAAAABACMZBAACFOYU5AAAnKgAAAAAAAAAAhTlIKicqpTkDGUQxghCkOUAI4yAAAAAAAAAAAIU5AABEMQAAAAAAAAAAAAAAAGtr4wgAAOMIAAAAAAAAAAAAAAAAAACLawAAAAAAAAAAAAAKYwAAJ1IAAAAACmMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGSgAAAAAAAAAAxkEAAAAAAAAAAIU5AAAAAAAAAAAAAMZBAAAAAMZBhTkAAAAAAAA=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 4,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 9,
+      "tileY1": 35,
+      "tileX2": 17,
+      "tileY2": 40,
+      "center": [
+        3.5,
+        0,
+        2.5
+      ],
+      "template": [
+        172,
+        0,
+        206
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 6,
+          "posRot": 140
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAEQRAAAkEYUZAxHDCAAA5xlIIgci5xkAAAcixhmmGaYZphlEEQAAByKGGSgiyiqmGQAAAAALM+cZ6irOOygiAAAAAGwzByIrM1BESCIrMwAAyirnGcoqjTsHIqoqAADGGWUZByKJKoYZByIAACQRBBFlEaYZJBFlEQAAAADjCGURwgiFGQcihRnnGQciKCKFGYUZhhmFGQAAAxHGGSQR5xmqKgAAyiqFGSgiyirRTOoq7jvVXSszAABPRMoqrTtpIgciiSplEWURhhkAAAQRhhmJKsYZKCKGGQAAxhkkEecZyipIIuoqyirGGTNVD0R4ZgAAAADOO4kqiSoAAKYZAAAEEaYZiSrGGQAAZREAAIYZBBHGGWkiAABIImkihhmNOywzD0SNOywzCzMHIigiAABlEQAA4xBlEUgiphkAAAAAAABEEeMIhRmmGcYZSCKmGUgiphkkEaYZAABEEQAAAAAAAAAAAAAAAAAAL0QLMwAAAAAAAAAA0UxMM/JMCzNMM3BEAAAAAAAAAAAAAGURAxEDEQAAAAAAAAAAAAAAAAAAphmFGYkqByIAACQRJBGmGWURAADjEMMI5xnnGecZZRHnGaYZhRmFGSQR",
+      "cameraAttractors": []
+    },
+    {
+      "index": 5,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 1,
+      "tileY1": 5,
+      "tileX2": 13,
+      "tileY2": 11,
+      "center": [
+        5.5,
+        0,
+        2.5
+      ],
+      "template": [
+        176,
+        0,
+        198
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 3,
+          "posRot": 10
+        },
+        {
+          "zoneLink": 0,
+          "posRot": 51
+        },
+        {
+          "zoneLink": 6,
+          "posRot": 280
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAO2TAAAqcy2cAAAAAAAAAADQtAAAAADmSQAAj6wAAAAAAAAnUgAALpxLe26kMcVHUgZKAABKe6hiS3tupMZBS3sGSo+sxUGlOSp7AAAAAAAAAAAAAIhahTmFOQAAJ1LGQSdKS3vGQUQpIykAAGQxIylEMQMhwhjCGAAA4yDjIMIYpTmFOUQpAAClOcIY4iDFQcVBRDEAAKU5ohjCGAZKB0pkMQAAxkGiGOIgB0poWoU5AADmQYIQ4yBHUqhihTkAAKU5YQiiGEdSiFpkMQAAAACBEKIYQQhkMcZBZDGiGMZBRCknUidSZDHMiwAAAADtkwAAAACPrCdSTpxHUidSb6SiGAAAohgAAAAAQQhhCGEIDZQtnG6kLpwqc0t7KnMnSidKBkpEMUQxRDHiIMIYwhiBEOIggRAGSsIYAyFHUuIgRDGIWuMghTknUqIYRDEAAOMgRDHmSUdS4yAAAAAAAADpagAAJ1IAAG+kAAAAAAAAAABnWgAAAADpagpziFrwtEdSAABoWgZKa3vGQQAApTlkMQZKRDEAACMp4yAkKeMgAADCGKIQohiCEAAAgRBhCGEQYQgAAEEIQAhBCEAIAABACCAAIAggAGQxAACpYmQxrIMAAAAA4yAAAApzKnMAAMliqGIAAIU5qGLpaqyLIykKcwAAxkFyzUdSr6xKewMh6WotnHLNAADGQS2ca3uPrCQpyWoAAMliAAAAAKhiAACpYmhayWIAAAAAaFrJagAAAAAAAAAAAAAAAAAAAABLewAAAAAAAAAAAAAAAAAAAAAAAAAAAABEMYhiRDEAAKliAAAAAEEIAAAAAAAAAAAgAAAAAABoWgAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "cameraAttractors": []
+    },
+    {
+      "index": 6,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 1,
+      "tileY1": 41,
+      "tileX2": 21,
+      "tileY2": 49,
+      "center": [
+        9.5,
+        0,
+        3.5
+      ],
+      "template": [
+        168,
+        0,
+        208
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 1,
+          "posRot": 83
+        },
+        {
+          "zoneLink": 5,
+          "posRot": 234
+        },
+        {
+          "zoneLink": 4,
+          "posRot": 446
+        },
+        {
+          "zoneLink": 7,
+          "posRot": 604
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAMyTAABrg26kAAAAAEdSAADQtAAAAABkMQAAzIsAAAAAAACIYgAAbqSPrHXuFOZre4U5AAANlMyL8LROpMlqZDEAAApzaFrJakdSxkEjKQAAJ1KFOaU5RDEjKcIYAACFOQMhAyHCGMIYghAAAAAAwhgDIaIYAACIWgAAAACIWsliJ1InUohii4MAAAAArIsAAAAALpwnUsyLR1InUi6cwhgAAMIgAAAAAAAAAAAAAA2UbqR17vC0rIvwtA2U6WrJaohaB0qlOYU5hTkDIQMhAACiGAMhqGKIWgAAAAAAAAAAaFoAAAZKAAANlAAAAAAAAAAAKnsAAAAAaFrpasyLEL0nUgAAiFpre06kBkoAAOZBaFrpaqVBAAADIQAAAAAAAAMhohgAAKIYxkFEKQAAZDHjIAAAohjjIGhaR1IAAAAAAAANlAAAAAAQvQAAAAAAAAAAAAAAAAAAAAAAAKhiAAAAAAAAAAAAAA2cAAAxxRC9AADpamEQhTlhEAAApTmiGAAAohgAAAAAIAiBEIEQAAAAAAAAMcUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjKQMhAAAAAIEQAyEHSgZKAAAqewAAAAAKc0dSiFoKc4U57YsQvTHFa3sAAKlia3tPlM2DiVIAAAAAQQgAAAAAAAAAAAQZohBBCAAAYRCiEMVBpTkAAGx7AABoUoU5pTnmQSQpK3MnSmhSAADGQSdKTGsLY0hKAAAAAGEIAAAAAAAAAAAkIeMYYQjjIOc5wxDHMeMgwxBBCOMYQQimMQAAxzEAAMpSpjHvcyQhDFuqSgQhAABpQscxrmssW8tSJCEAAElCZSkoOmlCKEIkIQAAKDokIYYp5znnMSQhAADHMUUhpjGGKQg6KDqiEMcx4xjjGOc5RSkAAGUpohAAAMMYAAAAAAAAaUKGKUlCpjGKSmlCJCEAAMtSCDoQdK5rTVtlKQAAy1IIOs9zjmssW2UpAABJQmUpKEKKSklCJCEAAExr4xgoSoYpZSnjGGEIIACGKWEIZSkgAAAA4xgAAOpiTGsAAGhSxjmpWoU5xjkAAEQxhTnKWqlSKEIAAAAAYQgAAAAAAAAAAEUhBBlhCMcxKEJpQu9zFJULW65rVZ1pQig6ikpJQoYppjHHMaYxxzGKSklCy1IMWxB0dZ0MW89zNJWNayhCLGPrYihKB0KJUutihTEHQidKRCmFMQAAAyFEKWlKaUrnOQAAAABhCAAAAAAAAGEIAAAAAAAAAABBCAAAAABhCKIQohDDEEEIAABlKWUppjFhCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC2PDGAAAAAAAAGUpwxAAAAAAAAAAAIYpohBlKcMQohBFIQAAAAAAAGEIAADnMYYphikAAAAAAAAAAElC4xgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAiUrugy+MqVoAAKYxS3Nse4laAAAAAIUxRCkKaypriFoAAEQpAyHJYupqaFIAAAMhwxiJUmxziVJoUmxz6mpLc0tzyWI=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 7,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 36,
+      "tileY1": 32,
+      "tileX2": 45,
+      "tileY2": 49,
+      "center": [
+        4.5,
+        0,
+        8.5
+      ],
+      "template": [
+        172,
+        0,
+        234
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 6,
+          "posRot": 18
+        }
+      ],
+      "name": "Pet Prison Room - BIG",
+      "lightmap": "AAAAAPPdAAAAABC9AAAAAAAAAAAU5gAAAAAAAAAA9N0AAAAAAAAAAAAA09UAAPC8EL0AALPV6WrW/ulqyWrW/uMgAADjIAMhAABoWiMpIykAAAAAAADwvAAAAAAAAAAAAAAAANPdAAAAAAAAAAAAAEQxAAAnUidSpUGlOahiaFrpaqVBaFqFOaVBpTkqcypzKnOFOQAAaFoKc+pq5kGlOcZBAACsiw2c7ZNHUsZB5knwtOpqR1LwtMZB6motnOZJLZwxxayLAAAQvc+0EL3wvK+0lfbFQclixkGV9slia3vmSWt7jIMAAMyLAABoWulq6Wrtk+ZBpTnFQQAARDEnUidSpTmFOYU5AAAAAKU5J1KlOUQpiFpEKYhiiFrJaipzKnMqc2EQAAClQSdSpUEqcwAAAAAnUidS6mrJYulq7ZNre4uD6Wrtk2t7i4Psk8lqS3snSulqqWJhECdSB0oAAKU5B0oAACpzAACBEAAABkqlOQpzAABEMeZBiFoGSkdS6WqIYkdSKnvpaohiKntHUulq5kFoWoEQBkoAAKU5BkoAAApzRDFkMQAABkqlOQpzAAAAAMVBZ1oGSgZKqWJHUgZK6WqpYkdS6WoGSqlixUFHWmQx5kkAAKU55kkAAApzAACCEAAABkqlOQpzAABkMcZBaFoGSidSyWpoWidSCnPJamhaCnMnUslqxkFoWoEQBkoAAKU5BkoAAApzZDFhEAAAB0qlOSpzAAAAAAZKqGIHSqhiKnsqc6hirIMqeypzrIOoYipzBkqoYmEQB0oAAKU5B0oAACpzAABEMQAAJ1KlQSpzyWqIWkda6WonUmt7zIuPrGt7b6TMi4+sb6Rre8yLR1rpakQxJ1IAAKVBJ1LJaipziFoAAAAAAAAAAAAAAAAAAIha6moAAO2TDZTz3e2TEL0NlPPdEL3tkw2UiFrqaqU5xUEAAAAAxUEAAAAAAACFOQAABkpEKUdS6WqIYkdSyWoGSouDrIvwvIuDj6ysi/C8j6yLg6yLR1LJYoU5BkoAAEQpBkrpakdSiGIAAAAAxkEjKSdKgRAAAOZBR1LGQYha6Woqc4haa4Ppaipza4OIWulq5kFHUgAAxkEAACMpxkGBECdKAAAAAAAAhTlEKUdSAAAAAGQx5kGFOcVBJ1IGSsVBaFonUgZKaFrFQSdSZDHmQQAAhTkAAEQphTkAAEdSAADCGAAARCkDKeZJAAAAAAMpZDFEKUQppTlEMUQpxkGlOUQxxkFEKaU5AylkMcIYRCkAAAMpRCkAAOZJAACBEAAAAyHjIKU5AABkMcIYIykDIeMgRCnjIOMgRDFEKeMgRDHjIEQpwhgjKYEQAyEAAOMgAyEAAKU5ZDGBEAAAwhjCGGQxAAAAAKIY4yDCGKIYAyGiGKIYAyEDIaIYAyGiGAMhohjjIIEQwhgAAMIYwhgAAGQxAAAAAAAAohiiGCQpAAAAAIEQwhiiGIEQwhiBEIEQwhjCGIEQwhiBEMIYgRDCGAAAohgAAKIYohgAACQpAAAAAAAAghCBEIU5AACFOQAAAAAAAEdSaFpHUgAAghAAAAAAAAAAAAAAIADjIMZBxUEAAAAAwhiiGKli6WrGQQAAwhiiGKli6WrGQQAAwhiiGKhixkHFQQAAwhgAAAAAAAAAAAAAohiBEGhahTmFOQAAohiBEAAAAAAAAIU5AACFOUdSR1JoWg==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 8,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 10,
+      "tileY1": 16,
+      "tileX2": 17,
+      "tileY2": 19,
+      "center": [
+        3.5,
+        0,
+        1.5
+      ],
+      "template": [
+        158,
+        0,
+        186
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 3,
+          "posRot": 53
+        }
+      ],
+      "name": "Entrance",
+      "lightmap": "AAAAAPC0AADMixC9AAAAAEp7AAAAAAAAAACoYgAAstUAAAAAAADpagAA8LTtk/C8UcXpaqliAABupIuDTqQNlKliiFoAAE6ki4MunO2TqWKIWgAAz7TMi9C08LzpaqhiAADwvMyLEb3T1elqYRAAAAAAAAARvQAAAAAAAAAApTkAALb2AAAAAAAA0LQAAAAAEL0AAAAAAABKe/C0EL3wvPC8TqROpE6kTqQunC6c0LTQtNC08LwRvTG9AAAAADG9Eb0AABG9pUEU5qVBAAA05qIYAACiGAAAAAADIaIYohgAAAAAzIsAAKhiAACy1QAAAAAAAAAA6WoAAAAAzIvMk+lqUcWpYgAAi4OpYg2UiFoAAIuDqWLtk4haAADMi+lq8LyoYgAA7ZPpatPdAAAAAAAAAAAAAAAAAAAAAAAA090AAAAA6Wo=",
+      "cameraAttractors": []
+    }
+  ]
+}

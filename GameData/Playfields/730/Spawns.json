@@ -1,0 +1,4552 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 730,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1330468161,
+      "hashText": "OMUA",
+      "manifestHash": 1096109391,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        253.53972,
+        17.799807,
+        308.3289
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1430864719,
+      "hashText": "UICO",
+      "manifestHash": 1329809749,
+      "minLevel": 255,
+      "maxLevel": 255,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 90,
+      "angleW": 1,
+      "position": [
+        344.75168,
+        17.864061,
+        316
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1430868809,
+      "hashText": "UISI",
+      "manifestHash": 1230195029,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 47,
+      "angleW": 1,
+      "position": [
+        345,
+        17.898455,
+        290
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1431196497,
+      "hashText": "UNSQ",
+      "manifestHash": 1364414037,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 163,
+      "angleW": 1,
+      "position": [
+        345,
+        17.898613,
+        345
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1430864719,
+      "hashText": "UICO",
+      "manifestHash": 1329809749,
+      "minLevel": 255,
+      "maxLevel": 255,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 89,
+      "angleW": 1,
+      "position": [
+        250,
+        17.863783,
+        315
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1431196497,
+      "hashText": "UNSQ",
+      "manifestHash": 1364414037,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 163,
+      "angleW": 1,
+      "position": [
+        308.4116,
+        17.897497,
+        186.33563
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1431196497,
+      "hashText": "UNSQ",
+      "manifestHash": 1364414037,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 163,
+      "angleW": 1,
+      "position": [
+        308.1451,
+        17.898634,
+        442.18762
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1430868809,
+      "hashText": "UISI",
+      "manifestHash": 1230195029,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 47,
+      "angleW": 1,
+      "position": [
+        355,
+        17.89844,
+        440
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1430868809,
+      "hashText": "UISI",
+      "manifestHash": 1230195029,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 47,
+      "angleW": 1,
+      "position": [
+        255.78392,
+        17.898203,
+        441.7007
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1430868809,
+      "hashText": "UISI",
+      "manifestHash": 1230195029,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 47,
+      "angleW": 1,
+      "position": [
+        355,
+        17.898817,
+        185.93724
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1430868809,
+      "hashText": "UISI",
+      "manifestHash": 1230195029,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 47,
+      "angleW": 1,
+      "position": [
+        255,
+        17.898268,
+        186.43773
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330468161,
+      "hashText": "OMUA",
+      "manifestHash": 1096109391,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 200,
+      "angleW": 1,
+      "position": [
+        253.54556,
+        17.798702,
+        323.6893
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330468161,
+      "hashText": "OMUA",
+      "manifestHash": 1096109391,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 255,
+      "angleW": 1,
+      "position": [
+        377.9878,
+        17.409986,
+        446.0787
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330468161,
+      "hashText": "OMUA",
+      "manifestHash": 1096109391,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 288,
+      "angleW": 1,
+      "position": [
+        377.8406,
+        17.41,
+        189.95525
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330468161,
+      "hashText": "OMUA",
+      "manifestHash": 1096109391,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 89,
+      "angleW": 1,
+      "position": [
+        235.15495,
+        17.7996,
+        445.45435
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330468161,
+      "hashText": "OMUA",
+      "manifestHash": 1096109391,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 89,
+      "angleW": 1,
+      "position": [
+        235.08928,
+        17.79954,
+        189.38248
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330533714,
+      "hashText": "ONUR",
+      "manifestHash": 1381322319,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 288,
+      "angleW": 1,
+      "position": [
+        378.43005,
+        17.409998,
+        438.11896
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330533714,
+      "hashText": "ONUR",
+      "manifestHash": 1381322319,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 288,
+      "angleW": 1,
+      "position": [
+        377.95816,
+        17.41,
+        182.06355
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330533714,
+      "hashText": "ONUR",
+      "manifestHash": 1381322319,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 270,
+      "angleW": 1,
+      "position": [
+        235.0578,
+        17.799612,
+        437.7298
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330533714,
+      "hashText": "ONUR",
+      "manifestHash": 1381322319,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 270,
+      "angleW": 1,
+      "position": [
+        234.89154,
+        17.89062,
+        181.68375
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1330533714,
+      "hashText": "ONUR",
+      "manifestHash": 1381322319,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 98,
+      "angleW": 1,
+      "position": [
+        263.38992,
+        17.7996,
+        317.25882
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1464090952,
+      "hashText": "WDAH",
+      "manifestHash": 1212236887,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        341.5,
+        17.4,
+        220
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "valentines_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "valentines_decor"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1381322049,
+      "hashText": "RUMA",
+      "manifestHash": 1095587154,
+      "minLevel": 135,
+      "maxLevel": 135,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        341.5,
+        17.4,
+        220.5
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "valentines_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "valentines_quests"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        364.01703,
+        17.763636,
+        209.9332
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        371.52762,
+        17.763636,
+        238.0397
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        364.0821,
+        17.763636,
+        222.58612
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        350.588,
+        17.763636,
+        205.58142
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        350.55905,
+        17.763636,
+        230.84967
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        332.725,
+        17.763636,
+        207.8748
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        338.25027,
+        17.763636,
+        229.77759
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        348.12936,
+        17.763636,
+        220.39517
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        374.58545,
+        17.763636,
+        206.06392
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        375.85803,
+        17.763636,
+        285.22504
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        364.25046,
+        17.763636,
+        284.0172
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        362.3463,
+        17.763636,
+        265.61017
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        371.3057,
+        17.763636,
+        270.0588
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        369.4098,
+        17.763636,
+        250.80583
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        377.54156,
+        17.763636,
+        347.49258
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        356.70068,
+        17.763636,
+        347.28143
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        367.98724,
+        17.763636,
+        349.40405
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        378.24713,
+        17.763636,
+        370.19873
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        358.62625,
+        17.763636,
+        359.52914
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        369.9605,
+        17.763636,
+        373.84738
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        374.59473,
+        17.763636,
+        392.5356
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        364.46545,
+        17.763636,
+        383.75375
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        365.92682,
+        17.763636,
+        363.94226
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        358.04593,
+        17.763636,
+        390.7525
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        376.85522,
+        17.763636,
+        410.003
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        376.4478,
+        17.763636,
+        425.39014
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        330.9112,
+        17.763636,
+        425.16452
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        346.97784,
+        17.763636,
+        423.578
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        354.4577,
+        17.763636,
+        412.59967
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        338.866,
+        17.763636,
+        408.17828
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        365.61218,
+        17.763636,
+        421.1902
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        355.94077,
+        17.763636,
+        401.72037
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        377.02533,
+        17.763636,
+        464.03854
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        373.1895,
+        17.763636,
+        460.78235
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        360.74307,
+        17.763636,
+        464.24393
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        345.50092,
+        17.763636,
+        463.2347
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        335.27118,
+        17.763636,
+        463.59686
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        282.14688,
+        17.763636,
+        464.03604
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        279.22635,
+        17.763636,
+        459.6231
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        259.08984,
+        17.763636,
+        464.80237
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        267.47098,
+        17.763636,
+        460.76324
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        238.11148,
+        17.763636,
+        463.50473
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        234.62901,
+        17.763636,
+        457.51328
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        248.83394,
+        17.763636,
+        459.50366
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        272.14035,
+        17.763636,
+        400.913
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        275.72632,
+        17.763636,
+        421.9024
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        255.01811,
+        17.763636,
+        416.4183
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        260.94348,
+        17.763636,
+        410.33502
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        244.92181,
+        17.763636,
+        380.74142
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        255.82555,
+        17.763636,
+        395.81607
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        235.57481,
+        17.763636,
+        400.93756
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        240.47835,
+        17.763636,
+        416.22092
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        254.23386,
+        17.763636,
+        377.70724
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        252.4811,
+        17.763636,
+        359.62628
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        235.19438,
+        17.763636,
+        365.47922
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        235.76811,
+        17.763636,
+        346.8707
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        254.08987,
+        17.763636,
+        344.23666
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        237.45906,
+        17.763636,
+        325.59448
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        237.89714,
+        17.763636,
+        304.6319
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        253.87434,
+        17.763636,
+        289.24982
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        252.20901,
+        17.763636,
+        255.21
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        241.96333,
+        17.763636,
+        278.77237
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        255.36295,
+        17.763636,
+        271.28317
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        237.8232,
+        17.763636,
+        252.96527
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        251.36401,
+        17.763636,
+        237.65042
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        267.7658,
+        17.763636,
+        214.08824
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        246.92853,
+        17.763636,
+        206.22113
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        233.84349,
+        17.763636,
+        209.96284
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        238.01376,
+        17.763636,
+        232.28201
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        235.84589,
+        17.763636,
+        290.31
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        265.45422,
+        17.763636,
+        229.90465
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        276.69498,
+        17.763636,
+        232.2775
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        278.13705,
+        17.763636,
+        207.87172
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        236.63011,
+        17.763636,
+        167.21785
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        256.25397,
+        17.763636,
+        167.06035
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        244.75673,
+        17.763636,
+        164.22862
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        277.07913,
+        17.763636,
+        163.00146
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        280.20972,
+        17.763636,
+        168.09785
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        375.97705,
+        17.763636,
+        162.2438
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        369.1821,
+        17.763636,
+        167.9527
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        353.5805,
+        17.763636,
+        164.23956
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        342.75464,
+        17.763636,
+        168.49655
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 843270469,
+      "hashText": "2CIE",
+      "manifestHash": 1162429234,
+      "minLevel": 1,
+      "maxLevel": 15,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 900,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        333.85577,
+        17.763636,
+        163.48576
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_leets"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "christmas_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1095910739,
+      "hashText": "ARES",
+      "manifestHash": 1397051969,
+      "minLevel": 220,
+      "maxLevel": 220,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 90,
+      "angleW": 1,
+      "position": [
+        249.71275,
+        17.79975,
+        322.1579
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "palmiero"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1095518031,
+      "hashText": "ALGO",
+      "manifestHash": 1330072641,
+      "minLevel": 204,
+      "maxLevel": 204,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        267.25726,
+        17.7996,
+        302.1642
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

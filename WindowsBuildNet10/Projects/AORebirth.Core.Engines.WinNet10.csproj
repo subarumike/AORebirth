@@ -22,7 +22,7 @@
     <PackageReference Include="MsgPack.Cli" Version="1.0.1" />
     <PackageReference Include="System.ComponentModel.Composition" Version="10.0.0" />
     <PackageReference Include="MemBus" Version="2.0.2" ExcludeAssets="all" PrivateAssets="all" NoWarn="NU1701" GeneratePathProperty="true" />
-    <Reference Include="$(NuGetPackageRoot)membus/2.0.2/lib/Net40-Client/MemBus.dll" />
+    <Reference Include="$(PkgMemBus)/lib/Net40-Client/MemBus.dll" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,4 +40,8 @@
   </ItemGroup>
 
   <Import Project="$(AORebirthRepositoryRoot)/SharedBuild/source-inventory/AORebirth.Core.CompileItems.props" />
+  <!-- NameFilter uses System.Text.Json from the modern runtime. -->
+  <ItemGroup>
+    <Compile Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.Core/Text/NameFilter.cs" />
+  </ItemGroup>
 </Project>

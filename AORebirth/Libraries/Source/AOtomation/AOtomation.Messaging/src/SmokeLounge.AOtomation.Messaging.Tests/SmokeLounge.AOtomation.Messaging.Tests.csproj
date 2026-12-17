@@ -486,8 +486,8 @@
       <Link>TestData\InfoPacket #6 - 0x57</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Include="..\..\..\..\..\..\GameData\Missions\Source\MissionLevels.csv">
-      <Link>XML Data\MissionLevels.csv</Link>
+    <None Include="..\..\..\..\..\..\..\GameData\Missions\Source\MissionLevels.csv">
+      <Link>GameData\Missions\Source\MissionLevels.csv</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="..\..\..\..\..\..\Server\ZoneEngine_New\XML Data\MissionRewards\ItemDb_Clusters.json">

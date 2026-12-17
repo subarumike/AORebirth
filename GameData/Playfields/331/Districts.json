@@ -1,0 +1,1806 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 331,
+  "recordVersion": 1,
+  "formatVersion": 5,
+  "zoneCount": 42,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygp",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "tarm_entrance1",
+      "centre": [
+        24,
+        0,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "tarm_entrance2",
+      "centre": [
+        42,
+        0.0013284554,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "tarm_entrance3",
+      "centre": [
+        62,
+        0,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 3,
+      "name": "tarm_cor1",
+      "centre": [
+        24,
+        0,
+        330
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            23.067268,
+            0,
+            325.15338
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            23.133942,
+            0,
+            334.37057
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "tarm_cor2",
+      "centre": [
+        42,
+        0,
+        328
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            40.980972,
+            0,
+            327.56052
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "tarm_corner1",
+      "centre": [
+        64,
+        0,
+        330
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            59.40611,
+            0,
+            332.06207
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            67.54663,
+            0,
+            324.68048
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "tarm_rib_down",
+      "centre": [
+        24,
+        0,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            23.043678,
+            0.00023063655,
+            298.2556
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "tarm_rib_upp",
+      "centre": [
+        42,
+        0,
+        292
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            41.219315,
+            0,
+            292.58316
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "tarm_corner2",
+      "centre": [
+        66,
+        0,
+        294
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            64.57634,
+            0,
+            289.32663
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            61.169884,
+            0,
+            294.37537
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "tarm_dark_light1",
+      "centre": [
+        48,
+        0,
+        198
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            39.554264,
+            0,
+            197.09122
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            54.94757,
+            0,
+            197.35764
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "tarm_dark_light2",
+      "centre": [
+        46,
+        0,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            37.22474,
+            0,
+            175.04077
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            52.335262,
+            0,
+            175.11516
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "tarm_dark_light3",
+      "centre": [
+        50,
+        0,
+        152
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            41.691376,
+            0,
+            151.31543
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            58.078064,
+            0,
+            151.04666
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "tarm_d_endblock1",
+      "centre": [
+        114,
+        0,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            112.986824,
+            0,
+            362.54117
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "tarm_d_endblock2",
+      "centre": [
+        140,
+        0,
+        362
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            138.99992,
+            0,
+            359.70215
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "tarm_d_endblock3",
+      "centre": [
+        160,
+        0,
+        362
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            160.39273,
+            0,
+            361
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "tarm_d_endblock4",
+      "centre": [
+        180,
+        0,
+        362
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            178.97552,
+            0,
+            361
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "tarm_l_endblock1",
+      "centre": [
+        112,
+        0,
+        334
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            111.27575,
+            0,
+            331.02646
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "tarm_l_endblock2",
+      "centre": [
+        136,
+        0,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            137.05049,
+            0,
+            334.08325
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "tarm_l_endblock3",
+      "centre": [
+        156,
+        0,
+        334
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            154.95262,
+            0,
+            332.90454
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "tarm_l_endblock4",
+      "centre": [
+        180,
+        0,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            177.33423,
+            0,
+            335.00287
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "tarm_l_room1",
+      "centre": [
+        202,
+        0,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            200.63948,
+            0,
+            335.78717
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "tarm_l_room2",
+      "centre": [
+        224,
+        0,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            225.26595,
+            0,
+            336.0727
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "tarm_l_snurp",
+      "centre": [
+        250,
+        0,
+        300
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            255.89102,
+            0,
+            299.06082
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            243.74399,
+            0,
+            299.34702
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "tarm_l_room3",
+      "centre": [
+        246,
+        0,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            244.27684,
+            0,
+            334.11676
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "tarm_l_room4",
+      "centre": [
+        266,
+        0,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            263.74582,
+            0,
+            333.7855
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "tarm_d_longcorner",
+      "centre": [
+        120,
+        0,
+        282
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            128.09134,
+            0,
+            270.99518
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            109.19139,
+            0,
+            272.4878
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            109.11476,
+            0,
+            286.83728
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "tarm_d_long_cor1",
+      "centre": [
+        26,
+        0,
+        242
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            24.953003,
+            6.970579E-05,
+            243.23393
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            25.134262,
+            9.163809E-05,
+            232.45232
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "tarm_l_straight1",
+      "centre": [
+        160,
+        0,
+        294
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            159.28441,
+            0,
+            300.22983
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "tarm_l_straight2",
+      "centre": [
+        180,
+        0,
+        292
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            178.85643,
+            0,
+            293.94165
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "tarm_l_corner",
+      "centre": [
+        204,
+        0,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            198.9727,
+            0,
+            296.85056
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "tarm_d_long_cor2",
+      "centre": [
+        42,
+        0,
+        242
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            41.41906,
+            0,
+            238.33789
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            41.198647,
+            0,
+            248.81851
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "tarm_l_long_cor1",
+      "centre": [
+        60,
+        0,
+        242
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            59.21473,
+            0,
+            237.59003
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            58.809795,
+            0,
+            250.87729
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "tarm_l_long_cor2",
+      "centre": [
+        76,
+        0,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            74.92377,
+            0,
+            241.80911
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            74.789,
+            0,
+            228.89505
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "tarm_d_undefined1",
+      "centre": [
+        128,
+        0,
+        234
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            130.12733,
+            0,
+            226.78558
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            121.84155,
+            0,
+            237.56323
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "tarm_d_undefined2",
+      "centre": [
+        170,
+        0,
+        236
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            162.46567,
+            0,
+            234.69766
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            163.16449,
+            0,
+            240.90007
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            171.60382,
+            0,
+            230.53592
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            176.68173,
+            0,
+            224.46301
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "tarm_d_undefined3",
+      "centre": [
+        212,
+        0,
+        238
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            210.37997,
+            0,
+            236.54834
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            215.2942,
+            0,
+            236.2909
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            210.3923,
+            0,
+            243.46054
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            209.6833,
+            0,
+            225.88747
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 36,
+      "name": "tarm_hartchamber1",
+      "centre": [
+        148,
+        0,
+        174
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            145.22029,
+            0,
+            176.58754
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            148.44241,
+            0,
+            174.13287
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "tarm_hartchamber2",
+      "centre": [
+        212,
+        0,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            207.1091,
+            0,
+            179.43999
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            216.6648,
+            0,
+            182.3569
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            206.67322,
+            0,
+            174.61597
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "tarm_d_room1",
+      "centre": [
+        204,
+        0,
+        360
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            202.87186,
+            0,
+            359
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "tarm_d_room2",
+      "centre": [
+        226,
+        0,
+        360
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            225.72606,
+            0,
+            359
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 40,
+      "name": "tarm_d_room3",
+      "centre": [
+        248,
+        0,
+        360
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            246.96347,
+            0,
+            358.52405
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 41,
+      "name": "tarm_d_room4",
+      "centre": [
+        266,
+        0,
+        360
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            264.88885,
+            0,
+            358.77356
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 100,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 25,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "zone1",
+      "centre": [
+        100,
+        0,
+        100
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 255,
+      "npcMaxLevel": 255,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "zone2",
+      "centre": [
+        140,
+        0,
+        140
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 255,
+      "npcMaxLevel": 255,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1145392705,
+          "hashText": "DENA",
+          "count": 1
+        },
+        {
+          "hash": 1145392709,
+          "hashText": "DENE",
+          "count": 1
+        },
+        {
+          "hash": 1145392719,
+          "hashText": "DENO",
+          "count": 1
+        },
+        {
+          "hash": 1145392723,
+          "hashText": "DENS",
+          "count": 1
+        },
+        {
+          "hash": 1145392725,
+          "hashText": "DENU",
+          "count": 1
+        },
+        {
+          "hash": 1145392728,
+          "hashText": "DENX",
+          "count": 1
+        },
+        {
+          "hash": 1145982533,
+          "hashText": "DNNE",
+          "count": 1
+        },
+        {
+          "hash": 1145982543,
+          "hashText": "DNNO",
+          "count": 1
+        },
+        {
+          "hash": 1145982547,
+          "hashText": "DNNS",
+          "count": 1
+        },
+        {
+          "hash": 1145982548,
+          "hashText": "DNNT",
+          "count": 1
+        },
+        {
+          "hash": 1145982549,
+          "hashText": "DNNU",
+          "count": 1
+        },
+        {
+          "hash": 1145982552,
+          "hashText": "DNNX",
+          "count": 1
+        },
+        {
+          "hash": 1146048069,
+          "hashText": "DONE",
+          "count": 1
+        },
+        {
+          "hash": 1146048079,
+          "hashText": "DONO",
+          "count": 1
+        },
+        {
+          "hash": 1146048083,
+          "hashText": "DONS",
+          "count": 1
+        },
+        {
+          "hash": 1146048084,
+          "hashText": "DONT",
+          "count": 1
+        },
+        {
+          "hash": 1146048085,
+          "hashText": "DONU",
+          "count": 1
+        },
+        {
+          "hash": 1146048088,
+          "hashText": "DONX",
+          "count": 1
+        },
+        {
+          "hash": 1146310213,
+          "hashText": "DSNE",
+          "count": 1
+        },
+        {
+          "hash": 1146310214,
+          "hashText": "DSNF",
+          "count": 1
+        },
+        {
+          "hash": 1146310223,
+          "hashText": "DSNO",
+          "count": 1
+        },
+        {
+          "hash": 1146310227,
+          "hashText": "DSNS",
+          "count": 1
+        },
+        {
+          "hash": 1146310229,
+          "hashText": "DSNU",
+          "count": 1
+        },
+        {
+          "hash": 1146310232,
+          "hashText": "DSNX",
+          "count": 1
+        },
+        {
+          "hash": 1146375745,
+          "hashText": "DTNA",
+          "count": 1
+        },
+        {
+          "hash": 1146375749,
+          "hashText": "DTNE",
+          "count": 1
+        },
+        {
+          "hash": 1146375758,
+          "hashText": "DTNN",
+          "count": 1
+        },
+        {
+          "hash": 1146375759,
+          "hashText": "DTNO",
+          "count": 1
+        },
+        {
+          "hash": 1146375760,
+          "hashText": "DTNP",
+          "count": 1
+        },
+        {
+          "hash": 1146375763,
+          "hashText": "DTNS",
+          "count": 1
+        },
+        {
+          "hash": 1146375764,
+          "hashText": "DTNT",
+          "count": 1
+        },
+        {
+          "hash": 1146375765,
+          "hashText": "DTNU",
+          "count": 1
+        },
+        {
+          "hash": 1146375768,
+          "hashText": "DTNX",
+          "count": 1
+        },
+        {
+          "hash": 1146441281,
+          "hashText": "DUNA",
+          "count": 1
+        },
+        {
+          "hash": 1146441285,
+          "hashText": "DUNE",
+          "count": 1
+        },
+        {
+          "hash": 1146441295,
+          "hashText": "DUNO",
+          "count": 1
+        },
+        {
+          "hash": 1146441299,
+          "hashText": "DUNS",
+          "count": 1
+        },
+        {
+          "hash": 1146441300,
+          "hashText": "DUNT",
+          "count": 1
+        },
+        {
+          "hash": 1146441301,
+          "hashText": "DUNU",
+          "count": 1
+        },
+        {
+          "hash": 1146441304,
+          "hashText": "DUNX",
+          "count": 1
+        },
+        {
+          "hash": 1146637908,
+          "hashText": "DXNT",
+          "count": 1
+        },
+        {
+          "hash": 1146637909,
+          "hashText": "DXNU",
+          "count": 1
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

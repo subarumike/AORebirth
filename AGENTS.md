@@ -45,14 +45,14 @@ PATCH MODE follows this sequence:
    Windows build uses that exact source through its supported selection path.
    Replay the scoped private patch plan from the installed baseline when
    selecting a ZoneEngine-only runtime patch.
-2. Check the configured PRIVATE_CONTENT_UPSTREAM on every build. Reconcile only
-   actual approved GameData additions, modifications and removals; preserve
-   legitimate private runtime repairs and generated runtime content.
+2. Use the selected public commit for code and GameData. Restore and verify
+   the tracked navigation meshes. Compare the complete runtime tree with that
+   commit, including approved additions, updates and removals.
 3. Validate the affected build and content inputs. Accept either manual in-game
    validation or successful automated validation with explicit project-owner
    release authorization. Existing explicit authorization requirements for
    automated suites and client control still apply.
-4. Freeze the selected source SHA, content-dump SHA, GameData manifest and
+4. Freeze the selected source SHA, matching content SHA, GameData manifest and
    hash-bound validation evidence. Reuse evidence only for verified equivalent
    inputs. Keep original validation provenance and bind deployment authority
    to the selected release.
@@ -132,7 +132,7 @@ requirement to copy or reconstruct every file. Derive the target deterministical
 from a verified base plus the accepted delta and removal list; reuse validated
 unchanged entries/assets. Require Windows == Linux == live complete GameData
 manifests. Never preserve an unexplained Linux-only overlay, omit a removal,
-prune unrelated private content or substitute an unchecked cache for authority.
+prune unrelated reviewed content or substitute an unchecked cache for authority.
 
 Record a known baseline failure once with its subsystem/input fingerprint,
 failure signature and evidence. Reuse that record when the subsystem and relevant
@@ -166,7 +166,7 @@ rewrite an accepted package; any cleanup delta uses normal governed ownership,
 review and an explicit removal list.
 
 Use persistent local Linux caches for package restore, build intermediates,
-unchanged private assets and unchanged GameData. Cache keys/provenance must bind
+unchanged assets and unchanged GameData. Cache keys/provenance must bind
 relevant source/dependency/content identities and reject stale or corrupt reuse.
 Automatically derive impact, manifests, source audits and receipt metadata from
 verified inputs and actual execution. Do not stage policy/receipt files manually
@@ -266,12 +266,12 @@ The receipt is marked `FEATURE_VALIDATION`, `DEPLOYABLE=NO` and
 automated evidence after verifying their scope and input identities. The feature
 receipt itself grants no publishing, acceptance or deployment authority.
 Governed Windows builds retain the existing approved build and scoped patch
-wrappers, fresh public source intake and reconciled private content.
+wrappers, fresh public source intake and verified public content.
 
 The [build/release contract](docs/project/BUILD_RELEASE_CONTRACT.md) governs
 every build and release. Its mandatory sequence is:
 
-`fetch authoritative source and content -> reconcile canonical GameData -> validate changed inputs or verify reusable evidence -> bind owner authorization and freeze release inputs -> local Linux build/package -> authorized deployment -> verify live manifest`
+`fetch the official source revision -> verify canonical GameData -> validate changed inputs or verify reusable evidence -> bind owner authorization and freeze release inputs -> local Linux build/package -> authorized deployment -> verify live manifest`
 
 Public GitHub `subarumike/AORebirth` branch `master` is the only product/runtime
 source authority. The local Windows checkout is an integration/build environment,
@@ -280,11 +280,15 @@ not an independent authority. Governed Windows builds require
 master tip separately from the exact authoritative revision selected for the
 release. Use a supported governed source selection for any Windows release build.
 
-Check the configured private content upstream on every build/release attempt;
-unknown or inaccessible upstream content fails closed. Reconcile every approved
-addition, modification and removal into the canonical Windows GameData while
-preserving legitimate private/generated content and canonical repairs. A cached
-tree or older package cannot substitute for this check or redefine authority.
+Verify the complete GameData manifest against the selected public revision.
+The private content dump is an optional research and generation workspace.
+The official repository is the single authority for runtime GameData. Put
+gameplay corrections directly in GameData and commit dependent engine and
+data changes together. Keep gameplay rules and content in editable data.
+Generate outside the runtime tree, validate candidates with their production
+readers, and compare each change with the previous input and current content.
+Preserve manual corrections. Never replace them with historical generator output.
+Read docs/project/CANONICAL_GAMEDATA.md for the import and verification steps.
 
 For manual in-game acceptance, stop after Windows readiness for Mike's test
 and record `WINDOWS_USER_ACCEPTED=YES` only from his explicit acceptance of the
@@ -310,7 +314,7 @@ requirements. Require equality of the complete canonical, Linux and live
 GameData manifests.
 Any missing acceptance, unknown identity, source/content mismatch, omitted
 content operation or builder bypass fails closed. Private role bindings,
-content, credentials, tooling and release evidence remain private.
+operational settings, credentials and release evidence remain private.
 
 ## Checkout ownership and deployment-tooling access
 
@@ -323,7 +327,7 @@ in private governance, never in public commits.
 
 Never silently edit product/runtime source in another checkout. The deployment
 tooling checkout is not product authority. Linux adaptations, infrastructure,
-history, configuration, credentials and protected GameData remain private.
+history, configuration, credentials and operational records remain private.
 
 Explicit deployment authorization itself is sufficient authorization to use
 APPROVED_DEPLOYMENT_TOOLING_ROOT; no additional checkout-root waiver is required.
@@ -383,8 +387,8 @@ Keep their exact locations and connection details out of public commits.
 
 After verifying the release evidence and applicable owner authorization, use
 the local Linux builder and canonical deployment entrypoint in private
-operations. Preserve private
-GameData and settings, take the required actual-database backup, apply only
+operations. Preserve verified canonical
+GameData and private settings, take the required actual-database backup, apply only
 required approved migrations, and retain the established rollback material.
 Verify required engine health, World registration, source provenance and the
 complete Windows/Linux/live GameData manifest chain. In PATCH MODE, rebuild and
@@ -393,7 +397,7 @@ and evidence. The release contract above governs
 acceptance, authorization, verification and rollback; these references add no
 alternate build or deployment path.
 
-Generated mission chest content is private, editable GameData:
+Generated mission chest content is editable public GameData:
 `Loot/MissionChestRKAllowlist.json`, `Loot/MissionChestSeasonalExclusions.json`
 and `Loot/MissionChestSpecialExclusions.json`. Approvals describe positively
 reviewed ordinary Rubi-Ka identities, families and QL ranges; exact historical
@@ -401,9 +405,8 @@ chest-drop evidence is not required. Missing expansion requirements alone are
 not approval. Seasonal and special-purpose exclusions always override approval,
 independent of event enablement. Apply these policies only to generated mission
 chests; preserve designated seasonal/NPC loot sources and player-owned items.
-Never publish private policy records or replace them with public placeholders
-when building or deploying. The complete accepted policies belong in the same
-Windows/Linux/live content manifest chain.
+Commit the complete reviewed policies with the runtime data and verify them
+in the Windows/Linux/live manifest chain. Keep raw research evidence private.
 
 If CMD cannot resolve installed build tools, inspect the existing SDK/tool
 locations and inherited PATH before declaring an installation missing. Correct
@@ -512,9 +515,8 @@ genuinely contradictory or insufficient, and record the specific gap.
 Use identity-linked observations to establish NPC fields. Position and time
 can support a placement binding when the other evidence corroborates it.
 Preserve the official placement records as source evidence and identify each
-authored binding as capture-backed. Keep private capture material and
-protected GameData in their approved private locations. Existing release
-and client acceptance requirements apply.
+authored binding as capture-backed. Keep original captures and extraction
+materials private. Existing release and client acceptance requirements apply.
 
 ### Donor stats for reconstructed NPCs
 
@@ -953,10 +955,10 @@ If Linux behavior would differ from public master, stop and classify the issue.
 
 Required workflow:
 
-verified public-master revision and canonical private content
+verified public-master revision and its canonical GameData
 → verify affected inputs and reusable validation
 → bind the validation method and owner authorization
-→ freeze source SHA, dump SHA and canonical GameData manifest
+→ freeze source SHA, matching content SHA and canonical GameData manifest
 → port/reconcile to Linux
 → build affected Linux projects locally when required
 → validate Linux
@@ -1057,8 +1059,8 @@ product fixes.
 Before every Linux build:
 
 1. Verify the release authorization, validation method and immutable inputs.
-2. Check the private content upstream and record the observed tip without
-   replacing the selected dump SHA or canonical data.
+2. Record the public tip and verify that the selected commit supplies the
+   complete accepted GameData, including the packed mesh index.
 3. Record the authoritative public SHA and compare the Linux source/tree
    against it. Require the accepted canonical GameData manifest unchanged.
 4. Automatically derive the complete difference inventory. Reuse verified
@@ -1087,7 +1089,7 @@ validated canonical GameData.
 
 Required sequence:
 
-fetch public master and private content upstream
+fetch public master including runtime GameData
 → verify selected source and reconcile approved content additions/modifications/removals
 → measure the complete canonical GameData manifest
 → manual in-game or automated validation of the relevant inputs
@@ -1122,9 +1124,8 @@ Game content must remain data-driven.
 
 Do not solve missing Linux content by hard-coding it into C#.
 
-Private/protected GameData may be required for runtime/package operation, but it must not be committed or published merely to make a Linux build pass.
-
-Missing private runtime data is a packaging/deployment problem, not permission to invent replacement content.
+All required runtime data ships from the selected public revision.
+A missing or changed file blocks packaging until a reviewed source correction.
 
 ## CAPTURE DATA
 
@@ -1159,7 +1160,7 @@ STOP and report rather than improvising when:
 * Linux requires a gameplay/runtime semantic change
 * an ABSOLUTE BLOCKER is proven under WHEN LINUX MAY TOUCH PUBLIC WINDOWS CODE
 * Linux differs from public master for an unexplained reason
-* required private GameData is missing
+* required runtime GameData is missing
 * a Linux-only workaround would change behavior
 * authoritative SHA cannot be established
 * reconciliation would discard unexplained work
@@ -1175,7 +1176,7 @@ Public GitHub `master` is authoritative for AORebirth product/runtime behavior, 
 
 The required relationship is:
 
-`fetch public master/private content -> reconcile canonical data -> validate affected inputs and verify reusable evidence -> bind owner authorization and freeze inputs -> port/reconcile to Linux -> local Linux build when required -> validate -> package/validate -> push source changes to PRIVATE Linux Git`
+`fetch public master including GameData -> reconcile canonical data -> validate affected inputs and verify reusable evidence -> bind owner authorization and freeze inputs -> port/reconcile to Linux -> local Linux build when required -> validate -> package/validate -> push source changes to PRIVATE Linux Git`
 
 Production deployment is separate and requires Mike's explicit authorization.
 
@@ -1183,7 +1184,7 @@ Rules:
 
 - The private Linux repository/checkout must remain private.
 - Linux-specific adaptations must remain private unless Mike explicitly authorizes otherwise.
-- Linux build scripts, packaging details, deployment files, service/systemd files, environment/configuration files, server details, connection details, internal infrastructure, private GameData, build artifacts, acceptance artifacts, deployment receipts, and private Git history must remain private.
+- Linux build scripts, packaging details, deployment files, service/systemd files, environment/configuration files, server details, connection details, internal infrastructure, raw captures, build artifacts, acceptance artifacts, deployment receipts, and private Git history must remain private.
 - Never push, mirror, merge, publish, or copy the private Linux repository or its Git history into the public AORebirth repository.
 - Never publish private Linux infrastructure in public commits, pull requests, issues, logs, reports, or artifacts.
 - Existing tracked `LinuxBuild` files already present in public master do NOT authorize publishing additional material from the private Linux setup.
@@ -1195,7 +1196,7 @@ Rules:
 - Do not create a new public Linux repository as a substitute for the existing private setup.
 - Do not invent or guess a private remote or connection.
 - Do not publish private Linux files merely because the public checkout lacks an equivalent file.
-- Private/protected GameData must never be committed or published to public GitHub.
+- Commit validated runtime GameData to the public product repository.
 - Capture/evidence stores must never be copied into the public repository or Linux runtime merely for convenience.
 
 ## PRIVATE LINUX GIT ROLE
@@ -1236,7 +1237,7 @@ validated under the release contract.
 After the Windows developers or the authorized absolute-blocker work complete it:
 
 public master fix/validation/push
-→ fetch the authorized public-master SHA and reconcile private content
+→ fetch the authorized public-master SHA and verify its runtime GameData
 → validate affected inputs and verify the applicable release authorization
 → freeze the selected source/dump/manifest tuple
 → reconcile/port that accepted SHA and canonical data to Linux
@@ -1290,7 +1291,7 @@ Keep private:
 - build/deployment internals
 - server/connection details
 - service configuration
-- protected/private GameData
+- raw client files, capture stores and extraction intermediates
 - credentials
 - internal acceptance/deployment receipts
 - private build artifacts
@@ -1313,31 +1314,22 @@ Do not work around these conditions silently.
 
 ## GameData authority
 
-- The configured `PRIVATE_CONTENT_UPSTREAM` is the upstream authority for
-  private GameData/content changes. Its exact private binding stays private.
-- `D:\AORebirth-fresh\GameData` is the canonical private Windows integration
-  dataset derived from that upstream and legitimate coexisting private/generated
-  content. It is not an independent upstream authority.
-- Fetch/check the upstream on every build/release attempt and record
-  `CONTENT_DUMP_SHA`. Before Windows build, compare the current upstream content
-  against its recorded canonical basis and reconcile all approved additions,
-  modifications and removals. Preserve required canonical repairs and generated
-  content; fail closed on unexplained conflicts or unreconciled changes.
-- Freeze the authorized source/dump/manifest tuple. Record newly fetched tips
-  separately. Reuse earlier evidence for an authorized selection only after
-  proving equivalent deployable content and relevant build inputs.
-- `AORebirth\GameData` is the public GitHub distributable/placeholder dataset.
-- Differences between private and public catalogs are intentional and are not
-  automatically drift.
-- Existing runtime configuration `AO_REBIRTH_GAMEDATA_PATH` selects
-  external/private GameData.
-- Do not redesign GameData staging or selection when that existing mechanism
-  satisfies the requirement.
-- Never commit private GameData to public GitHub.
-- Supply Linux with the validated canonical dataset. Require the complete
-  canonical, Linux and live manifests to match, including all accepted removals.
-- An upstream checkout is input to reconciliation, not the selected runtime
-  GameData root.
+- The official AORebirth Git repository owns server code and all canonical
+  runtime content. Use root GameData/ and the tracked GameData.Packed/ mesh
+  representation. Commit gameplay corrections with their validators.
+- Run `python -B Tools/canonical_gamedata.py prepare` after checkout and
+  `python -B Tools/canonical_gamedata.py verify` before publication.
+- Import reviewed generated deltas only after comparing the prior source,
+  generated candidate and manually corrected current records. Keep unrelated
+  runtime edits. Reject unresolved conflicts and unexpected removals.
+- Keep extraction tools, captures, client files and operational secrets out
+  of runtime content. The private dump has no runtime or release authority.
+- Bind the code and data to the same selected commit. In existing receipts
+  CONTENT_DUMP_SHA is a compatibility field for PUBLIC_MASTER_SHA. Check the
+  complete materialized manifest at every release stage.
+- AO_REBIRTH_GAMEDATA_PATH may select a verified packaged runtime tree.
+  Overrides are temporary development inputs only. Commit accepted corrections
+  directly to GameData and test without overrides before release.
 
 - This agent works only on AORebirth. Never work on AO Rebuild or AO stripdown, and never switch to either workspace.
 - Read `AI_START_HERE.md` first.

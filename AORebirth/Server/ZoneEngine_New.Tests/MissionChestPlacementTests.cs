@@ -1769,7 +1769,7 @@ public sealed class MissionChestPlacementTests
         while (directory != null && !File.Exists(Path.Combine(directory, "AI_START_HERE.md")))
             directory = Directory.GetParent(directory)?.FullName;
         Assert.IsNotNull(directory, "The focused test must run from the authorized worktree.");
-        string path = Path.Combine(directory!, "AORebirth", "GameData", "DungeonGeneration.json");
+        string path = Path.Combine(directory!, "GameData", "DungeonGeneration.json");
         using JsonDocument json = JsonDocument.Parse(File.ReadAllText(path));
         MissionChestPolicy? policy = JsonSerializer.Deserialize<MissionChestPolicy>(json.RootElement.GetProperty("Chests"),
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true });

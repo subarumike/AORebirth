@@ -16,7 +16,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE_SHA = "f07bb3c1a99218433e7d459c95ba29ccb22c36b2"
-DATA = "AORebirth/GameData/Missions/Destinations/"
+EVIDENCE_DATA = "AORebirth/GameData/Missions/Destinations/"
+DATA = "GameData/Missions/Destinations/"
 FOUNDATION = ("MissionDestinationCatalogManifest.json", "MissionEntrancePlacements.json", "ObservedMissionDestinations.json")
 OUTPUT = DATA + "MissionDestinationSelection.json"
 GENERATOR = "Tools/mission_destination_selection.py"
@@ -67,7 +68,7 @@ def identity(row: dict, instance: str = "IdentityInstance", type_name: str = "Id
 def project() -> tuple[bytes, dict]:
     foundation = {}
     for name in FOUNDATION:
-        expected = blob(DATA + name)
+        expected = blob(EVIDENCE_DATA + name)
         actual = (ROOT / DATA / name).read_bytes()
         require(actual == expected, "Foundation payload changed from pinned evidence: " + name)
         foundation[name] = expected

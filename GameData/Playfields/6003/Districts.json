@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 6003,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 750,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Borderlands",
+      "centre": [
+        500,
+        51,
+        620
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "The Dig Site",
+      "centre": [
+        380,
+        30.6,
+        380
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "The Cave",
+      "centre": [
+        420,
+        5.6,
+        140
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

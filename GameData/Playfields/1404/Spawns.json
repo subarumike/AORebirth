@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 1404,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1213680456,
+      "hashText": "HWKH",
+      "manifestHash": 1212897096,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        188.00723,
+        0.3996005,
+        287.8158
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1314213449,
+      "hashText": "NUNI",
+      "manifestHash": 1229870414,
+      "minLevel": 300,
+      "maxLevel": 300,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        188.11502,
+        8.115806,
+        253.62265
+      ],
+      "radius": 0,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

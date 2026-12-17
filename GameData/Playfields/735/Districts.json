@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 735,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 400,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Rome Blue",
+      "centre": [
+        500,
+        17.4,
+        340
+      ],
+      "stats": [
+        14,
+        8,
+        8,
+        9,
+        9,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1211446833,
+          "hashText": "H561",
+          "count": 1
+        },
+        {
+          "hash": 1211446839,
+          "hashText": "H567",
+          "count": 1
+        },
+        {
+          "hash": 1211447088,
+          "hashText": "H570",
+          "count": 1
+        },
+        {
+          "hash": 1211447091,
+          "hashText": "H573",
+          "count": 1
+        },
+        {
+          "hash": 1211511602,
+          "hashText": "H632",
+          "count": 1
+        },
+        {
+          "hash": 1211511603,
+          "hashText": "H633",
+          "count": 1
+        },
+        {
+          "hash": 1211512886,
+          "hashText": "H686",
+          "count": 1
+        },
+        {
+          "hash": 1211641912,
+          "hashText": "H808",
+          "count": 1
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 10,
+          "value": 10
+        },
+        {
+          "id": 11,
+          "value": 10
+        },
+        {
+          "id": 12,
+          "value": 10
+        },
+        {
+          "id": 13,
+          "value": 10
+        },
+        {
+          "id": 14,
+          "value": 10
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            632.23376,
+            17.4001,
+            296.51132
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            703.3289,
+            17.4001,
+            246.37398
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            639.0884,
+            17.4001,
+            192.24823
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            562.8049,
+            17.4001,
+            186.50493
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            569.5672,
+            17.4001,
+            253.33661
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            555.8297,
+            17.4001,
+            315.28928
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            569.1418,
+            17.4001,
+            379.6489
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            559.8799,
+            17.4001,
+            450.93573
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            643.76636,
+            17.4001,
+            439.2559
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            632.046,
+            17.4001,
+            398.0793
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            662.69025,
+            17.4001,
+            358.64203
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            701.0966,
+            17.4001,
+            383.4021
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

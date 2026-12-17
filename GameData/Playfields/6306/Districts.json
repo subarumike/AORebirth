@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 6306,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 400,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQAAAAAAAAAAAAABAQEBAQEBAQEBAAAAAAAAAAAAAAEBAQEBAQEBAQEAAAAAAAAAAAAAAQEBAQEBAQEBAQAAAAAAAAAAAAABAQEBAQEBAQEBAAAAAAAAAAAAAAEBAQEBAQEBAQEAAAAAAAAAAAAAAQEBAQEAAQEBAQAAAAAAAAAAAAABAQEBAQEBAQEBAAAAAAAAAAAAAAEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "SBC-Xpm Rest Area",
+      "centre": [
+        420,
+        37.600002,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 7,
+          "value": 2
+        }
+      ],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "SBC-Xpm Site Alpha-Romeo 26",
+      "centre": [
+        300,
+        15,
+        540
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 4,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 10,
+          "value": 4
+        },
+        {
+          "id": 11,
+          "value": 4
+        },
+        {
+          "id": 12,
+          "value": 4
+        },
+        {
+          "id": 13,
+          "value": 4
+        },
+        {
+          "id": 14,
+          "value": 4
+        },
+        {
+          "id": 4,
+          "value": 2
+        },
+        {
+          "id": 7,
+          "value": 2
+        }
+      ],
+      "spawnPoints": []
+    }
+  ]
+}

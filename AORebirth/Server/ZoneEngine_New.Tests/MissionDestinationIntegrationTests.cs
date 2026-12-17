@@ -45,7 +45,7 @@ public sealed class MissionDestinationIntegrationTests
     {
         _ = context;
         string root = FindRepositoryRoot();
-        string gameDataRoot = Path.Combine(root, "AORebirth", "GameData");
+        string gameDataRoot = Path.Combine(root, "GameData");
         previousGameDataRoot = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
         Environment.SetEnvironmentVariable(GameDataPaths.EnvironmentVariableName, gameDataRoot);
         catalog = MissionDestinationCatalog.Load(gameDataRoot);
@@ -619,7 +619,7 @@ public sealed class MissionDestinationIntegrationTests
         internal TemporaryCatalog()
         {
             System.IO.Directory.CreateDirectory(Directory);
-            string source = Path.Combine(FindRepositoryRoot(), "AORebirth", "GameData", "Missions", "Destinations");
+            string source = Path.Combine(FindRepositoryRoot(), "GameData", "Missions", "Destinations");
             foreach (string name in Files) File.Copy(Path.Combine(source, name), Path.Combine(Directory, name));
         }
         internal JsonNode Read(string name) => JsonNode.Parse(File.ReadAllText(Path.Combine(Directory, name)))!;

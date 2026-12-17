@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/generated/missions/destination-zone-distribution"
 EVIDENCE = "f07bb3c1a99218433e7d459c95ba29ccb22c36b2"
 ZONE_SOURCE = "docs/generated/missions/arpa3/clicksaver-playfield-catalog.json"
-LEVEL_SOURCE = "AORebirth/GameData/Missions/Source/MissionLevels.csv"
+LEVEL_SOURCE = "GameData/Missions/Source/MissionLevels.csv"
 LEVELS = (2, 7, 13, 25, 35, 37)
 SLIDERS = ("good_bad", "order_chaos", "open_hidden", "physical_mystical", "headon_stealth", "credits_xp")
 

@@ -24,57 +24,13 @@ cmd /d /c tools\validate_local.cmd --base <exact-base-sha>
 
 This runs the architecture mutation and changed-source checks, public catalog
 and governance checks, and the focused runtime fixtures. Use the
-[private catalog review](../project/ARCHITECTURE.md#data-oriented-gameplay) when
-the result flags authoritative private content. Private Linux operations
+[runtime catalog review](../project/CANONICAL_GAMEDATA.md) for changes to
+authoritative gameplay content. Private Linux operations
 validation uses `aorebirth.py validate-local` in its pinned local WSL2
 environment. These checks authorize neither a production release nor client
 control.
 
 ## First Checks
-
-### Scoped DATA_ONLY preparation and checkpoint recovery
-
-Use `--scoped-data-only <ignored-selection.json>` with the existing
-`prepare-build`, `reconcile-content` and `reuse-data-only` commands when an
-explicitly approved content closure retains an older accepted runtime. Supply
-`--content-source-worktree <clean-linked-source-view>` when the canonical
-checkout contains another owner's active development. The running contract
-must belong to that clean view and the same Git common directory.
-
-The selection names its hash-bound prior Windows acceptance, exact content paths
-and expected upstream blob identities, reviewed unchanged consumer source paths,
-approved public additions already present in canonical data, and the actual
-owner instruction. An optional verified private Git object cache supplies bytes
-only after fresh authenticated upstream tree lookup. It cannot replace authority.
-The helper generates all reconciliation, recovery and binary reuse receipts.
-The existing monitored runner may allocate a fresh empty `attempt-<uuid>` output
-inside release state and pass `--scoped-state-bundle` to `prepare-build`. Keep
-that reservation through preparation and activation, and promote the output
-after its applied canonical checkpoint has been verified. This does not move
-historical release evidence into disposable ownership.
-
-Recovery verifies the complete observed dataset against the accepted manifest
-plus exact current public additions. It retains the recorded checkpoint and
-actual drift before-images. No receipt is rewritten. Reconciliation changes only
-the selected paths, records every deferred authority change, preserves unrelated
-file identities, and restores changed files after failed activation. Later
-ordinary reconciliation still sees the deferred content, including catalogs
-awaiting their corresponding runtime release.
-
-The resulting `PUBLIC_MASTER_SHA` identifies the retained accepted runtime;
-`PUBLIC_FETCH.TIP_SHA` and the scoped content proof identify current repository
-authority. All retained binaries are measured. Changed runtime consumers,
-selected content drift, incomplete selection, unexplained canonical differences
-or changed authorization reject reuse. No compiler is invoked.
-
-For release startup from the clean source view, set the process-local
-`AO_REBIRTH_STARTUP_REPOSITORY_ROOT` to the canonical owning checkout and invoke
-that source view's existing `start-engines.cmd -ReleaseBuildAttempt <receipt>`.
-The launcher requires the governed attempt and a shared Git common directory,
-uses the owning checkout's database preflight and installed binaries, and calls
-the source view's matching contract verifier. This preserves other owners' work.
-Record the actual startup normally and stop for fresh owner acceptance; prior
-acceptance proves binary lineage and cannot accept the new content/startup.
 
 ### Manual Windows GameData-only acceptance
 
@@ -318,10 +274,8 @@ it rejects release arguments/active capabilities and creates no release state.
 Follow [BUILD_RELEASE_CONTRACT.md](../project/BUILD_RELEASE_CONTRACT.md) before
 every governed release attempt. Fetch and record the public-master tip and
 verify the exact authorized revision. The governed Windows path uses the
-selected source and its supported patch selection for scoped builds. Check the
-configured private content upstream every attempt. Reconcile approved additions,
-modifications and removals and preserve legitimate canonical repairs and
-private/generated content.
+selected source and its supported patch selection for scoped builds. Verify
+the selected commit's complete GameData, including restored navigation meshes.
 
 PATCH MODE is the default; FULL RELEASE MODE is permitted only under the
 conditions in the build/release contract. Record the code/content impact and
@@ -342,8 +296,8 @@ cmd /d /c tools\windows_release_contract.cmd --help
 Its `prepare-build` operation records fresh source/content intake and the complete
 canonical GameData manifest. `reconcile-content` applies only approved content
 decisions. The normal product build wrapper enforces the same pre-build intake;
-direct product builds must not bypass it. Private role bindings and canonical
-data remain in the configured private intake settings.
+direct product builds must not bypass it. Operational bindings and acceptance
+state remain private. GameData is tracked with the selected code revision.
 
 For a governed Windows build of a selected ZoneEngine-only runtime patch, pass
 the existing planner JSON through `--patch-selection` and its approved digest through
@@ -360,44 +314,10 @@ Record the actual successful build/extraction commands and UTC times, complete
 source and tool-output identities, stable RDB index/shard inputs, staged
 items.dat identity and current compiled ItemsDatReader results in the ignored
 version-1 generated-items receipt. Do not substitute an unproven older catalog or build.
-Set REQUIRE_GENERATED_ITEMS in the ignored release profile for this requirement.
-
-Pass that receipt through the existing content-plan approval flow:
-
-```cmd
-cmd /d /c tools\windows_release_contract.cmd prepare-build --generated-items-receipt "<ignored-receipt>"
-cmd /d /c tools\windows_release_contract.cmd reconcile-content --generated-items-receipt "<ignored-receipt>" --approved-plan-sha256 "<measured-plan-sha256>"
-```
-
-Generated-items adoption is limited to protected items.dat, together with the
-ordinary approved additions/modifications/removals. For reviewed playfield
-surfaces, the same two commands accept `--generated-surfaces-receipt
-"<ignored-surface-receipt>"`. Its version-1 receipt references the measured
-generated-items receipt for the same exporter build, source closure and RDB
-inputs, and binds each actual playfield export and compiled reader observation.
-The helper parses the complete binary layout and permits only a missing cell 0
-whose nonempty payload matches its header-stripped SurfaceResource body. Every
-existing nonzero cell remains byte-identical; an existing cell 0 is never replaced.
-Raw stages, RDB paths and replay payloads remain ignored/local; portable evidence
-contains only bounded identities and measurements. Later unchanged intake uses
-the applied canonical checkpoint without repeating generation.
-
-When fresh regeneration is required,
-a byte-identical export still needs its measured new provenance. An unrelated
-product SHA change alone does not require regeneration: qualified cache or
-derived-receipt reuse must prove the relevant source/tool/input closure and
-output hashes unchanged under the contract, preserving the original execution
-identity rather than claiming another export. An explicitly approved
-REQUIRED_CURRENT_CATALOGS profile mapping may restore an absent required catalog
-from its exact current public or private source; it never replaces present
-private content. For `PUBLIC_PRODUCT_DATA` / `ItemTemplates.json` only, an explicit
-`ENTRIES` list may restore missing hash keys from the current source snapshot.
-Present keys retain their complete private values and aliases. Local replay binds
-the source and before/after payloads; portable evidence contains only their
-identities, selected-entry hashes and measured preservation counts and hashes.
-The next normal build carries these measured bindings without
-another exporter run. Raw catalogs, client inputs and exporter binaries stay
-local; portable acceptance contains bounded identities and measurements only.
+Compare staged output with the original baseline and current tracked records.
+Use the [reviewed import workflow](../project/CANONICAL_GAMEDATA.md). Commit
+only approved runtime deltas and preserve all independent corrections.
+Review generated provenance before selecting the new commit for release.
 Current ItemTemplateCatalog loading is validated after the real Windows build
 by its fresh startup log, including decoded and distinct template counts and
 the exact canonical items.dat path. It is not a prerequisite for adopting the
@@ -417,7 +337,7 @@ use `record-startup` with the exact build/startup receipt and its captured relea
 startup evidence. This records readiness with user acceptance still
 `NO`. Stop and hand the build to Mike for testing. Only after his explicit
 acceptance may `accept-windows` bind that user evidence to the exact public SHA,
-dump SHA, canonical manifest and Windows receipt hash. Command-specific required
+matching content SHA, canonical manifest and Windows receipt hash. Command-specific required
 arguments are described by the entrypoint help; do not manufacture acceptance
 evidence or treat a successful build as Mike's approval.
 
@@ -602,8 +522,8 @@ configuration and the packaged world without opening the database;
 The separate operator command and production boundary are documented in
 `docs/project/ZONEENGINE_NEW_TRANSITION_PLAN.md`.
 
-Clean checkouts must explicitly import the pinned offline Playfields archive
-using `docs/project/PLAYFIELD_PACKAGE_SUPPLY.md` before offline startup acceptance.
+Restore and verify playfield navigation meshes from this checkout before offline
+startup acceptance. See [canonical GameData](../project/CANONICAL_GAMEDATA.md).
 Repository acceptance does not deploy production. Keep content/schema validation;
 do not start a partially packaged world or substitute test fixture content.
 Production promotion requires its separately authorized exact-source workflow.
@@ -1329,7 +1249,7 @@ Local SQL/data patches must include exact rows affected, pre-apply verification 
 
 Historical capture-era research scripts, retired Legacy projects and external
 extraction paths are not prerequisites for normal development, engine builds,
-private GameData selection or Linux delivery. Current runtime inputs resolve
+canonical GameData selection or Linux delivery. Current runtime inputs resolve
 from the selected GameData tree. Retained offline research workflows run only
 when separately requested; their historical references do not restore authority.
 

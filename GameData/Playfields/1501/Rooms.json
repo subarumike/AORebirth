@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1501,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 34,
+      "tileY1": 81,
+      "tileX2": 49,
+      "tileY2": 90,
+      "center": [
+        7.5,
+        0,
+        4.5
+      ],
+      "template": [
+        178,
+        14,
+        182
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 1,
+          "posRot": 484
+        },
+        {
+          "zoneLink": 1,
+          "posRot": 532
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAP//AAAwhP//Va2GMf//////////OMa+9/////8AANveUYz//5KU//8AAH3vTWsUpf////8AAH3v61rve/////8AALrWDGMQhP////8AAP//jnN1rf////8AAP//05z///////8AAP//kpT///////8AAP//TWvznP////8AAFnO61rPexjG//8AANvey1rPe773//8AAN//LGOylN////8AAP//MISe95rW//8AAP//cYz//773//8AAAAAda3//6Yx297///////////////8AAFWt//9Vrf////////////9d7573FKVxjH3v73ssY7rWEIRNa///da2ylP////997//////b3v//85wQhDznz3vrWhznz3vrWv//spQQhP//nve61v///////wAAda3///////+e9wAA+96ylP////////Oc+97b3q5zGMbLWpa161r//+97//80pf//05y+921r972KUtveilJd721r//+ylL73294AALKU297/////mtYAABjGMIT/////GMYwhBjG85wMY7rWSUp1rWlKfe9Na///spTf/zCEHOfLWhCEKEKOcyhC173rWhjGMISa1hjGAAAQhBjG/////zjGAAAYxs97//////e9UYwYxrrWqlKWtQhCtrUoQl3v61rf//OcnvcQhBznaUp1rQhCec7nObrWilKa1lGMec44xgAArnM4xv/////b3gAAec6Oc/////9977KUec7b3opSec4oQrrWSUpd7wxjEISWtZ73EITb3opSOMYIQjjGCELb3opSXe+SlPveutYAAK5zutb///////8AAN//EIT///////+Wtd//vvcsYxznSUo852lKfe/Pe/veXe84xnWtHOfrWrrWKEJZzihCfe8sY///973/////AAAwhP///////773AAD//xCE/////////////13v85xZzs97GMYQhDjGda0oQv//170c52lKkpT3va5zOMauc/vespT//13vXe///wAA73v///////8AAAAArnNBCP//fe//////POf//wAArnPPe////////////////8MYpjHDGMc5QQiCEKIQohD//5a1//+WtQAALGP/////AADLWnnO//8AAOtaAAD//wAAbWvHOf//AADve4IQ//8AAK5zspT//wAADGOSlP//AADLWgAA//8AAKpSec7//wAADGP/////AACOc/////8AAI5z////////////////Va2+91Wt3/+CEEEIohCiEIYx4ximMeMYAADve0EI/////9//////////",
+      "cameraAttractors": [
+        {
+          "position": [
+            163.51233,
+            18,
+            180.78317
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            163.51233,
+            18,
+            180.78317
+          ],
+          "range": 10,
+          "enabled": false
+        },
+        {
+          "position": [
+            177.00873,
+            18,
+            173.22986
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            177.00873,
+            18,
+            173.22986
+          ],
+          "range": 10,
+          "enabled": false
+        },
+        {
+          "position": [
+            190.60608,
+            18,
+            180.87834
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            190.60608,
+            18,
+            180.87834
+          ],
+          "range": 10,
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 34,
+      "tileY1": 93,
+      "tileX2": 49,
+      "tileY2": 96,
+      "center": [
+        7.5,
+        0,
+        1.5
+      ],
+      "template": [
+        178,
+        10,
+        194
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 0,
+          "posRot": 6
+        },
+        {
+          "zoneLink": 0,
+          "posRot": 54
+        },
+        {
+          "zoneLink": -1,
+          "posRot": 90
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAANtcAAD2Szxdv208XQsipAgRO+ohk0MRO1hUczsAAK8yLCpSO/AyFkzqIcoh6iFNKgAAAAAAAGIAAAAsKpNDCyLPMkwq0DJNKgAAAADlEFI7TCoFEQYRKyKOKiwqrjIAAAAArzIAACwqUjvlEEwqjiorIq4yLCoFEcohBhHqIQAA21z2Sxxd6iFNKvAyETtzOxZMTCrPMk0q0DIsKgAACyKTQwAAAABiAAAAAAAAAL9tHF08ZZNDWFSkCAsi6iERO5lUAAC/bftcv23qIfAyjio8XVI7MTujCKQIBREFEY4qrjJMKgAAUjsAAEwqulQ3TLRDYgBHEeUQjirVQ7RDiBkmEYMIeVSvMs8yjjIhAAAAfmWuMs8yMTu0QwAAXWVtKm0qMju5VDE7ETu0Q5lUAACuMqkh2lwLIqkZrzJNKq4yAADaXOohgwhXTK8yzzJtKiEA5RBtKtVDtEOIGSYRAABNKrlUN0xiAEYRAAAsKpNDUjujCAURjiquMqMIowgFEQURjiosKgAAUjsxO5lUHF3bXAAAXWXbXOoh8DIAAAAAzzK0Q9VDN0w3TNpcRxlMKgAAzzJtKvAy8DIAAG0qzzKuMgAAN0zPMskhrzIAALRD8DKDCAsiAADPMkwqBRFHGQAAzzLwMiYRCyIAAG0qbSomEQsiAADPMkwq5RBHGYgZtEPwMoMIKyIAADdMzzLJIa4yAABSO20qzzKOMgAAAAAxO20qzzLwMgAA21zPMtRDN0wAAF1l8DJHGUwqN0zUQ9pcN0w=",
+      "cameraAttractors": [
+        {
+          "position": [
+            181.91289,
+            16.200048,
+            195.10312
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            177.21193,
+            16.200727,
+            194.84872
+          ],
+          "range": 10,
+          "enabled": false
+        },
+        {
+          "position": [
+            172.52379,
+            16.2,
+            195.2073
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            176.32489,
+            16.200201,
+            194.86493
+          ],
+          "range": 10,
+          "enabled": false
+        },
+        {
+          "position": [
+            190.94504,
+            16.99998,
+            194.90321
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            187.83806,
+            14.1,
+            195.92905
+          ],
+          "range": 10,
+          "enabled": false
+        },
+        {
+          "position": [
+            163.00943,
+            16.999983,
+            194.95
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            166.09982,
+            14.1,
+            196.27637
+          ],
+          "range": 10,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

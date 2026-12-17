@@ -14,6 +14,7 @@ namespace AORebirth.LinuxBuild.Contracts
     {
         private const string ManifestName = "AORebirth.Stage7LoginEngineContract";
         private const string ManifestVersion = "1";
+        private static readonly string[] RequiredGameData = { "GameData/NewCharacter.json", "GameData/StartPackages.json" };
 
         private static readonly string[] ContainedCoreTypeNames =
         {
@@ -112,6 +113,7 @@ namespace AORebirth.LinuxBuild.Contracts
             RequireFile(Path.Combine(publish, "Config.xml"), "published LoginEngine configuration");
             RequireFile(Path.Combine(publish, "AORebirth.Core.dll"), "published contained AORebirth.Core assembly");
             RequireFile(Path.Combine(publish, "AORebirth.Database.dll"), "published AORebirth.Database assembly");
+            RequireFile(Path.Combine(publish, "AORebirth.World.Contracts.dll"), "published world contracts");
             RequireFile(Path.Combine(publish, "Cell.Core.dll"), "published Cell.Core assembly");
             RequireFile(Path.Combine(publish, "SmokeLounge.AOtomation.Messaging.dll"), "published messaging assembly");
             RequireFile(Path.Combine(publish, "NLog.dll"), "published NLog assembly");
@@ -144,6 +146,10 @@ namespace AORebirth.LinuxBuild.Contracts
                 Path.Combine(root, "AORebirth", "Config", "Config.xml"),
                 Path.Combine(publish, "Config.xml"),
                 "published LoginEngine Config.xml");
+            AssertFilesEqual(Path.Combine(root, "AORebirth", "Config", "NameFilter.json"),
+                Path.Combine(publish, "Config", "NameFilter.json"), "published LoginEngine NameFilter.json");
+            foreach (string path in RequiredGameData)
+                AssertFilesEqual(Path.Combine(root, path), Path.Combine(publish, path), "published LoginEngine " + path);
             VerifyPublishedSqlAssets(root, publish);
 
             string deps = File.ReadAllText(Path.Combine(publish, "LoginEngine.deps.json"));
@@ -366,7 +372,7 @@ namespace AORebirth.LinuxBuild.Contracts
         private static void VerifyLoginSourceInventory(string root)
         {
             string legacyProjectPath = RequireFile(Path.Combine(root, "AORebirth", "Server", "LoginEngine", "LoginEngine.csproj"), "legacy LoginEngine project");
-            string inventoryPath = RequireFile(Path.Combine(root, "LinuxBuild", "source-inventory", "LoginEngine.CompileItems.props"), "Linux LoginEngine source inventory");
+            string inventoryPath = RequireFile(Path.Combine(root, "SharedBuild", "source-inventory", "LoginEngine.CompileItems.props"), "Linux LoginEngine source inventory");
             XDocument legacy = LoadXml(legacyProjectPath);
             XDocument inventory = LoadXml(inventoryPath);
 
@@ -381,11 +387,12 @@ namespace AORebirth.LinuxBuild.Contracts
                 .OrderBy(value => value, StringComparer.Ordinal)
                 .ToArray();
 
-            Assert(legacySources.Length == 36, "Legacy LoginEngine compile inventory must contain exactly 36 sources.");
-            Assert(linuxSources.Length == 36, "Linux LoginEngine compile inventory must contain exactly 36 sources.");
-            Assert(legacySources.Distinct(StringComparer.Ordinal).Count() == legacySources.Length, "Legacy LoginEngine compile inventory contains duplicates.");
-            Assert(linuxSources.Distinct(StringComparer.Ordinal).Count() == linuxSources.Length, "Linux LoginEngine compile inventory contains duplicates.");
+            Assert(legacySources.Length > 0, "Authoritative LoginEngine project has no compile inventory.");
+            Assert(legacySources.Distinct(StringComparer.OrdinalIgnoreCase).Count() == legacySources.Length, "LoginEngine project contains duplicate or case-colliding compile identities.");
+            Assert(linuxSources.Distinct(StringComparer.OrdinalIgnoreCase).Count() == linuxSources.Length, "Linux LoginEngine inventory contains duplicate or case-colliding compile identities.");
             VerifySequence(legacySources, linuxSources, "LoginEngine linked source inventory");
+            foreach (string source in linuxSources)
+                RequireFile(Path.Combine(root, ToNativePath(source)), "LoginEngine compile source");
         }
 
         private static void VerifyLinuxProjects(string root)
@@ -406,25 +413,40 @@ namespace AORebirth.LinuxBuild.Contracts
             Assert(GetProperty(login, "UseAppHost") == "true", "Linux LoginEngine publish must explicitly enable its native apphost.");
             Assert(GetProperty(login, "DefineConstants").IndexOf("AOREBIRTH_LINUX", StringComparison.Ordinal) >= 0, "Linux LoginEngine must define AOREBIRTH_LINUX.");
 
+            XElement[] content = login.Descendants().Where(element => element.Name.LocalName == "Content").ToArray();
+            VerifySequence(new[] { "Config.xml", "Config/NameFilter.json" }.Concat(RequiredGameData).ToArray(),
+                content.Select(item => GetChildValue(item, "Link")).OrderBy(path => path, StringComparer.Ordinal).ToArray(),
+                "Linux LoginEngine content links");
+            foreach (XElement item in content)
+            {
+                string path = GetChildValue(item, "Link");
+                string source = path == "Config.xml" ? "AORebirth/Config/Config.xml"
+                    : path == "Config/NameFilter.json" ? "AORebirth/" + path : path;
+                Assert(NormalizeInventoryInclude(RequireAttribute(item, "Include")) == source, "Wrong source for " + path);
+                Assert(GetChildValue(item, "CopyToOutputDirectory") == "PreserveNewest", path + " must copy to build output.");
+                Assert(GetChildValue(item, "CopyToPublishDirectory") == "PreserveNewest", path + " must copy to publish output.");
+            }
+
             XElement[] imports = login.Descendants().Where(element => element.Name.LocalName == "Import").ToArray();
             Assert(imports.Length == 1, "Linux LoginEngine must import exactly one guarded source inventory.");
             Assert(
-                string.Equals(RequireAttribute(imports[0], "Project").Replace('\\', '/'), "../source-inventory/LoginEngine.CompileItems.props", StringComparison.Ordinal),
+                string.Equals(RequireAttribute(imports[0], "Project").Replace('\\', '/'), "../../SharedBuild/source-inventory/LoginEngine.CompileItems.props", StringComparison.Ordinal),
                 "Linux LoginEngine imports the wrong source inventory.");
-            XElement[] directCompile = login.Descendants().Where(element => element.Name.LocalName == "Compile").ToArray();
-            Assert(directCompile.Length == 1, "Linux LoginEngine must have exactly one Linux-only compile source outside its guarded legacy inventory.");
-            Assert(
-                string.Equals(
-                    NormalizeInventoryInclude(RequireAttribute(directCompile[0], "Include")),
-                    "LinuxBuild/Compatibility/LoginEngine/LinuxProgram.cs",
-                    StringComparison.Ordinal),
-                "Linux LoginEngine has an unexpected compile source outside its guarded legacy inventory.");
+            VerifySequence(new[]
+            {
+                "AORebirth/Libraries/Source/AORebirth.Core/GameData/GameDataPaths.cs",
+                "AORebirth/Libraries/Source/AORebirth.Core/Text/NameFilter.cs",
+                "LinuxBuild/Compatibility/LoginEngine/LinuxProgram.cs"
+            }, login.Descendants().Where(element => element.Name.LocalName == "Compile")
+                .Select(element => NormalizeInventoryInclude(RequireAttribute(element, "Include")))
+                .OrderBy(value => value, StringComparer.Ordinal).ToArray(), "LoginEngine shared readers and headless entry point");
 
             string[] expectedReferences =
             {
                 "AORebirth.Interfaces.Linux.csproj",
                 "AORebirth.Database.Linux.csproj",
                 "AORebirth.Core.Login.Linux.csproj",
+                "AORebirth.World.Contracts.csproj",
                 "Cell.Core.Linux.csproj",
                 "SmokeLounge.AOtomation.Messaging.Linux.csproj",
                 "Translations.Linux.csproj",
@@ -928,7 +950,7 @@ namespace AORebirth.LinuxBuild.Contracts
 
         private static void VerifyPublishedSqlAssets(string root, string publish)
         {
-            string inventoryPath = RequireFile(Path.Combine(root, "LinuxBuild", "source-inventory", "AORebirth.Database.ContentItems.props"), "Database SQL content inventory");
+            string inventoryPath = RequireFile(Path.Combine(root, "SharedBuild", "source-inventory", "AORebirth.Database.ContentItems.props"), "Database SQL content inventory");
             XDocument inventory = LoadXml(inventoryPath);
             XElement[] content = inventory.Descendants().Where(element => element.Name.LocalName == "Content").ToArray();
             string databaseProject = Path.Combine(root, "AORebirth", "Libraries", "Source", "AORebirth.Database", "AORebirth.Database.csproj");

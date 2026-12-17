@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 8009,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 4,
+  "zoneToDistrictMap": "AAAAAA==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Crashed Alien Ship",
+      "centre": [
+        60,
+        0,
+        60
+      ],
+      "stats": [
+        11,
+        84,
+        84,
+        84,
+        84,
+        84,
+        84,
+        84,
+        84
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 300,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 60,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

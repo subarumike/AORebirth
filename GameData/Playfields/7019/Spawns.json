@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 7019,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1415073606,
+      "hashText": "TXOF",
+      "manifestHash": 1179605076,
+      "minLevel": 300,
+      "maxLevel": 300,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 165,
+      "angleW": 1,
+      "position": [
+        192.74992,
+        6.409543,
+        177.91443
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

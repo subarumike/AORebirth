@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 102,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1178686798,
+      "hashText": "FAUN",
+      "manifestHash": 1314210118,
+      "minLevel": 1,
+      "maxLevel": 400,
+      "respawnChance": 1,
+      "flags": 0,
+      "respawnTime": 60,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 10,
+      "position": [
+        50,
+        0,
+        50
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

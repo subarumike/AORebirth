@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 125,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 53,
+  "zoneToDistrictMap": "AAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQICAgICAgICAgICAgICAgICAgICAgI=",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Mantis Hive District",
+      "centre": [
+        164,
+        25.642904,
+        306
+      ],
+      "stats": [
+        12,
+        69,
+        69,
+        69,
+        69,
+        69,
+        69,
+        69,
+        69
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Smugglers Den District",
+      "centre": [
+        102,
+        42.242905,
+        190
+      ],
+      "stats": [
+        0,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "Mantis Den District",
+      "centre": [
+        302,
+        22.043686,
+        258
+      ],
+      "stats": [
+        12,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

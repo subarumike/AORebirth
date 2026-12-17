@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 1826,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1380729428,
+      "hashText": "RLBT",
+      "manifestHash": 1413631058,
+      "minLevel": 1,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 114,
+      "angleW": 30,
+      "position": [
+        215.4801,
+        5.399393,
+        179.14613
+      ],
+      "radius": 0.63,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1145253936,
+      "hashText": "DC00",
+      "manifestHash": 808469316,
+      "minLevel": 1,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        219.51036,
+        5.000326,
+        173.95146
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="AORebirth.Enums.Linux.csproj" />
     <ProjectReference Include="AORebirth.Interfaces.Linux.csproj" />
+    <ProjectReference Include="SmokeLounge.AOtomation.Messaging.Linux.csproj" />
     <ProjectReference Include="AORebirth.Exceptions.Linux.csproj" />
     <ProjectReference Include="Utility.Linux.csproj" />
   </ItemGroup>
@@ -33,6 +34,6 @@
     </Compile>
   </ItemGroup>
 
-  <Import Project="../source-inventory/AORebirth.Database.CompileItems.props" />
-  <Import Project="../source-inventory/AORebirth.Database.ContentItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/AORebirth.Database.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/AORebirth.Database.ContentItems.props" />
 </Project>

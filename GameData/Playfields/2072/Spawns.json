@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 2072,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1095848025,
+      "hashText": "AQPY",
+      "manifestHash": 1498435905,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        203,
+        5.373366,
+        198.96498
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1112625239,
+      "hashText": "BQPW",
+      "manifestHash": 1464881474,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        206.98729,
+        5.3737297,
+        199.00087
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

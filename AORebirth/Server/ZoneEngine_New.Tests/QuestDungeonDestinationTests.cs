@@ -43,7 +43,7 @@ public sealed class QuestDungeonDestinationTests
     public TestContext TestContext { get; set; } = null!;
 
     static readonly Lazy<MissionDestinationCatalog> Catalog = new(() =>
-        MissionDestinationCatalog.Load(Path.Combine(RepositoryRoot(), "AORebirth", "GameData")));
+        MissionDestinationCatalog.Load(Path.Combine(RepositoryRoot(), "GameData")));
     static readonly Lazy<GameDataStore> RuntimeData = new(() =>
     {
         string? root = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
@@ -65,7 +65,7 @@ public sealed class QuestDungeonDestinationTests
     public void AdriAfeliOpenerUsesActiveWeaponQuestBeforeCompletedHistory(
         string active, bool robotsDone, bool weaponDone, string expected)
     {
-        string root = Path.Combine(RepositoryRoot(), "AORebirth", "GameData");
+        string root = Path.Combine(RepositoryRoot(), "GameData");
         var data = new StubGameData(HashItemCatalog.Parse(File.ReadAllText(Path.Combine(root, "ItemTemplates.json"))), rootPath: root);
         var logger = new StubLogger();
         var catalog = new QuestCatalog(data, logger);

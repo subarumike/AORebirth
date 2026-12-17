@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 4102,
+  "recordVersion": 1,
+  "formatVersion": 5,
+  "zoneCount": 2,
+  "zoneToDistrictMap": "AAE=",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Beer And Booze",
+      "centre": [
+        166,
+        6.000459,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 3,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Back Room",
+      "centre": [
+        176,
+        5.600459,
+        182
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 3,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

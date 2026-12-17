@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1626,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 29,
+      "tileX2": 10,
+      "tileY2": 34,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        224,
+        5,
+        170
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 84
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAEYZAABiCIIIYgBCAMQIAADlEAAAAAAAAAAAYgCjCKQIowhBAAAABRGjCMQIhyFiAAAAAABnGYcZySHJIeUQxAgAAEwqqCEKKq4yBRHJIQAAAAALKgoqqCFnGW0yZxkFGW0yCiolGSUZowhiAAAAYgCCCGIApAjlEAAARhmCCMQIxAhnGckh6SFMKgoqCyoAAAsqCyoKKqMQJRlBAAAAYghCAKMIxAgAAEYZowhiCCYZqCEgAMkhaBmpIckhBRmjEAQZZyEAAGIAQQCDCKQIBRHkEIMIYgDEEGcZySnJKeQQ5BDpKekpAAAAAAAAZxnJIUsyDzsFEQAAgghBAEEAjDqtOgkqxAitOsQIowhiCKMIAABBAGIAgwjIIekp6SmMOukpSzIAAAAA5BjkGGIIgwgAAIMIAABiACUZJRHJIaghAABnGYchZiHkEA==",
+      "cameraAttractors": [
+        {
+          "position": [
+            227.2034,
+            11.4,
+            164.99716
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            229.76283,
+            11.400143,
+            166.11993
+          ],
+          "range": 10,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

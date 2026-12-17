@@ -33,11 +33,12 @@ class RuntimeCatalogContractTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.source = Path(directory.name) / "source"
-        self.content = Path(directory.name) / "canonical"
+        self.content = self.source / "GameData"
         self.zone = self.source / CONTRACT.PRODUCTION_READERS[0]
         self.pork = self.source / CONTRACT.PORK_GAME_DATA
         self.pork_required = tuple(sorted(CONTRACT.PORK_SCHEMAS))
-        self.admitted = set(self.pork_required)
+        self.admitted = set(self.pork_required) | set(CONTRACT.SUPPLEMENTAL_GAMEPLAY)
+        self.write_data("Faction.json", {"Version": 1})
         self.write(self.source / CONTRACT.GAME_DATA_PATHS, 'public const string TextFileName = "Text.json";')
         self.write(self.zone / "PvpLegacyTitleCatalog.cs", """
             const string FileName = "PvpLegacyTitles.json";
@@ -78,7 +79,6 @@ class RuntimeCatalogContractTests(unittest.TestCase):
 
     def write_data(self, name, value):
         encoded = json.dumps(value)
-        self.write(self.source / "AORebirth/GameData" / name, encoded)
         self.write(self.content / name, encoded)
 
     def verify(self, content=None):
@@ -86,17 +86,19 @@ class RuntimeCatalogContractTests(unittest.TestCase):
 
     def commit(self):
         command = ("git", "-C", str(self.source))
-        for args in (("init", "--quiet"), ("add", "--all"),
+        for args in (("init", "--quiet", "--initial-branch=master"), ("add", "--all"),
                      ("-c", "user.name=Catalog Fixture", "-c", "user.email=fixture@example.invalid",
                       "commit", "--quiet", "--message", "Fixture")):
-            subprocess.run((*command, *args), capture_output=True, check=True, timeout=15)
+            result = subprocess.run((*command, *args), capture_output=True, timeout=15)
+            self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
         return CONTRACT.git(self.source, "rev-parse", "HEAD").strip()
 
-    def test_public_structure_and_canonical_catalogs_are_checked_separately(self):
+    def test_the_repository_catalogs_are_required_with_or_without_an_explicit_path(self):
         self.assertEqual(self.verify(), self.pork_required)
         self.assertEqual(self.verify(self.content), self.pork_required)
         (self.content / CONTRACT.ROOT_TEXT).unlink()
-        self.assertEqual(self.verify(), self.pork_required)
+        with self.assertRaisesRegex(ValueError, "Text.json"):
+            self.verify()
         with self.assertRaisesRegex(ValueError, "Text.json"):
             self.verify(self.content)
 
@@ -110,8 +112,7 @@ class RuntimeCatalogContractTests(unittest.TestCase):
         self.admitted.add(name)
         self.write(self.zone / "StealthMultiplierTable.cs",
                    f'object Read() => GameDataPaths.ResolveFile(root, "{name}");')
-        public_table = MODULE.parents[1] / "AORebirth/GameData" / name
-        self.write(self.source / "AORebirth/GameData" / name, public_table.read_text(encoding="utf-8"))
+        public_table = MODULE.parents[1] / "GameData" / name
         with self.assertRaisesRegex(ValueError, "Required catalogs unavailable.*SpecialAttackMultipliers"):
             self.verify(self.content)
 
@@ -197,15 +198,69 @@ class RuntimeCatalogContractTests(unittest.TestCase):
         changes = CONTRACT.proposed_catalog_changes(self.source, base)
         self.assertEqual(changes["removed_dependencies"], ["Old.json"])
 
-    def test_private_reconciliation_reports_missing_and_stale_without_overriding_retained_merge(self):
-        rows = [{"path": "Merged.json", "blob": "retained local merge"}, {"path": "Stale.json", "blob": "prior"},
-                {"path": "Unpublished.json", "blob": "local only"}]
-        upstream = {"Merged.json": {"blob": "upstream"}, "Stale.json": {"blob": "fresh"}, "Pending.json": {"blob": "available"}}
-        checkpoint = {"PRIVATE_CONTENT_UPSTREAM": {"AFTER": {"Merged.json": upstream["Merged.json"], "Stale.json": {"blob": "prior"}}},
-                      "PUBLIC_PRODUCT_DATA": {"AFTER": {}}}
-        work = CONTRACT.reconciliation_work(["Merged.json", "Pending.json", "Stale.json", "Unpublished.json"], rows,
-                                            upstream, {}, checkpoint, {row["path"]: row for row in rows})
-        self.assertEqual(work, {"missing_authority": ["Unpublished.json"], "requires_reconciliation": ["Pending.json", "Stale.json"]})
+    def test_stale_content_or_supplemental_gaps_cannot_fall_back_to_another_tree(self):
+        with self.assertRaisesRegex(ValueError, "repository GameData"):
+            self.verify(self.source / "alternate")
+        self.admitted.remove("Faction.json")
+        with self.assertRaisesRegex(ValueError, "unadmitted.*Faction"):
+            self.verify()
+        self.admitted.add("Faction.json")
+        self.write_data("Faction.json", [])
+        with self.assertRaisesRegex(ValueError, "supplemental.*Faction"):
+            self.verify()
+        (self.content / "Faction.json").unlink()
+        with self.assertRaisesRegex(ValueError, "unavailable.*Faction"):
+            self.verify()
+
+    def test_catalog_change_without_a_reader_edit_is_in_scope(self):
+        base = self.commit()
+        self.write_data("Faction.json", {"Version": 1, "Counters": {}})
+        self.write_data("Side.json", {"Sides": {"3": {"Name": "Neutral"}}})
+        self.commit()
+        changes = CONTRACT.proposed_catalog_changes(self.source, base)
+        self.assertEqual(changes["affected_catalogs"], ["Faction.json", "Side.json"])
+        self.assertEqual(changes["added_dependencies"], [])
+
+    def test_only_the_published_snapshot_can_authorize_a_catalog(self):
+        rows = [{"path": "Local.json", "blob": "prior"}, {"path": "Fresh.json", "blob": "fresh"}]
+        published = {"Local.json": {"blob": "new"}, "Fresh.json": {"blob": "fresh"}}
+        work = CONTRACT.reconciliation_work(["Local.json", "Fresh.json", "Other.json"], rows,
+                                            {"Other.json": {"blob": "unrelated"}}, published, {}, {})
+        self.assertEqual(work, {"missing_authority": ["Other.json"], "requires_reconciliation": ["Local.json"]})
+
+    def test_premerge_uses_the_proposal_revision_for_the_manifest_and_production_readers(self):
+        self.write(self.source / ".gitignore", ".local/\n")
+        base = self.commit()
+        self.write_data("Faction.json", {"Version": 1, "Counters": {}})
+        expected = self.commit()
+        changes = CONTRACT.proposed_catalog_changes(self.source, base)
+        release = mock.Mock(spec=["fresh_public", "prepare_repository_gamedata", "inventory", "verify_repository_gamedata", "runtime_content_path",
+                                  "checked", "content_states", "write_json", "now"])
+        release.fresh_public.return_value = base
+        rows = [{"path": "Faction.json"}]
+        release.inventory.return_value = (rows, {"before": 1})
+        release.content_states.return_value = ({"before": 1}, {})
+        release.verify_repository_gamedata.return_value = "a" * 64
+        release.runtime_content_path.side_effect = self.admitted.__contains__
+        release.checked.return_value = self.source / ".local"
+        with mock.patch.object(CONTRACT, "run_private_readers") as readers:
+            receipt = CONTRACT.verify_private_premerge(self.source, self.source, expected, base, None, changes, release)
+        release.verify_repository_gamedata.assert_called_once_with(self.source, expected, rows)
+        readers.assert_called_once_with(self.source, self.content.resolve(), receipt.parent, self.pork_required)
+        evidence = release.write_json.call_args.args[1]
+        self.assertEqual(evidence["GAMEDATA_SOURCE_SHA"], expected)
+        self.assertEqual(evidence["CATALOG_MANIFEST"], "a" * 64)
+
+    def test_premerge_rejects_a_mismatched_committed_tree_before_readers(self):
+        head = self.commit()
+        release = mock.Mock()
+        release.fresh_public.return_value = head
+        release.inventory.return_value = ([], {})
+        release.verify_repository_gamedata.side_effect = ValueError("tree differs")
+        with mock.patch.object(CONTRACT, "run_private_readers") as readers:
+            with self.assertRaisesRegex(ValueError, "tree differs"):
+                CONTRACT.verify_private_premerge(self.source, self.source, head, head, None, {}, release)
+            readers.assert_not_called()
 
     def test_dirty_candidate_cannot_bind_a_private_receipt(self):
         head = self.commit()

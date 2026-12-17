@@ -20,7 +20,7 @@
     <ProjectReference Include="Cell.Util.Linux.csproj" />
   </ItemGroup>
 
-  <Import Project="../source-inventory/Cell.Core.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/Cell.Core.CompileItems.props" />
 
   <ItemGroup>
     <EmbeddedResource Update="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/Cell.Core/Localization/Cell.Core.resx">

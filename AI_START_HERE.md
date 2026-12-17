@@ -1,5 +1,9 @@
 # AI Start Here
 
+Engine code and runtime GameData share this repository. After checkout, run
+`python -B Tools/canonical_gamedata.py prepare` from the repository root.
+See the [canonical GameData workflow](docs/project/CANONICAL_GAMEDATA.md).
+
 This repository is Mike's local AO Rebirth server workspace for Anarchy Online server repair work.
 
 Repo-wide agent rules live in [AGENTS.md](AGENTS.md) and are normally loaded before this file.

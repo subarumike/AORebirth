@@ -11,7 +11,7 @@ dotnet run --project Tools/SourceInventoryGuard/SourceInventoryGuard.csproj -- \
 
 dotnet run --project Tools/BackendIntegrationGuard/BackendIntegrationGuard.csproj --configuration Release -- --repository-root .. --self-test
 
-dotnet build AORebirth.Linux.slnx --configuration Release --nologo
+dotnet build AORebirth.Linux.slnx --configuration Release --nologo -p:AORebirthLinuxDevelopment=true
 dotnet run --project Tools/CompatibilitySmokeTests/CompatibilitySmokeTests.csproj \
   --configuration Release \
   --no-build

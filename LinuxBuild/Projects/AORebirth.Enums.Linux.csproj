@@ -17,5 +17,5 @@
     <ProjectReference Include="Utility.Linux.csproj" />
   </ItemGroup>
 
-  <Import Project="../source-inventory/AORebirth.Enums.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/AORebirth.Enums.CompileItems.props" />
 </Project>

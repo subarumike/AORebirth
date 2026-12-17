@@ -1,0 +1,1155 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 8004,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 18,
+      "tileX2": 8,
+      "tileY2": 21,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        120,
+        6.010002,
+        80
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 1,
+          "posRot": 21
+        }
+      ],
+      "name": "Tiny Room - East",
+      "lightmap": "da2uc///spQYxrrWtrU0pf////++913v/////13v+95tayxjbWvLWte9//8YxtvePOfLWv//EIR1rfe92951rf//vvf/////vvee921rbWvrWn3vUYy2tXnOlrUMYxzn/////7rW296a1tOc172a1tve61rb3v/////////////nOQxj5zlVrbrW172ylNOcEIQMY3Wt05z/////Xe885///POeuc01rrnNRjHWtlrVNa573//9Na9e985z//33v/////33vnveOc45zTWs=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 1,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 8,
+      "tileX2": 8,
+      "tileY2": 11,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        126,
+        6.010002,
+        80
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 0,
+          "posRot": 15
+        }
+      ],
+      "name": "Tiny Room - West",
+      "lightmap": "GMYwhP//lrU4xrrWGMaWtf////88533v/////33v+94sY8taLGOqUlWt///3vZrWWc6KUv//bWswhJa1mtY0pf//fe//////fe+e921rbWssY57305wYxnnO172qUnnO/////////////5a1Wc62tZ73Va3LWkUpRSlZzrrWmtY4xs97Va04xtveDGP//+97LGPXvXWt85z/////fe/73v//+95ta01rbWuuc3WtNKUsYxzn///LWlWtkpTf//ve3/////veHOeOc45zLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 2,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 20,
+      "tileY1": 15,
+      "tileX2": 29,
+      "tileY2": 24,
+      "center": [
+        4.5,
+        0,
+        4.5
+      ],
+      "template": [
+        194,
+        6.01,
+        54
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 4,
+          "posRot": 18
+        },
+        {
+          "zoneLink": 9,
+          "posRot": 147
+        },
+        {
+          "zoneLink": 14,
+          "posRot": 177
+        },
+        {
+          "zoneLink": 16,
+          "posRot": 304
+        }
+      ],
+      "name": "Cross Room",
+      "lightmap": "ilJpSk1rDGMwhDSl85zve897Va3PexznVa1d7xznfe80petaNKW2tYpSTWswhDSlNKXXvX3vXe+e913vXe++94YxxzmGMcc5xzmmMWUpZSlpSgxj85w0pRCEHOf3vRznrnP3va5zNKU0pctakpTve/OcmtYYxo5zVa00pbKUNKU0pbrWEIQ4xrrWFKVta/OcLGNVre97GMY85/e9//////////+2tde9//80pb73//8UpTSlvvd97773HOcYxprW//8c5//////f/9//170Upd//173//573//+WtRjGXe9NaxCEGMY4xv//////////trW2tetaSUosY2lK05wUpRCEz3s85/vePOe2tfveTWu2tU1rFKW2tRSlqlLve1GM9715zpKULGNxjH3v///XvVWtfe/Xvf//3////5rWUYz3vTzn///////////////////73v////+ylPOcLGP/////NKXznH3vkpTf/33vkpQYxprWDGMsY9OcNKUYxm1rqlJta2lKaUoQhDSl73s0pfveNKU85/veXe8UpRSltrUMY2lKEITznO97trU85xznXe885xznfe+mMcc5pjHnOYYxZSlFKUUpMIQUpXnOWc5ZzjCE3/9Zzv/////f/////////5rW//9xjHnOLGM0pRSlaUoQhBSlNKW2tV3vPOee9zznPOd970UpZSlFKaYx5znnOaYxpjHLWklK73uylM97rnNVrc97295VrdveNKXrWjSlrnOylLa1jnMUpfOc//80pZ73//8UpTSlnvdd757385yuc9vetrU4xr732944xr73vvcUpfve3/9979e9FKVVrd//rnPXvf//Xe80pf//z3vXveta172ylAxj73vPe0lKEITPe/ve97373s97973vezSlNKUMY65zDGPXvba1///////////Xvde9fe++9/e9NKXTnH3vbWv3vf//fe+ylP//MIQ4xra1MIQ4xjjG//+SlPOcTWvf////Va3znDznkpSe9zznrnO2tQxj173Xvf//////////1722tQxjy1q2tdOckpTLWo5zjnMMY/Oc05zLWpKU85zXvW1rqlJNa0lKSUrve65zHOfb3hzntrXb3ra1FKW2tRSlSUrve+97trU85xznXe8c5xznXe9lKYYxZSmmMcc5pjGGMYYxSUrve/Ocz3sUpbrWFKUc57rWPOcUpRSltrU=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 3,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 21,
+      "tileY1": 2,
+      "tileX2": 28,
+      "tileY2": 12,
+      "center": [
+        3.5,
+        0,
+        4.5
+      ],
+      "template": [
+        194,
+        6.01,
+        22
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 15,
+          "posRot": 14
+        },
+        {
+          "zoneLink": 4,
+          "posRot": 264
+        }
+      ],
+      "name": "Entrance Room",
+      "lightmap": "xzmGMShCxzmKUixjqlKylJKU05ySlI5zbWvnOapS61qucyxj85yOcxCEEITTnChCDGMMYxCEda3Pe1WtKEIMYwxjEIQQhM97da11rba1da1Vrba1ZSmGMWUppjGGMYYxRSllKec5qlLrWq5zEITznI5z05zHOShCilIsYxCELGMQhIYxxzmqUixjkpSylJKU05xta45zy1ooQqpSz3sMY21rz3vrWvOc05zPe897LGOuc9Oc05wQhHWt05wQhHWtz3uuc9Ocy1osY897KEIMY89761rznG1rz3vPe9OcbWtpSnGMbWvve9e9trV1rde9cYz///ve///73pa1172Oc5KUaUpta5KU173ve7a1z3uKUrKUjnMQhDjGGMZ5zlnOspT//573//+e93nOWc7Pe9OcilKOc9OcOMYQhBjGbWtpSnGMbWvve9e9trV1rde9cYz//9ve///b3nWt171ta3GMaUpta3GM173ve7a1y1oIQs97DGNta9OcspTPe7KUz3uylFWtspRVrc97spTLWs97CEIMY89705xta7KUKELHOSxjda00pZa1Va3ve65zNKWSlM97LGPPezSly1rPe3WtcYzPe3WtDFWucwxjbl3ve+ta73uqUq5zlrXPe65zy1qSlJa1LGOucxSlz3txjBSlKEIMY8c5LGPPezSlda1VrZa1z3vveww/iTwsY8taspR1rdOclrVta897UITTnK5zjnOsTVCE5zmucxSl05xLTBSlTUfrWstaC0XrWjSlSUrrWuc505w0pY5z61rve0lK05zve+c5y1rHOctaLGN1rbKUlrXTnO97bWvsL+w3y1pJSihChjHtP4k8CTVJSklKhjEoQklKy1rHOYYxxzmJLWkt5znHOVF3cW/wZ/BfcW/wX6pS61qqUugr5znnOetacHbwdTF3MXfQde9XBySIJSckyCQkISQhBCEEIUUp5zlJSsc5ilJNa4pS0HVNa3B2qlKqUuta",
+      "cameraAttractors": []
+    },
+    {
+      "index": 4,
+      "flags": 131,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 24,
+      "tileX2": 38,
+      "tileY2": 27,
+      "center": [
+        2.5,
+        0,
+        1.5
+      ],
+      "template": [
+        192,
+        6.01,
+        38
+      ],
+      "rotation": 3,
+      "doorConnections": [
+        {
+          "zoneLink": 3,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 2,
+          "posRot": 45
+        }
+      ],
+      "name": "Short Corridor",
+      "lightmap": "w1FjQYOKo1EDYkNyA2LjWWOCY3pDckN6Y3rDkkN6o4qjSYNBo0mDQeNZ45pjeqOKw5rDUQOj41mDgmN6o4rDkqNR45rDUaOSQ3KDgoOCo0nDkoNJI2oDYkNyI3KDQUN6YzmDQeNZQ3LDWWN6o4pjeuOao4qjkuNZ41njWQOjw1EDYkNyA2qDQWN6I6tDs4OCI6sDqwMhQzEDKaNJ41njWYNBg0mDy0Nyo4rDkuOao4rDkoPLg4KDgoOCQ3JDcoNJA2JDckNy42HjmuOa46IDowOjI6tjOYNBYzmjSWM5IykDIQMhI2qjSQNqI2oDYqOSY3pjgmN6Y3pjeoNJYzmDSWN6I2qDioNBo4oDo0Nyg4KDQYOCw5JDcmN6Y0GDgsOS41kjamM5A2pDcmNBA2LjWeOaY3rjmkNyY3oDauNZ41ljOQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 5,
+      "flags": 129,
+      "unused": 5,
+      "tileX1": 41,
+      "tileY1": 26,
+      "tileX2": 48,
+      "tileY2": 32,
+      "center": [
+        3.5,
+        0,
+        2.5
+      ],
+      "template": [
+        136,
+        6.01,
+        48
+      ],
+      "rotation": 1,
+      "doorConnections": [
+        {
+          "zoneLink": 6,
+          "posRot": 144
+        }
+      ],
+      "name": "Desk Room",
+      "lightmap": "cYxta9e9EISa1n3vGMaWtf/////////////73v//POfXvZa1171xjJa1//997//////znP//trX//573/////xSl///TnJrW297//9//spR9765zcYzXvXnO173ve7a161osY7KUNKVRjE1rMIRJSmlKMIQ0pc97lrUc55a1POcc513vVa1Vrba1mdZRjBjG3/9Zzte9///e////fe//////////////Xe//////05x5zrrWTWs0pVWtilIwhFWtfe/XvV3v+fYwjF3v9711rf//nf++9///Xe//////WM6+95TFWc5NaxSlaUoQhBSlHOeWtRznUYxtazjGVa3TnLrWG+fznPveOMb//yhCbWuGMf////9VrW1rtrUIQv//trUUpRznkpQc55rW85z//97/z4OWtTCEGMb67utakpSOc5KU0pxJShCEz3v73jjG+97SnDjGkpRVrVWtjnMsY6pSFKVxjBCEVa00pY5zda0UpY5zlrV1rRznpjFlKaYxaUpJSjCErnPb3tve+955ztveec51rXWtda2qUjCEcYzXvZ73fe++9/vefe885+MY4xjjGOMY61ptayxjLGOqUnGMda1xjFGM295RjH3v296e97KUspTXvQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 6,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 24,
+      "tileX2": 38,
+      "tileY2": 27,
+      "center": [
+        2.5,
+        0,
+        1.5
+      ],
+      "template": [
+        148,
+        6.01,
+        54
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 5,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 8,
+          "posRot": 45
+        }
+      ],
+      "name": "Short Corridor",
+      "lightmap": "w1FjQYOKo1EDYkNyA2LjWWOCY3pDckN6Y3rDkkN6o4qjSYNBo0mDQeNZ45pjeqOKw5rDUQOj41mDgmN6o4rDkqNR45rDUaOSQ3KDgoOCo0nDkoNJI2oDYkNyI3KDQUN6YzmDQeNZQ3LDWWN6o4pjeuOao4qjkuNZ41njWQOjw1EDYkNyA2qDQWN6I6tDs4OCI6sDqwMhQzEDKaNJ41njWYNBg0mDy0Nyo4rDkuOao4rDkoPLg4KDgoOCQ3JDcoNJA2JDckNy42HjmuOa46IDowOjI6tjOYNBYzmjSWM5IykDIQMhI2qjSQNqI2oDYqOSY3pjgmN6Y3pjeoNJYzmDSWN6I2qDioNBo4oDo0Nyg4KDQYOCw5JDcmN6Y0GDgsOS41kjamM5A2pDcmNBA2LjWeOaY3rjmkNyY3oDauNZ41ljOQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 7,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 41,
+      "tileY1": 17,
+      "tileX2": 48,
+      "tileY2": 23,
+      "center": [
+        3.5,
+        0,
+        2.5
+      ],
+      "template": [
+        156,
+        6.01,
+        44
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 8,
+          "posRot": 160
+        }
+      ],
+      "name": "Storage Room",
+      "lightmap": "DGNpSo5zqlLznJa1cYwQhF3vXe9975rWXe/znJrWFKWWtba1lrXPe+9785z3vfveutZxjJrW05wc59ve/////xSl//9Vrf//POf/////Va3//9Oc297b3v////8Upf//z3vTnPe9296a1nGMec4MY21rlrXb3vOcHOf//xzn////////173Xvba1z3vLWnGM172SlPe93/++95a1lrX73l3v////////////////////////da3b3jznrnPXvTzn///3vf//jnOqUpa1cYy2tZ73fe8UpRznlrV97////////13v///znPvejnOWtfve//+2tf//LGOKUhSlMITTnPe905xd7/e9Xe+WtY5zlrUQhBSlOMZRjJrWWc40pRzn85z/////trWe9zSl/////5KUkpTjGJKU4xiSlP//4xj//xSlHOd97xCEGMYMYxSlGMYc5zSl+96Oc897fe+Wtde94xjjGOMYLGMUpZa1qlJRjBSltrVxjJa1qlLLWpKUspR97/venveylPvespRRjLa1UYyKUpKUMIQ0pbrWutb73l3vmta+989773vPe21r4xjjGOMY4xgoQjCEFKWuczjG+944xprW+9661pa1lrU0pQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 8,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 6,
+      "tileX2": 41,
+      "tileY2": 9,
+      "center": [
+        4.5,
+        0,
+        1.5
+      ],
+      "template": [
+        164,
+        6.01,
+        54
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 7,
+          "posRot": 10
+        },
+        {
+          "zoneLink": 30,
+          "posRot": 26
+        },
+        {
+          "zoneLink": 6,
+          "posRot": 39
+        },
+        {
+          "zoneLink": 9,
+          "posRot": 69
+        }
+      ],
+      "name": "Long Corridor \u002B Side Doors",
+      "lightmap": "UYwMY9e9jnM0pde9spRRjH3vHOe+93nOHOc0pXnOlrWSlNOckpTrWnWt///3vdveXe9Na7rWVa2e91nOHOfb3m1r297b3v//mtZ5zv//73uSlO9705wQhFGMLGMsY9Oc971ZzhznHOf3vW1rtrU0pZrWec4c51nObWv3vfe9//9Zzhznfe9Na9veVa2+99e9ec4c5wxjmtb73v//OMYYxv//pjGKUqYxbWs4xvvelrWWta5zcYzTnDSlec5RjKpSMISqUutaEIQ0pc97NKW61jSl+9661hznUYxRjNOctrWOc7KU172ylLKUvvd97///nvdd7///CEJpSghCqlJpSihCpjHHOf//173b3rrWXe8c5/vetrUc5/veOMYc5/ve//8c59ve2955zjjGMIQ0pRSly1oQhBSlNKWylPve+96e99veutZd70UphjFFKcc5SUpJSuc55zkQhOtaspQUpTCEda33vba1POf3vTznkpQsY5KUNKUUpde9jnN97/veFKUYxq5zPOfb3pKUGMauc3nOOMaSlBjGz3u61lnO05z3va5zfe/73lGMda1ta5rWOMZNa5KU61qylJKUaUoQhK5zec7XvXnOkpTXvbKUcYxxjOta",
+      "cameraAttractors": []
+    },
+    {
+      "index": 9,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 24,
+      "tileX2": 38,
+      "tileY2": 27,
+      "center": [
+        2.5,
+        0,
+        1.5
+      ],
+      "template": [
+        178,
+        6.01,
+        54
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 8,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 2,
+          "posRot": 45
+        }
+      ],
+      "name": "Short Corridor",
+      "lightmap": "w1FjQYOKo1EDYkNyA2LjWWOCY3pDckN6Y3rDkkN6o4qjSYNBo0mDQeNZ45pjeqOKw5rDUQOj41mDgmN6o4rDkqNR45rDUaOSQ3KDgoOCo0nDkoNJI2oDYkNyI3KDQUN6YzmDQeNZQ3LDWWN6o4pjeuOao4qjkuNZ41njWQOjw1EDYkNyA2qDQWN6I6tDs4OCI6sDqwMhQzEDKaNJ41njWYNBg0mDy0Nyo4rDkuOao4rDkoPLg4KDgoOCQ3JDcoNJA2JDckNy42HjmuOa46IDowOjI6tjOYNBYzmjSWM5IykDIQMhI2qjSQNqI2oDYqOSY3pjgmN6Y3pjeoNJYzmDSWN6I2qDioNBo4oDo0Nyg4KDQYOCw5JDcmN6Y0GDgsOS41kjamM5A2pDcmNBA2LjWeOaY3rjmkNyY3oDauNZ41ljOQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 10,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 20,
+      "tileY1": 26,
+      "tileX2": 29,
+      "tileY2": 32,
+      "center": [
+        4.5,
+        0,
+        2.5
+      ],
+      "template": [
+        230,
+        6.01,
+        50
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 12,
+          "posRot": 18
+        },
+        {
+          "zoneLink": 14,
+          "posRot": 147
+        },
+        {
+          "zoneLink": 11,
+          "posRot": 177
+        }
+      ],
+      "name": "T Room",
+      "lightmap": "ilJpSq5zTWssY1GMEIQMYwxj73tta3Wt73t1rXWt973Pe2lKz3swhIpSjnMsYzCEUYwwhNe9da0YxlWtVa33vSQhJCEkISQhhjHHOYYxpjFJSgxjz3swhOtaFKWylBSljnOylO97z3vPe6pS973znBCEGMZVrQxjda2SlJa1UYwwhNe9UYzznNe9971taxSl///73r73utauc///Wc7//33vvve2tfe9fe///zCE297rWihCDGMoQo5zrnPLWqpS05yylFWtz3uylAhCz3soQm1r73tta6YxcYyylPOcNKVNawhCy1r73r73mtb73pa1ilIwhP//MISWtf//ilIwhF3vMIRd7///vvea1r73/////////////3GMrnNpSv//rnP3vY5z9704xve9OMauc+97UYxxjPe9qlLnOWlKilKqUixjTWvnOYYxxznnOec5ilJNa2lK61pRjOtacYxRjNOcLGMsY65zy1oIQstabWuqUs9785ySlBSl05ySlFWtxznnOec5pjHjGOMY4xjjGBCErnM0pbKUGMb73hjG//8YxhznGMZd79veHOc0pZa1jnNxjDCEaUpNawxj5zlpSgxjTWuOc3GMcYzTnFGMMISSlOMY4xjjGOMYhjHHOaYxpjFpSuc5qlIMY2lKTWuuc45zspSuc7KUjnOqUo5zLGMMY+97bWsUpXGMMITTnDCEPOcYxvOcMIQc53WtkpT//zznspTb3jSlcYz//9vez3uWtXGMz3tZznWty1owhI5zDGNRjO97KEIMY8taaUoMY+taxzlpSihCEITPexCE61rPewxjTWtNa2lK",
+      "cameraAttractors": []
+    },
+    {
+      "index": 11,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 8,
+      "tileX2": 8,
+      "tileY2": 11,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        242,
+        6.01,
+        54
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 10,
+          "posRot": 15
+        }
+      ],
+      "name": "Tiny Room - West",
+      "lightmap": "GMYwhP//lrU4xrrWGMaWtf////88533v/////33v+94sY8taLGOqUlWt///3vZrWWc6KUv//bWswhJa1mtY0pf//fe//////fe+e921rbWssY57305wYxnnO172qUnnO/////////////5a1Wc62tZ73Va3LWkUpRSlZzrrWmtY4xs97Va04xtveDGP//+97LGPXvXWt85z/////fe/73v//+95ta01rbWuuc3WtNKUsYxzn///LWlWtkpTf//ve3/////veHOeOc45zLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 12,
+      "flags": 131,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 12,
+      "tileX2": 41,
+      "tileY2": 15,
+      "center": [
+        4.5,
+        0,
+        1.5
+      ],
+      "template": [
+        228,
+        6.01,
+        36
+      ],
+      "rotation": 3,
+      "doorConnections": [
+        {
+          "zoneLink": 13,
+          "posRot": 39
+        },
+        {
+          "zoneLink": 10,
+          "posRot": 69
+        }
+      ],
+      "name": "Long Corridor",
+      "lightmap": "MITrWlWtTWs0pba1kpQwhF3vHOee9zjGHOfTnDjGFKWSlNOckpTLWpa1//8YxtveHOcsY5rWtrX//3nOPOc8501rutYUpVnOmtY85xjGTWvXvVWt296a1jznWc5NaxjGGMb//3nOPOd9701r2951rd//9715zprWDGMYxs97kpTznFWtUYyKUjCEqlLrWjCEVa3vezSlutY0pfveutY853GMcYzTnBSlLGOSlJa1cYzTnH3vPOf//33vPOf//yhCilIoQqpSCELHOWUpZSnf/7a1296a1r73POcc5/e9POcc51nOPOcc5///POf73tveec5ZzlGMVa00pctaEIQ0pVWtspT73hznvvfb3tvefe9FKWUpRSnHOUlKSUoIQghCz3vLWnGM85wQhDSl1711rfve17373pKULGOSlNOc85y2tY5zPOfb3vOcGMbPe33vHOeSlDjG73vb3nnOkpQYxu97+96a1tOc973Pe573HOdRjHWtjnO61lnOTWuSlAxj05yylIpSEISuc3nO9715zrKU973TnJKUkpQMYw==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 13,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 1,
+      "tileY1": 3,
+      "tileX2": 4,
+      "tileY2": 7,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        230,
+        6.01,
+        22
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 6
+        },
+        {
+          "zoneLink": 12,
+          "posRot": 40
+        }
+      ],
+      "name": "Exit Room",
+      "lightmap": "UYwsY///cYy2tXnOtrUUpf/////73jzn/////zznHOdta+tabWvrWlGM//+2tXnOec7rWhzn/////////////yxjEIRNa/e9171RjE1rbWssY1GMtrV5zhSl//885/////885xznbWtta+ta//9xjLa1ec62tetaHOf/////ec55znnOcYy2tXnOHOfrWv//cYxNa7a1FKWqUnWtutZxjLa1trVNaxSltrV1rapSutaqUklKkpQc5///971d7yxjbWuqUpKUkpSOc45z297b3v//3//////////f/yhCqlIoQo5zbWuqUghCCEJJSpKUtrX//xznXe/3vW1rLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 14,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 12,
+      "tileX2": 41,
+      "tileY2": 15,
+      "center": [
+        4.5,
+        0,
+        1.5
+      ],
+      "template": [
+        212,
+        6.01,
+        54
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 2,
+          "posRot": 39
+        },
+        {
+          "zoneLink": 10,
+          "posRot": 69
+        }
+      ],
+      "name": "Long Corridor",
+      "lightmap": "MITrWlWtTWs0pba1kpQwhF3vHOee9zjGHOfTnDjGFKWSlNOckpTLWpa1//8YxtveHOcsY5rWtrX//3nOPOc8501rutYUpVnOmtY85xjGTWvXvVWt296a1jznWc5NaxjGGMb//3nOPOd9701r2951rd//9715zprWDGMYxs97kpTznFWtUYyKUjCEqlLrWjCEVa3vezSlutY0pfveutY853GMcYzTnBSlLGOSlJa1cYzTnH3vPOf//33vPOf//yhCilIoQqpSCELHOWUpZSnf/7a1296a1r73POcc5/e9POcc51nOPOcc5///POf73tveec5ZzlGMVa00pctaEIQ0pVWtspT73hznvvfb3tvefe9FKWUpRSnHOUlKSUoIQghCz3vLWnGM85wQhDSl1711rfve17373pKULGOSlNOc85y2tY5zPOfb3vOcGMbPe33vHOeSlDjG73vb3nnOkpQYxu97+96a1tOc973Pe573HOdRjHWtjnO61lnOTWuSlAxj05yylIpSEISuc3nO9715zrKU973TnJKUkpQMYw==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 15,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 11,
+      "tileY1": 14,
+      "tileX2": 14,
+      "tileY2": 17,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        194,
+        6.01,
+        10
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 6
+        },
+        {
+          "zoneLink": 3,
+          "posRot": 28
+        }
+      ],
+      "name": "Connector Room",
+      "lightmap": "bWuqUrrWrnNVrTjGda3TnP////+a1vve//////ve295Na8taTWsMY45z295VrTjGOMYMY/ve/////////////yxj73ssY5a1Va3Pe+taDGOqUs97lrU4xtOc///b3v/////b3nnOTWtNa8ta///ve3WtWc6Wteta+97/////OMY4xlnOEIS2tVnO297LWv//UYwMY7a1FKX/////ec4c5///HOcsY6pSLGNxjLa1trWqUprW/////////////65zkpTPe9ve297TnO97EIQMY7a1Wc40pf//+97/////+96a1ixjLGOqUg==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 16,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 10,
+      "tileY1": 2,
+      "tileX2": 13,
+      "tileY2": 7,
+      "center": [
+        1.5,
+        0,
+        2.5
+      ],
+      "template": [
+        194,
+        6.01,
+        68
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 2,
+          "posRot": 6
+        },
+        {
+          "zoneLink": 18,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 19,
+          "posRot": 33
+        },
+        {
+          "zoneLink": 17,
+          "posRot": 52
+        }
+      ],
+      "name": "Short Corridor \u002B 2 Side Doors",
+      "lightmap": "jnPrWlnOMIQUpTjGda2SlH3vHOdZzjznHOf//zznfe+uc+tarnOOc45zOMYUpTjGOMaOc33v/////////////0lK61pJSu9773ssY2lKaUrrWjCEda04xpKU3/+61t//fe+61nnOrnOuc+ta//9VrXWt2973vSxj3///////OMY4xtveNKX3vdve3/8sY///nveylPe9ec62tQxj+97/////////////05y2tfOcutZxjGlKJCEkIX3vec55zpKUtrV5ztveDGP73v////////////8kIUlKJCFxjFnOtrWylNOcMIRNa7a1Va3TnKpS85x1rTCEVa1VrSxj05xVrXnO85yqUpa1ilJJSjCEz3td79veuta2tdvetrWuc65zrnOKUjCEMISuc7rWXe9d733vXe9d7+c5SUrnOctaqlIoQsc5xzlJSjCEVa3Pe7a1Wc62tV3vWc661q5zrnOucw==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 17,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 20,
+      "tileY1": 26,
+      "tileX2": 29,
+      "tileY2": 32,
+      "center": [
+        4.5,
+        0,
+        2.5
+      ],
+      "template": [
+        194,
+        6.01,
+        78
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 16,
+          "posRot": 18
+        },
+        {
+          "zoneLink": 21,
+          "posRot": 147
+        },
+        {
+          "zoneLink": 26,
+          "posRot": 177
+        }
+      ],
+      "name": "T Room",
+      "lightmap": "ilJpSq5zTWssY1GMEIQMYwxj73tta3Wt73t1rXWt973Pe2lKz3swhIpSjnMsYzCEUYwwhNe9da0YxlWtVa33vSQhJCEkISQhhjHHOYYxpjFJSgxjz3swhOtaFKWylBSljnOylO97z3vPe6pS973znBCEGMZVrQxjda2SlJa1UYwwhNe9UYzznNe9971taxSl///73r73utauc///Wc7//33vvve2tfe9fe///zCE297rWihCDGMoQo5zrnPLWqpS05yylFWtz3uylAhCz3soQm1r73tta6YxcYyylPOcNKVNawhCy1r73r73mtb73pa1ilIwhP//MISWtf//ilIwhF3vMIRd7///vvea1r73/////////////3GMrnNpSv//rnP3vY5z9704xve9OMauc+97UYxxjPe9qlLnOWlKilKqUixjTWvnOYYxxznnOec5ilJNa2lK61pRjOtacYxRjNOcLGMsY65zy1oIQstabWuqUs9785ySlBSl05ySlFWtxznnOec5pjHjGOMY4xjjGBCErnM0pbKUGMb73hjG//8YxhznGMZd79veHOc0pZa1jnNxjDCEaUpNawxj5zlpSgxjTWuOc3GMcYzTnFGMMISSlOMY4xjjGOMYhjHHOaYxpjFpSuc5qlIMY2lKTWuuc45zspSuc7KUjnOqUo5zLGMMY+97bWsUpXGMMITTnDCEPOcYxvOcMIQc53WtkpT//zznspTb3jSlcYz//9vez3uWtXGMz3tZznWty1owhI5zDGNRjO97KEIMY8taaUoMY+taxzlpSihCEITPexCE61rPewxjTWtNa2lK",
+      "cameraAttractors": []
+    },
+    {
+      "index": 18,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 18,
+      "tileX2": 8,
+      "tileY2": 21,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        188,
+        6.01,
+        68
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 16,
+          "posRot": 21
+        }
+      ],
+      "name": "Tiny Room - East",
+      "lightmap": "da2uc///spQYxrrWtrU0pf////++913v/////13v+95tayxjbWvLWte9//8YxtvePOfLWv//EIR1rfe92951rf//vvf/////vvee921rbWvrWn3vUYy2tXnOlrUMYxzn/////7rW296a1tOc172a1tve61rb3v/////////////nOQxj5zlVrbrW172ylNOcEIQMY3Wt05z/////Xe885///POeuc01rrnNRjHWtlrVNa573//9Na9e985z//33v/////33vnveOc45zTWs=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 19,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 8,
+      "tileX2": 8,
+      "tileY2": 11,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        200,
+        6.01,
+        68
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 16,
+          "posRot": 15
+        }
+      ],
+      "name": "Tiny Room - West",
+      "lightmap": "GMYwhP//lrU4xrrWGMaWtf////88533v/////33v+94sY8taLGOqUlWt///3vZrWWc6KUv//bWswhJa1mtY0pf//fe//////fe+e921rbWssY57305wYxnnO172qUnnO/////////////5a1Wc62tZ73Va3LWkUpRSlZzrrWmtY4xs97Va04xtveDGP//+97LGPXvXWt85z/////fe/73v//+95ta01rbWuuc3WtNKUsYxzn///LWlWtkpTf//ve3/////veHOeOc45zLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 20,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 8,
+      "tileX2": 8,
+      "tileY2": 11,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        216,
+        6.01,
+        82
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 26,
+          "posRot": 15
+        }
+      ],
+      "name": "Tiny Room - West",
+      "lightmap": "GMYwhP//lrU4xrrWGMaWtf////88533v/////33v+94sY8taLGOqUlWt///3vZrWWc6KUv//bWswhJa1mtY0pf//fe//////fe+e921rbWssY57305wYxnnO172qUnnO/////////////5a1Wc62tZ73Va3LWkUpRSlZzrrWmtY4xs97Va04xtveDGP//+97LGPXvXWt85z/////fe/73v//+95ta01rbWuuc3WtNKUsYxzn///LWlWtkpTf//ve3/////veHOeOc45zLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 21,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 18,
+      "tileX2": 38,
+      "tileY2": 21,
+      "center": [
+        2.5,
+        0,
+        1.5
+      ],
+      "template": [
+        178,
+        6.01,
+        82
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 22,
+          "posRot": 6
+        },
+        {
+          "zoneLink": 23,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 17,
+          "posRot": 45
+        }
+      ],
+      "name": "Short Corridor \u002B Side Door",
+      "lightmap": "LGNJSq5zaUrPezCETWsMY/Oc05wUpTCE05wsYzCETWsMY01rDGMIQrKUWc6ylBSlMIRJShSlTWuuc5KUspS2tfOctrXznPOc4xjjGOMY4xi2tf//85x1rRSlmtZpSte9kpT3vZKU85zznElKkpQMY21rz3sQhCxj5zkMYyhCSUosYxCEDGOuc7KUrnPTnLKU85wMYwxjTWtNa0lKTWvveyxjLGPTnLKUFKXznLKUda3nOShC5zkoQmUpBCHjGOMYNKUwhBSl05ya1nWtFKXznPOcspQsYxCEz3soQgxjz3sQhCxjspTTnFWtspSSlBSl4xgEIeMYZSkIQghC5znnOapSCEIsY21ry1rPe+9773uSlO97kpQsY4pSLGNta21rEITrWnWtNKXPezCEDGM4xte9TWvve8taVa3znIpSbWtpSs97rnPnOQxjy1pxjDCEcYyuczCEz3ssYyxjaUo=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 22,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 3,
+      "tileX2": 8,
+      "tileY2": 6,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        176,
+        6.01,
+        76
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 21,
+          "posRot": 28
+        }
+      ],
+      "name": "Tiny Room - North",
+      "lightmap": "da2uc///kpT3vZrWtrVVrf////+e9zzn/////zznutZtayxjbWuqUra1//8YxrrW+96qUv//73sUpfe9utZ1rf//nvf/////nvd9701rTWvrWvveEIS2tVnOda0MY9ve//+e95rWutZ5zpKUtrV5zrrWy1r//89761pVrdOc/////zzn+97///vejnMsY45z73tVrXWtTWt97/////////////9pSixjaUrTnBSlEIQsY01rDGN1rXnO85z//13v/////13vfe+Oc45zTWs=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 23,
+      "flags": 131,
+      "unused": 5,
+      "tileX1": 20,
+      "tileY1": 26,
+      "tileX2": 29,
+      "tileY2": 32,
+      "center": [
+        4.5,
+        0,
+        2.5
+      ],
+      "template": [
+        166,
+        6.01,
+        82
+      ],
+      "rotation": 3,
+      "doorConnections": [
+        {
+          "zoneLink": 21,
+          "posRot": 18
+        },
+        {
+          "zoneLink": 25,
+          "posRot": 147
+        },
+        {
+          "zoneLink": 24,
+          "posRot": 177
+        }
+      ],
+      "name": "T Room",
+      "lightmap": "ilJpSq5zTWssY1GMEIQMYwxj73tta3Wt73t1rXWt973Pe2lKz3swhIpSjnMsYzCEUYwwhNe9da0YxlWtVa33vSQhJCEkISQhhjHHOYYxpjFJSgxjz3swhOtaFKWylBSljnOylO97z3vPe6pS973znBCEGMZVrQxjda2SlJa1UYwwhNe9UYzznNe9971taxSl///73r73utauc///Wc7//33vvve2tfe9fe///zCE297rWihCDGMoQo5zrnPLWqpS05yylFWtz3uylAhCz3soQm1r73tta6YxcYyylPOcNKVNawhCy1r73r73mtb73pa1ilIwhP//MISWtf//ilIwhF3vMIRd7///vvea1r73/////////////3GMrnNpSv//rnP3vY5z9704xve9OMauc+97UYxxjPe9qlLnOWlKilKqUixjTWvnOYYxxznnOec5ilJNa2lK61pRjOtacYxRjNOcLGMsY65zy1oIQstabWuqUs9785ySlBSl05ySlFWtxznnOec5pjHjGOMY4xjjGBCErnM0pbKUGMb73hjG//8YxhznGMZd79veHOc0pZa1jnNxjDCEaUpNawxj5zlpSgxjTWuOc3GMcYzTnFGMMISSlOMY4xjjGOMYhjHHOaYxpjFpSuc5qlIMY2lKTWuuc45zspSuc7KUjnOqUo5zLGMMY+97bWsUpXGMMITTnDCEPOcYxvOcMIQc53WtkpT//zznspTb3jSlcYz//9vez3uWtXGMz3tZznWty1owhI5zDGNRjO97KEIMY8taaUoMY+taxzlpSihCEITPexCE61rPewxjTWtNa2lK",
+      "cameraAttractors": []
+    },
+    {
+      "index": 24,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 13,
+      "tileX2": 8,
+      "tileY2": 16,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        164,
+        6.01,
+        94
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 23,
+          "posRot": 6
+        }
+      ],
+      "name": "Tiny Room - South",
+      "lightmap": "lrWuc///05wYxprW1711rf////9d7xzn/////xznmtYsY+taLGOKUnWt///3vZrWmtaKUnnO/////////////65z05zPe13vXe+WtXGMkpSOc3GMtrWa1lWt//997/////99713vTWtNawxj294whNe9Wc6Wtctaec7//5rWmtaa1jjG73t1rTjGmtbrWv//jnPrWlWt05z/////POfb3v//295tayxjbWuOc1WtVa0sYzzn///LWnWtspT//xzn/////xznPOeOc45zLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 25,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 3,
+      "tileX2": 8,
+      "tileY2": 6,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        164,
+        6.01,
+        70
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 23,
+          "posRot": 28
+        }
+      ],
+      "name": "Tiny Room - North",
+      "lightmap": "da2uc///kpT3vZrWtrVVrf////+e9zzn/////zznutZtayxjbWuqUra1//8YxrrW+96qUv//73sUpfe9utZ1rf//nvf/////nvd9701rTWvrWvveEIS2tVnOda0MY9ve//+e95rWutZ5zpKUtrV5zrrWy1r//89761pVrdOc/////zzn+97///vejnMsY45z73tVrXWtTWt97/////////////9pSixjaUrTnBSlEIQsY01rDGN1rXnO85z//13v/////13vfe+Oc45zTWs=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 26,
+      "flags": 131,
+      "unused": 5,
+      "tileX1": 10,
+      "tileY1": 2,
+      "tileX2": 13,
+      "tileY2": 7,
+      "center": [
+        1.5,
+        0,
+        2.5
+      ],
+      "template": [
+        206,
+        6.01,
+        82
+      ],
+      "rotation": 3,
+      "doorConnections": [
+        {
+          "zoneLink": 20,
+          "posRot": 6
+        },
+        {
+          "zoneLink": 28,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 27,
+          "posRot": 33
+        },
+        {
+          "zoneLink": 17,
+          "posRot": 52
+        }
+      ],
+      "name": "Short Corridor \u002B 2 Side Doors",
+      "lightmap": "jnPrWlnOMIQUpTjGda2SlH3vHOdZzjznHOf//zznfe+uc+tarnOOc45zOMYUpTjGOMaOc33v/////////////0lK61pJSu9773ssY2lKaUrrWjCEda04xpKU3/+61t//fe+61nnOrnOuc+ta//9VrXWt2973vSxj3///////OMY4xtveNKX3vdve3/8sY///nveylPe9ec62tQxj+97/////////////05y2tfOcutZxjGlKJCEkIX3vec55zpKUtrV5ztveDGP73v////////////8kIUlKJCFxjFnOtrWylNOcMIRNa7a1Va3TnKpS85x1rTCEVa1VrSxj05xVrXnO85yqUpa1ilJJSjCEz3td79veuta2tdvetrWuc65zrnOKUjCEMISuc7rWXe9d733vXe9d7+c5SUrnOctaqlIoQsc5xzlJSjCEVa3Pe7a1Wc62tV3vWc661q5zrnOucw==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 27,
+      "flags": 131,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 24,
+      "tileX2": 38,
+      "tileY2": 27,
+      "center": [
+        2.5,
+        0,
+        1.5
+      ],
+      "template": [
+        206,
+        6.01,
+        90
+      ],
+      "rotation": 3,
+      "doorConnections": [
+        {
+          "zoneLink": 26,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 29,
+          "posRot": 45
+        }
+      ],
+      "name": "Short Corridor",
+      "lightmap": "w1FjQYOKo1EDYkNyA2LjWWOCY3pDckN6Y3rDkkN6o4qjSYNBo0mDQeNZ45pjeqOKw5rDUQOj41mDgmN6o4rDkqNR45rDUaOSQ3KDgoOCo0nDkoNJI2oDYkNyI3KDQUN6YzmDQeNZQ3LDWWN6o4pjeuOao4qjkuNZ41njWQOjw1EDYkNyA2qDQWN6I6tDs4OCI6sDqwMhQzEDKaNJ41njWYNBg0mDy0Nyo4rDkuOao4rDkoPLg4KDgoOCQ3JDcoNJA2JDckNy42HjmuOa46IDowOjI6tjOYNBYzmjSWM5IykDIQMhI2qjSQNqI2oDYqOSY3pjgmN6Y3pjeoNJYzmDSWN6I2qDioNBo4oDo0Nyg4KDQYOCw5JDcmN6Y0GDgsOS41kjamM5A2pDcmNBA2LjWeOaY3rjmkNyY3oDauNZ41ljOQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 28,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 3,
+      "tileX2": 8,
+      "tileY2": 6,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        208,
+        6.01,
+        76
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 26,
+          "posRot": 28
+        }
+      ],
+      "name": "Tiny Room - North",
+      "lightmap": "da2uc///kpT3vZrWtrVVrf////+e9zzn/////zznutZtayxjbWuqUra1//8YxrrW+96qUv//73sUpfe9utZ1rf//nvf/////nvd9701rTWvrWvveEIS2tVnOda0MY9ve//+e95rWutZ5zpKUtrV5zrrWy1r//89761pVrdOc/////zzn+97///vejnMsY45z73tVrXWtTWt97/////////////9pSixjaUrTnBSlEIQsY01rDGN1rXnO85z//13v/////13vfe+Oc45zTWs=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 29,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 13,
+      "tileX2": 8,
+      "tileY2": 16,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        208,
+        6.01,
+        100
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 27,
+          "posRot": 6
+        }
+      ],
+      "name": "Tiny Room - South",
+      "lightmap": "lrWuc///05wYxprW1711rf////9d7xzn/////xznmtYsY+taLGOKUnWt///3vZrWmtaKUnnO/////////////65z05zPe13vXe+WtXGMkpSOc3GMtrWa1lWt//997/////99713vTWtNawxj294whNe9Wc6Wtctaec7//5rWmtaa1jjG73t1rTjGmtbrWv//jnPrWlWt05z/////POfb3v//295tayxjbWuOc1WtVa0sYzzn///LWnWtspT//xzn/////xznPOeOc45zLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 30,
+      "flags": 131,
+      "unused": 5,
+      "tileX1": 32,
+      "tileY1": 24,
+      "tileX2": 38,
+      "tileY2": 27,
+      "center": [
+        2.5,
+        0,
+        1.5
+      ],
+      "template": [
+        166,
+        6.01,
+        44
+      ],
+      "rotation": 3,
+      "doorConnections": [
+        {
+          "zoneLink": 31,
+          "posRot": 27
+        },
+        {
+          "zoneLink": 8,
+          "posRot": 45
+        }
+      ],
+      "name": "Short Corridor",
+      "lightmap": "w1FjQYOKo1EDYkNyA2LjWWOCY3pDckN6Y3rDkkN6o4qjSYNBo0mDQeNZ45pjeqOKw5rDUQOj41mDgmN6o4rDkqNR45rDUaOSQ3KDgoOCo0nDkoNJI2oDYkNyI3KDQUN6YzmDQeNZQ3LDWWN6o4pjeuOao4qjkuNZ41njWQOjw1EDYkNyA2qDQWN6I6tDs4OCI6sDqwMhQzEDKaNJ41njWYNBg0mDy0Nyo4rDkuOao4rDkoPLg4KDgoOCQ3JDcoNJA2JDckNy42HjmuOa46IDowOjI6tjOYNBYzmjSWM5IykDIQMhI2qjSQNqI2oDYqOSY3pjgmN6Y3pjeoNJYzmDSWN6I2qDioNBo4oDo0Nyg4KDQYOCw5JDcmN6Y0GDgsOS41kjamM5A2pDcmNBA2LjWeOaY3rjmkNyY3oDauNZ41ljOQ==",
+      "cameraAttractors": []
+    },
+    {
+      "index": 31,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 20,
+      "tileY1": 15,
+      "tileX2": 29,
+      "tileY2": 24,
+      "center": [
+        4.5,
+        0,
+        4.5
+      ],
+      "template": [
+        168,
+        6.01,
+        30
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 34,
+          "posRot": 18
+        },
+        {
+          "zoneLink": 32,
+          "posRot": 147
+        },
+        {
+          "zoneLink": 33,
+          "posRot": 177
+        },
+        {
+          "zoneLink": 30,
+          "posRot": 304
+        }
+      ],
+      "name": "Cross Room",
+      "lightmap": "ilJpSk1rDGMwhDSl85zve897Va3PexznVa1d7xznfe80petaNKW2tYpSTWswhDSlNKXXvX3vXe+e913vXe++94YxxzmGMcc5xzmmMWUpZSlpSgxj85w0pRCEHOf3vRznrnP3va5zNKU0pctakpTve/OcmtYYxo5zVa00pbKUNKU0pbrWEIQ4xrrWFKVta/OcLGNVre97GMY85/e9//////////+2tde9//80pb73//8UpTSlvvd97773HOcYxprW//8c5//////f/9//170Upd//173//573//+WtRjGXe9NaxCEGMY4xv//////////trW2tetaSUosY2lK05wUpRCEz3s85/vePOe2tfveTWu2tU1rFKW2tRSlqlLve1GM9715zpKULGNxjH3v///XvVWtfe/Xvf//3////5rWUYz3vTzn///////////////////73v////+ylPOcLGP/////NKXznH3vkpTf/33vkpQYxprWDGMsY9OcNKUYxm1rqlJta2lKaUoQhDSl73s0pfveNKU85/veXe8UpRSltrUMY2lKEITznO97trU85xznXe885xznfe+mMcc5pjHnOYYxZSlFKUUpMIQUpXnOWc5ZzjCE3/9Zzv/////f/////////5rW//9xjHnOLGM0pRSlaUoQhBSlNKW2tV3vPOee9zznPOd970UpZSlFKaYx5znnOaYxpjHLWklK73uylM97rnNVrc97295VrdveNKXrWjSlrnOylLa1jnMUpfOc//80pZ73//8UpTSlnvdd757385yuc9vetrU4xr732944xr73vvcUpfve3/9979e9FKVVrd//rnPXvf//Xe80pf//z3vXveta172ylAxj73vPe0lKEITPe/ve97373s97973vezSlNKUMY65zDGPXvba1///////////Xvde9fe++9/e9NKXTnH3vbWv3vf//fe+ylP//MIQ4xra1MIQ4xjjG//+SlPOcTWvf////Va3znDznkpSe9zznrnO2tQxj173Xvf//////////1722tQxjy1q2tdOckpTLWo5zjnMMY/Oc05zLWpKU85zXvW1rqlJNa0lKSUrve65zHOfb3hzntrXb3ra1FKW2tRSlSUrve+97trU85xznXe8c5xznXe9lKYYxZSmmMcc5pjGGMYYxSUrve/Ocz3sUpbrWFKUc57rWPOcUpRSltrU=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 32,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 18,
+      "tileX2": 8,
+      "tileY2": 21,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        156,
+        6.01,
+        30
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 31,
+          "posRot": 21
+        }
+      ],
+      "name": "Tiny Room - East",
+      "lightmap": "da2uc///spQYxrrWtrU0pf////++913v/////13v+95tayxjbWvLWte9//8YxtvePOfLWv//EIR1rfe92951rf//vvf/////vvee921rbWvrWn3vUYy2tXnOlrUMYxzn/////7rW296a1tOc172a1tve61rb3v/////////////nOQxj5zlVrbrW172ylNOcEIQMY3Wt05z/////Xe885///POeuc01rrnNRjHWtlrVNa573//9Na9e985z//33v/////33vnveOc45zTWs=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 33,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 8,
+      "tileX2": 8,
+      "tileY2": 11,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        180,
+        6.01,
+        30
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 31,
+          "posRot": 15
+        }
+      ],
+      "name": "Tiny Room - West",
+      "lightmap": "GMYwhP//lrU4xrrWGMaWtf////88533v/////33v+94sY8taLGOqUlWt///3vZrWWc6KUv//bWswhJa1mtY0pf//fe//////fe+e921rbWssY57305wYxnnO172qUnnO/////////////5a1Wc62tZ73Va3LWkUpRSlZzrrWmtY4xs97Va04xtveDGP//+97LGPXvXWt85z/////fe/73v//+95ta01rbWuuc3WtNKUsYxzn///LWlWtkpTf//ve3/////veHOeOc45zLGM=",
+      "cameraAttractors": []
+    },
+    {
+      "index": 34,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 3,
+      "tileX2": 8,
+      "tileY2": 6,
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "template": [
+        168,
+        6.01,
+        18
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 31,
+          "posRot": 28
+        }
+      ],
+      "name": "Tiny Room - North",
+      "lightmap": "da2uc///kpT3vZrWtrVVrf////+e9zzn/////zznutZtayxjbWuqUra1//8YxrrW+96qUv//73sUpfe9utZ1rf//nvf/////nvd9701rTWvrWvveEIS2tVnOda0MY9ve//+e95rWutZ5zpKUtrV5zrrWy1r//89761pVrdOc/////zzn+97///vejnMsY45z73tVrXWtTWt97/////////////9pSixjaUrTnBSlEIQsY01rDGN1rXnO85z//13v/////13vfe+Oc45zTWs=",
+      "cameraAttractors": []
+    }
+  ]
+}

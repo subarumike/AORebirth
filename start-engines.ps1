@@ -55,6 +55,19 @@ if (-not [string]::IsNullOrEmpty($processPath)) {
     [System.Environment]::SetEnvironmentVariable("Path", $processPath, "Process")
 }
 
+if (-not [string]::IsNullOrWhiteSpace($ReleaseBuildAttempt)) {
+    $env:AO_REBIRTH_GAMEDATA_PATH = Join-Path $root "GameData"
+    $env:AO_REBIRTH_GAMEDATA_OVERRIDE_PATH = $null
+} elseif ([string]::IsNullOrWhiteSpace($env:AO_REBIRTH_GAMEDATA_PATH)) {
+    $env:AO_REBIRTH_GAMEDATA_PATH = Join-Path $root "GameData"
+}
+if (-not $WebOnly -and -not $ValidateSchemaOnly -and
+    [IO.Path]::GetFullPath($env:AO_REBIRTH_GAMEDATA_PATH) -eq (Join-Path $root "GameData")) {
+    & python -B (Join-Path $sourceRoot "Tools\canonical_gamedata.py") prepare --root $root
+    if ($LASTEXITCODE -ne 0) {
+        throw "The repository navigation meshes could not be verified or restored."
+    }
+}
 $releaseAttemptInfo = $null
 $releaseAttemptPath = $null
 $releaseAttemptHash = $null

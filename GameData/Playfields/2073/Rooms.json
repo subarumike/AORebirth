@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 2073,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 17,
+      "tileY1": 32,
+      "tileX2": 22,
+      "tileY2": 37,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        206,
+        4.9999337,
+        202
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 1,
+          "posRot": 10
+        },
+        {
+          "zoneLink": -1,
+          "posRot": 88
+        }
+      ],
+      "name": "Neutral Implant Shop",
+      "lightmap": "AAAAAARCAAAiIaMxQinDOWRKwzlkSuEYQikiIYMxJEKjMeM54zlmawRChVJkSsEY4RjBGOEY4RjBGOM5gzHjOYMx4zlCKWRKBEJCKSIhQikiISIhQikEQsM5BELDOaVSozEkQsM5pVIkQqVSRErDOYMxBELDOQRCZEpESgAAJEJESsVa5VrlWuM5REpkSqVSYiliKWIpJEIkQsVa53sAACRCxVrFWkRKpVLDOURKZEqFUqVSp3NiKWIpZEpiKSRCJEJiKWIpYiliKSRCJEIkQkRKYiliKSRCAAAAAAAAAAAAAAAAAAAAAAAAAABACAAAQAhACAAAAAAAAAAAAAAAAGAIQAgAAOM54zlESmRKZEqjMeM5JEJESkIpIiFCKeM54zlESgZjAAAAAIMxwzkEQuM5QimDMeM5pVJiKcM54zkCIQIhAiGjMaMxwznjOWIpAiHBGAIhwRjBGAIh4zmDMcM5gzEkQqMxQilESqMxRErDOWIpAiGjMUIpozEkQuM5ZUoAACRCRmtGa6MxBEJESsVapVIiISIhIiGlUkRKREpIjKVSBEIkQqVSZUqlUiRCpVIAAOM5REoAACRCpVIGYwZjozEEQkRKpVJCKSIhQikkQiRCpVLne8VaAACFUsd7x3vDOWRKhVJGayZjQilCKUIpRmuFUoVSy70GYwZjxVoGYwZjAACFUgAAhVIGY2ZrZmvjOWRKhVIGYwAAQiliKWRKAAAGY+mcxVoAAIVSx3vHe8M5ZEqFUiZjJmNCKSIhQikmY4VShVKLtQZjBmPFWuVa5VqFUoVSAABlSgZjZmtma+M5ZEqFUuZaQilCKWIpZEpkSgZjyZwAAAAAYinjOcM5xVqnc6VSh3MCIUIpYinDOQZjZEokQoVShVIIhMEY4RjBGOEY4RjBGIVSBEJkSgRCZErDOYVSIiECISIhREpESgqlxVoEQiZjJmODMQRCxVoAAERKSIxIjIMxJEJkSmdrJmMCIQIhAiEmY6VSpVLP/wAAKIQIhCRC5lpjKQRCZEpGawZjrdYCIQIh4RjhGERKAiECIaVSpVKFUoVSAiECIaVSZEoCIaVSAAAAAGAIYAgAAAAAYAjhGAAAYAgAAAAAAAAAAAAAAAAAAAAAAAAAAEAIAAAAAKMxJmMmYyIhgzEEQsVaJELBGMEY4RgkQkRKJELHewAAJEKFUuVa5VqjMQRCpVJiKSRCAAAAAAAAAAAAAIVSYikAAAAAAAAAAAAAp3MiIURKRErhGCIhJEI=",
+      "cameraAttractors": [
+        {
+          "position": [
+            203.1351,
+            8.999933,
+            199.48097
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            205.20683,
+            8.953685,
+            200.96663
+          ],
+          "range": 4.5,
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 17,
+      "tileY1": 22,
+      "tileX2": 22,
+      "tileY2": 31,
+      "center": [
+        2.5,
+        0,
+        4.5
+      ],
+      "template": [
+        206,
+        4.9999337,
+        188
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": 1,
+          "posRot": 86
+        },
+        {
+          "zoneLink": 1,
+          "posRot": 90
+        },
+        {
+          "zoneLink": 1,
+          "posRot": 94
+        },
+        {
+          "zoneLink": 0,
+          "posRot": 168
+        }
+      ],
+      "name": "NeutralImplantShop",
+      "lightmap": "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",
+      "cameraAttractors": [
+        {
+          "position": [
+            204.94409,
+            8.999933,
+            190.75922
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            205.2278,
+            8.996202,
+            190.87463
+          ],
+          "range": 4.5,
+          "enabled": false
+        },
+        {
+          "position": [
+            204.6918,
+            8.999933,
+            182.23099
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            204.80292,
+            8.997263,
+            182.30324
+          ],
+          "range": 3.5,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

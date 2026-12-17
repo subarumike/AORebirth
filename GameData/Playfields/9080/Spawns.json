@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 9080,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1414352210,
+      "hashText": "TMMR",
+      "manifestHash": 1380797780,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 0,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        197.48598,
+        2,
+        203.45413
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

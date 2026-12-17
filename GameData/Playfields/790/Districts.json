@@ -1,0 +1,4849 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 790,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 6440,
+  "zoneToDistrictMap": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh0dAgICAgICAgICAgICHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHjQ0NDQeHh4dHQICAgICAgICAgICAh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh40NDQ0Hh4dHR0CAgICAgICAgICAgIeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eNDQ0NDQ0NB4eHR0dAgICAgICAgICAgICBQUFBQUFBQUFBQUeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHjQ0NDQ0NDQeHR0dHQICAgICAgICAgICAgUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU0NDQ0NDQ0HR0dHR0CAgICAgICAgICAgIFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFNDQ0NAUFHR0dHR0dAgICAgICAgICAgICBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBS4uBQUFBQUFBR0dHR0dHQICAgICAgICAgICAgUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBAQEBAQEBAUFBQUFBQUFBQUuLgQvLy8vBQUdHR0dHR0CAgICAgICAgICAgIlJSUlJSUlJQQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELy8vLwUFHR0dHR0dAgICAgICAgICAgICJSUlJSUlJQQEJSUlJSU1NTU1FRUVFRUVFRUWFhYWFhYWFggICAgICC4uLi4uBC8vLy8FBR0dHR0dHQICAgICAgICAgICAiUlJSUlJQQEJSUlJSUlNTU1NRUVFRUVFRUVFhYWFhYWFhYICAgICAguLi4uLgQvLy8vBQUdHR0dHR0CAgICAgICAgICAgIlJQICJQQECgoKCgoKCjU1NTUVFRUVFRUVFRYWFhYWFhYWCAgICAgILi4uLi4ELy8vLy8vLx0dHR0dAgICAgICAgICAgICAgICAgQEBAoKCgoKCgo1NTU1FRUVFRUVFRUWBBYWFhYWFggICAgICC4uLi4uBC8vLy8vLy8dHR0dHQICAgICAgICAgICAgICAgIEBAoKCgoKCjU1NTU1MxUVFRUVFRUVFhYWFhYWFhYICAgICAguLi4uLgQvLy8vLy8vBR0dHR0CAgICAgICAgICAgICAgICBAQKCgoKNTU1NTU1NTMZGTIyMjIEBAQEBAQEBAgICAgICAgICBAQEBAEBQUFBQUFBQUdHR0dAgICAgICAgICAgICAgICAgQEICAgICAgICAgNTUzGRkyMjIyKQQEBAQEBAQICAgICAgICAgQEBAQBAQUFBQUFBQUHR0dHQICAgICAgICAgICAgICAgQEBCAgICAgICAgIDUzMzMzMjIyKCkoKAQEBAQECAgICAgICAgQEBAQEBAEFBQUFBQUFB0dHR0CAgICAgICAgICAgICAgIEBAQgICAgICAgICA1MzMzMzIyMigoKCgEBAQICAgICAgICAgIEBAQEBAQBBQUFBQUFBQdHR0dAgICAgICAgICAgICAgICBAQEICAgICAgICAgNTUzMzMyMjIoKCgoEhISCAgICAgICAgICBAQEBAQEAQUFBQUFBQUHR0dHQICAgICAgICAgICAgICAgkJCSAgICAgICAgIDU1MzMzMjIyKCgoKBISEggICAgICAgICAgQEBAQEBAEFBQUFBQUFB0dHR0CAgICAgICAgICAgICAgIJCQkgICAgICAgICAzMzMzMjIyMjISEhISEhISExMTEwgICAgIEBAQEBAQBBQUFBQUFBQdHR0dAgICAgICAgICAgICAgICCQkJICAgICAgICAgMzMzHzIyMjISEhISEhISEhMTExMTCAgICAgREREQEAQUFBQUFBQUHR0dHQICAgICAgICAgICAgICAgkJCSAgICAgICAgIDMzMx8ZGTIyEhISEhISEhITExMTExMICAgREREREBAEFBQUFBQUFBQdHR0CAgICAgICAgICAgICAgkJCQkgICAgICAgICAfHx8fGRkyMhISEhkSEhISExMTExMTCAgIERERERAQBBQUFBQUFBQUHR0dAgICAgICAgICAgICAgkJCQkJICAgICAgICAgHx8fHxkZMjISEhIZEhISEhMTExMTEwgICAgREREQEAQUFBQUFBQUFB0dHQICAgICAgICAgICAgIJCQkJCSAgICAgICAgIB8fHx8ZGRkZEhISEhISEhITExMTEwgICAgIEBAQEBAEFBQUFBQUFBQdHR0CAgICAgICAgICAgICAgICCQkgICAgICAgICAfHx8fGRkEBBISEhISEhISExMTCAgICAgICBAQEBAEBAQUFBQUFBQdHR0dAgICAgICAgICAgICAgICCQkJICAgICAgICAgHx8fHwQEBA0SEhISEhISEggICAgICAgIEBAQEBAQBAQEFBQUFBQUHR0dHQICAgICAgICAgICAgICAgkJCSAgICAgICAgIB8fHwQEDQ0NDRISEhISEggICAgICAgICBAQEBAQEAQODgQUFBQUFB0dHR0CAgICAgICAgICAgICAgkJCQkgICAgICAgICAfHx8EBA0NDQ0NDQQEBAgICAgICAgICAgIEBAQEAQEDg4OBBQUFBQdHR0dAgICAgICAgICAgICAgIJCQkJICAgICAgICAgHx8fBAQNDQ0NDQQEBAQEBAQEBAgICAgICAgQEAQEDg4ODg4EFBQUHR0dHQICAgICAgICAgICAgICCQkJCQICAgICAgICAh8fHwQEDQ0NDQ0EBAQEBAQEBAQICAgICAgIBAQEDg4ODg4OBBcXFx0dHR0CAgICAgICAgICAgICAgkJCQkCAgICAgICAgIfHwQEDQ0EDQ0NBA0NDQQEBAQEBAgICAgIBAQMDg4ODg4ODgQXFxcdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgQEBA0NBAQEBA0NDQ0NBAQEBAQEBAQIBAQMDA4ODg4ODg4EFxcXHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgQEBAQNDQ0NDQ0NDQ0NDQ0MDAwMDAwEBAQMDAwODg4ODg4OBBcXFx0dHR0CAgICAgICAgICAgICAgICAgICAgICAgQEBAQEBAQNDQ0NDQ0NDQ0NDQ0NDAwMDAwMDAwMDAwMDg4ODg4OBAQXFxcdHR0dAgICAgICAgICAgICAgICAgICAgICBAQEBAQEBAQEDQ0NDQ0NDQ0NDQ0NCwwMDAwMDAwMDAwMDA4ODg4OBAQXFxcXHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgQEBAQEBA0NDQ0NDQ0LDQ0LCwsMDAwMDAwMDAwMDAwODg4EBBcXFxcXFx0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgQEBAQNDQ0NDQ0LCwsLCwsLDAwMDAwMDAwMDAwMDg4OBBcXFxcXFxcXHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICBAQEDQ0NDQ0NCwsLCwsLCwwMDAwMDAwMDAwMDA4ODgQXFxcXFxcXFx0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg0NDQ0NDQ0LCwsLCwsMDAwMDAwMDAwMDAwODg4EFxcXFxcXFxcdHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgINDQ0NDQ0NCwsLCwsMDAwMDAwMDAwMDAwMDg4OBBcXFxcXFxcdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICIyMNDQ0NJAsLCwsLDAwMDAwMDAwMDAwMDA4ODgQXFxcXFxcXHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiMjIw0kJCQkDAwMDAwMDAwMDAwMDAwMDAwODg4EFxcXFxcXFx0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICIyMiIiQkDAwMDAwMDAwMDAwMDAwMDAwMDg4OBBcXFxcXFxcdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiIiIiIiJAwMDAwMDAwMDAwMDAwMDAwMDA4ODgQXFxcXFxcXHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIiIiIiIiIBAQEBAQEBDAwMDAwMDAwMDA4ODg4EFxcXFxctLR0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICIiIiIiIiAQEBAQEBAQEMDAwMDAwMDAwODg4OBBcXFxcXLS0tLS0tLS0tAgICAgICAgICAgICAgICAgICAgICAgICAgICAiEiIiIiIgEBAQEBAQEBDAwMDAwMDAwODg4ODgQrKywsLC0tLS0tLS0tLQICAgICAgICAgICAgICAgICAgICAgICAgICAgIhIiIiIgEBAQEBAQEBAQwMDAwMDAwODg4ODg4EKyssLCwrKywsLS0tLS0CAgICAgICAgICAgICAgICAgICAgICAgICAgICIiIiIiIBAQEBAQEBAQEBDAwMDAwMDg4ODisrKysrKysrKyssLCsrLS0tAgICAgICAgICAgICAgICAgICAgICAgICAgICAiIiIgEBAQEBAQEBAQEBAQEMDAwMDA4ODg4ODgQrKysrKysrLCwrKy0tLQICAgICAgICAgICAgICAgICAgICAgICAgICAiIiIgEBAQEBAQEBAQEBAQEBAQwMDAwODg4ODg4EKysrKysrKywsLC0tLS0CAgICAgICAgICAgICAgICAgICAgICAgICAgIiIgICAgICAQEBAQEBAQEBAQEBDAwODg4ODg4OBAQELCwsLCwsLCwtLS0tAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICMTExMQICAgIBAQEBAQEBAQEPDg4ODg4ODg4EBCwsLC0tLCwsLS0tLQICAgICAgICAgICAgICAgICAgICAgICAgICAgICMTExMTECAgICAgEBAQEBAQ8PDw4ODg4ODg4OBAQXFxctLS0tLS0tLS0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAjExMTExMTExAgIBAQEBAQEPDw8ODg4ODg4ODgQEFxcXLS0tHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIxMTExMTExMQICAQEBAQEPDw8PDg4ODg4ODg4EBBgYGBgYHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICMTExMTExMTAwMAIBAQEBDw8PDw4ODg4ODg4OBAQYGBgYGB0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAjExMTEHBwcwMDAwAgIBAQ8PDw8ODg4ODg4ODgQEGBgYGBgdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBwcHBwcHMDAwMAICAwMDAwMDAyoqKioqKioEBBgYGBgYHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHBwcHBwcHBzAwMDACAgMDAwMDAwMqKioqKioqBBgYGBgYGB0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHBwcHBwcHBwcCMDAwAgIDAwMDAwMDKioqKioqKgQYGBgYGBgdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBwcHBwcHBwcHAjAwMAICAwMDAwMDAyoqKioqKiobGBgYGBgYHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcHBwcHBwcHBwIwMAIaGgMDAwMDAwMqKioqKioqGxgYGBgYGB0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHBwcHBwcHBwcCMDACGhoDAwMDAwMDKioqKioqKhsYGBgYGBgdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICByYHBwcHBwcHAgICGhoaAwMDAwMDAyoqKioqKiobGBgYGBgYHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiYmJgcHBwcHBwICAhoaGgAAHBwcHBsbGxsbGxsbGxsbGBgYGB0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgImJgcHBwcHBwcHBxoaGhoAHBwcHBwbGxsbGxsbGxsbGxgYGBgdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICJgcHByYmJgcHBwAaGhoAABwcHBwbGxsbGxsbGxsbGxsYGBgYHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiYHBwcmJiYmJiYAABoaAAAcHBwcGxsbGxsbGxsbGxsbGBgYGB0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBwcmJiYmJiYmGgAAAAAAHBwcHBsbGycbGxsbGxsbGxgYGBgdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcHJiYmJiYmJhoaGhoaABwcHBwcGxsbGxsbGxsbGxsYGBgYHR0dHQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBwcGJiYmJhoaGhoaGgAcHBwcHAAAABsbGxsbGxsbGBgYGB0dHR0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYGBgYmJiYaGhomJhoAHBwcHAAAAAAAAAAAGxsbGxgYGBgdHR0dAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGBgYGJiYmJiYmJiYmAAAAAAAAAAAAAAAAAAAbGxsbGwICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBgYGJiYmJiYmJiYmJiYmJiYmJiYmJiYmJgAAGxsbGxsCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYAABsbGxsbAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmAAAbGxsbGwICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJgAAGxsbGxsCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Northern Empty Wastes And Roads",
+      "centre": [
+        1780,
+        16.800001,
+        3220
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 10,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Snake Land",
+      "centre": [
+        1460,
+        14.6,
+        2340
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 20,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 60,
+      "respawnTime": 5,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 5
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 10
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 30
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1417,
+            8.55,
+            2340
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1343,
+            5.8,
+            2196
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1432,
+            7.15,
+            2263
+          ],
+          "radius": 32
+        },
+        {
+          "position": [
+            1664,
+            16.3,
+            2462
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            1398,
+            4.6,
+            2307
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            1375.4236,
+            3.2998805,
+            2241.0024
+          ],
+          "radius": 13
+        },
+        {
+          "position": [
+            1385,
+            6.5,
+            2194
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            1553.1504,
+            1.2757837,
+            2459.209
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1589.7963,
+            2.2650697,
+            2361.9058
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            1265.4512,
+            7.8785653,
+            2282.6897
+          ],
+          "radius": 13
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "No Spawn District",
+      "centre": [
+        980,
+        23.4,
+        2100
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 1,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2437,
+            17.550001,
+            3328
+          ],
+          "radius": 80
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "Hound Land",
+      "centre": [
+        1700,
+        17.800001,
+        2780
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 25,
+      "landControlMinLevel": 15,
+      "landControlMaxLevel": 30,
+      "respawnChance": 60,
+      "respawnTime": 15,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 3
+        },
+        {
+          "hash": 1163478349,
+          "hashText": "EYEM",
+          "count": 5
+        },
+        {
+          "hash": 1213158734,
+          "hashText": "HOUN",
+          "count": 40
+        },
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 4
+        },
+        {
+          "hash": 1296125004,
+          "hashText": "MALL",
+          "count": 2
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 2
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1770.616,
+            24.454006,
+            2909.5378
+          ],
+          "radius": 26
+        },
+        {
+          "position": [
+            1710.2578,
+            15.100128,
+            2768.0151
+          ],
+          "radius": 9
+        },
+        {
+          "position": [
+            1600.0693,
+            0.024224853,
+            2672.473
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "Southern Empty Wastes and Roads",
+      "centre": [
+        1380,
+        3.2,
+        1420
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 5,
+      "npcMaxLevel": 12,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 200,
+      "fightMode": 2,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 5,
+      "name": "Southern River",
+      "centre": [
+        1220,
+        1.2,
+        500
+      ],
+      "stats": [
+        0,
+        19,
+        19,
+        20,
+        20,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 7,
+      "npcMaxLevel": 14,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 70,
+      "respawnTime": 15,
+      "fightMode": 2,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            518.3772,
+            0.20036036,
+            448.4679
+          ],
+          "radius": 73
+        },
+        {
+          "position": [
+            338.78125,
+            0.20059086,
+            455.05676
+          ],
+          "radius": 77
+        },
+        {
+          "position": [
+            1049.7178,
+            0.19906071,
+            480.8307
+          ],
+          "radius": 60
+        },
+        {
+          "position": [
+            1808.9971,
+            0.30051482,
+            471.12048
+          ],
+          "radius": 59
+        },
+        {
+          "position": [
+            1334.5188,
+            0.79993224,
+            470.58508
+          ],
+          "radius": 30
+        },
+        {
+          "position": [
+            659.5356,
+            0.20142168,
+            470.3391
+          ],
+          "radius": 60
+        },
+        {
+          "position": [
+            1592.3137,
+            0.45073646,
+            466.10742
+          ],
+          "radius": 44
+        },
+        {
+          "position": [
+            1177.5258,
+            0.2009855,
+            456.65125
+          ],
+          "radius": 49
+        },
+        {
+          "position": [
+            793.2083,
+            0.20101999,
+            473.2799
+          ],
+          "radius": 60
+        },
+        {
+          "position": [
+            2146.6055,
+            0.4517747,
+            495.1377
+          ],
+          "radius": 60
+        },
+        {
+          "position": [
+            2131,
+            15,
+            803
+          ],
+          "radius": 30
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "Valley North of Last Ditch",
+      "centre": [
+        1100,
+        1.2,
+        3260
+      ],
+      "stats": [
+        0,
+        0,
+        0,
+        2,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 5,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 60,
+      "respawnTime": 15,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1112100678,
+          "hashText": "BIOF",
+          "count": 5
+        },
+        {
+          "hash": 1112689999,
+          "hashText": "BRMO",
+          "count": 1
+        },
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 1
+        },
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 5
+        },
+        {
+          "hash": 1163478349,
+          "hashText": "EYEM",
+          "count": 5
+        },
+        {
+          "hash": 1380271444,
+          "hashText": "REET",
+          "count": 1
+        },
+        {
+          "hash": 1397244228,
+          "hashText": "SHAD",
+          "count": 2
+        },
+        {
+          "hash": 1413828180,
+          "hashText": "TENT",
+          "count": 2
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1138,
+            4.9,
+            3212
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1168,
+            43.4,
+            3242
+          ],
+          "radius": 20
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "Last Ditch",
+      "centre": [
+        1140,
+        5,
+        2860
+      ],
+      "stats": [
+        0,
+        3,
+        3,
+        4,
+        4,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 5,
+      "npcMaxLevel": 10,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 2
+        },
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 10
+        },
+        {
+          "hash": 1380271444,
+          "hashText": "REET",
+          "count": 3
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1054,
+            0,
+            3096
+          ],
+          "radius": 26
+        },
+        {
+          "position": [
+            1044,
+            0.2,
+            3028
+          ],
+          "radius": 28
+        },
+        {
+          "position": [
+            1102,
+            1.65,
+            3051
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1102,
+            1.1,
+            3012
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1060,
+            0.20000005,
+            3144
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            1287.6232,
+            0.10117187,
+            2874.0234
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1062.9409,
+            0,
+            2790.7317
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1004.5898,
+            2.5969424,
+            2808.854
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1241.3053,
+            0,
+            2777.8535
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1120.1367,
+            0,
+            2835.133
+          ],
+          "radius": 3
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "Hardass Mountain",
+      "centre": [
+        1700,
+        34.8,
+        1060
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 20,
+      "npcMaxLevel": 30,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 20,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 40
+        },
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 10
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 20
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 20
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1562,
+            33.9,
+            966
+          ],
+          "radius": 28
+        },
+        {
+          "position": [
+            1804,
+            23.900002,
+            1270
+          ],
+          "radius": 29
+        },
+        {
+          "position": [
+            1810,
+            27.6,
+            1089
+          ],
+          "radius": 31
+        },
+        {
+          "position": [
+            1812,
+            34.2,
+            863
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1741,
+            24.300001,
+            1530
+          ],
+          "radius": 30
+        },
+        {
+          "position": [
+            1772,
+            24.65,
+            1445
+          ],
+          "radius": 32
+        },
+        {
+          "position": [
+            1767,
+            15.25,
+            928
+          ],
+          "radius": 23
+        },
+        {
+          "position": [
+            1709,
+            23.800001,
+            852
+          ],
+          "radius": 26
+        },
+        {
+          "position": [
+            1625,
+            32.65,
+            1420
+          ],
+          "radius": 32
+        },
+        {
+          "position": [
+            1695,
+            38.6,
+            1064
+          ],
+          "radius": 19
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "Transit Valley",
+      "centre": [
+        420,
+        0.8,
+        1300
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 6,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 80,
+      "respawnTime": 10,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 15
+        },
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 15
+        },
+        {
+          "hash": 1380271444,
+          "hashText": "REET",
+          "count": 15
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            463,
+            10.450001,
+            1455
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            455,
+            0,
+            1212
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            468,
+            0,
+            1165
+          ],
+          "radius": 14
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "South Mountain",
+      "centre": [
+        620,
+        45.2,
+        740
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 30,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 40
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 10
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 20
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            662,
+            18.2,
+            711
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            578.4355,
+            16.81316,
+            839.81274
+          ],
+          "radius": 22
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "Trogg Valley",
+      "centre": [
+        1340,
+        9,
+        1820
+      ],
+      "stats": [
+        0,
+        0,
+        0,
+        2,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 15,
+      "npcMaxLevel": 30,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 40,
+      "respawnTime": 25,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112100678,
+          "hashText": "BIOF",
+          "count": 5
+        },
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 5
+        },
+        {
+          "hash": 1163478349,
+          "hashText": "EYEM",
+          "count": 5
+        },
+        {
+          "hash": 1397244228,
+          "hashText": "SHAD",
+          "count": 5
+        },
+        {
+          "hash": 1413828180,
+          "hashText": "TENT",
+          "count": 20
+        },
+        {
+          "hash": 1431192146,
+          "hashText": "UNBR",
+          "count": 3
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1347,
+            6.25,
+            1891
+          ],
+          "radius": 13
+        },
+        {
+          "position": [
+            1261,
+            15,
+            1740
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1447,
+            18.550001,
+            1751
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1402,
+            9.200001,
+            1792
+          ],
+          "radius": 16
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "East Mutie",
+      "centre": [
+        1700,
+        32.4,
+        1940
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 25,
+      "npcMaxLevel": 30,
+      "landControlMinLevel": 20,
+      "landControlMaxLevel": 30,
+      "respawnChance": 100,
+      "respawnTime": 15,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 15
+        },
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 5
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 10
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 10
+        },
+        {
+          "hash": 1398030668,
+          "hashText": "STAL",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1765.1576,
+            13.727948,
+            1803.2993
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1740.8668,
+            11.55666,
+            1690.625
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1760.7778,
+            13.732399,
+            1848.3146
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1794.098,
+            25.914703,
+            1887.4142
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1747.936,
+            12.376557,
+            1743.7571
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1779.057,
+            14.936938,
+            1705.7173
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1276,
+            12.8,
+            2032
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1714,
+            47.600002,
+            2205
+          ],
+          "radius": 34
+        },
+        {
+          "position": [
+            1924,
+            28.45,
+            1941
+          ],
+          "radius": 34
+        },
+        {
+          "position": [
+            1734,
+            36.9,
+            1952
+          ],
+          "radius": 41
+        },
+        {
+          "position": [
+            1789,
+            22.050001,
+            2321
+          ],
+          "radius": 30
+        },
+        {
+          "position": [
+            1868,
+            39.5,
+            1702
+          ],
+          "radius": 27
+        },
+        {
+          "position": [
+            1617.8392,
+            20.15625,
+            1670.9172
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            1644,
+            37.600002,
+            2232
+          ],
+          "radius": 29
+        },
+        {
+          "position": [
+            1933,
+            33.4,
+            1651
+          ],
+          "radius": 27
+        },
+        {
+          "position": [
+            1925,
+            37.75,
+            1858
+          ],
+          "radius": 35
+        },
+        {
+          "position": [
+            1444.8958,
+            30.906673,
+            2028.7612
+          ],
+          "radius": 23.75
+        },
+        {
+          "position": [
+            1588.6744,
+            47.6815,
+            1780.1409
+          ],
+          "radius": 41
+        },
+        {
+          "position": [
+            1566.3438,
+            5.151544,
+            1948.42
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1618,
+            8.450001,
+            2043
+          ],
+          "radius": 34
+        },
+        {
+          "position": [
+            1509,
+            16.6,
+            1976
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1609.196,
+            1.4420584,
+            1972.8789
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1902.2203,
+            24.08982,
+            2099.0205
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1817.6733,
+            38.421215,
+            2060.9624
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            1869.7292,
+            8.7498045,
+            2185.0088
+          ],
+          "radius": 7
+        },
+        {
+          "position": [
+            1839.0824,
+            7.749757,
+            2189.443
+          ],
+          "radius": 8
+        },
+        {
+          "position": [
+            1817.7219,
+            8.4,
+            2165.8853
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1745.7784,
+            13.35302,
+            2096.7676
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1820.053,
+            25.387085,
+            2092.0784
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1861.2151,
+            20.87151,
+            2134.4287
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1807.2338,
+            14.764734,
+            2119.7344
+          ],
+          "radius": 3
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "Western Central Mountains",
+      "centre": [
+        1180,
+        27.4,
+        1660
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 20,
+      "npcMaxLevel": 30,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 15,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 30
+        },
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 5
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 5
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 20
+        },
+        {
+          "hash": 1398030668,
+          "hashText": "STAL",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1279,
+            31.1,
+            1622
+          ],
+          "radius": 29
+        },
+        {
+          "position": [
+            1041,
+            21.4,
+            1797
+          ],
+          "radius": 27
+        },
+        {
+          "position": [
+            1355,
+            30.75,
+            1560
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1050,
+            14.2,
+            1634
+          ],
+          "radius": 37
+        },
+        {
+          "position": [
+            1198,
+            51,
+            1898
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            1345,
+            46.65,
+            1612
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1071,
+            15.7,
+            1457
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1050,
+            15.400001,
+            1901
+          ],
+          "radius": 21
+        },
+        {
+          "position": [
+            1165,
+            48.95,
+            1863
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            1208,
+            5.2000003,
+            1484
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            1165,
+            18.5,
+            1399
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1393,
+            41.25,
+            1598
+          ],
+          "radius": 18
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "Eastern Plains",
+      "centre": [
+        2020,
+        13.6,
+        2060
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 30,
+      "npcMaxLevel": 40,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 33,
+      "respawnTime": 25,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 30
+        },
+        {
+          "hash": 1380271444,
+          "hashText": "REET",
+          "count": 25
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 15
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 10
+        },
+        {
+          "hash": 1398030668,
+          "hashText": "STAL",
+          "count": 10
+        },
+        {
+          "hash": 1398034254,
+          "hashText": "STON",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2049,
+            17.300001,
+            2618
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            2059,
+            14.5,
+            2142
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1984,
+            19.800001,
+            1816
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1978,
+            21.2,
+            1659
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            2062,
+            12.7,
+            2297
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1972,
+            22.5,
+            1738
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            1813,
+            10.6,
+            2491
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            1983,
+            22.25,
+            1788
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            2208.2485,
+            21.16272,
+            1537.2415
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            2107.2026,
+            20.34358,
+            1467.5337
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            2049.2576,
+            17.788794,
+            1638.7393
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            2153.0378,
+            20.051893,
+            1626.5569
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1999.4236,
+            9.055865,
+            2006.0328
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1975.9185,
+            7.6221924,
+            2283.7195
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1916.2969,
+            5.785163,
+            2371.5493
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1915.9475,
+            2.000122,
+            2560.1074
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1964.6898,
+            6.783887,
+            2203.234
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1975.587,
+            7.645227,
+            2284.0786
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "The Blubbag Colony",
+      "centre": [
+        1740,
+        42.8,
+        2540
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 20,
+      "npcMaxLevel": 30,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 15,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 30
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1749,
+            36.6,
+            2540
+          ],
+          "radius": 36
+        },
+        {
+          "position": [
+            1673,
+            24.3,
+            2605
+          ],
+          "radius": 27
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "Southern Eastern Planes",
+      "centre": [
+        2020,
+        15.8,
+        1140
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 20,
+      "npcMaxLevel": 25,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 60,
+      "respawnTime": 16,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112100678,
+          "hashText": "BIOF",
+          "count": 15
+        },
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 25
+        },
+        {
+          "hash": 1163478349,
+          "hashText": "EYEM",
+          "count": 15
+        },
+        {
+          "hash": 1397244228,
+          "hashText": "SHAD",
+          "count": 10
+        },
+        {
+          "hash": 1413828180,
+          "hashText": "TENT",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1833,
+            9.2,
+            1350
+          ],
+          "radius": 30
+        },
+        {
+          "position": [
+            1905,
+            10.3,
+            1396
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1927,
+            14,
+            1425
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1883,
+            7.05,
+            1358
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            1897,
+            16.15,
+            1461
+          ],
+          "radius": 17
+        },
+        {
+          "position": [
+            1914,
+            17.2,
+            1316
+          ],
+          "radius": 17
+        },
+        {
+          "position": [
+            1863,
+            7.8500004,
+            1388
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            2026,
+            15.900001,
+            1128
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            1862,
+            24.2,
+            1020
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1987.5588,
+            14.480007,
+            810.5316
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1937.6378,
+            19,
+            934.13586
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            2002.2194,
+            20.554379,
+            966.69305
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "Bronto Place",
+      "centre": [
+        1940,
+        17.4,
+        1180
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 30,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 70,
+      "respawnTime": 20,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112682545,
+          "hashText": "BR01",
+          "count": 10
+        },
+        {
+          "hash": 1112682546,
+          "hashText": "BR02",
+          "count": 2
+        },
+        {
+          "hash": 1112690510,
+          "hashText": "BRON",
+          "count": 2
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1883,
+            32.350002,
+            1178
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1903.7733,
+            17.341803,
+            1150.9622
+          ],
+          "radius": 7
+        },
+        {
+          "position": [
+            1920.84,
+            16.116003,
+            1136.033
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1949,
+            25.25,
+            1220
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            1969.2324,
+            16.325146,
+            1162.2686
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "Omni Outpost",
+      "centre": [
+        1340,
+        5.6,
+        1220
+      ],
+      "stats": [
+        0,
+        22,
+        22,
+        21,
+        21,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 12,
+      "npcMaxLevel": 20,
+      "landControlMinLevel": 12,
+      "landControlMaxLevel": 30,
+      "respawnChance": 100,
+      "respawnTime": 3,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1095648338,
+          "hashText": "ANDR",
+          "count": 2
+        },
+        {
+          "hash": 1213158981,
+          "hashText": "HOVE",
+          "count": 4
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1376,
+            14.5,
+            1253
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            1400,
+            8.700001,
+            1285
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1446,
+            24,
+            1127
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1229,
+            4.6000004,
+            1277
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1172,
+            20.8,
+            1142
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            1362,
+            10.8,
+            1112
+          ],
+          "radius": 23
+        },
+        {
+          "position": [
+            1203,
+            10.85,
+            1367
+          ],
+          "radius": 20
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "Omni Scrapyard",
+      "centre": [
+        1580,
+        3,
+        1180
+      ],
+      "stats": [
+        0,
+        0,
+        0,
+        2,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 18,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 20,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1213158981,
+          "hashText": "HOVE",
+          "count": 3
+        },
+        {
+          "hash": 1413829443,
+          "hashText": "TESC",
+          "count": 2
+        },
+        {
+          "hash": 1463894863,
+          "hashText": "WACO",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1653,
+            18.35,
+            1134
+          ],
+          "radius": 31
+        },
+        {
+          "position": [
+            1653,
+            48.2,
+            1252
+          ],
+          "radius": 25
+        },
+        {
+          "position": [
+            1524,
+            23.4,
+            1268
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1595,
+            18.400002,
+            1090
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1506,
+            20.8,
+            1070
+          ],
+          "radius": 16
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "The Beach",
+      "centre": [
+        2260,
+        19.800001,
+        1140
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 30,
+      "npcMaxLevel": 45,
+      "landControlMinLevel": 30,
+      "landControlMaxLevel": 60,
+      "respawnChance": 40,
+      "respawnTime": 15,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 5
+        },
+        {
+          "hash": 1397445456,
+          "hashText": "SKSP",
+          "count": 5
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 2
+        },
+        {
+          "id": 5,
+          "value": 2
+        },
+        {
+          "id": 7,
+          "value": 3
+        },
+        {
+          "id": 9,
+          "value": 2
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            2290.9934,
+            20.200024,
+            1214.0679
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            2304.5151,
+            20.025757,
+            1163.3302
+          ],
+          "radius": 8
+        },
+        {
+          "position": [
+            2300.9138,
+            20.400309,
+            1272.7314
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            2285.8008,
+            20.6,
+            1240.7307
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            2274.6257,
+            20.770203,
+            1237.0149
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            2316.133,
+            20.313879,
+            1298.4001
+          ],
+          "radius": 6
+        },
+        {
+          "position": [
+            2260.1406,
+            20.978317,
+            1332.295
+          ],
+          "radius": 6
+        },
+        {
+          "position": [
+            2314.808,
+            20.2001,
+            1389.5083
+          ],
+          "radius": 6
+        },
+        {
+          "position": [
+            2251,
+            18.45,
+            990
+          ],
+          "radius": 80
+        },
+        {
+          "position": [
+            2170,
+            16.050001,
+            877
+          ],
+          "radius": 50
+        },
+        {
+          "position": [
+            2277.1511,
+            19.084888,
+            865.183
+          ],
+          "radius": 35
+        },
+        {
+          "position": [
+            2209,
+            23.85,
+            1126
+          ],
+          "radius": 49
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "Goffle Land",
+      "centre": [
+        1140,
+        0,
+        700
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 30,
+      "npcMaxLevel": 35,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 20,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1195789395,
+          "hashText": "GFLS",
+          "count": 15
+        },
+        {
+          "hash": 1212239181,
+          "hashText": "HAMM",
+          "count": 3
+        },
+        {
+          "hash": 1229867330,
+          "hashText": "INIB",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1170.9711,
+            25.065508,
+            798.33704
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1132,
+            7.9,
+            651
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            1101,
+            11.25,
+            641
+          ],
+          "radius": 13
+        },
+        {
+          "position": [
+            1259,
+            21,
+            694
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1061,
+            12.35,
+            650
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            1148,
+            15.650001,
+            739
+          ],
+          "radius": 7
+        },
+        {
+          "position": [
+            1157,
+            14.900001,
+            723
+          ],
+          "radius": 8
+        },
+        {
+          "position": [
+            1149,
+            2.75,
+            695
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1057.827,
+            9.211273,
+            734.907
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1094.6129,
+            16.851862,
+            758.34033
+          ],
+          "radius": 7
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "Pixie Land",
+      "centre": [
+        1460,
+        29.4,
+        700
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 35,
+      "npcMaxLevel": 40,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 30,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1346984009,
+          "hashText": "PIXI",
+          "count": 15
+        },
+        {
+          "hash": 1398034254,
+          "hashText": "STON",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1405.5222,
+            19.05027,
+            762.9805
+          ],
+          "radius": 30
+        },
+        {
+          "position": [
+            1539,
+            11.3,
+            703
+          ],
+          "radius": 26
+        },
+        {
+          "position": [
+            1558,
+            6.6,
+            773
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1505,
+            12,
+            669
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1378.7339,
+            11.810963,
+            631.52783
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1510.2574,
+            11.235988,
+            624.7197
+          ],
+          "radius": 15
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "Central East Beach",
+      "centre": [
+        2260,
+        20.4,
+        1900
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 35,
+      "npcMaxLevel": 45,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 35,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1213158734,
+          "hashText": "HOUN",
+          "count": 15
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 40
+        },
+        {
+          "hash": 1396920146,
+          "hashText": "SCOR",
+          "count": 15
+        },
+        {
+          "hash": 1397445456,
+          "hashText": "SKSP",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2244.6694,
+            20.398663,
+            2036.0173
+          ],
+          "radius": 40
+        },
+        {
+          "position": [
+            2209,
+            22.95,
+            1887
+          ],
+          "radius": 60
+        },
+        {
+          "position": [
+            2178,
+            23.42431,
+            2151
+          ],
+          "radius": 58
+        },
+        {
+          "position": [
+            2245.5696,
+            20.16919,
+            2486.0793
+          ],
+          "radius": 40
+        },
+        {
+          "position": [
+            2163,
+            21.35,
+            2022
+          ],
+          "radius": 43
+        },
+        {
+          "position": [
+            2329.3943,
+            20.400002,
+            1569.7261
+          ],
+          "radius": 45
+        },
+        {
+          "position": [
+            2223.3394,
+            20.203081,
+            1780.4941
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            2353.3345,
+            9.163834,
+            2026.053
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2341.7197,
+            11.284183,
+            1770.9369
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2294.3027,
+            20.277603,
+            1698.4863
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "Pondus Beach",
+      "centre": [
+        2300,
+        20.4,
+        2860
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 15,
+      "npcMaxLevel": 20,
+      "landControlMinLevel": 15,
+      "landControlMaxLevel": 25,
+      "respawnChance": 100,
+      "respawnTime": 10,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 5
+        },
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 5
+        },
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 5
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 5
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 5
+        },
+        {
+          "hash": 1398030668,
+          "hashText": "STAL",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2235.522,
+            20.4,
+            2909.4126
+          ],
+          "radius": 50
+        },
+        {
+          "position": [
+            2321.3457,
+            20.6,
+            3172.7969
+          ],
+          "radius": 50
+        },
+        {
+          "position": [
+            2335.4473,
+            9.534073,
+            2648.4688
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            2227.6804,
+            20.4,
+            2797.0366
+          ],
+          "radius": 36
+        },
+        {
+          "position": [
+            2345.806,
+            10.194594,
+            2849.3076
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            2234.837,
+            20.4,
+            2671.6084
+          ],
+          "radius": 15
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "Southern Forest",
+      "centre": [
+        1060,
+        24.6,
+        1140
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 25,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 10
+        },
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 5
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 5
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 5
+        },
+        {
+          "hash": 1398034254,
+          "hashText": "STON",
+          "count": 15
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1315,
+            5.6,
+            1197
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            1002.05774,
+            24.794327,
+            817.6664
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "City Aproach",
+      "centre": [
+        1460,
+        5.8,
+        3060
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 30,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1229867330,
+          "hashText": "INIB",
+          "count": 2
+        },
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 2
+        },
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 2
+        },
+        {
+          "hash": 1347374670,
+          "hashText": "PONN",
+          "count": 3
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1415,
+            0,
+            3222
+          ],
+          "radius": 17
+        },
+        {
+          "position": [
+            1355,
+            0.05,
+            3219
+          ],
+          "radius": 21
+        },
+        {
+          "position": [
+            1330,
+            11.5,
+            3188
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1473,
+            0.2,
+            3180
+          ],
+          "radius": 8
+        },
+        {
+          "position": [
+            1542.8501,
+            10.05503,
+            3226.1382
+          ],
+          "radius": 9
+        },
+        {
+          "position": [
+            1442.4307,
+            3.637979E-12,
+            2966.412
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1519.9207,
+            4.585266,
+            2930.7007
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1501.0674,
+            20.961475,
+            3033.623
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1498.9866,
+            6.2186165,
+            3155.591
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "Hell Mountain",
+      "centre": [
+        2060,
+        35.600002,
+        3100
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 25,
+      "npcMaxLevel": 30,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 15,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 35
+        },
+        {
+          "hash": 1163478349,
+          "hashText": "EYEM",
+          "count": 10
+        },
+        {
+          "hash": 1213158734,
+          "hashText": "HOUN",
+          "count": 15
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2267,
+            37.45,
+            3415
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            2218.8057,
+            27.953005,
+            3156.3628
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            2301,
+            30.35,
+            3418
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            2086.8262,
+            20.706543,
+            3066.2402
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1918.8403,
+            20.289333,
+            2987.3896
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            2215,
+            25.7,
+            3252
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            1850.7643,
+            48.738216,
+            3081.261
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            2054.483,
+            39.588417,
+            3167.5718
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            2180.3765,
+            43.783928,
+            3376.4316
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1924.1101,
+            23.825737,
+            2923.5974
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            2205.0159,
+            23,
+            3065.4072
+          ],
+          "radius": 40
+        },
+        {
+          "position": [
+            2136,
+            21.800001,
+            2932
+          ],
+          "radius": 42
+        },
+        {
+          "position": [
+            1926.4542,
+            48.198067,
+            3107.0898
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "Hells Courtyard",
+      "centre": [
+        1700,
+        26.800001,
+        3100
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 20,
+      "npcMaxLevel": 25,
+      "landControlMinLevel": 20,
+      "landControlMaxLevel": 30,
+      "respawnChance": 90,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 10
+        },
+        {
+          "hash": 1279608148,
+          "hashText": "LEET",
+          "count": 10
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 30
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1775,
+            19.400002,
+            2971
+          ],
+          "radius": 25
+        },
+        {
+          "position": [
+            1654,
+            23.800001,
+            2964
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1614.2323,
+            24.49935,
+            3011.4287
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            1743,
+            23.85,
+            3000
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1744,
+            26.2,
+            3031
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            1664.6327,
+            32.985107,
+            3152.7896
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1710.2638,
+            32.62638,
+            3218.9524
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1721.5024,
+            29.102919,
+            3131.3528
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1611.2966,
+            29.360464,
+            3214.044
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1645.2544,
+            27.584461,
+            3082.1982
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "Stret River",
+      "centre": [
+        2460,
+        0,
+        1620
+      ],
+      "stats": [
+        0,
+        19,
+        19,
+        20,
+        20,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 30,
+      "npcMaxLevel": 45,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2434.0405,
+            14.737988,
+            3211.1187
+          ],
+          "radius": 32
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "The Badlands",
+      "centre": [
+        1300,
+        18.4,
+        300
+      ],
+      "stats": [
+        0,
+        0,
+        0,
+        2,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 10,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1213158734,
+          "hashText": "HOUN",
+          "count": 40
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 40
+        },
+        {
+          "hash": 1396788289,
+          "hashText": "SALA",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2388,
+            13,
+            261
+          ],
+          "radius": 42
+        },
+        {
+          "position": [
+            1196,
+            27.6,
+            284
+          ],
+          "radius": 26
+        },
+        {
+          "position": [
+            1984,
+            10.8,
+            332
+          ],
+          "radius": 44
+        },
+        {
+          "position": [
+            1356,
+            9.3,
+            333
+          ],
+          "radius": 34
+        },
+        {
+          "position": [
+            311,
+            26.2,
+            315
+          ],
+          "radius": 45
+        },
+        {
+          "position": [
+            2369,
+            18.35,
+            341
+          ],
+          "radius": 37
+        },
+        {
+          "position": [
+            1259,
+            13.2,
+            327
+          ],
+          "radius": 34
+        },
+        {
+          "position": [
+            359,
+            25.7,
+            267
+          ],
+          "radius": 23
+        },
+        {
+          "position": [
+            1975,
+            14.8,
+            239
+          ],
+          "radius": 29
+        },
+        {
+          "position": [
+            1032,
+            17.5,
+            277
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            1097,
+            20.7,
+            232
+          ],
+          "radius": 32
+        },
+        {
+          "position": [
+            677,
+            38.05,
+            235
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1784,
+            6.9,
+            281
+          ],
+          "radius": 29
+        },
+        {
+          "position": [
+            1929,
+            8.55,
+            293
+          ],
+          "radius": 23
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "RiverLand",
+      "centre": [
+        900,
+        1.6,
+        1340
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 12,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 40,
+      "respawnTime": 30,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112690510,
+          "hashText": "BRON",
+          "count": 10
+        },
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 10
+        },
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 20
+        },
+        {
+          "hash": 1296125004,
+          "hashText": "MALL",
+          "count": 15
+        },
+        {
+          "hash": 1380271444,
+          "hashText": "REET",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            869.9977,
+            24.160353,
+            1403.5989
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            931.8127,
+            20.735392,
+            1270.8951
+          ],
+          "radius": 21
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "South Mutie",
+      "centre": [
+        660,
+        48.4,
+        1180
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 13,
+      "landControlMinLevel": 20,
+      "landControlMaxLevel": 30,
+      "respawnChance": 50,
+      "respawnTime": 20,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112100678,
+          "hashText": "BIOF",
+          "count": 10
+        },
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 5
+        },
+        {
+          "hash": 1163478349,
+          "hashText": "EYEM",
+          "count": 15
+        },
+        {
+          "hash": 1413828180,
+          "hashText": "TENT",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            744.2475,
+            22.229355,
+            1381.4465
+          ],
+          "radius": 24
+        },
+        {
+          "position": [
+            673.574,
+            9.827741,
+            1335.8329
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            656.68854,
+            10,
+            1400.2562
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            669.0205,
+            10,
+            1380.9731
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            687.6602,
+            10,
+            1390.2783
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            640.50446,
+            20.475668,
+            1448.7583
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            754.4245,
+            4.121225,
+            877.4652
+          ],
+          "radius": 20
+        },
+        {
+          "position": [
+            687.93195,
+            24.112677,
+            1461.7294
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            645.47375,
+            2.999904,
+            903.3112
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            628.0129,
+            3.679892,
+            901.2075
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            634.4417,
+            3.5304382,
+            893.39124
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            504,
+            0,
+            1317
+          ],
+          "radius": 16
+        },
+        {
+          "position": [
+            481,
+            2,
+            1389
+          ],
+          "radius": 32
+        },
+        {
+          "position": [
+            501,
+            0.05,
+            1187
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            711,
+            46.9,
+            1075
+          ],
+          "radius": 25
+        },
+        {
+          "position": [
+            656,
+            47.9,
+            1018
+          ],
+          "radius": 33
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "Snake Valley",
+      "centre": [
+        1020,
+        22.4,
+        2220
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 15,
+      "npcMaxLevel": 18,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 3
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1019,
+            23.55,
+            2188
+          ],
+          "radius": 12
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "Breed Mountain",
+      "centre": [
+        1100,
+        36.2,
+        2180
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 20,
+      "npcMaxLevel": 25,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 10
+        },
+        {
+          "hash": 1112689999,
+          "hashText": "BRMO",
+          "count": 30
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1077,
+            25.300001,
+            2293
+          ],
+          "radius": 27
+        },
+        {
+          "position": [
+            1095,
+            33.100002,
+            2147
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1104,
+            35.6,
+            2203
+          ],
+          "radius": 34
+        },
+        {
+          "position": [
+            1212,
+            17.4,
+            2180
+          ],
+          "radius": 20
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "Downfall",
+      "centre": [
+        1020,
+        3,
+        1980
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 6,
+      "npcMaxLevel": 10,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 50,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1179403585,
+          "hashText": "FLEA",
+          "count": 15
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 36,
+      "name": "Trogg Entrance",
+      "centre": [
+        1220,
+        14,
+        1980
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 13,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 4,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 15
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1221,
+            16.2,
+            2059
+          ],
+          "radius": 17
+        },
+        {
+          "position": [
+            1185,
+            15.650001,
+            2008
+          ],
+          "radius": 13
+        },
+        {
+          "position": [
+            1222,
+            14.900001,
+            1932
+          ],
+          "radius": 12
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "Bronto Shore",
+      "centre": [
+        460,
+        14.400001,
+        620
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 9,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 20,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 5
+        },
+        {
+          "hash": 1179403585,
+          "hashText": "FLEA",
+          "count": 3
+        },
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 7
+        },
+        {
+          "hash": 1380271444,
+          "hashText": "REET",
+          "count": 5
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            318,
+            13.400001,
+            572
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            773,
+            14.95,
+            625
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            415,
+            15.8,
+            618
+          ],
+          "radius": 12
+        },
+        {
+          "position": [
+            455,
+            13.75,
+            607
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            540,
+            7.2000003,
+            573
+          ],
+          "radius": 13
+        },
+        {
+          "position": [
+            720,
+            14.2,
+            628
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            634,
+            11.7,
+            610
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "Barely Populated Mountain",
+      "centre": [
+        1460,
+        29.800001,
+        3300
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 80,
+      "respawnTime": 30,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1112298818,
+          "hashText": "BLUB",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1351,
+            47.05,
+            3392
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            2012,
+            51,
+            3299
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            1334,
+            46.8,
+            3096
+          ],
+          "radius": 19
+        },
+        {
+          "position": [
+            1276,
+            42.350002,
+            3375
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1479,
+            27.2,
+            3221
+          ],
+          "radius": 21
+        },
+        {
+          "position": [
+            1182,
+            46.8,
+            3046
+          ],
+          "radius": 40
+        },
+        {
+          "position": [
+            1221,
+            44.100002,
+            3383
+          ],
+          "radius": 21
+        },
+        {
+          "position": [
+            1923,
+            51,
+            3387
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1291,
+            46.8,
+            3078
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1286,
+            43.8,
+            3122
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1303,
+            43.8,
+            3240
+          ],
+          "radius": 17
+        },
+        {
+          "position": [
+            1545,
+            49.600002,
+            3357
+          ],
+          "radius": 14
+        },
+        {
+          "position": [
+            1006.0014,
+            47.83899,
+            2961.455
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1708.7789,
+            50.2056,
+            3343.333
+          ],
+          "radius": 14
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "Hell Mountain Boss",
+      "centre": [
+        1900,
+        48,
+        3100
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 39,
+      "npcMaxLevel": 40,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 20,
+      "respawnTime": 3000,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1397445456,
+          "hashText": "SKSP",
+          "count": 1
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1901.7361,
+            48.472977,
+            3090.7288
+          ],
+          "radius": 6
+        }
+      ]
+    },
+    {
+      "districtIndex": 40,
+      "name": "Omni Training Outpost",
+      "centre": [
+        1260,
+        11.2,
+        980
+      ],
+      "stats": [
+        0,
+        22,
+        22,
+        21,
+        21,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 12,
+      "npcMaxLevel": 20,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 50,
+      "fightMode": 2,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 41,
+      "name": "Cell Scanner",
+      "centre": [
+        1220,
+        14,
+        900
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 5,
+      "npcMaxLevel": 12,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 200,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 42,
+      "name": "Hound Notum Field",
+      "centre": [
+        1980,
+        20.800001,
+        2780
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 25,
+      "landControlMinLevel": 20,
+      "landControlMaxLevel": 40,
+      "respawnChance": 60,
+      "respawnTime": 15,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1129070935,
+          "hashText": "CLAW",
+          "count": 3
+        },
+        {
+          "hash": 1163478349,
+          "hashText": "EYEM",
+          "count": 5
+        },
+        {
+          "hash": 1213158734,
+          "hashText": "HOUN",
+          "count": 40
+        },
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 4
+        },
+        {
+          "hash": 1296125004,
+          "hashText": "MALL",
+          "count": 2
+        },
+        {
+          "hash": 1380928588,
+          "hashText": "ROLL",
+          "count": 2
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1952.2399,
+            20.915913,
+            2758.0784
+          ],
+          "radius": 9
+        }
+      ]
+    },
+    {
+      "districtIndex": 43,
+      "name": "NE City 1",
+      "centre": [
+        2260,
+        16.4,
+        2260
+      ],
+      "stats": [
+        0,
+        17,
+        17,
+        18,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 35,
+      "npcMaxLevel": 45,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 35,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2243.6885,
+            14.999992,
+            2301.145
+          ],
+          "radius": 50
+        }
+      ]
+    },
+    {
+      "districtIndex": 44,
+      "name": "NE City 2",
+      "centre": [
+        2420,
+        2,
+        2340
+      ],
+      "stats": [
+        0,
+        19,
+        19,
+        20,
+        20,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 30,
+      "npcMaxLevel": 45,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 45,
+      "name": "NE City 3",
+      "centre": [
+        2540,
+        0.4,
+        2340
+      ],
+      "stats": [
+        0,
+        19,
+        19,
+        20,
+        20,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 30,
+      "npcMaxLevel": 45,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2351.712,
+            10.787826,
+            2197.4368
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 46,
+      "name": "SE City 1",
+      "centre": [
+        1940,
+        9.6,
+        660
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 5,
+      "npcMaxLevel": 12,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 200,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1869,
+            12.75,
+            656
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1918.6418,
+            14.800001,
+            783.88153
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1962.9131,
+            12.600001,
+            727.50903
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 47,
+      "name": "SE City 2",
+      "centre": [
+        2180,
+        18.4,
+        660
+      ],
+      "stats": [
+        0,
+        19,
+        19,
+        20,
+        20,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 7,
+      "npcMaxLevel": 14,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 70,
+      "respawnTime": 15,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2157,
+            10.5,
+            621
+          ],
+          "radius": 48
+        },
+        {
+          "position": [
+            2233,
+            14.6,
+            636
+          ],
+          "radius": 29
+        }
+      ]
+    },
+    {
+      "districtIndex": 48,
+      "name": "N city 2",
+      "centre": [
+        1420,
+        47,
+        2700
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 10,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 49,
+      "name": "N city 1",
+      "centre": [
+        1180,
+        47.600002,
+        2540
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 10,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 50,
+      "name": "S city 2",
+      "centre": [
+        1100,
+        23.4,
+        1020
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 25,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            1124,
+            22.8,
+            1190
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1132.7808,
+            26.361065,
+            860.5975
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1074,
+            26.5,
+            1115
+          ],
+          "radius": 18
+        },
+        {
+          "position": [
+            1127.1875,
+            25.8001,
+            927.9423
+          ],
+          "radius": 22
+        },
+        {
+          "position": [
+            1121,
+            25.75,
+            999
+          ],
+          "radius": 25
+        }
+      ]
+    },
+    {
+      "districtIndex": 51,
+      "name": "S city 1",
+      "centre": [
+        940,
+        12,
+        980
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 10,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 25,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            883.655,
+            22.691822,
+            1157.4111
+          ],
+          "radius": 20
+        }
+      ]
+    },
+    {
+      "districtIndex": 52,
+      "name": "South City",
+      "centre": [
+        2220,
+        14,
+        380
+      ],
+      "stats": [
+        0,
+        0,
+        0,
+        2,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 15,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2084,
+            9.2,
+            364
+          ],
+          "radius": 33
+        }
+      ]
+    },
+    {
+      "districtIndex": 53,
+      "name": "RiverLand South",
+      "centre": [
+        860,
+        14.2,
+        780
+      ],
+      "stats": [
+        0,
+        12,
+        12,
+        11,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 8,
+      "npcMaxLevel": 12,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 40,
+      "respawnTime": 30,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1112690510,
+          "hashText": "BRON",
+          "count": 10
+        },
+        {
+          "hash": 1128810834,
+          "hashText": "CHIR",
+          "count": 10
+        },
+        {
+          "hash": 1279875649,
+          "hashText": "LIZA",
+          "count": 20
+        },
+        {
+          "hash": 1296125004,
+          "hashText": "MALL",
+          "count": 15
+        },
+        {
+          "hash": 1380271444,
+          "hashText": "REET",
+          "count": 10
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            858.232,
+            19.78736,
+            885.5571
+          ],
+          "radius": 15
+        },
+        {
+          "position": [
+            844.5476,
+            19.214314,
+            780.6666
+          ],
+          "radius": 22
+        }
+      ]
+    }
+  ]
+}

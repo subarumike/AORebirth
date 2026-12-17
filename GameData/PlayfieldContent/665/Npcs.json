@@ -1,0 +1,23 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 665,
+  "DeathSpawns": [
+    {
+      "SpawnPoint": "MYAL@2240.6,5.5,4766.1",
+      "SuccessorHash": "LIMO",
+      "SuccessorLevel": 300,
+      "PositionOffset": [
+        5,
+        0,
+        0
+      ],
+      "FacingDegrees": 0,
+      "DelaySeconds": 1,
+      "TerminationItemIds": [
+        267335,
+        267336
+      ],
+      "Provenance": "Both equipped item endpoints declare OnTerminate DelayedSpawnNpc LIMO at level 300. The +5 X offset, facing and one-second delay derive from comparison of retained RDB payloads. Retail spawn coordinates, delay and the raw 2000 field remain unverified. The existing world placement supplies the reset duration."
+    }
+  ]
+}

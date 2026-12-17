@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("contract", ROOT / "tools/windows_release_contract.py")
@@ -31,6 +31,22 @@ class ProjectionTests(unittest.TestCase):
         for other in ("AORebirth/Libraries/Enum.cs", "Other.csproj", "database.sql", "Dockerfile"):
             with self.assertRaises(ValueError):
                 p.product_paths([p.CORE + "Reader.cs", other])
+
+    def test_project_selects_the_public_commit_including_reviewed_content(self):
+        base, authority = "a" * 40, "b" * 40
+        source = p.CORE + "Reader.cs"
+        delta = [source, "GameData/Side.json"]
+        with (patch.object(p, "rev", return_value=base), patch.object(c, "public_ancestor"),
+              patch.object(p, "changed", return_value=delta),
+              patch.object(p, "git", return_value=b"100644 blob " + b"e" * 40 + b"\tReader.cs")):
+            selected = p.project(c, ".", base, authority, authority)
+            self.assertEqual(selected["SOURCE"], authority)
+            self.assertEqual([row["path"] for row in selected["PATHS"]], [source])
+            with self.assertRaisesRegex(ValueError, "Compatibility evidence"):
+                p.project(c, ".", base, authority, base)
+            delta.append("GameData/unreviewed.json")
+            with self.assertRaisesRegex(ValueError, "Unscoped"):
+                p.project(c, ".", base, authority, authority)
 
     def test_status_order_reversal_and_removals(self):
         a, b, d = [c.content_identity(name.encode(), name) for name in ("A", "B", "D")]

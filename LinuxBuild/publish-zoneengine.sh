@@ -48,6 +48,8 @@ dotnet publish "${project}" \
   --no-restore \
   --nologo
 
+publish_dir="artifacts/${artifact_name}/${runtime_id}/${package_kind}"
+content_provenance_write "${publish_dir}" "${source_sha}" linux "" --repository-content
 dotnet run --project Tools/BackendIntegrationGuard/BackendIntegrationGuard.csproj --configuration Release -- \
   --repository-root .. --publish "artifacts/${artifact_name}/${runtime_id}/${package_kind}" \
   --source-sha "${source_sha}" --build-platform linux --self-test
@@ -55,8 +57,6 @@ tracked_source_clean="PASS"
 if ! git -C .. diff --quiet -- || ! git -C .. diff --cached --quiet --; then
   tracked_source_clean="FAIL"
 fi
-publish_dir="artifacts/${artifact_name}/${runtime_id}/${package_kind}"
-content_provenance_write "${publish_dir}" "${source_sha}" linux
 dotnet_sdk_version="$(dotnet --version)"
 build_timestamp_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 

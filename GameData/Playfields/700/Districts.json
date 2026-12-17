@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 700,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 600,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Outside Omni1 HQ",
+      "centre": [
+        620,
+        0.19999981,
+        260
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Omni-1 Headquarters",
+      "centre": [
+        620,
+        16.6,
+        420
+      ],
+      "stats": [
+        14,
+        22,
+        22,
+        21,
+        20,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 2,
+      "spawnInfos": [
+        {
+          "hash": 1211183411,
+          "hashText": "H113",
+          "count": 1
+        },
+        {
+          "hash": 1211183414,
+          "hashText": "H116",
+          "count": 1
+        },
+        {
+          "hash": 1211248691,
+          "hashText": "H203",
+          "count": 1
+        },
+        {
+          "hash": 1211314482,
+          "hashText": "H312",
+          "count": 1
+        },
+        {
+          "hash": 1211511603,
+          "hashText": "H633",
+          "count": 2
+        },
+        {
+          "hash": 1211642422,
+          "hashText": "H826",
+          "count": 1
+        },
+        {
+          "hash": 1211644213,
+          "hashText": "H895",
+          "count": 1
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 10,
+          "value": 10
+        },
+        {
+          "id": 11,
+          "value": 10
+        },
+        {
+          "id": 12,
+          "value": 10
+        },
+        {
+          "id": 13,
+          "value": 10
+        },
+        {
+          "id": 14,
+          "value": 10
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            585.80316,
+            16.6,
+            422.91
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            623.43536,
+            16.6,
+            420.93945
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            636.1305,
+            16.6,
+            451.09555
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            672.04443,
+            16.6,
+            446.25906
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            674.7411,
+            16.6,
+            396.81924
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            653.8685,
+            16.6,
+            395.1107
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            659.13776,
+            16.675491,
+            367.2451
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            637.02716,
+            16.6,
+            376.28543
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            614.2442,
+            16.6,
+            368.1199
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            567.3968,
+            16.6,
+            375.4104
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            544.4784,
+            16.6,
+            370.07452
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            528.36,
+            16.6,
+            397.1732
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            537.4446,
+            16.6,
+            402.69632
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            525.879,
+            16.4,
+            447.4746
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            538.65356,
+            16.4,
+            442.5422
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            544.1882,
+            16.4,
+            475.43512
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            561.43823,
+            16.4,
+            492.03476
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            570.78735,
+            16.4,
+            469.03677
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            572.2689,
+            16.413446,
+            446.60184
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            594.0557,
+            16.6,
+            446.31882
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            571.9142,
+            16.4,
+            496.6772
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            637.0313,
+            16.6,
+            494.87802
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            663.92236,
+            16.6,
+            473.77582
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            680.9953,
+            16.6,
+            452.89847
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            644.6813,
+            16.6,
+            444.2838
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            646.2476,
+            16.6,
+            422.7446
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            563.4303,
+            16.571516,
+            420.856
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            591.983,
+            16.6,
+            365.90253
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            615.0518,
+            16.6,
+            365.2329
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            581.17834,
+            16.4,
+            328.44763
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            581.1055,
+            16.4,
+            314.3881
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            642.5347,
+            16.6,
+            352.0798
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            638.63086,
+            16.6,
+            394.79855
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

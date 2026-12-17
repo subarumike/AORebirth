@@ -1,0 +1,10773 @@
+{
+  "02T0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "04CV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "07AT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259980,
+            "Name": "Spinetooth Venom Sac",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "084O": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239836,
+            "Name": "Consanguineal Embryo of Yomi'Arallu",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0928": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259787,
+            "Name": "Patch of Kolaana-Behn Fur",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0EHF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0GBO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 276666,
+            "Name": "Red Keycard Fragment - Right",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0IQ0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0JET": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 273283,
+            "Name": "Cyborg Techwrecker Dogtags",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0NGO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239835,
+            "Name": "Consanguineal Embryo of Annwn'Guinee",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0QS6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163497,
+            "Name": "Banded Ring of Hope",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0SBH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0T6R": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260692,
+            "Name": "Flawed Arul Saba Prototype",
+            "Ql": 250
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0V90": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0VAM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "0ZR2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "111E": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "135S": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1367": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 214840,
+            "Name": "Insignia of Ocra",
+            "Ql": 1
+          },
+          {
+            "Id": 214855,
+            "Name": "Insignia of Roch",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "15QY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1FPG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269809,
+            "Name": "Permafrost Battery",
+            "Ql": 250
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1GEJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267556,
+            "Name": "Unicorn Commendation",
+            "Ql": 1
+          },
+          {
+            "Id": 284276,
+            "Name": "Alien Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1M8D": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259972,
+            "Name": "Spinetooth Talon",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1MQK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1NHZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1WSB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 256557,
+            "Name": "Delivery Confirmation",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "1X5C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "21NT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 248359,
+            "Name": "Joint Clans Shoulderpad",
+            "Ql": 1
+          },
+          {
+            "Id": 248359,
+            "Name": "Joint Clans Shoulderpad",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "23RR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259970,
+            "Name": "Population Density Sensor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "24UA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "2547": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "28HW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226252,
+            "Name": "The Mariner's Father - Chapter 1",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "296T": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "2B5M": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267557,
+            "Name": "Unicorn Commendation",
+            "Ql": 1
+          },
+          {
+            "Id": 284276,
+            "Name": "Alien Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "2GC3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269671,
+            "Name": "Bundle Of Leet Tails",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "2IB2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239835,
+            "Name": "Consanguineal Embryo of Annwn'Guinee",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "2N35": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3790": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3CZC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 233407,
+            "Name": "The Key to Roch's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3IYI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3JRQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288545,
+            "Name": "Alien Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3KQH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3POZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3TTN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "3U70": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "41P1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "42A1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263308,
+            "Name": "Pattern Essence",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "42HA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "48FJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4AK3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275550,
+            "Name": "Blue Keycard Fragment - Right",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4AV5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4CBT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4IGZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4J63": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4N9G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4P9N": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163426,
+            "Name": "Living Cyber Armor Gloves",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4PE7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "4YQY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "53U3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "53WZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "54NP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "55HA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "56VM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "57PD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "58Q1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259955,
+            "Name": "Thigh of a Hiathlin Prime",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "5H1X": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "5HD0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "5LP9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281576,
+            "Name": "All Turrets Disabled",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "5VNW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "5VUH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "5W9I": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "60CY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "61LG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 218822,
+            "Name": "Weak Coil of Nano Energy",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "69NY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259981,
+            "Name": "Spinetooth Skin",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6BNZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260026,
+            "Name": "Blackmane's Belt",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6BSE": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6EET": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226993,
+            "Name": "The Key to the Garden of Shere",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6GXG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259968,
+            "Name": "Piece of Wing Membrane",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6GZR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6HWG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260654,
+            "Name": "Morphing Eremite Spinal Section",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6KCD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6KIB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6MMH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226919,
+            "Name": "Daniels Diary (test item)",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6MXF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6PWQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226824,
+            "Name": "The Key to the Garden of Aban",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6QAR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6S0P": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6T9G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6UZI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6ZG8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "6ZJW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "75YS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7FJ5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7G1K": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259958,
+            "Name": "Infectious Disease Sample Transportation Unit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7GBG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7GLR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 233406,
+            "Name": "The Key to Ocra's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7GLS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7JIM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7M8U": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226987,
+            "Name": "The Key to the Garden of Enel",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7OKW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7R6W": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7RYB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281291,
+            "Name": "Yellow Keycard Fragment - Right",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "7ZBN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260693,
+            "Name": "Ring of Plausibility",
+            "Ql": 250
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "88SO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "89AQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "89E3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281289,
+            "Name": "Yellow Keycard Fragment - Right",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "89GN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "89ZT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8E2B": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 258739,
+            "Name": "Security Clearance ID Card - Alpha Clearance",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8IES": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8KVF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259958,
+            "Name": "Infectious Disease Sample Transportation Unit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8LJQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8OYS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260655,
+            "Name": "Transparent Muscle Strands",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8PJI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245520,
+            "Name": "Special Issue Omni Intern-Op Boots",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245519,
+            "Name": "Special Issue Omni Intern-Op Pants",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8U63": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259867,
+            "Name": "Coral Rafter Root Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "934G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "970K": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "97DV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275486,
+            "Name": "Last Entry of Aime's Journal",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9958": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9ASS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9CVT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259960,
+            "Name": "Piece of Wing Membrane",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9HP0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9L77": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262210,
+            "Name": "Damaged Soul Key",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9O4A": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 214880,
+            "Name": "Insignia of Gilthar",
+            "Ql": 1
+          },
+          {
+            "Id": 214881,
+            "Name": "Insignia of Dalja",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9R5T": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286451,
+            "Name": "Daily Mission VP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9UI6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 281343,
+            "Name": "White Card",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9W8E": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "9XKS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 280980,
+            "Name": "Yutto Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "A36B": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 273171,
+            "Name": "Encrypted Data Chips",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "A56G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "A5A6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "A6DX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269934,
+            "Name": "Eye of the Predator",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "A79M": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "A9NL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AAHN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 273280,
+            "Name": "Sandcrawler Hides",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ABUL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ACYF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AEDP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279067,
+            "Name": "Strange Piece of Alien Technology",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AEXA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275722,
+            "Name": "Arrowhead",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AFYO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 156764,
+            "Name": "Microphone",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AIRX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AIXA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275721,
+            "Name": "Ostracon",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AMQ3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AN5T": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ANQ5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ANXN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275720,
+            "Name": "Signet ring",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AO7H": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AP00": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267557,
+            "Name": "Unicorn Commendation",
+            "Ql": 1
+          },
+          {
+            "Id": 284276,
+            "Name": "Alien Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AP29": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 281348,
+            "Name": "Gold Card",
+            "Ql": 1
+          },
+          {
+            "Id": 281468,
+            "Name": "Cultist Outfit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "APMI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 238948,
+            "Name": "Source Fragment Scanner",
+            "Ql": 150
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AQ3A": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AT2H": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ATMD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168678,
+            "Name": "Notum Hood of Bobic",
+            "Ql": 5
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AUGJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AUZ8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AX6A": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "AZEE": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "B1SU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226255,
+            "Name": "The Mariner's Father - Chapter 4",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "B3UP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288545,
+            "Name": "Alien Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "B4GL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259958,
+            "Name": "Infectious Disease Sample Transportation Unit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "B8ME": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BBH3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 229059,
+            "Name": "The Key to Enel's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BDHG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 238948,
+            "Name": "Source Fragment Scanner",
+            "Ql": 150
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BDPT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 214868,
+            "Name": "Blessed Pattern of Min-Ji Liu",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BF8Z": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BGF4": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BGP9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BIBN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263641,
+            "Name": "Beit Bones",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BIDI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163426,
+            "Name": "Living Cyber Armor Gloves",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BKQN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168415,
+            "Name": "Sergeant of Tir Ring",
+            "Ql": 30
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BLBQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 218351,
+            "Name": "Weak Coil of Health",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BN08": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259958,
+            "Name": "Infectious Disease Sample Transportation Unit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BU75": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 273264,
+            "Name": "Nanomutant Claws",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BVG2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259954,
+            "Name": "Thigh of a Hiathlin",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BX23": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226254,
+            "Name": "The Mariner's Father - Chapter 3",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BXMR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BY6O": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BYB4": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "BYLZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "C4LX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 130623,
+            "Name": "Bronto Burger",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CBNQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 246701,
+            "Name": "Combined Sharpshooter's Legwear",
+            "Ql": 1
+          },
+          {
+            "Id": 246703,
+            "Name": "Combined Sharpshooter's Footwear",
+            "Ql": 1
+          },
+          {
+            "Id": 253754,
+            "Name": "Blue Tulips Sleeves",
+            "Ql": 1
+          },
+          {
+            "Id": 253753,
+            "Name": "Blue Tulips Shirt",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CFJU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CHFP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259979,
+            "Name": "Spinetooth Egg",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CHVU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CJ88": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263817,
+            "Name": "Highlands Spider Egg Sac",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CPCS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275474,
+            "Name": "Corrupted Crystal Shard",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CS1Q": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CSWH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CTL8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281579,
+            "Name": "All Turrets Disabled",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CUV6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CVUZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CWRO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 26682,
+            "Name": "Nano Crystal (Adventuring Proficiency)",
+            "Ql": 4
+          }
+        ]
+      },
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 27204,
+            "Name": "Nano Crystal (2H Blunt Weapon Inexperience)",
+            "Ql": 4
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CXNA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "CYA2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "D1TN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "D34J": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260694,
+            "Name": "Component Platform of Stamina",
+            "Ql": 250
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "D54C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 27312,
+            "Name": "Nano Crystal (Treatment Proficiency)",
+            "Ql": 4
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "D7CH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226992,
+            "Name": "The Key to the Garden of Roch",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "D878": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "D8G6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DBMA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 229064,
+            "Name": "The Key to Vanya's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DCC4": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DCXI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DDSK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259868,
+            "Name": "Crystal Rafter Root Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DIEP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226919,
+            "Name": "Daniels Diary (test item)",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DLMO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DLMS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DMYO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259967,
+            "Name": "Piece of Wing Membrane",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DNZX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269804,
+            "Name": "Incomplete Permafrost Melting Tool",
+            "Ql": 250
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DRRJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275860,
+            "Name": "Broken Rejuvenation Socket - Top",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DRRN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DRRU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275861,
+            "Name": "Broken Rejuvenation Socket - Bottom",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DRTS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 268460,
+            "Name": "Dryad Tissue Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DRUL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DT28": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DUYJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DY9B": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "DYOJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 86443,
+            "Name": "Visor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E0LY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E0QL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E0RW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281288,
+            "Name": "Yellow Keycard Fragment - Right",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E2UT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262200,
+            "Name": "Nucleus of Somphos Sorlivet",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E507": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 203451,
+            "Name": "Superior Sentinel Body Armor",
+            "Ql": 200
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E6W2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E96L": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "E9DX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EE89": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EEOC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263317,
+            "Name": "Eye of Cemetiere",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EFPU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EIDF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EJ44": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EKQS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ELKH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ELNQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EMN8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EQE9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EQIY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267213,
+            "Name": "Alien Signal Tower Report",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ESSU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EVX6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EWPB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EWS7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EYKA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EYOT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259805,
+            "Name": "Eye of the Prophetess",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "EZ08": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "F1A9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FBLW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FC2E": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FFVN": {
+    "Notes": "Return to Adri (OLJO): the small backpack the ao-universe shuttleport guide lists.",
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Hash": "SABA",
+            "Ql": 1
+          }
+        ]
+      }
+    ]
+  },
+  "FG72": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FGCO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259965,
+            "Name": "Piece of Wing Membrane",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FJCP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 116648,
+            "Name": "Map - Broken Shores",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FJOJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 119087,
+            "Name": "Wonderful Marble Statue of the Goddess Buffy Summers.",
+            "Ql": 1
+          },
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FKGY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          },
+          {
+            "Id": 226988,
+            "Name": "The Key to the Garden of Lord Galahad",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FL6N": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FMVJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259957,
+            "Name": "Predator Blood Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FRNS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FSWF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163844,
+            "Name": "Pure Carbon Fragment",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FT59": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FWER": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226257,
+            "Name": "The Girl that Saw it All - Chapter 2",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FYCC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158089,
+            "Name": "Second Update Syringe",
+            "Ql": 1
+          },
+          {
+            "Id": 158422,
+            "Name": "Clan Bravery Token",
+            "Ql": 1
+          },
+          {
+            "Id": 96350,
+            "Name": "Clan Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FYVP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "FZG1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G0V3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G1IP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G2GP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G521": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G6PR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281578,
+            "Name": "All Turrets Disabled",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G6RH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G758": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "G7FH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259866,
+            "Name": "Mire Rafter Root Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GB2Y": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275549,
+            "Name": "Blue Keycard Fragment - Left",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GCHQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GD1C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GFFQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 227643,
+            "Name": "Finely Refined Notum",
+            "Ql": 220
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GKVR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285920,
+            "Name": "Set Flag 395 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GLYL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GO37": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259954,
+            "Name": "Thigh of a Hiathlin",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GQD8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286451,
+            "Name": "Daily Mission VP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284420,
+            "Name": "Reset Flag 407 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GSTS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 264079,
+            "Name": "GSP T-shirt",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GTZZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GWU3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "GWV3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "H06F": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263291,
+            "Name": "Aythem's Coat of Information",
+            "Ql": 150
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "H0A3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 252157,
+            "Name": "Light Bar",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "H6BT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245514,
+            "Name": "Omni Special Issue Executive Pants",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245515,
+            "Name": "Omni Special Issue Executive Boots",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HBYW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HEFB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 204139,
+            "Name": "Virus Scanner",
+            "Ql": 1
+          },
+          {
+            "Id": 25812,
+            "Name": "Treatment Laboratory",
+            "Ql": 1
+          },
+          {
+            "Id": 25820,
+            "Name": "Basic Nano Recharger",
+            "Ql": 1
+          },
+          {
+            "Id": 55697,
+            "Name": "Boosted Stim",
+            "Ql": 1
+          },
+          {
+            "Id": 85366,
+            "Name": "Simple Nano Kit",
+            "Ql": 1
+          },
+          {
+            "Id": 284621,
+            "Name": "Shop Lifter",
+            "Ql": 14
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HENJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 165479,
+            "Name": "Ring of the Falcon Talon",
+            "Ql": 200
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HFOJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263318,
+            "Name": "Heart of Jumeaux",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HHO3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HJ9C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260764,
+            "Name": "Ethereal Implant of Berserker Rage",
+            "Ql": 205
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HLXC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HNG4": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HPCK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HQSA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HU8G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HXB7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "HY70": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "I55C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259970,
+            "Name": "Population Density Sensor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "I8DA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259966,
+            "Name": "Piece of Wing Membrane",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IATP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 202787,
+            "Name": "AF Atomic",
+            "Ql": 300
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IBH8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IBLI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ICML": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163422,
+            "Name": "Living Cyber Armor Boots",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IE7O": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IERK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275545,
+            "Name": "Red Keycard Fragment - Left",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IF05": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259970,
+            "Name": "Population Density Sensor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IP88": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IPNP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IUUO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158422,
+            "Name": "Clan Bravery Token",
+            "Ql": 1
+          },
+          {
+            "Id": 158087,
+            "Name": "Clan Shoulderpads for the Suspicious",
+            "Ql": 1
+          },
+          {
+            "Id": 96350,
+            "Name": "Clan Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IWOX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IXXG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 156764,
+            "Name": "Microphone",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IYKE": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 162830,
+            "Name": "Hacker Club Member Chip",
+            "Ql": 1
+          },
+          {
+            "Id": 160980,
+            "Name": "NanoCrystal (Hack Grid Data Stream)",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "IYON": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "J311": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 229058,
+            "Name": "The Key to Dalja's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "J3Y0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "J51R": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269313,
+            "Name": "Jagged Slither Tissue Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JCS1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JFUX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JKAT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 156599,
+            "Name": "A Leet Doll",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JKMQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JL7X": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 130623,
+            "Name": "Bronto Burger",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JNQ9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JRHW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281290,
+            "Name": "Yellow Keycard Fragment - Right",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JRXB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JU4W": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 26523,
+            "Name": "Nano Crystal (Computer Literacy Proficiency)",
+            "Ql": 4
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JUD9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JUOV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259970,
+            "Name": "Population Density Sensor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JWNP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269314,
+            "Name": "Anti-Molokh Tissue Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JYHR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JYMP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "JZAK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "K3EL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226253,
+            "Name": "The Mariner's Father - Chapter 2",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "K45R": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "K9C9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286451,
+            "Name": "Daily Mission VP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284420,
+            "Name": "Reset Flag 407 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KARZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168418,
+            "Name": "High Commander of Tir Ring",
+            "Ql": 190
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KB7X": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KBXI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KDYU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163430,
+            "Name": "Living Cyber Armor Sleeves",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KGGC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KH0G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KH9L": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KMCL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 116648,
+            "Name": "Map - Broken Shores",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KWTM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KX0C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226254,
+            "Name": "The Mariner's Father - Chapter 3",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KX4N": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KX84": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KYHG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KYNN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259958,
+            "Name": "Infectious Disease Sample Transportation Unit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "KZU8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "L1LD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259875,
+            "Name": "Frozen Goblet of Frost Breath",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "L4D8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "L6YO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "L7F5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "L8KU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262179,
+            "Name": "Nucleus of Somphos Argef",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "L9C8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 273257,
+            "Name": "Anun Beaks",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "L9QI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LBIO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 273281,
+            "Name": "Cyborg Dogtags",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LBWZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LBY7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LCFP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158088,
+            "Name": "First Update Syringe",
+            "Ql": 1
+          },
+          {
+            "Id": 96350,
+            "Name": "Clan Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LCMO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 160983,
+            "Name": "NanoCrystal (Hack Grid Data Stream (Team))",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LE1F": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LJW8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LREZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 203447,
+            "Name": "Omni-Armed Forces Armor",
+            "Ql": 200
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LROM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263319,
+            "Name": "Liver of Marissa",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LS7H": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LSO1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LTT5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LVBW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LVF5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LW3F": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226252,
+            "Name": "The Mariner's Father - Chapter 1",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "LXE9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259970,
+            "Name": "Population Density Sensor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "M809": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MEZG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MFY7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 31837,
+            "Name": "Floating Torch",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MJ8S": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288545,
+            "Name": "Alien Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MJCT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96350,
+            "Name": "Clan Mission Token",
+            "Ql": 1
+          },
+          {
+            "Id": 203267,
+            "Name": "A Note to Supply Master Smug",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MJGU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MJUN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 229057,
+            "Name": "The Key to Cama's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MPPT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168676,
+            "Name": "Loose-Fitting Hydraulic Glove",
+            "Ql": 5
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MUYO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 281347,
+            "Name": "Silver Card",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MW2S": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267400,
+            "Name": "Battlestation Reputation item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "MZQY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "N0D7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "N0I1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267556,
+            "Name": "Unicorn Commendation",
+            "Ql": 1
+          },
+          {
+            "Id": 284276,
+            "Name": "Alien Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "N14M": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259958,
+            "Name": "Infectious Disease Sample Transportation Unit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "N1QB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "N400": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262199,
+            "Name": "Nucleus of Somphos Argeele",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "N69P": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NBYI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NDAB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NFXF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259978,
+            "Name": "Spinetooth Tongue",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NGZL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NJI5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NK7N": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NK7X": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NKHQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NNMJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158089,
+            "Name": "Second Update Syringe",
+            "Ql": 1
+          },
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          },
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NNXY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168416,
+            "Name": "Captain of Tir Ring",
+            "Ql": 70
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NSEY": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NTWA": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "NWL0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "O028": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269385,
+            "Name": "Ripped Note",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "O1S1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "O2JX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "O6WQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OA0O": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OE1C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 165481,
+            "Name": "Band of the Bear Claw",
+            "Ql": 200
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OMND": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 248773,
+            "Name": "Omni-Tek Node Logs",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ONOH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OPTB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OQ3K": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259876,
+            "Name": "Frozen Shiver Spider Bone",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OQQM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ORZZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OWY5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226991,
+            "Name": "The Key to the Garden of Ocra",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OZBD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226989,
+            "Name": "The Key to the Garden of Gilthar",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "OZXG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 130623,
+            "Name": "Bronto Burger",
+            "Ql": 1
+          },
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "P2GC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281577,
+            "Name": "All Turrets Disabled",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "P2SE": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "P2TS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "P3QC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "P412": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "P5IL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "P9I2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PFIF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288545,
+            "Name": "Alien Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PFRP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259954,
+            "Name": "Thigh of a Hiathlin",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PH5T": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PHU0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PJ3Q": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259957,
+            "Name": "Predator Blood Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PKGB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PKQQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PQ5R": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 258474,
+            "Name": "Omni-Armed Forces Training Helmet",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PR5X": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288548,
+            "Name": "Sector 7 Alien Experience Quest Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PRVC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163497,
+            "Name": "Banded Ring of Hope",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PSPW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269884,
+            "Name": "Yuttos Filter",
+            "Ql": 250
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PTEN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263308,
+            "Name": "Pattern Essence",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PX6W": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PXFP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259957,
+            "Name": "Predator Blood Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "PZTP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259957,
+            "Name": "Predator Blood Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Q0IR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288548,
+            "Name": "Sector 7 Alien Experience Quest Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Q5J8": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262209,
+            "Name": "Concentrated Psychic Information",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Q8E5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QAOX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QD0N": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226253,
+            "Name": "The Mariner's Father - Chapter 2",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QDEZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QDPW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96350,
+            "Name": "Clan Mission Token",
+            "Ql": 1
+          },
+          {
+            "Id": 203266,
+            "Name": "A Note to Supply Master Smug",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QFA4": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259786,
+            "Name": "Bony Spinetooth Claw",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QI94": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QKCW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QMHV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "HighId": 150273,
+            "Id": 150274,
+            "Name": "Carbonrich Rock",
+            "Ql": 50
+          },
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QOC3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QPNS": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 238948,
+            "Name": "Source Fragment Scanner",
+            "Ql": 150
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QRTK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QTEU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QU4C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259957,
+            "Name": "Predator Blood Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QVL0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 248360,
+            "Name": "Omni-Tek Shoulderpad",
+            "Ql": 1
+          },
+          {
+            "Id": 248360,
+            "Name": "Omni-Tek Shoulderpad",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QX2L": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QY34": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "QZZQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 156599,
+            "Name": "A Leet Doll",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "R15I": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "R1DK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "R66I": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "R6L3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 270725,
+            "Name": "Eye of the Predator",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RA3P": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259869,
+            "Name": "Flux Rafter Root Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RATV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245585,
+            "Name": "Omni-Armed Forces Assault pack",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RCNP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          },
+          {
+            "Id": 226990,
+            "Name": "The Key to the Garden of Lord Mordeth",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RJ5M": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259970,
+            "Name": "Population Density Sensor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RJNI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          },
+          {
+            "Id": 203264,
+            "Name": "A Note to Supply Master Eel",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RO58": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RRNG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RRU5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RVNU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RX0C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "RXIF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226995,
+            "Name": "The Key to the Garden of Vanya",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "S4QF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "S9EO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SE7R": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288547,
+            "Name": "Sector 7 Repeatable Alien Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SEYH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SHKQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SK2N": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SLQ7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SRSM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          },
+          {
+            "Id": 203263,
+            "Name": "A Note to Supply Master Eel",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "STPP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 238948,
+            "Name": "Source Fragment Scanner",
+            "Ql": 150
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SUU6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275669,
+            "Name": "Charlie Moss' Notebook",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SWIQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "SWLV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          },
+          {
+            "Id": 229060,
+            "Name": "The Key to Lord Galahad's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TC4E": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TEL0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TEZB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TGBC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269810,
+            "Name": "Permafrost Powered Tubes",
+            "Ql": 250
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TGOL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263316,
+            "Name": "Tongue of LaCroix",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "THCP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 265515,
+            "Name": "The Corpse of a Canine Mongrel",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "THI7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226255,
+            "Name": "The Mariner's Father - Chapter 4",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TLN7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226986,
+            "Name": "The Key to the Garden of Dalja",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TN4C": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          },
+          {
+            "Id": 262956,
+            "Name": "Battle Award",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TNCP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288545,
+            "Name": "Alien Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TQ2G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TQF9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245508,
+            "Name": "Omni Special Issue Grey Sleeves",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245506,
+            "Name": "Omni Special Issue Grey Skirt",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TQR1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 287060,
+            "Name": "Nano Crystal (Composite Tradeskill Expertise (2 hour))",
+            "Ql": 125
+          },
+          {
+            "Id": 223357,
+            "Name": "Nano Crystal (Composite Ranged Expertise (2 hours))",
+            "Ql": 125
+          },
+          {
+            "Id": 223351,
+            "Name": "Nano Crystal (Composite Melee Expertise (2 hours)",
+            "Ql": 125
+          },
+          {
+            "Id": 266998,
+            "Name": "Token Add",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TQR2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 287066,
+            "Name": "Nano Crystal (Composite Medical Expertise (2 hour))",
+            "Ql": 125
+          },
+          {
+            "Id": 223367,
+            "Name": "Nano Crystal (Composite Ranged Special Expertise (2 hours))",
+            "Ql": 125
+          },
+          {
+            "Id": 223389,
+            "Name": "Nano Crystal (Composite Physical Special Expertise (2 hours))",
+            "Ql": 125
+          },
+          {
+            "Id": 266998,
+            "Name": "Token Add",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TQR3": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 287069,
+            "Name": "Nano Crystal (Composite Combat Expertise (2 hour))",
+            "Ql": 125
+          },
+          {
+            "Id": 223383,
+            "Name": "Nano Crystal (Composite Nano Expertise (2 hours))",
+            "Ql": 125
+          },
+          {
+            "Id": 223375,
+            "Name": "Nano Crystal (Composite Attribute Boost (2 hours))",
+            "Ql": 125
+          },
+          {
+            "Id": 266998,
+            "Name": "Token Add",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TQR4": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 500059,
+            "Name": "Mark of the Immortal One",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TVM1": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TVVD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TXAE": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "TXKX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267528,
+            "Name": "Alien Combat Directive Controller",
+            "Ql": 300
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "U0IO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "U3JH": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "U55J": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 265797,
+            "Name": "Shiny Band",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "U6RW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226271,
+            "Name": "Afirce's World Catalogue of Books - Volume One",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "U76O": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267213,
+            "Name": "Alien Signal Tower Report",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "U9VK": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259954,
+            "Name": "Thigh of a Hiathlin",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "UDZU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "UE53": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "UM4A": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "UN0V": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "UOLN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          },
+          {
+            "Id": 158000,
+            "Name": "Pads of Interest",
+            "Ql": 1
+          },
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "USXL": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "UTFP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "V04W": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288545,
+            "Name": "Alien Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "V0H6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "V3TD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          },
+          {
+            "Id": 284622,
+            "Name": "Shop Lifter Cancellation",
+            "Ql": 14
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "V48S": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          },
+          {
+            "Id": 279233,
+            "Name": "Kyr'Ozch Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "V9L9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260653,
+            "Name": "Crystallized Residue",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VCUU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 165482,
+            "Name": "Ring of the Dolphin Spine",
+            "Ql": 200
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VCYZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168414,
+            "Name": "Watcher of Tir Ring",
+            "Ql": 5
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VDK5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259970,
+            "Name": "Population Density Sensor",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VDVQ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VDWX": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VDZO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VEIV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VFEZ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VHD5": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 252157,
+            "Name": "Light Bar",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VIV0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259956,
+            "Name": "Essence of the Haunted",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VIXR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VOPF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 163428,
+            "Name": "Living Cyber Armor Female Body",
+            "Ql": 1
+          },
+          {
+            "Id": 163424,
+            "Name": "Living Cyber Armor Male Body",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VS35": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VVSV": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226985,
+            "Name": "The Key to the Garden of Cama",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VXLU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VY12": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "VYOF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "W2BI": {
+    "Notes": "Take belt to Antonio Stacklund (MWTD): he takes Blackmane's Belt (BCBT) and hands it back as Blackmane's Belt Component Platform (BABM) with an NCU chip (ao-universe shuttleport guide). The chip has no private hash, so it is by id: 2 - 3 NCU Memory. The nano-compressed vehicle he mentions is not mapped yet.",
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Hash": "BABM",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARBASZ",
+            "Name": "2 - 3 NCU Memory",
+            "Ql": 1
+          }
+        ]
+      }
+    ]
+  },
+  "W5QB": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 248374,
+            "Name": "Range Meter",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "W73Y": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "W7D2": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WCFJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WKRJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 229062,
+            "Name": "The Key to Shere's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WLZG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168677,
+            "Name": "Solid Steel Hydraulic Legwear",
+            "Ql": 5
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WO5P": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WSKC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WVI9": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WWG6": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "WZ86": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "X069": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226994,
+            "Name": "The Key to the Garden of Thrak",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "X6BI": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XAAR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275715,
+            "Name": "Indigo Rune",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XAAT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275716,
+            "Name": "Viridian rune",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XDAD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XJET": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XKEJ": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XN3B": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 284236,
+            "Name": "Reset Flag 405 Item",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XNAR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 275717,
+            "Name": "Carmine Rune",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XT9Y": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XU7B": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 260652,
+            "Name": "Dark Tooth",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XWVD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XX51": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "XYAG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259877,
+            "Name": "Hiathlin Soulcatcher",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Y66A": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Y8BT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263816,
+            "Name": "Moor Spider Egg Sac",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Y8QN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Y9BG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226256,
+            "Name": "The Girl that Saw it All - Chapter 1",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Y9GD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 226258,
+            "Name": "The Girl that Saw it All - Chapter 3",
+            "Ql": 1
+          },
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YBVN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259957,
+            "Name": "Predator Blood Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YBXF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158088,
+            "Name": "First Update Syringe",
+            "Ql": 1
+          },
+          {
+            "Id": 96349,
+            "Name": "Omni-Tek Mission Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YCHF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 269315,
+            "Name": "Notum Scourge Tissue Sample",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YDMD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 288545,
+            "Name": "Alien Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YEIF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 239761,
+            "Name": "Box of Nanocrystals",
+            "Ql": 1
+          },
+          {
+            "Id": 229063,
+            "Name": "The Key to Lord Mordeth's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YGLF": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YJLW": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 168417,
+            "Name": "Commander of Tir Ring",
+            "Ql": 120
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YN1Y": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 268374,
+            "Name": "Bundle Of Fish",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YPRP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YQMC": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 85580,
+            "Name": "Worn Steel-Ribbed Armor Gloves",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 85626,
+            "Name": "Inferior Chilled Plasteel Armor Boots",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YR7G": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 229061,
+            "Name": "The Key to Gilthar's Sanctuary",
+            "Ql": 1
+          },
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YS7Y": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 281838,
+            "Name": "Dark Ruins Experience Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "YZUT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 259958,
+            "Name": "Infectious Disease Sample Transportation Unit",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Z0KE": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Z0NU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Z2CT": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 263818,
+            "Name": "Canyon Spider Egg Sac",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "Z47O": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          },
+          {
+            "Id": 286990,
+            "Name": "Daily Mission Mini-Token Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZBJG": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286991,
+            "Name": "Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZGSU": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZGVN": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286989,
+            "Name": "Daily Mission Mini-XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZITM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 267295,
+            "Name": "Military Reward Insignia",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZKH0": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZMAD": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 262348,
+            "Name": "The Song of Sorrow",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZNEO": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 245525,
+            "Name": "Omni Special Issue Black Boots",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZPNP": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 158421,
+            "Name": "Omni-Tek Bravery Token",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZXZM": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 285612,
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZYI7": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 286988,
+            "Name": "XP Reward",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "ZYPR": {
+    "Entries": [
+      {
+        "If": [],
+        "Items": [
+          {
+            "Id": 279328,
+            "Name": "Xan Knowledge",
+            "Ql": 1
+          }
+        ]
+      }
+    ],
+    "PickOne": true
+  },
+  "8439": {
+    "Notes": "Everyone gets DLMS (Daily Mission XP Reward), Health and Nano Recharger x50, Health and Nano Stim x25 Razor's Polarized Specs, Colonist Survival Pack and Nano Crystal (Composite Utility Expertise) QL25; each profession also gets its StartPackages.json character-create kit, by private hash where one maps to that template, else by id. A profession with no package gets only the shared items.",
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Hash": "DLMS",
+            "Name": "Daily Mission XP Reward",
+            "Ql": 1
+          },
+          {
+            "Hash": "FIAI",
+            "Name": "Health and Nano Recharger",
+            "Ql": 1,
+            "Count": 50
+          },
+          {
+            "Hash": "ARGRPM",
+            "Name": "Health and Nano Stim",
+            "Ql": 1,
+            "Count": 25
+          },
+          {
+            "Hash": "ARJQWY",
+            "Name": "Razor's Polarized Specs",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARJWWW",
+            "Name": "Colonist Survival Pack",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARIXMX",
+            "Name": "Nano Crystal (Composite Utility Expertise)",
+            "Ql": 25
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 1
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SLPO",
+            "Name": "Solar-Powered Assault Rifle",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARQYXF",
+            "Name": "Nano Crystal (Partial Deflection Shield)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 2
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SSSW",
+            "Name": "Worn Bow",
+            "Ql": 1
+          },
+          {
+            "Hash": "OABO",
+            "Name": "Worn Oak Bo",
+            "Ql": 1
+          },
+          {
+            "Hash": "AROJXY",
+            "Name": "Nano Crystal (Iron Fist)",
+            "Ql": 4
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 3
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SP38",
+            "Name": "Solar-Powered Pistol",
+            "Ql": 1
+          },
+          {
+            "Hash": "SAGR",
+            "Name": "Solar-Powered Grenade Launcher",
+            "Ql": 1
+          },
+          {
+            "Hash": "AROCVA",
+            "Name": "Engineer: Startup Crystal - Feeble Automaton",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 4
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "NQ04",
+            "Name": "Solar-Powered Submachine Gun",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARFNXN",
+            "Name": "Nano Crystal (Restock Special Ammo)",
+            "Ql": 10
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 5
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SOPO",
+            "Name": "Solar-Powered Rifle",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARRRTX",
+            "Name": "Nano Crystal (Detain Suspect)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 6
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SP38",
+            "Name": "Solar-Powered Pistol",
+            "Ql": 1
+          },
+          {
+            "Hash": "TIAD",
+            "Name": "Worn Sword",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARTFLF",
+            "Name": "Nano Crystal (Pronouncement of Greatness)",
+            "Ql": 20
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 7
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SAOF",
+            "Name": "Solar-Powered Shotgun",
+            "Ql": 1
+          },
+          {
+            "Hash": "NQ07",
+            "Name": "Startup Crystal: Nano Crystal (Weak Health Funnel)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 8
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SP38",
+            "Name": "Solar-Powered Pistol",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARQHIP",
+            "Name": "Nano Crystal (Basic Worker-Droid)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 9
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "FLHA",
+            "Name": "Worn Hammer",
+            "Ql": 1
+          },
+          {
+            "Hash": "ASEB",
+            "Name": "Worn Baseball Bat",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARWVQA",
+            "Name": "Nano Crystal (Mongo Slam!)",
+            "Ql": 17
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 10
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SP38",
+            "Name": "Solar-Powered Pistol",
+            "Ql": 1
+          },
+          {
+            "Hash": "DOIH",
+            "Name": "Doctor: Startup Crystal - Improved Healing",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 11
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "NAIF",
+            "Name": "Nanotechnician: Startup Crystal - Ice Flechette",
+            "Ql": 1
+          },
+          {
+            "Hash": "SP38",
+            "Name": "Solar-Powered Pistol",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 11
+          },
+          {
+            "Stat": "Sex",
+            "Operator": "EqualTo",
+            "Value": 1
+          }
+        ],
+        "Items": [
+          {
+            "Id": 297667,
+            "Name": "Worn Cyberdeck (male)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 11
+          },
+          {
+            "Stat": "Sex",
+            "Operator": "EqualTo",
+            "Value": 2
+          }
+        ],
+        "Items": [
+          {
+            "Id": 297666,
+            "Name": "Worn Cyberdeck (female)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 11
+          },
+          {
+            "Stat": "Sex",
+            "Operator": "EqualTo",
+            "Value": 3
+          }
+        ],
+        "Items": [
+          {
+            "Id": 297665,
+            "Name": "Worn Cyberdeck (neuter)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 12
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "SSSW",
+            "Name": "Worn Bow",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARKVNU",
+            "Name": "Nano Crystal (Summon Anger Manifestation)",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARXAEH",
+            "Name": "Damaged Staff of Naja",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 14
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "KESW",
+            "Name": "Worn Blade",
+            "Ql": 1
+          },
+          {
+            "Hash": "ARSJCW",
+            "Name": "Nano Crystal (Adaptive Ambient Restoration)",
+            "Ql": 1
+          }
+        ]
+      },
+      {
+        "If": [
+          {
+            "Stat": "Profession",
+            "Operator": "EqualTo",
+            "Value": 15
+          }
+        ],
+        "Items": [
+          {
+            "Hash": "TIDI",
+            "Name": "Worn Dagger",
+            "Ql": 1
+          },
+          {
+            "Hash": "NWCH",
+            "Name": "Nano Crystal (Whetstone Effect)",
+            "Ql": 1
+          },
+          {
+            "Hash": "TIDI",
+            "Name": "Worn Dagger",
+            "Ql": 1
+          }
+        ]
+      }
+    ]
+  },
+  "3IMK": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248269,
+            "HighId": 248270,
+            "Name": "Newcomer's Boots",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "8WAA": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248273,
+            "HighId": 248274,
+            "Name": "Newcomer's Body Armor",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "VYTC": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248277,
+            "HighId": 248278,
+            "Name": "Newcomer's Gloves",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "Z38P": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248275,
+            "HighId": 248276,
+            "Name": "Newcomer's Sleeves",
+            "Ql": 5
+          },
+          {
+            "Id": 248275,
+            "HighId": 248276,
+            "Name": "Newcomer's Sleeves",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  },
+  "GDE6": {
+    "Entries": [
+      {
+        "Items": [
+          {
+            "Id": 248271,
+            "HighId": 248272,
+            "Name": "Newcomer's Pants",
+            "Ql": 5
+          }
+        ]
+      }
+    ]
+  }
+}

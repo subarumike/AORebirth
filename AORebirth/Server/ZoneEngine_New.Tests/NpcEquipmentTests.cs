@@ -341,19 +341,7 @@ namespace ZoneEngine_New.Tests
             return sb.ToString();
         }
 
-        static string FindGameDataRoot()
-        {
-            string? dir = AppContext.BaseDirectory;
-            while (!string.IsNullOrEmpty(dir))
-            {
-                string candidate = Path.Combine(dir, "GameData");
-                if (File.Exists(Path.Combine(candidate, "items.dat")))
-                    return candidate;
-                dir = Path.GetDirectoryName(dir);
-            }
-
-            throw new DirectoryNotFoundException("GameData/items.dat not found from " + AppContext.BaseDirectory);
-        }
+        static string FindGameDataRoot() => AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot();
 
         sealed class CatalogItemBuilder : IItemBuilder
         {

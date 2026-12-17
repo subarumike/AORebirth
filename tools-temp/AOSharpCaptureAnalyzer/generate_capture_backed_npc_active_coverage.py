@@ -40,7 +40,7 @@ RUNTIME_CONSUMERS = {
     "Core/GameData/NpcTemplateCatalog.cs": ("CanResolve(", "TryResolve(", "FallbackHash"),
     "Core/Playfield/SpawnContentValidation.cs": ("IsValid(", "ValidSite(", "float.IsFinite"),
 }
-EDITABLE_PLAYFIELD_CONTENT_ROOT = "AORebirth/GameData/PlayfieldContent"
+EDITABLE_PLAYFIELD_CONTENT_ROOT = "GameData/PlayfieldContent"
 EDITABLE_SUPPORTING_CONTENT = (
     "docs/accepted/npc/delmus/NpcTemplate.json",
     "docs/accepted/npc/delmus/NpcFamilyStatTemplates.json",

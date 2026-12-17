@@ -1,0 +1,1388 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 791,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1178947649,
+      "hashText": "FEPA",
+      "manifestHash": 1095779654,
+      "minLevel": 50,
+      "maxLevel": 70,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 67,
+      "angleW": 0,
+      "position": [
+        221.94133,
+        0.08979803,
+        680.2647
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 1,
+      "hash": 1347371321,
+      "hashText": "POA9",
+      "manifestHash": 960581456,
+      "minLevel": 140,
+      "maxLevel": 140,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 120,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 180,
+      "angleW": 1,
+      "position": [
+        840.6043,
+        49.425526,
+        1890.9409
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1112822867,
+      "hashText": "BTTS",
+      "manifestHash": 1398035522,
+      "minLevel": 100,
+      "maxLevel": 100,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 0,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 292,
+      "angleW": 1,
+      "position": [
+        361.6797,
+        0.43381882,
+        770.6884
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1162299461,
+      "hashText": "EGHE",
+      "manifestHash": 1162364741,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 0,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 192,
+      "angleW": 1,
+      "position": [
+        378.34296,
+        0.7201616,
+        767.58575
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1146241357,
+      "hashText": "DRAM",
+      "manifestHash": 1296126532,
+      "minLevel": 100,
+      "maxLevel": 100,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 0,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 16,
+      "angleW": 1,
+      "position": [
+        341.70682,
+        0.7988701,
+        748.0148
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1129267528,
+      "hashText": "COAH",
+      "manifestHash": 1212239683,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 0,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        371.07205,
+        0.3996004,
+        750.39606
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1397181769,
+      "hashText": "SGMI",
+      "manifestHash": 1229801299,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 0,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 167,
+      "angleW": 1,
+      "position": [
+        352.52026,
+        0.8001385,
+        763.8643
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1263096663,
+      "hashText": "KISW",
+      "manifestHash": 1465076043,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 0,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 320,
+      "angleW": 1,
+      "position": [
+        386.0351,
+        0.74686146,
+        748.8135
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1178947649,
+      "hashText": "FEPA",
+      "manifestHash": 1095779654,
+      "minLevel": 90,
+      "maxLevel": 109,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 15,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        376.4058,
+        0.22581339,
+        755.658
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1112883777,
+      "hashText": "BUBA",
+      "manifestHash": 1094866242,
+      "minLevel": 45,
+      "maxLevel": 45,
+      "respawnChance": 90,
+      "flags": 0,
+      "respawnTime": 15,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 268,
+      "angleW": 10,
+      "position": [
+        389.25534,
+        0.2001,
+        754.69916
+      ],
+      "radius": 0.5,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1112883777,
+      "hashText": "BUBA",
+      "manifestHash": 1094866242,
+      "minLevel": 45,
+      "maxLevel": 45,
+      "respawnChance": 90,
+      "flags": 0,
+      "respawnTime": 15,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 268,
+      "angleW": 10,
+      "position": [
+        389.97867,
+        0.20009539,
+        760.0486
+      ],
+      "radius": 0.5,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 5,
+      "hash": 1111708760,
+      "hashText": "BCTX",
+      "manifestHash": 1481917250,
+      "minLevel": 25,
+      "maxLevel": 30,
+      "respawnChance": 90,
+      "flags": 0,
+      "respawnTime": 15,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 268,
+      "angleW": 10,
+      "position": [
+        389.925,
+        0.2001,
+        757.474
+      ],
+      "radius": 0.5,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 6,
+      "hash": 1313756754,
+      "hashText": "NNVR",
+      "manifestHash": 1381387854,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 240,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 7,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 15,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        908.2839,
+        1.3621675,
+        1461.0405
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 16,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 113,
+      "angleW": 1,
+      "position": [
+        568.7918,
+        24.7,
+        299.8777
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 16,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 335,
+      "angleW": 1,
+      "position": [
+        513.2643,
+        25.7,
+        318.60776
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 16,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 45,
+      "angleW": 1,
+      "position": [
+        563.03815,
+        17.7,
+        347.05878
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 16,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 36,
+      "angleW": 1,
+      "position": [
+        569.9886,
+        25.536922,
+        298.9302
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 16,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 60,
+      "angleW": 1,
+      "position": [
+        515.4459,
+        26.116495,
+        319.05713
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 16,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        560.88336,
+        18.155384,
+        346.92636
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 270,
+      "angleW": 1,
+      "position": [
+        482.63626,
+        25.3,
+        269.61667
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 270,
+      "angleW": 1,
+      "position": [
+        537.5992,
+        18.2,
+        247.77202
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 34,
+      "angleW": 1,
+      "position": [
+        604.6237,
+        26.3,
+        264.92004
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 331,
+      "angleW": 1,
+      "position": [
+        648.9362,
+        25.8,
+        290.51706
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 331,
+      "angleW": 1,
+      "position": [
+        654.9475,
+        20.7,
+        347.82147
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 336,
+      "angleW": 1,
+      "position": [
+        687.0206,
+        25.1,
+        307.07343
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1347440449,
+      "staticTemplateId": 301392,
+      "hashText": "PPOA",
+      "manifestHash": 1095716944,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 195,
+      "angleW": 1,
+      "position": [
+        744.95764,
+        18.1,
+        283.1457
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 4036,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_all"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_decor"
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "active": true,
+            "name": "halloween_pvp_uph"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        480.0447,
+        24.938189,
+        267.91962
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 60,
+      "angleW": 1,
+      "position": [
+        539.95013,
+        18.289232,
+        246.98007
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 106,
+      "angleW": 1,
+      "position": [
+        602.823,
+        26.751858,
+        263.92148
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 180,
+      "angleW": 1,
+      "position": [
+        646.9602,
+        26.267614,
+        290.94916
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 60,
+      "angleW": 1,
+      "position": [
+        653.0968,
+        20.88892,
+        346.7975
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        687.79156,
+        25.542793,
+        306.0733
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 17,
+      "hash": 1196578115,
+      "hashText": "GRUC",
+      "manifestHash": 1129665095,
+      "minLevel": 25,
+      "maxLevel": 50,
+      "respawnChance": 50,
+      "flags": 5,
+      "respawnTime": 300,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 246,
+      "angleW": 1,
+      "position": [
+        746.51135,
+        18.668276,
+        282.55856
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 3027,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "halloween_all",
+            "active": true
+          },
+          {
+            "unknown1": 0,
+            "unknown2": 1,
+            "name": "halloween_pvp_uph",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    }
+  ]
+}

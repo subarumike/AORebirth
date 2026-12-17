@@ -1,0 +1,3136 @@
+[
+  {
+    "LayoutId": "capture-20260728-001044-00D734E2-0015F008-ffe4327ac8af0f0a",
+    "IsSelectable": true,
+    "CompatibleMissionTypes": [
+      0
+    ],
+    "SourcePlayfield2": 1437704,
+    "ExpectedGeneratorPayloadSha256": "ffe4327ac8af0f0a41a04cff7fe53ecd40c55a027f10a2cda2cd2a8fc18f1269",
+    "generatorPayload": [
+      0,
+      0,
+      199,
+      159,
+      0,
+      215,
+      52,
+      226,
+      0,
+      0,
+      0,
+      2,
+      0,
+      3,
+      0,
+      30,
+      0,
+      30,
+      0,
+      64,
+      0,
+      0,
+      1,
+      85,
+      30,
+      30,
+      30,
+      0,
+      0,
+      0,
+      10,
+      0,
+      20,
+      0,
+      0,
+      21,
+      3,
+      0,
+      97,
+      0,
+      1,
+      20,
+      1,
+      0,
+      3,
+      0,
+      2,
+      24,
+      2,
+      0,
+      22,
+      0,
+      1,
+      19,
+      1,
+      0,
+      28,
+      0,
+      5,
+      21,
+      2,
+      0,
+      13,
+      0,
+      1,
+      22,
+      3,
+      0,
+      7,
+      0,
+      4,
+      23,
+      0,
+      0,
+      59,
+      0,
+      3,
+      27,
+      2,
+      0,
+      13,
+      0,
+      0,
+      20,
+      3,
+      0,
+      11,
+      0,
+      5,
+      23,
+      2,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "BuildingIdentity": {
+      "Type": 51103,
+      "Instance": 14103778
+    },
+    "Compatibility": {
+      "MissionTypes": [
+        0
+      ],
+      "MinimumMissionQuality": 1,
+      "MaximumMissionQuality": 250
+    },
+    "Completeness": {
+      "IsSelectionComplete": true
+    },
+    "EntryPoint": {
+      "X": 1.8010254,
+      "Y": 5.01,
+      "Z": 85.01001
+    },
+    "Dynels": [
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572039
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 0.0010014286,
+          "Y": 5,
+          "Z": 85
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 0,
+        "Room": -1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "4605875d555e339f7ee372a87ea04f780dff59cf73b30326e1400d7fcda63175"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572040
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 10.000999,
+          "Y": 5.0000386,
+          "Z": 85
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 1,
+        "Room": 1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "d733efb7f237e7550f4b65c90ac363350e811cf5c7da65a017cf34281409f75f"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572041
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 25.000002,
+          "Y": 5,
+          "Z": 59.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 2,
+        "Room": 2,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "96eeb1d4f933f776a145c6171ac93897c0e772dae1bb8a0126c5ede1a0923b25"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572042
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 29.999,
+          "Y": 5,
+          "Z": 95
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 3,
+        "Room": 3,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "9a11ae6421f969bc3e15e01bb55290650a7bb9acd8454d1fbf4bacc6c5cf33a8"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572043
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 50.001,
+          "Y": 5.0001,
+          "Z": 85
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 4,
+        "Room": 4,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "14ecbff080f07087432dab84af79e686585d11b25e765accf250ee452fc5a734"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572044
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 19.999,
+          "Y": 5,
+          "Z": 75
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 5,
+        "Room": 5,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "bf94fdede4c2b595528ee84d124ef7680ea6fd12ecebeb711803b168840c7a6e"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572045
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 45,
+          "Y": 5,
+          "Z": 60.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 6,
+        "Room": 6,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "6ff9b8fcdd68077f31c8c17fb6c83ac17cab8e24929eab00358e7cabed28a1bb"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572046
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 40.001,
+          "Y": 5,
+          "Z": 65
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 7,
+        "Room": 6,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "ce3f1c2d6364d5a930cfa334d16eaebe2c9017af7fd1eef6eefe4bf3dafbe610"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572047
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 35,
+          "Y": 5,
+          "Z": 29.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 8,
+        "Room": 7,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "85d81c88e9a7fcec0ba4985c81e5f45e6b8d42aeec94f46e0b9a58e545ba77ad"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572048
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 9.999001,
+          "Y": 5,
+          "Z": 95
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 9,
+        "Room": 8,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "a71433cfca3043c734b77f8305a9ad42df2dd7c1dbad4cd0a79cb1a4e7d72907"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572049
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 55,
+          "Y": 5,
+          "Z": 69.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 10,
+        "Room": 9,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "b1d8d1954887bd43c30596c8c9efe24a36e02e79be66ba71b20da1a9b1af98ab"
+      }
+    ],
+    "Exit": {
+      "CapturedIdentity": {
+        "Type": 51016,
+        "Instance": 278572039
+      },
+      "CapturedPlayfield2": 1437704,
+      "Position": {
+        "X": 0.0010014286,
+        "Y": 5,
+        "Z": 85
+      },
+      "Heading": {
+        "X": 0,
+        "Y": 0.70710665,
+        "Z": 0,
+        "W": 0.7071069
+      },
+      "ExpectedPlacementSha256": "799bc476c07675eae0f1ac78c3d19fd3f7961bd5f23d39e36c22f7e9fc2cb8ec"
+    },
+    "ObjectiveSlots": [
+      {
+        "CapturedIdentity": {
+          "Type": 50000,
+          "Instance": 2040621921
+        },
+        "CapturedPlayfield2": 1437704,
+        "Position": {
+          "X": 67.83913,
+          "Y": 9.549564,
+          "Z": 87.201385
+        },
+        "Heading": {
+          "X": 0,
+          "Y": -0.11175128,
+          "Z": 0,
+          "W": 0.9937362
+        },
+        "ExpectedPlacementSha256": "2116db4e5004c7623730ae143bac7d9c85370f578244dfb35ff145d8f618525e",
+        "TemplateId": 26097
+      }
+    ]
+  },
+  {
+    "LayoutId": "capture-20260728-003410-00D6FC77-0016C80E-f7f00e3344bd12f2",
+    "IsSelectable": true,
+    "CompatibleMissionTypes": [
+      4
+    ],
+    "SourcePlayfield2": 1493006,
+    "ExpectedGeneratorPayloadSha256": "f7f00e3344bd12f2d7d302761403c9c5b083fc8a181417c7f2c9748da501ff59",
+    "generatorPayload": [
+      0,
+      0,
+      199,
+      159,
+      0,
+      214,
+      252,
+      119,
+      0,
+      0,
+      0,
+      2,
+      0,
+      3,
+      0,
+      30,
+      0,
+      30,
+      0,
+      64,
+      0,
+      0,
+      1,
+      85,
+      60,
+      60,
+      60,
+      0,
+      0,
+      0,
+      20,
+      0,
+      64,
+      0,
+      0,
+      12,
+      3,
+      0,
+      101,
+      0,
+      1,
+      11,
+      1,
+      0,
+      88,
+      0,
+      1,
+      8,
+      0,
+      0,
+      74,
+      0,
+      0,
+      13,
+      0,
+      0,
+      100,
+      0,
+      3,
+      12,
+      3,
+      0,
+      51,
+      0,
+      0,
+      8,
+      3,
+      0,
+      59,
+      0,
+      3,
+      8,
+      1,
+      0,
+      54,
+      0,
+      0,
+      9,
+      3,
+      0,
+      54,
+      0,
+      3,
+      9,
+      1,
+      0,
+      54,
+      0,
+      0,
+      10,
+      3,
+      0,
+      12,
+      0,
+      3,
+      10,
+      1,
+      0,
+      11,
+      0,
+      1,
+      7,
+      0,
+      0,
+      59,
+      0,
+      1,
+      11,
+      2,
+      0,
+      51,
+      0,
+      2,
+      14,
+      1,
+      0,
+      56,
+      0,
+      4,
+      11,
+      0,
+      0,
+      54,
+      0,
+      6,
+      12,
+      0,
+      0,
+      59,
+      0,
+      4,
+      15,
+      3,
+      0,
+      11,
+      0,
+      6,
+      15,
+      1,
+      0,
+      56,
+      0,
+      8,
+      13,
+      1,
+      0,
+      56,
+      0,
+      5,
+      12,
+      1,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "BuildingIdentity": {
+      "Type": 51103,
+      "Instance": 14089335
+    },
+    "Compatibility": {
+      "MissionTypes": [
+        4
+      ],
+      "MinimumMissionQuality": 1,
+      "MaximumMissionQuality": 250
+    },
+    "Completeness": {
+      "IsSelectionComplete": true
+    },
+    "EntryPoint": {
+      "X": 1.8010254,
+      "Y": 5.01,
+      "Z": 175.01001
+    },
+    "Dynels": [
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581585
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 0.0010014286,
+          "Y": 5,
+          "Z": 175
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 0,
+        "Room": -1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "fe459f43a56620044ebf567c74542338f24fb516100b410d45337dadb9f9c227"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581586
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 10.001001,
+          "Y": 5,
+          "Z": 175
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 1,
+        "Room": 1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "9deba413c8b9961c8848dbc939cee80bcabdd1606597e3251012df04ed2e0c84"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581587
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 25,
+          "Y": 5,
+          "Z": 190.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 2,
+        "Room": 2,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "2911a4be8b3f0b38a8a036257d9d2d751e5fdb80173d098963c18b05c785ee59"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581588
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 15,
+          "Y": 5,
+          "Z": 169.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 3,
+        "Room": 3,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "aca60b40a587d00e166e576a8c52c5e604303596b4c3b937cf3e8c2c0d08fb77"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581589
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 40.001,
+          "Y": 5,
+          "Z": 165
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 4,
+        "Room": 4,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "a00a23d778dd4306286139b22669815180fd16f9aae4cacb2b129aa8c39a8c3a"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581590
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 30.001,
+          "Y": 5,
+          "Z": 175
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 5,
+        "Room": 4,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "03b7049721668fc4d4bdaf18cbc6c29d60ebd7fc1e969e58da41b477e5b59d80"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581591
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 9.999001,
+          "Y": 5,
+          "Z": 215
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 6,
+        "Room": 5,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "c554f75ec4b8f038f090c126ad10428a3b9356362fd633fd621eae0299d67af8"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581592
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 30.001,
+          "Y": 5,
+          "Z": 215
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 7,
+        "Room": 6,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "e03ae5d830cb74db729f218d97682489f2a9fca7b70a8002a4aef424b6d7a04a"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581593
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 9.999001,
+          "Y": 5,
+          "Z": 205
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 8,
+        "Room": 7,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "33306173903c302c7325612ab0962ac31dcda7c59ac3e4ad9482dcd4b8bcc69d"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581594
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 30.001,
+          "Y": 5,
+          "Z": 205
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 9,
+        "Room": 8,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "592b72c9d6f802d33761792fe63d0386ee069f108d6fb18340a43c24f783f57a"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581595
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 9.999001,
+          "Y": 5,
+          "Z": 195
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 10,
+        "Room": 9,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "a0bb86a30dffc06904363b273f2adbb25d80e2a565bef65fa98e8881bbdfd18a"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581596
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 30.001,
+          "Y": 5,
+          "Z": 195
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 11,
+        "Room": 10,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "5edee68c60a05c57a974e1d5699af12098d425d36cc61333b8d530959fd59f2f"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581597
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 15,
+          "Y": 5,
+          "Z": 220.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 12,
+        "Room": 11,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "e0635733826712dc7937bfa8b0e3076d8d33c2788ccf26dcc0d30c83fa486e15"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581598
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 15.000001,
+          "Y": 5,
+          "Z": 189.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 13,
+        "Room": 12,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "76c96798f026ef31100b30216ec9ba73b536cadd05c6f6409859a9ed87db950f"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581599
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 20.001,
+          "Y": 5,
+          "Z": 155
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 14,
+        "Room": 13,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "7a9bb134cf77c544d1b63f193e2f23933d9ac940bb6290476cf3a65b38bb6da5"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581600
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 45,
+          "Y": 5,
+          "Z": 180.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 15,
+        "Room": 14,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "cbc3387a4e91e10757bcf386ed2aa1201e2e7b43f4b3342edf0fa60fd5fd0b5a"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581601
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 65,
+          "Y": 5,
+          "Z": 170.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 16,
+        "Room": 15,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "6942f3f95e16545d9573dd7eaf857ae43428d8620b8ddaece444d32b7953f343"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581602
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 49.999,
+          "Y": 5,
+          "Z": 145
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 17,
+        "Room": 16,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "e925545cedd8d30292ac12e8a10733dddd0cc23338f84fb31941ca5ed8498810"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581603
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 60.001,
+          "Y": 5,
+          "Z": 145
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 18,
+        "Room": 17,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "afb29526188286e2ab4a3e596f325de74a449f9cfeb4746087ae5998c7d5c086"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581604
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 80.001,
+          "Y": 5,
+          "Z": 165
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 19,
+        "Room": 18,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "2582972f0dd23ae2a987572a8365ccc04e410b961c28ad659d53ef90524dc75a"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278581605
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 50.001,
+          "Y": 5,
+          "Z": 175
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 20,
+        "Room": 19,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "17cecf3de830301e8e55c7304b98229386b1500ea1b44c7dc46b8d8d226340b3"
+      }
+    ],
+    "Exit": {
+      "CapturedIdentity": {
+        "Type": 51016,
+        "Instance": 278581585
+      },
+      "CapturedPlayfield2": 1493006,
+      "Position": {
+        "X": 0.0010014286,
+        "Y": 5,
+        "Z": 175
+      },
+      "Heading": {
+        "X": 0,
+        "Y": 0.70710665,
+        "Z": 0,
+        "W": 0.7071069
+      },
+      "ExpectedPlacementSha256": "73a13e449c20248b276c52faecb61cb6b9091ba7842434150822f7da93843ba4"
+    },
+    "ObjectiveSlots": [
+      {
+        "CapturedIdentity": {
+          "Type": 51018,
+          "Instance": 629591217
+        },
+        "CapturedPlayfield2": 1493006,
+        "Position": {
+          "X": 76.79999,
+          "Y": 5.0100017,
+          "Z": 167.6
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "ExpectedPlacementSha256": "fe6c14dc1ed3ca295e0a3b0372f034a4298dc29944ecc083925c06ce08757583",
+        "TemplateId": 124914
+      }
+    ]
+  },
+  {
+    "LayoutId": "capture-20260728-005042-00D6FC78-00169802-3cfe53d3a32b5067",
+    "IsSelectable": true,
+    "CompatibleMissionTypes": [
+      2
+    ],
+    "SourcePlayfield2": 1480706,
+    "ExpectedGeneratorPayloadSha256": "3cfe53d3a32b50679530bdfd5ff7572405eb8865f4ab0c13308c7bcd935bf431",
+    "generatorPayload": [
+      0,
+      0,
+      199,
+      159,
+      0,
+      214,
+      252,
+      120,
+      0,
+      0,
+      0,
+      2,
+      0,
+      3,
+      0,
+      30,
+      0,
+      30,
+      0,
+      64,
+      0,
+      0,
+      1,
+      65,
+      150,
+      150,
+      150,
+      0,
+      0,
+      0,
+      24,
+      0,
+      52,
+      0,
+      0,
+      19,
+      0,
+      0,
+      66,
+      0,
+      1,
+      19,
+      1,
+      0,
+      66,
+      0,
+      4,
+      14,
+      2,
+      0,
+      48,
+      0,
+      6,
+      22,
+      1,
+      0,
+      19,
+      0,
+      4,
+      19,
+      3,
+      0,
+      2,
+      0,
+      7,
+      20,
+      1,
+      0,
+      24,
+      0,
+      3,
+      20,
+      1,
+      0,
+      5,
+      0,
+      5,
+      22,
+      2,
+      0,
+      15,
+      0,
+      1,
+      22,
+      3,
+      0,
+      2,
+      0,
+      7,
+      19,
+      1,
+      0,
+      34,
+      0,
+      6,
+      17,
+      1,
+      0,
+      31,
+      0,
+      7,
+      13,
+      0,
+      0,
+      24,
+      0,
+      6,
+      16,
+      2,
+      0,
+      8,
+      0,
+      4,
+      18,
+      0,
+      0,
+      58,
+      0,
+      4,
+      14,
+      2,
+      0,
+      34,
+      0,
+      8,
+      21,
+      0,
+      0,
+      24,
+      0,
+      8,
+      25,
+      2,
+      0,
+      9,
+      0,
+      7,
+      21,
+      0,
+      0,
+      37,
+      0,
+      7,
+      25,
+      2,
+      0,
+      31,
+      0,
+      6,
+      25,
+      2,
+      0,
+      34,
+      0,
+      9,
+      22,
+      1,
+      0,
+      24,
+      0,
+      5,
+      23,
+      3,
+      0,
+      24,
+      0,
+      5,
+      24,
+      3,
+      0,
+      2,
+      0,
+      5,
+      20,
+      1,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "BuildingIdentity": {
+      "Type": 51103,
+      "Instance": 14089336
+    },
+    "Compatibility": {
+      "MissionTypes": [
+        2
+      ],
+      "MinimumMissionQuality": 1,
+      "MaximumMissionQuality": 250
+    },
+    "Completeness": {
+      "IsSelectionComplete": true
+    },
+    "EntryPoint": {
+      "X": 1.8010254,
+      "Y": 5.01,
+      "Z": 105.01001
+    },
+    "Dynels": [
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578065
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 0.0009999275,
+          "Y": 5,
+          "Z": 105
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 0,
+        "Room": -1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "9c49b33d28c58006ce7d56d6615d71028f76ccec2e6fa778b47cb8c18886669e"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578066
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 10.001001,
+          "Y": 5,
+          "Z": 105
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 1,
+        "Room": 1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "bfdaf75449cfae82ff5c659956cc716af2e5f56fac6dc5b70901dcf2b973473b"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578067
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 65,
+          "Y": 5,
+          "Z": 100.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 2,
+        "Room": 2,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "c1fc6bb39361a01776918e32da8cf7cb9acf6559e8cb43d19de8622273ea52e7"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578068
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 65,
+          "Y": 5,
+          "Z": 79.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 3,
+        "Room": 3,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "e5d5992b6a9d827015610ca06443caff5c8aa4988ecd439be975e87f790c952d"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578069
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 49.999,
+          "Y": 5,
+          "Z": 105
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 4,
+        "Room": 4,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "73fd76c0e5c67655e4b2dc18cf9f0ac3d304e702e1377645453887f672f85c2c"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578070
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 45,
+          "Y": 5,
+          "Z": 90.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 5,
+        "Room": 4,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "aaaac41adebeaaa9ddf27e7dee6c6b0f910aa4996432147b5c5513fbdf3d6078"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578071
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 70.001,
+          "Y": 5,
+          "Z": 95
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 6,
+        "Room": 5,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "0386f06b1e13578dd289f03f8ad418da0c0abdf2a2d3e2179b8eab1c76d9cbba"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578072
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 30.001,
+          "Y": 5,
+          "Z": 95
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 7,
+        "Room": 6,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "39c06d4dc99d8d103ee181dc1212307ef831eb8172f23afd4d84056bcc81e5a1"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578073
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 59.999,
+          "Y": 5,
+          "Z": 75
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 8,
+        "Room": 7,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "a4402e4f96bdb4f12e7692aea88b27cbb4c7127febfa209ad2eb011f93a286cd"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578074
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 50.001,
+          "Y": 5,
+          "Z": 75
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 9,
+        "Room": 7,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "f7826f8ea514cc070aaaa375652b368730fa42f464556beb97a7ae1978212e8e"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578075
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 19.999,
+          "Y": 5,
+          "Z": 75
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 10,
+        "Room": 8,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "fe9e3b22d7ced5cca45a16d7c95bd2d6570f43d90c0d05d03c353e3cf03f1438"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578076
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 70.001,
+          "Y": 5,
+          "Z": 105
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 11,
+        "Room": 9,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "111bd27bafe91f9d79e89223e9b0caa1d373426e27a96f281aa2cec081defaa2"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578077
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 60.001,
+          "Y": 5,
+          "Z": 125
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 12,
+        "Room": 10,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "0c91d03dc3d39f0d5ca60539f126fc3ee62c82f643680e71acbbdb83902e751e"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578078
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 75,
+          "Y": 5,
+          "Z": 160.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 13,
+        "Room": 11,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "7b99edb3e517e2430a486b8f9c9ba09e2f4bfa2d6265d9d73c5c0d5b0c10c34f"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578079
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 65,
+          "Y": 5,
+          "Z": 139.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 14,
+        "Room": 12,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "0a20d197bd1ca59acd226c127539618f6ec51828814a2cd08df0c134854ca22f"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578080
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 45,
+          "Y": 5,
+          "Z": 110.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 15,
+        "Room": 13,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "d0aaa4e46b8adfa7b13278bc83af74a0192f84e0dce6e3f81ad40a9c9bfbe7d0"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578081
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 45,
+          "Y": 5,
+          "Z": 119.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 16,
+        "Room": 13,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "4681d6048737ab04261d41951ae1c47f1c0234bf98d3734e4c6ff41570de8f96"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578082
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 45,
+          "Y": 5,
+          "Z": 150.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 17,
+        "Room": 14,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "658ad17bbe708215549a07e99d00c7b84dfeb319389a9b87e9cebc72e96412ef"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578083
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 85,
+          "Y": 5,
+          "Z": 80.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 18,
+        "Room": 15,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "5ed11a5f9190b14aee59ecc7b6e7cab4d78a39b780be5f7eb3d65ca69cb91db9"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578084
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 85,
+          "Y": 5,
+          "Z": 49.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 19,
+        "Room": 16,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "ad311686c46d7e04fb0e768fb479acaf32faeba9838f78c81558b2dc1e2a2dda"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578085
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 75,
+          "Y": 5,
+          "Z": 80.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 20,
+        "Room": 17,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "2422e0321533920107b9b0957548ef0b6934e115f6a90cc609cdbe9078b189d2"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578086
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 75,
+          "Y": 5,
+          "Z": 49.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 21,
+        "Room": 18,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "a3b66de5e93df1acb32692726745da1f9240c73a02b05d8c9c62de8c78d1fee2"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578087
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 65,
+          "Y": 5,
+          "Z": 49.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 22,
+        "Room": 19,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "21537d23ff0fa5255b5e149ce9b6a3c3a298e6dff05743be3be93f3387ee4c5f"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578088
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 90.001,
+          "Y": 5,
+          "Z": 75
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 23,
+        "Room": 20,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "3a71df077887ee2cc07f87f01b91f95a3bb0c2d870d91091f00e794d67f17251"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578089
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 59.999,
+          "Y": 5,
+          "Z": 65
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 24,
+        "Room": 21,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "7fdc17b7d37f47fb31b646e701840be262346c173b998e3f245fd169baec2f84"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578090
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 59.999,
+          "Y": 5,
+          "Z": 55
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 25,
+        "Room": 22,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "acc0eafee41c56b53e3c2abb9d839006bf909ad8f87f74d67405430916542110"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278578091
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 50.001,
+          "Y": 5,
+          "Z": 95
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 26,
+        "Room": 23,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "b6378ace4a5c8f9e98adfc571c2193ff6ec1db2a9f81a549aa26400ab9e8b8f6"
+      }
+    ],
+    "Exit": {
+      "CapturedIdentity": {
+        "Type": 51016,
+        "Instance": 278578065
+      },
+      "CapturedPlayfield2": 1480706,
+      "Position": {
+        "X": 0.0009999275,
+        "Y": 5,
+        "Z": 105
+      },
+      "Heading": {
+        "X": 0,
+        "Y": 0.70710665,
+        "Z": 0,
+        "W": 0.7071069
+      },
+      "ExpectedPlacementSha256": "db305feae1495f77ca9bc063d086b621b5cf23e2b208a4759fab980513945ba2"
+    },
+    "ObjectiveSlots": [
+      {
+        "CapturedIdentity": {
+          "Type": 51005,
+          "Instance": 1470891952
+        },
+        "CapturedPlayfield2": 1480706,
+        "Position": {
+          "X": 84.5,
+          "Y": 5.1,
+          "Z": 63.899994
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "ExpectedPlacementSha256": "00fc025dd684d7351e086f5f5108b9a05a191bed320d384ed66a267344ee4105",
+        "TemplateId": 40838
+      }
+    ]
+  },
+  {
+    "LayoutId": "capture-20260728-010220-00D734E5-0015F00F-e75f1326a72db6d4",
+    "IsSelectable": true,
+    "CompatibleMissionTypes": [
+      3
+    ],
+    "SourcePlayfield2": 1437711,
+    "ExpectedGeneratorPayloadSha256": "e75f1326a72db6d42ddb5ebd72320338148193e6469e70b1c30b2d8a0f6d1926",
+    "generatorPayload": [
+      0,
+      0,
+      199,
+      159,
+      0,
+      215,
+      52,
+      229,
+      0,
+      0,
+      0,
+      2,
+      0,
+      3,
+      0,
+      30,
+      0,
+      30,
+      0,
+      64,
+      0,
+      0,
+      1,
+      85,
+      30,
+      30,
+      30,
+      0,
+      0,
+      0,
+      17,
+      0,
+      19,
+      0,
+      0,
+      6,
+      3,
+      0,
+      97,
+      0,
+      1,
+      5,
+      1,
+      0,
+      36,
+      0,
+      1,
+      9,
+      3,
+      0,
+      22,
+      0,
+      1,
+      4,
+      1,
+      0,
+      100,
+      0,
+      5,
+      6,
+      3,
+      0,
+      56,
+      0,
+      1,
+      7,
+      3,
+      0,
+      14,
+      0,
+      4,
+      8,
+      1,
+      0,
+      51,
+      0,
+      0,
+      10,
+      3,
+      0,
+      12,
+      0,
+      4,
+      10,
+      1,
+      0,
+      13,
+      0,
+      0,
+      5,
+      3,
+      0,
+      11,
+      0,
+      6,
+      5,
+      0,
+      0,
+      11,
+      0,
+      8,
+      6,
+      0,
+      0,
+      11,
+      0,
+      6,
+      9,
+      3,
+      0,
+      51,
+      0,
+      8,
+      9,
+      1,
+      0,
+      11,
+      0,
+      5,
+      7,
+      3,
+      0,
+      12,
+      0,
+      10,
+      7,
+      1,
+      0,
+      12,
+      0,
+      7,
+      6,
+      1,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "BuildingIdentity": {
+      "Type": 51103,
+      "Instance": 14103781
+    },
+    "Compatibility": {
+      "MissionTypes": [
+        3
+      ],
+      "MinimumMissionQuality": 1,
+      "MaximumMissionQuality": 250
+    },
+    "Completeness": {
+      "IsSelectionComplete": true
+    },
+    "EntryPoint": {
+      "X": 1.8010254,
+      "Y": 5.01,
+      "Z": 235.01001
+    },
+    "Dynels": [
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574481
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 0.0010014286,
+          "Y": 5,
+          "Z": 235
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 0,
+        "Room": -1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "c170d41e808e24a1f31b9b6923720e8e1885b593d727dc67d9d91db8a38857e5"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574482
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 10.000999,
+          "Y": 5.0000386,
+          "Z": 235
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 1,
+        "Room": 1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "8410e9663468c7d2125a0a2849f6279b9d5f6d6b7ed64bef66b39a11c7a325ab"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574483
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 25,
+          "Y": 5,
+          "Z": 209.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 2,
+        "Room": 2,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "7cb5e0253d208c87a8cd6095bee1935dca29f18f33e4366bdb8ee38a1f927307"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574484
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 29.999,
+          "Y": 5,
+          "Z": 245
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 3,
+        "Room": 3,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "c1e933c52390102fe69d8cecb7417d887dcce8491f5d5438fe4ba39340ec98df"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574485
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 50.001,
+          "Y": 5,
+          "Z": 235
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 4,
+        "Room": 4,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "e4fdd7cb23009e33141f2d03daacf04128d91acd41f48f04d18df559075db347"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574486
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 19.999,
+          "Y": 5,
+          "Z": 225
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 5,
+        "Room": 5,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "d36fdbb56e31e9786af4207c661045173b8150c658ae3152f37c24e15af99809"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574487
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 40.001,
+          "Y": 5,
+          "Z": 215
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 6,
+        "Room": 6,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "07646b37c8201bed31b203844021d89c49f086adf475a03d20cd1fee18a25176"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574488
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 9.999001,
+          "Y": 5,
+          "Z": 195
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 7,
+        "Room": 7,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "1ca2f84d22438cd4825bf893c954456e67c2601d5002ba7e833fb3a14360bed5"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574489
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 40.001,
+          "Y": 5,
+          "Z": 195
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 8,
+        "Room": 8,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "95477c30933388545a457de9b70644fa7105a64f313c621e53c8ff20aec3cce6"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574490
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 9.999001,
+          "Y": 5,
+          "Z": 245
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 9,
+        "Room": 9,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "e59353184339fcb8d2e3b4e4123a67033aa7ed26c3871fc63dbea585f40adb9a"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574491
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 65,
+          "Y": 5,
+          "Z": 240.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 10,
+        "Room": 10,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "63f7e4362f04767b17008391ef7a06af19c03e782ce4a815400458607f2b3889"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574492
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 85,
+          "Y": 5,
+          "Z": 230.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 11,
+        "Room": 11,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "e8e5b307154c0dab3567b262c3353be75a78f39255ea1d6db28aab728d026dfd"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574493
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 69.999,
+          "Y": 5,
+          "Z": 205
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 12,
+        "Room": 12,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "c130909d8d41765b47fb4b1261713c5d86980fb6551a70b04876f7f9f0b30efa"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574494
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 80.001,
+          "Y": 5,
+          "Z": 205
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 13,
+        "Room": 13,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "3ea74a6ac387b71377f2acdb93f7b643dcf29c58e75ef756bf7ed0d556c82d58"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574495
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 59.999,
+          "Y": 5,
+          "Z": 225
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 14,
+        "Room": 14,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "49dfd3af5de1de707c1eea95442345b3cfc3a02caa4db450541e29763d3801ee"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574496
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 100.001,
+          "Y": 5,
+          "Z": 225
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 15,
+        "Room": 15,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "98efcae84e4d5d5d8d79c79f4b0f085d766ab559d6e202db9dea661b89b32785"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278574497
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 70.001,
+          "Y": 5,
+          "Z": 235
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 16,
+        "Room": 16,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "4d605cfb9133a7f17366b5b6c44aaf08ca0babb2f9a077b430704c282f8a67e8"
+      }
+    ],
+    "Exit": {
+      "CapturedIdentity": {
+        "Type": 51016,
+        "Instance": 278574481
+      },
+      "CapturedPlayfield2": 1437711,
+      "Position": {
+        "X": 0.0010014286,
+        "Y": 5,
+        "Z": 235
+      },
+      "Heading": {
+        "X": 0,
+        "Y": 0.70710665,
+        "Z": 0,
+        "W": 0.7071069
+      },
+      "ExpectedPlacementSha256": "0172799c6e328fad4f0c2cace201f3fe672c53688beba36ad0d977c767fdbc7d"
+    },
+    "ObjectiveSlots": [
+      {
+        "CapturedIdentity": {
+          "Type": 51005,
+          "Instance": 1470350742
+        },
+        "CapturedPlayfield2": 1437711,
+        "Position": {
+          "X": 67.5,
+          "Y": 5.1,
+          "Z": 230.40002
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "ExpectedPlacementSha256": "90701a10b7f85315126323ee78affa3f08f947a20ce8ee8e6eeb41ce92291bee",
+        "TemplateId": 100358
+      }
+    ]
+  },
+  {
+    "LayoutId": "capture-20260728-012547-00D734E7-0016700C-d5413273f69b018b",
+    "IsSelectable": true,
+    "CompatibleMissionTypes": [
+      1
+    ],
+    "SourcePlayfield2": 1470476,
+    "ExpectedGeneratorPayloadSha256": "d5413273f69b018b66fcd6fe31bfa7be15b338cb6cb8fd17d83f7e14c4e4be82",
+    "generatorPayload": [
+      0,
+      0,
+      199,
+      159,
+      0,
+      215,
+      52,
+      231,
+      0,
+      0,
+      0,
+      2,
+      0,
+      3,
+      0,
+      30,
+      0,
+      30,
+      0,
+      64,
+      0,
+      0,
+      1,
+      95,
+      70,
+      70,
+      70,
+      0,
+      0,
+      0,
+      13,
+      0,
+      68,
+      0,
+      28,
+      3,
+      3,
+      0,
+      76,
+      0,
+      26,
+      4,
+      2,
+      0,
+      55,
+      0,
+      24,
+      6,
+      2,
+      0,
+      55,
+      0,
+      29,
+      4,
+      3,
+      0,
+      56,
+      0,
+      28,
+      6,
+      1,
+      0,
+      5,
+      0,
+      28,
+      2,
+      0,
+      0,
+      14,
+      0,
+      27,
+      4,
+      0,
+      0,
+      9,
+      0,
+      26,
+      7,
+      2,
+      0,
+      57,
+      0,
+      24,
+      7,
+      0,
+      0,
+      10,
+      0,
+      29,
+      6,
+      2,
+      0,
+      57,
+      0,
+      28,
+      8,
+      0,
+      0,
+      14,
+      0,
+      29,
+      7,
+      1,
+      0,
+      14,
+      0,
+      27,
+      7,
+      3,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "BuildingIdentity": {
+      "Type": 51103,
+      "Instance": 14103783
+    },
+    "Compatibility": {
+      "MissionTypes": [
+        1
+      ],
+      "MinimumMissionQuality": 1,
+      "MaximumMissionQuality": 250
+    },
+    "Completeness": {
+      "IsSelectionComplete": true
+    },
+    "EntryPoint": {
+      "X": 298.19897,
+      "Y": 10.01,
+      "Z": 265.01
+    },
+    "Dynels": [
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572280
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 299.999,
+          "Y": 10,
+          "Z": 265
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 0,
+        "Room": -1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "29557ae4ed0118378ecc48b2f9ee37c208af887bea84a2afad2d5c4efb356c22"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572281
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 285,
+          "Y": 10,
+          "Z": 259.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 1,
+        "Room": 1,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "8b2144dc35cad08be495f383d1bc702c64bd069d45673d263c197717073cee6c"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572282
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 259.999,
+          "Y": 10,
+          "Z": 235
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 2,
+        "Room": 2,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "32372bd4b84453ed8a449de3bb6becabf55e1dc46221ae788f5d3cc1fde9a153"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572283
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 290.001,
+          "Y": 10,
+          "Z": 255
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 3,
+        "Room": 3,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "5de38a7240a162fb727a55e5aa671b4af160c09068e285648e95802c2c37f1bc"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572284
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 285,
+          "Y": 10,
+          "Z": 239.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 4,
+        "Room": 4,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "bb7c32e12f59e676c5c1c3364f61b794d7356ba14fa02298fae712f270708414"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572285
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 285,
+          "Y": 10,
+          "Z": 270.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 5,
+        "Room": 5,
+        "LinkedRoom": 0,
+        "ExpectedPlacementSha256": "9bf5614be072710cf35f649952c1d59ae667922500b1c7947f89186f37732055"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572286
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 275,
+          "Y": 10,
+          "Z": 250.001
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "Category": 1,
+        "Slot": 6,
+        "Room": 6,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "ba853a28ffc2ae03100bd00252a297a48a8e91850787ecb8bba481d1e0063773"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572287
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 265,
+          "Y": 10,
+          "Z": 229.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 7,
+        "Room": 7,
+        "LinkedRoom": 1,
+        "ExpectedPlacementSha256": "5a2d3bbaa065cc52fe2ec479f89f998654793576a2be3fb384738a4814e655ee"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572288
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 245,
+          "Y": 10,
+          "Z": 229.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 8,
+        "Room": 8,
+        "LinkedRoom": 2,
+        "ExpectedPlacementSha256": "47ec728193fa8df2b87a955d165599f2fb1caf4650af69555938690f68ab21d5"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572289
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 295,
+          "Y": 10,
+          "Z": 239.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 9,
+        "Room": 9,
+        "LinkedRoom": 3,
+        "ExpectedPlacementSha256": "ab27f734146de6da347b247ab37b76af4e121e35cb0e7ff7c795b9f8132b011d"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572290
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 290.001,
+          "Y": 10,
+          "Z": 235
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 10,
+        "Room": 9,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "3ad16bf8d990683e48962b3ae4ebcfe493df999f59a57a78f0d36870690ead49"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572291
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 285,
+          "Y": 10,
+          "Z": 219.999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0,
+          "W": -4.371139e-08
+        },
+        "Category": 1,
+        "Slot": 11,
+        "Room": 10,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "2f0f67bc37d86264d490c2a11a42a49ee2293efe61c009db3e9ea862e7a939fe"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572292
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 290.001,
+          "Y": 10,
+          "Z": 225
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710665,
+          "Z": 0,
+          "W": 0.7071069
+        },
+        "Category": 1,
+        "Slot": 12,
+        "Room": 11,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "12203defe9d0c87a61a8037ab7118a7e2bc0cc23802224ea180435e3faf93235"
+      },
+      {
+        "CapturedIdentity": {
+          "Type": 51016,
+          "Instance": 278572293
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 279.999,
+          "Y": 10,
+          "Z": 225
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0.70710677,
+          "Z": 0,
+          "W": -0.70710677
+        },
+        "Category": 1,
+        "Slot": 13,
+        "Room": 12,
+        "LinkedRoom": 4,
+        "ExpectedPlacementSha256": "5056ad6c6ede3aa76851332febb7b8492260993deb99a2e72bb87d2d0a35ac13"
+      }
+    ],
+    "Exit": {
+      "CapturedIdentity": {
+        "Type": 51016,
+        "Instance": 278572280
+      },
+      "CapturedPlayfield2": 1470476,
+      "Position": {
+        "X": 299.999,
+        "Y": 10,
+        "Z": 265
+      },
+      "Heading": {
+        "X": 0,
+        "Y": 0.70710677,
+        "Z": 0,
+        "W": -0.70710677
+      },
+      "ExpectedPlacementSha256": "889c8a2d61897c3b27fc2eb2818cc04bc52fe27910723b1164cf359b97503537"
+    },
+    "ObjectiveSlots": [
+      {
+        "CapturedIdentity": {
+          "Type": 50000,
+          "Instance": 2040622777
+        },
+        "CapturedPlayfield2": 1470476,
+        "Position": {
+          "X": 253.7,
+          "Y": 10.010002,
+          "Z": 231.59999
+        },
+        "Heading": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "W": 1
+        },
+        "ExpectedPlacementSha256": "5ccdcac16effe72207ebf5d8b10dbc4129501f1230ac4c7e0ed9d1d027828a32",
+        "TemplateId": 26097
+      }
+    ]
+  }
+]

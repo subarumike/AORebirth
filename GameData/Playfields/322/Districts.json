@@ -1,0 +1,2400 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 322,
+  "recordVersion": 1,
+  "formatVersion": 5,
+  "zoneCount": 55,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Ng==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "biig_room1",
+      "centre": [
+        28,
+        4.5,
+        338
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            21.873146,
+            5.1,
+            338.2043
+          ],
+          "radius": 1.52
+        },
+        {
+          "position": [
+            33.405273,
+            5.1999764,
+            340.50778
+          ],
+          "radius": 2.1
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "biig_room2",
+      "centre": [
+        60,
+        4.25,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            64.51723,
+            5.100932,
+            339.41275
+          ],
+          "radius": 1.72
+        },
+        {
+          "position": [
+            66.495834,
+            5.2000494,
+            342.8127
+          ],
+          "radius": 1.31
+        },
+        {
+          "position": [
+            53.973305,
+            5.2,
+            338.86365
+          ],
+          "radius": 2.1
+        },
+        {
+          "position": [
+            54.539536,
+            5.2,
+            329.19794
+          ],
+          "radius": 1.08
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "cave_endblock_double_l",
+      "centre": [
+        126,
+        4.8,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            125.72728,
+            4.9000006,
+            177.3572
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "cave_endblock_double_oppo",
+      "centre": [
+        72,
+        5,
+        180
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            71.26927,
+            5.1,
+            178.35617
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "cave_endblock_one",
+      "centre": [
+        48,
+        5,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            47.277206,
+            5.1,
+            175.8635
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "cave_endblock_one_bigger",
+      "centre": [
+        140,
+        5,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            139.10959,
+            5.1,
+            177.48764
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "cave_endblock_quad",
+      "centre": [
+        116,
+        4.8,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            114.59758,
+            5.1000004,
+            175.71843
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "cave_endblock_tripple",
+      "centre": [
+        94,
+        5,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            93.65936,
+            5.1,
+            176.93855
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "cave_hallway_i",
+      "centre": [
+        204,
+        4.7,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            202.44968,
+            5.5,
+            370.70905
+          ],
+          "radius": 2.71
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "cave_hallway_ll",
+      "centre": [
+        220,
+        5,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            217.90182,
+            5.2,
+            369.5562
+          ],
+          "radius": 2.08
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "cave_hallway_rl",
+      "centre": [
+        276,
+        5,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            275.15823,
+            5.100045,
+            369.83786
+          ],
+          "radius": 1.58
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "cave_hallway_t",
+      "centre": [
+        240,
+        5,
+        370
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            237.82097,
+            5.4,
+            367.90845
+          ],
+          "radius": 1.28
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "cave_hallway_x",
+      "centre": [
+        258,
+        5,
+        370
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            258.84662,
+            5.1,
+            367.7035
+          ],
+          "radius": 1.68
+        },
+        {
+          "position": [
+            254.53537,
+            5.099922,
+            371.2444
+          ],
+          "radius": 1.18
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "cave_startroom1",
+      "centre": [
+        168,
+        2.5,
+        110
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            162.12222,
+            5.1,
+            111.37946
+          ],
+          "radius": 1.484321
+        },
+        {
+          "position": [
+            169.82465,
+            3.8,
+            114.72211
+          ],
+          "radius": 0.90653163
+        },
+        {
+          "position": [
+            177.1543,
+            5.1,
+            109.174286
+          ],
+          "radius": 1.0360361
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "cave_startroom2",
+      "centre": [
+        218,
+        4.95,
+        102
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            207.95126,
+            5.3999996,
+            91.32906
+          ],
+          "radius": 2.74
+        },
+        {
+          "position": [
+            223.47543,
+            5.5,
+            96.254166
+          ],
+          "radius": 3.31
+        },
+        {
+          "position": [
+            213.02766,
+            5.5,
+            108.45715
+          ],
+          "radius": 2.4
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "cave_startroom3",
+      "centre": [
+        270,
+        5,
+        104
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            258.53088,
+            5.200008,
+            93.72222
+          ],
+          "radius": 1.9
+        },
+        {
+          "position": [
+            278.90366,
+            5.2,
+            99.86508
+          ],
+          "radius": 1.9
+        },
+        {
+          "position": [
+            264.01505,
+            5.3,
+            94.68087
+          ],
+          "radius": 2.3
+        },
+        {
+          "position": [
+            257.4632,
+            5.2001476,
+            104.84726
+          ],
+          "radius": 2.1
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "cave_startroom4",
+      "centre": [
+        326,
+        5,
+        112
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            316.87247,
+            5.2,
+            104.611145
+          ],
+          "radius": 4.34
+        },
+        {
+          "position": [
+            335.8617,
+            5.2,
+            100.50377
+          ],
+          "radius": 2.33
+        },
+        {
+          "position": [
+            325.66965,
+            5.2,
+            121.38404
+          ],
+          "radius": 3.32
+        },
+        {
+          "position": [
+            318.58328,
+            5.1,
+            115.052864
+          ],
+          "radius": 3
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "cavein",
+      "centre": [
+        28,
+        5,
+        378
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 1,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 0,
+      "respawnTime": -1,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            26.800331,
+            5.299929,
+            375.25928
+          ],
+          "radius": 1.51
+        },
+        {
+          "position": [
+            27.00595,
+            5.499993,
+            378.96222
+          ],
+          "radius": 1.61
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "dead_ends_maze",
+      "centre": [
+        154,
+        4,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            154.77817,
+            5.1,
+            328.6103
+          ],
+          "radius": 0.9
+        },
+        {
+          "position": [
+            150.97908,
+            5.2000217,
+            330.8225
+          ],
+          "radius": 1.2
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "gem_room",
+      "centre": [
+        184,
+        4.5249996,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            183.89493,
+            5.1249995,
+            374.67838
+          ],
+          "radius": 0.94
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "hallway_x_cave",
+      "centre": [
+        180,
+        5,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            181.61476,
+            5.1,
+            341.52075
+          ],
+          "radius": 0.99
+        },
+        {
+          "position": [
+            176.90955,
+            5.1999984,
+            336.7222
+          ],
+          "radius": 1.13
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "livedincave_entrance",
+      "centre": [
+        228,
+        5,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 22,
+      "name": "long_oval_room",
+      "centre": [
+        72,
+        3.75,
+        376
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            70.995,
+            5.2,
+            382.4591
+          ],
+          "radius": 2.24
+        },
+        {
+          "position": [
+            72.9633,
+            5.2,
+            370.14902
+          ],
+          "radius": 1.03
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "mine_ot_entrance",
+      "centre": [
+        202,
+        5,
+        178
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 24,
+      "name": "natural_cave",
+      "centre": [
+        130,
+        3.75,
+        338
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            129.48083,
+            5.1,
+            334.51974
+          ],
+          "radius": 1.23
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "naturalcaven_entrance",
+      "centre": [
+        256,
+        4.6000004,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 26,
+      "name": "railway_hallway",
+      "centre": [
+        104,
+        5,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            98.899536,
+            5.1001334,
+            338.36993
+          ],
+          "radius": 1.85
+        },
+        {
+          "position": [
+            109.33301,
+            5.1,
+            338.94812
+          ],
+          "radius": 2.18
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "room_with_lava",
+      "centre": [
+        140,
+        4.25,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            138.73473,
+            5.2,
+            373.20148
+          ],
+          "radius": 2.3
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "room_with_water",
+      "centre": [
+        160,
+        2.4,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            158.28891,
+            5.3,
+            371.4249
+          ],
+          "radius": 2.13
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "room1",
+      "centre": [
+        96,
+        5,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            94.85243,
+            5.2,
+            371.97278
+          ],
+          "radius": 1.51
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "room2",
+      "centre": [
+        118,
+        5,
+        374
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            117.72276,
+            5.3,
+            371.1191
+          ],
+          "radius": 1.74
+        },
+        {
+          "position": [
+            114.47779,
+            5.2,
+            376.407
+          ],
+          "radius": 0.79
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "small_oval_room",
+      "centre": [
+        52,
+        5,
+        376
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            51.23295,
+            5.0000257,
+            374.86655
+          ],
+          "radius": 2.1
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "tech_biig_room1",
+      "centre": [
+        40,
+        5,
+        226
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            34.494522,
+            5.1,
+            226.60907
+          ],
+          "radius": 3.08
+        },
+        {
+          "position": [
+            46.5064,
+            5.1,
+            228.84991
+          ],
+          "radius": 1.88
+        },
+        {
+          "position": [
+            39.86116,
+            5.1,
+            222.03235
+          ],
+          "radius": 1.91
+        },
+        {
+          "position": [
+            43.052567,
+            5.1,
+            225.34872
+          ],
+          "radius": 2.12
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "tech_biig_room2",
+      "centre": [
+        80,
+        1,
+        228
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            75.681885,
+            5.2,
+            228.42374
+          ],
+          "radius": 3.49
+        },
+        {
+          "position": [
+            84.543365,
+            1.2,
+            222.6766
+          ],
+          "radius": 0.37
+        },
+        {
+          "position": [
+            87.5656,
+            3.7000074,
+            227.39868
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            72.86095,
+            5.2,
+            234.89421
+          ],
+          "radius": 1.83
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "tech_cave_hallway_i",
+      "centre": [
+        218,
+        4.5,
+        276
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            217.32635,
+            5.1000714,
+            274.48862
+          ],
+          "radius": 1.17
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "tech_cave_hallway_ll",
+      "centre": [
+        240,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            238.76723,
+            5.1998215,
+            275.24017
+          ],
+          "radius": 1.24
+        },
+        {
+          "position": [
+            239.73915,
+            5.1999536,
+            279.35052
+          ],
+          "radius": 1.19
+        }
+      ]
+    },
+    {
+      "districtIndex": 36,
+      "name": "tech_cave_hallway_rl",
+      "centre": [
+        300,
+        4.3,
+        276
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            299.49844,
+            5,
+            275.10538
+          ],
+          "radius": 1.37
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "tech_cave_hallway_t",
+      "centre": [
+        260,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            258.12036,
+            5.1,
+            276.10406
+          ],
+          "radius": 1.85
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "tech_cave_hallway_x",
+      "centre": [
+        280,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            278.94885,
+            5.1,
+            279.66205
+          ],
+          "radius": 0.84
+        },
+        {
+          "position": [
+            276.48465,
+            5.1,
+            277.09537
+          ],
+          "radius": 1.13
+        },
+        {
+          "position": [
+            279.25192,
+            5.1,
+            275.2209
+          ],
+          "radius": 0.92
+        },
+        {
+          "position": [
+            281.6615,
+            5.1,
+            277.15817
+          ],
+          "radius": 0.6
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "tech_cavein",
+      "centre": [
+        34,
+        4.8500004,
+        280
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 40,
+      "name": "tech_dead_ends_maze",
+      "centre": [
+        186,
+        4.5,
+        226
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            187.08212,
+            5.9,
+            227.45699
+          ],
+          "radius": 1.2
+        }
+      ]
+    },
+    {
+      "districtIndex": 41,
+      "name": "tech_endroom1",
+      "centre": [
+        254,
+        5,
+        228
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            252.2841,
+            5.1,
+            226.92673
+          ],
+          "radius": 2.47
+        }
+      ]
+    },
+    {
+      "districtIndex": 42,
+      "name": "tech_endroom2",
+      "centre": [
+        282,
+        5,
+        230
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            284.19818,
+            5.1,
+            226.07405
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            278.1104,
+            5.1,
+            226.2431
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 43,
+      "name": "tech_fan_x_room",
+      "centre": [
+        200,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            199.28232,
+            5.1000276,
+            279.23593
+          ],
+          "radius": 1.09
+        },
+        {
+          "position": [
+            198.32697,
+            5.1000643,
+            276.03192
+          ],
+          "radius": 1.87
+        }
+      ]
+    },
+    {
+      "districtIndex": 44,
+      "name": "tech_hallway_x_cave",
+      "centre": [
+        216,
+        5,
+        228
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            215.27203,
+            5.1,
+            225.76141
+          ],
+          "radius": 1.27
+        }
+      ]
+    },
+    {
+      "districtIndex": 45,
+      "name": "tech_long_oval_room",
+      "centre": [
+        90,
+        4.8500004,
+        280
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            88.93303,
+            5.2,
+            283.43048
+          ],
+          "radius": 3.11
+        },
+        {
+          "position": [
+            89.243385,
+            5.3,
+            274.56818
+          ],
+          "radius": 1.66
+        }
+      ]
+    },
+    {
+      "districtIndex": 46,
+      "name": "tech_natural_cave",
+      "centre": [
+        162,
+        5,
+        228
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            161.13257,
+            5.4,
+            226.862
+          ],
+          "radius": 1.55
+        }
+      ]
+    },
+    {
+      "districtIndex": 47,
+      "name": "tech_railway_hallway",
+      "centre": [
+        124,
+        5,
+        232
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            119.97146,
+            5.1,
+            230.57214
+          ],
+          "radius": 1.27
+        },
+        {
+          "position": [
+            129.3569,
+            5.1,
+            231.55061
+          ],
+          "radius": 1.83
+        }
+      ]
+    },
+    {
+      "districtIndex": 48,
+      "name": "tech_room_with_lava",
+      "centre": [
+        160,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            161.13039,
+            5.200012,
+            275.73547
+          ],
+          "radius": 1.15
+        }
+      ]
+    },
+    {
+      "districtIndex": 49,
+      "name": "tech_room_with_water",
+      "centre": [
+        180,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            177.67389,
+            5.1,
+            275.3126
+          ],
+          "radius": 1.62
+        }
+      ]
+    },
+    {
+      "districtIndex": 50,
+      "name": "tech_room1",
+      "centre": [
+        118,
+        5,
+        280
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            115.73773,
+            5.1,
+            277.94708
+          ],
+          "radius": 2.23
+        }
+      ]
+    },
+    {
+      "districtIndex": 51,
+      "name": "tech_room2",
+      "centre": [
+        140,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            138.0477,
+            5.1,
+            275.28458
+          ],
+          "radius": 1.03
+        }
+      ]
+    },
+    {
+      "districtIndex": 52,
+      "name": "tech_small_oval_room",
+      "centre": [
+        58,
+        5,
+        278
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            57.332474,
+            5.1,
+            276.5913
+          ],
+          "radius": 2.1
+        }
+      ]
+    },
+    {
+      "districtIndex": 53,
+      "name": "cave_bossroom1",
+      "centre": [
+        54,
+        1.01,
+        138
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            52.491882,
+            1.1099999,
+            138.11356
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 54,
+      "name": "cave_bossroom2",
+      "centre": [
+        52,
+        1.01,
+        100
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            49.973625,
+            1.1099999,
+            103.013695
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

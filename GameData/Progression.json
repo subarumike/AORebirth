@@ -1,0 +1,18 @@
+{
+  "Version": 1,
+  "FirstLevel": 200,
+  "MaximumLevel": 220,
+  "XpPerSk": 1000,
+  "MaximumFaction": 50000,
+  "PoolAtMaximumLevel": true,
+  "RubikaKillResearch": false,
+  "QuestShadowKnowledge": false,
+  "DailyShadowKnowledge": true,
+  "QuestFactionScaling": true,
+  "DailyFactionScaling": true,
+  "FactionStats": {
+    "0": "GOS",
+    "1": "ClanRedeemed",
+    "2": "OTUnredeemed"
+  }
+}

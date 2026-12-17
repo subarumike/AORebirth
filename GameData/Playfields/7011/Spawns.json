@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 7011,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1397702981,
+      "hashText": "SOAE",
+      "manifestHash": 1161908051,
+      "minLevel": 220,
+      "maxLevel": 220,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 320,
+      "angleW": 1,
+      "position": [
+        99.07056,
+        2.3624468,
+        63.290363
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "agency_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1095193155,
+      "hashText": "AGRC",
+      "manifestHash": 1129465665,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 320,
+      "angleW": 1,
+      "position": [
+        100.08935,
+        2.363637,
+        76.590546
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "agency_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1246314830,
+      "hashText": "JIAN",
+      "manifestHash": 1312901450,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 265,
+      "angleW": 1,
+      "position": [
+        134.17819,
+        2.4213054,
+        88.51545
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "agency_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1095059534,
+      "hashText": "AEHN",
+      "manifestHash": 1313359169,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 84,
+      "angleW": 1,
+      "position": [
+        65.69857,
+        2.401236,
+        87.86158
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "agency_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1296843602,
+      "hashText": "MLCR",
+      "manifestHash": 1380142157,
+      "minLevel": 70,
+      "maxLevel": 70,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 73,
+      "angleW": 1,
+      "position": [
+        88.07622,
+        2.260008,
+        94.38967
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "agency_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1096106311,
+      "hashText": "AUAG",
+      "manifestHash": 1195464001,
+      "minLevel": 150,
+      "maxLevel": 150,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 320,
+      "angleW": 1,
+      "position": [
+        99.3385,
+        0.36363634,
+        74.72504
+      ],
+      "radius": 0.01,
+      "additionalPoints": [],
+      "extensions": {
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "agencydummy_all"
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      }
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1095193669,
+      "hashText": "AGTE",
+      "manifestHash": 1163151169,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        125.70732,
+        2.1840436,
+        77.11706
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

@@ -16,18 +16,13 @@ import sys
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SOURCE = (
-    REPOSITORY_ROOT
-    / "AORebirth" / "GameData" / "Missions" / "Source" / "MissionLevels.csv"
-)
+SOURCE_REPOSITORY_PATH = "GameData/Missions/Source/MissionLevels.csv"
+DEFAULT_SOURCE = REPOSITORY_ROOT / SOURCE_REPOSITORY_PATH
 DEFAULT_OUTPUT = (
     REPOSITORY_ROOT
     / "AORebirth" / "Server" / "ZoneEngine_New" / "SharedGameplay" / "Missions" / "MissionLevelGraphData.g.cs"
 )
 
-SOURCE_REPOSITORY_PATH = (
-    "AORebirth/GameData/Missions/Source/MissionLevels.csv"
-)
 UPSTREAM_ODS_FILE = "Mission_Tables_Level_Restrictions_Teaming_Levels.ods"
 UPSTREAM_ODS_SHA256 = (
     "5efdba9a2e8310253246d82a9e733d90b32bb4b360a035c157f9d81832f4a0e7"

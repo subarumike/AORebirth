@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 1902,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 3,
+  "zoneToDistrictMap": "AAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Neuters \u0027R\u0027 Us",
+      "centre": [
+        166,
+        0.00065898895,
+        216
+      ],
+      "stats": [
+        0,
+        31,
+        32,
+        33,
+        34,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

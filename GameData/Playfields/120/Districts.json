@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 120,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 36,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEB",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "NO FIGHT",
+      "centre": [
+        218,
+        30.395308,
+        254
+      ],
+      "stats": [
+        0,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "FIGHT",
+      "centre": [
+        178,
+        22.39531,
+        128
+      ],
+      "stats": [
+        12,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 2,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

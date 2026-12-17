@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1661,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 4,
+      "tileY1": 41,
+      "tileX2": 9,
+      "tileY2": 46,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        198,
+        10,
+        152
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 57
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZxkAAAAAAAAAAAAAAABoGQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABnGckhgwgAAKkhAAAAAAAAowgAAIgZySGNMmIIAAAGEYgZjTIAAAAAAAAAAAAAAAAAAIghAAAAAAAAqCEAAAAAiBnPMpNL6iEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADPMpNLAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwqbSoAAAAAAADqKQAACyptMgAArzLqKUwqAAAAAAAAAAAAAAAAEDsAAAAAAAAAAAsqLCpBAIMICyqIIcQQowhtMuUQLCpiCI0yJhmIGUwqiCEAAAAAAAAAAAAAxBAAAAAAAABBAKkhAADECCYZCypMKskh6iELKqkh6iHqIQsqTCrqIY4yrjLvOkwqAABiCMQQgggAAEEAiBkGEQAAAAAAAAAAAAAAAEwqjTJMKgsqyiEsKkwqTCptMs86CyoAAAAAbTIsKkwqAAArKgAAKypMKhA7bTIAAAAAiCGpIeohiBlnGWcZaBmIGakhyiFnGYgZqCGIGYgZaBmIGYghjjJoGUcZqSGIIQAATCqpISwqRxloGYgZqSGIGW0yySGuMgsqqSHJIQsqZxmIGQAATCpnGQAAAACoIakhZxlnGSYZqSEAAIghiBnJIQAARxkAAKkhqSGIGYgZRhloGQURiBmIGQsqiBk=",
+      "cameraAttractors": [
+        {
+          "position": [
+            196.87367,
+            13.6,
+            154.36783
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            196.87367,
+            13.6,
+            154.36783
+          ],
+          "range": 10,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

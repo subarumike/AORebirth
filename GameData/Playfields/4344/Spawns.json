@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4344,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1330201167,
+      "hashText": "OIBO",
+      "manifestHash": 1329744207,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        286.9864,
+        1.8226769,
+        137.99629
+      ],
+      "radius": 1.01,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1095324750,
+      "hashText": "AITN",
+      "manifestHash": 1314146625,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 178,
+      "angleW": 1,
+      "position": [
+        286.92145,
+        1.8448057,
+        158.32024
+      ],
+      "radius": 1.01,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

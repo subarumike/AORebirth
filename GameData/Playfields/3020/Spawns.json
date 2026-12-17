@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 3020,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1330923332,
+      "hashText": "OTGD",
+      "manifestHash": 1145525327,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 2,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 216,
+      "angleW": 30,
+      "position": [
+        113.8,
+        115,
+        150.2223
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

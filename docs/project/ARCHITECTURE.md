@@ -83,6 +83,14 @@ semantics and new shared contracts also require source review.
 
 ### GameData provider
 
+The official AORebirth repository supplies the engine and the runtime data
+for each revision. Contributors edit the root `GameData/` tree and commit
+content changes with any reader changes. [Mesh preparation](PLAYFIELD_PACKAGE_SUPPLY.md)
+restores `GameData/Playfields/<id>/Navmesh.dat` from the same revision's
+`GameData.Packed/` index and archives. The complete release manifest covers
+the resulting runtime files. Private research and extraction outputs enter the
+runtime only through reviewed changes to the official repository.
+
 The Zone composition root uses the existing GameData root and override settings
 through one GameDataContentProvider. A content module declares its ID, schema
 version, owned paths, required inputs, permitted file overrides and dependencies.
@@ -138,9 +146,9 @@ The existing Roslyn runtime content guard provides two proposed-change modes.
 On Windows, run `Tools/run_newengine_content_architecture_guard.cmd --doa-self-test`
 for focused mutation cases and `Tools/run_newengine_content_architecture_guard.cmd
 --enforce <base-sha>` for the change check. Supply the exact Git base of the
-proposal. Optionally add `--catalog-root <GameData>` for authoritative mission
+proposal. Optionally add `--catalog-root GameData` for authoritative mission
 item and NPC family resolution and `--output <report>` for structured findings.
-Keep private catalog output in the owning ignored workspace.
+Keep validation reports in the owning checkout's ignored workspace.
 
 The [local Windows validation command](../ai/WORKFLOW.md#local-validation-before-merge)
 applies the source graph and public catalog checks to the exact proposed
@@ -151,7 +159,7 @@ violation cannot reuse an inherited occurrence. Treat inherited findings as
 remediation work. The existing full-inventory modes retain their report contract.
 
 The local public-source checks cover catalog structure, recorded payload fields and declarations
-of coverage. Authoritative private hash references require the selected
+of coverage. Resolve hash references against the proposal's repository
 GameData. Production loaders and targeted tests validate the actual item
 definitions and typed protocol fields. The Roslyn checks cover documented source
 patterns and the existing project graph inventory. Semantic review remains
@@ -162,25 +170,23 @@ The contract compares fixed `GameDataPaths.ResolveFile` dependencies and PORK
 catalog declarations with the exact PR base. A newly discovered dependency needs
 runtime admission, a schema contract, and a focused production reader fixture.
 The public fixture executes the production Legacy PvP loader using synthetic
-content. The validation result identifies which changes require private review.
+content. The validation result identifies which changes require production
+reader checks.
 
-Before merging a change flagged for private review, an authorized maintainer
-reviews the exact proposed source and runs the existing catalog contract from a
-clean candidate checkout. Use the owning product checkout for the private
-profile and run storage preflight before the focused .NET validation.
+Before merging a flagged change, an authorized maintainer reviews the proposed
+revision and runs the catalog contract from its clean checkout. Prepare the
+repository GameData and follow the storage policy before focused .NET validation.
 
 ```text
 python -B Tools/runtime_catalog_contract.py --base <exact-public-base> --expected-source <reviewed-head> --authority-root <PUBLIC_PRODUCT_CHECKOUT>
 ```
 
-The command checks the authenticated current upstream and the selected canonical
-manifest, reports missing or unreconciled catalogs by path, and runs the real
-PHP PORK, Legacy PvP and NPC encounter readers. For new catalog bytes still
-awaiting governed reconciliation, pass `--catalog-root` with a private staged
-selection inside the owning profile's ignored state root. Keep the selected
-GameData, logs and exact source/content/manifest receipt in that private state.
-Run the check again if the source, content or selected manifest changes before
-merge. Keep private inputs and credentials in the owning local environment.
+The command checks the proposal base against freshly fetched public master,
+verifies the reviewed head's complete GameData manifest and runs the PHP PORK,
+Legacy PvP and NPC encounter readers. The catalog root must be the reviewed
+checkout's `GameData/` directory. The owner's ignored `.local/` directory holds
+the logs and receipt binding validation to the reviewed source and manifest.
+Repeat affected checks when inputs change before merge.
 
 ## Data Flow
 

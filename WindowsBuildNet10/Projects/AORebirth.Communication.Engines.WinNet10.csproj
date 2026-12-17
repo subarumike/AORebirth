@@ -18,7 +18,7 @@
   <ItemGroup>
     <PackageReference Include="MsgPack.Cli" Version="1.0.1" />
     <PackageReference Include="MemBus" Version="2.0.2" ExcludeAssets="all" PrivateAssets="all" NoWarn="NU1701" GeneratePathProperty="true" />
-    <Reference Include="$(NuGetPackageRoot)membus/2.0.2/lib/Net40-Client/MemBus.dll" />
+    <Reference Include="$(PkgMemBus)/lib/Net40-Client/MemBus.dll" />
   </ItemGroup>
 
   <ItemGroup>

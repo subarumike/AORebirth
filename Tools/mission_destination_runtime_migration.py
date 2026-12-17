@@ -17,7 +17,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_SHA = "0721fa8844407bf6e1462341bf46d122bda44437"
-DATA = "AORebirth/GameData/Missions/Destinations/"
+SOURCE_DATA = "AORebirth/GameData/Missions/Destinations/"
+DATA = "GameData/Missions/Destinations/"
 DISTRIBUTION = "docs/generated/missions/destination-zone-distribution/"
 OLD_FILES = ("MissionEntrancePlacements.json", "ObservedMissionDestinations.json",
              "MissionDestinationCatalogManifest.json", "MissionDestinationSelection.json")
@@ -70,7 +71,7 @@ def project():
         input_hashes[path] = digest(value)
         return value
 
-    old_bytes = {name: blob(DATA + name) for name in OLD_FILES}
+    old_bytes = {name: blob(SOURCE_DATA + name) for name in OLD_FILES}
     old = {name: json.loads(value) for name, value in old_bytes.items()}
     manifest = old["MissionDestinationCatalogManifest.json"]
     for file in manifest["Files"]:

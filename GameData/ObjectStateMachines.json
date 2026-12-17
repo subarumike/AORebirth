@@ -1,0 +1,246 @@
+{
+  "SchemaVersion": 1,
+  "Machines": [
+    {
+      "Id": 200964,
+      "InitialState": 1,
+      "InitialStateCompatibility": "INFERRED authoritative-server compatibility: activate the authored resource named by effective placed CharacterStat.StateMachine in state 1. Exact original Crypt placement-only initialization is unverified. SerializeQueuedSignals deliberately retains simultaneous signals for separate server ticks; native draining and last-mask assignment remain the default for other machines. No same-run repeated machine evaluation or source-uniqueness rule is claimed.",
+      "SerializeQueuedSignals": true,
+      "States": [
+        {
+          "Id": 0,
+          "EntrySpells": [
+            {
+              "FunctionType": 53004,
+              "Target": 0,
+              "TickCount": 1,
+              "TickInterval": 0,
+              "Metadata35": -1,
+              "Arguments": [
+                0,
+                10832
+              ],
+              "Requirements": []
+            },
+            {
+              "FunctionType": 53048,
+              "Target": 0,
+              "TickCount": 1,
+              "TickInterval": 0,
+              "Metadata35": -1,
+              "Arguments": [
+                "a corpse"
+              ],
+              "Requirements": []
+            }
+          ],
+          "SignalTimers": [],
+          "Transitions": []
+        },
+        {
+          "Id": 1,
+          "EntrySpells": [],
+          "SignalTimers": [],
+          "Transitions": [
+            {
+              "TargetState": 2,
+              "Criteria": [
+                {
+                  "Operator": 20,
+                  "Value1": 1024,
+                  "Value2": 1234567890
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Id": 2,
+          "EntrySpells": [
+            {
+              "FunctionType": 53044,
+              "Target": 2,
+              "TickCount": 1,
+              "TickInterval": 0,
+              "Metadata35": -1,
+              "Arguments": [
+                "1 more!..",
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              "Requirements": []
+            }
+          ],
+          "SignalTimers": [
+            {
+              "SignalMask": 512,
+              "OddPulseCount": 3,
+              "Criteria": []
+            }
+          ],
+          "Transitions": [
+            {
+              "TargetState": 3,
+              "Criteria": [
+                {
+                  "Operator": 20,
+                  "Value1": 1024,
+                  "Value2": 1234567890
+                }
+              ]
+            },
+            {
+              "TargetState": 1,
+              "Criteria": [
+                {
+                  "Operator": 20,
+                  "Value1": 512,
+                  "Value2": 1234567890
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Id": 3,
+          "EntrySpells": [
+            {
+              "FunctionType": 53044,
+              "Target": 2,
+              "TickCount": 1,
+              "TickInterval": 0,
+              "Metadata35": -1,
+              "Arguments": [
+                "You opened the door",
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              "Requirements": []
+            },
+            {
+              "FunctionType": 53159,
+              "Target": 0,
+              "TickCount": 1,
+              "TickInterval": 0,
+              "Metadata35": -1,
+              "Arguments": [
+                220,
+                62,
+                157,
+                136,
+                0
+              ],
+              "Requirements": []
+            },
+            {
+              "FunctionType": 53159,
+              "Target": 0,
+              "TickCount": 1,
+              "TickInterval": 400,
+              "Metadata35": -1,
+              "Arguments": [
+                220,
+                62,
+                157,
+                80,
+                0
+              ],
+              "Requirements": []
+            },
+            {
+              "FunctionType": 53159,
+              "Target": 0,
+              "TickCount": 1,
+              "TickInterval": 0,
+              "Metadata35": -1,
+              "Arguments": [
+                222,
+                62,
+                158,
+                256,
+                0
+              ],
+              "Requirements": []
+            },
+            {
+              "FunctionType": 53159,
+              "Target": 0,
+              "TickCount": 1,
+              "TickInterval": 400,
+              "Metadata35": -1,
+              "Arguments": [
+                222,
+                62,
+                158,
+                4,
+                0
+              ],
+              "Requirements": []
+            }
+          ],
+          "SignalTimers": [],
+          "Transitions": [
+            {
+              "TargetState": 1,
+              "Criteria": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "SignalPolicies": [
+    {
+      "SignalMask": 128,
+      "DoorOperations": [
+        "Unlock"
+      ],
+      "UseEnabled": null,
+      "Compatibility": "INFERRED server consumer policy supported by authored unlock text. This signal is separate from Flags/stat0. Original server implementation is unverified."
+    },
+    {
+      "SignalMask": 64,
+      "DoorOperations": [
+        "Lock"
+      ],
+      "UseEnabled": null,
+      "Compatibility": "INFERRED server consumer policy for the authored timed lock reset. This signal is separate from Flags/stat0. Original server implementation is unverified."
+    },
+    {
+      "SignalMask": 136,
+      "DoorOperations": [
+        "Unlock",
+        "Open"
+      ],
+      "UseEnabled": null,
+      "Compatibility": "INFERRED server consumer policy: unlock then open for the authored door-opening program. This signal is separate from Flags/stat0. Original server composition/order is unverified."
+    },
+    {
+      "SignalMask": 80,
+      "DoorOperations": [
+        "Close",
+        "Lock"
+      ],
+      "UseEnabled": null,
+      "Compatibility": "INFERRED server consumer policy: close then lock for the authored timed reset. This signal is separate from Flags/stat0. Original server composition/order is unverified."
+    },
+    {
+      "SignalMask": 256,
+      "DoorOperations": [],
+      "UseEnabled": false,
+      "Compatibility": "INFERRED server consumer policy: disable use until the authored enable/reset signal. Original server eligibility policy is unverified."
+    },
+    {
+      "SignalMask": 4,
+      "DoorOperations": [],
+      "UseEnabled": true,
+      "Compatibility": "INFERRED server consumer policy: enable/reset use. Original server eligibility policy is unverified."
+    }
+  ]
+}

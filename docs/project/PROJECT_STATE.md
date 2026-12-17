@@ -1,5 +1,11 @@
 # AORebirth Project State
 
+**Runtime data policy, 2026-12-14.** The official AORebirth repository owns
+engine code, `GameData/` and the packed navigation meshes in `GameData.Packed/`.
+Contributors commit content fixes there. See [development authority](DEVELOPMENT_AUTHORITY.md)
+and [mesh preparation](PLAYFIELD_PACKAGE_SUPPLY.md). Earlier entries describe the
+inputs and acceptance status of their respective revisions.
+
 IN PROGRESS, LOCAL (2026-11-17, PORK bio API): the read-only PORK-compatible export
 (characters, organizations, online members per organization) is implemented on
 `api-pork-doc` and not committed. Three engine-written change tables

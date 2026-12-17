@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 2032,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1330400335,
+      "hashText": "OLLO",
+      "manifestHash": 1330400335,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        116.864716,
+        5,
+        205.11441
+      ],
+      "radius": 0.62,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

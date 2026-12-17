@@ -265,7 +265,7 @@ namespace AORebirth.World.Collision.Tests
             string? dir = AppContext.BaseDirectory;
             while (!string.IsNullOrEmpty(dir))
             {
-                string gameData = Path.Combine(dir, "AORebirth", "GameData");
+                string gameData = Path.Combine(dir, "GameData");
                 if (File.Exists(Path.Combine(dir, "AGENTS.md")) && Directory.Exists(gameData))
                     return gameData;
 

@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 6129,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1264140626,
+      "hashText": "KYAR",
+      "manifestHash": 1380014411,
+      "minLevel": 1,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 2,
+      "respawnTime": 1,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        161.15656,
+        6.7718997,
+        104.620384
+      ],
+      "radius": 1,
+      "additionalPoints": [
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            213.36484,
+            6.5964427,
+            95.26687
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            200,
+            9.766083,
+            155
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            111.79497,
+            6.6,
+            65.82299
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            62.257027,
+            6.6,
+            114.67379
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            91.53409,
+            6.5646486,
+            105.95625
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            131.58842,
+            6.6,
+            164.48195
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            191.35947,
+            6.6,
+            134.55084
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            260,
+            6.6,
+            95
+          ],
+          "radius": 1
+        },
+        {
+          "angle": 0,
+          "angleW": 30,
+          "position": [
+            190,
+            10.168879,
+            155
+          ],
+          "radius": 1
+        }
+      ],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1279604533,
+      "hashText": "LE75",
+      "manifestHash": 892814668,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        92.26358,
+        1.4096012,
+        35.97963
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1279602737,
+      "hashText": "LE01",
+      "manifestHash": 825247052,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        92.26358,
+        1.4096012,
+        35.97963
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1279602737,
+      "hashText": "LE01",
+      "manifestHash": 825247052,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 1,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        92.26358,
+        1.4096012,
+        35.97963
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

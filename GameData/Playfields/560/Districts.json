@@ -1,0 +1,4875 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 560,
+  "recordVersion": 1,
+  "formatVersion": 7,
+  "zoneCount": 9800,
+  "zoneToDistrictMap": "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFxcXFxcXFxcXFxcXFxcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFBQUFBQUFBQUAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgXFxcXFxcXFxcXFxcXFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQUFBQUFBQUFBQUFAEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICBcXFxcXFxcXFxcXFxcXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUFBQUFBQUFBQUFBQUFAEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIFxcXFxcXFxcXFxcXFxcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQUFBQUFBsbGxsbFBQUFAEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgXFxcXFxcXFxcXFxcXFxcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFBQUFBQbGxsbGxsbFBQUFAEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICBcXFxcXFxcXFxcXFxcXFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUFBQUGxsbGxsbGxsUFBQUAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIFxcXFxcXFxcXFxcXFxcXAAAAAAAAAAAAAAALCwsLCwsLCwsAAAAAAAAAAAAAAAAAAAAAAAAAFBQUFBQbGxsbGxsbGxQUFBQBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgXFxcXFxcXFxcXFxcXFxcAAAAAAAAAAAALCxAQEBALCwsLCwsAAAAAAAAAAAAAAAAAAAAAAAAUFBQUFBsbGxsbGxsbFBQUFAEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICBcXFxcXFxcXFxcXFxcXFwAAAAAAAAALCwsLEBAQEAsLCwsLCwAAAAAAAAAAAAAAAAAAAAAAABQUFBQUGxsbGxsbGxsUFBQUAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIFxcXFxcXFxcXFxcXFxcAAAAAAAAAAAsLCwsLCwsLCwsLCwsLCwAAAAAAAAAAAAAAAAAAAAAAABQUFBQbGxsbGxsbGxQUFBQBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgXFxcXFxcXFxcXFxcXFwAAAAAAAAALCwsLCwsLBwcHCwsLCwsLCwAAAAAAAAAAAAAAAAAAAAAAFBQUFBQbGxsbGxsUFBQUFAEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICBcXFxcXFxcXFxcXFxcXAAAAAAAACwsLCwsLCwcHBwcHCwsLCwsLCwAAAAAAAAAAAAAAAAAAAAAUFBQUFBQUFBQUFBQUFBQUAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIFxcXFxcXFxcXFxcXFwAAAAAAAAALCwsLCwcHBwcHBwcHBwsLCwsLAAAAAAAAAAAAAAAAAAAAABQUFBQUFBQUFBQUFBQUFAEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgXFxcXFxcXFxcXFxcXAAAAAAAAAAsLCwsLBwcHBwcHBwcHCwsLCwsAAAAAAAAAAAAAAAAAAAAAFBQUFBQUFBQUFBQUFBQUAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAXFxcXFxcXFxcXFwAAAAAAAAAACwsLCwsHBwcHBxERBwcLCwsLCwAAAAAAAAAAAAAAAAAAAAAAFBQUFBQUFBQUFBQUFAEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAXFxcXFxcXAAAAAAAAAAAAAAALCwsLCwcHBwcHEREHBwsLCwsLAAAAAAAAAAAAAAAAAAAAAAAUFBQUFBQUFBQUFBQUAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAXFxcAAAAAAAAAAAAAAAAAAAsLCwsLBwcHBwcHBwcHCwsLCwsAAAAAAAAAAAAAAAAAAAAAABQUFBQUFBQUFBQUFAEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAACwsLCwsHBwcHBwcHBwcLCwsLCwAAAAAAAAAAAAAAAAAAAAAAABQUFBQUFBQUFAEBAQEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAALCwsLCwcHBwcHBwcHBwsLCwsLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAsLCwsLCwcHBwcHBwcHCwsLCwsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAsLCwsLCwcHBwcHCwsLCwsLCQkJCQkAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAACwsLCwsLCwcHCwsLCwsLCwsJCQkJCQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwsLCwsLCwsLCwsLCwsLCwkJCQkJAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwsLCwsLCwsLCwsLCwAACQkJCQkJCQkBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwsLCwsLCwsLCwsAAAAAAAkJCQkJCQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALCwsLCwsLAAAAAAAACQkJCQkJAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAA4ODg4ODgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJCQkJCQkBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBARkBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAODg4ODg4ODgAAAAAAAAAAAAAAAAAAAAAAAAAAAAkJCQkJCQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEZGRkBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAA4ODg4ODg4ODgAAAAAAAAAAAAAAAAAAAAAAAAAACQkJCQkJAQEBAQEBBgYGBgYGBgYBAQEBAQEBGRkZGRkZGRkBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAODg4ODg4ODg4ODgAAAA4OAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEGBgYGBgYGBgEBAQEBARkZGRkZGRkZGQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAA4ODg4ODg4ADg4ODgAODg4AAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQYGDw8PDwYGAQEBAQEBGRkZGRkZGRkDAwMBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAADg4ODg4ODgAAAA4ODg4ODgAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBBgYPDw8PBgYBAQEBAQEZGRkZGRkZGQMDAwEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAODg4ODg4OAAAADg4ODg4AAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEGBg8PDw8GBgEBAQEBAQEZGRkZGRkZAwMDAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAODg4ODg4AAAAAAA4OAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQYGDw8PDwYGAQEBAQEBAQEBAQEZGRkZAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAA4ODg4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBBgYGBgYGBgYBAQEBAQEBAQEBAQEZGRkBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBBgYGBgYBAQEBAQEBAQEBAQEBAQEZAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDAwMAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwMDAwBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAwMDAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBEhISAQEBAQEBAQEBAQEmAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWFhYWFhYAAAAAAAAMDAwMAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQESEhIBAQEBAQEBAQEBASYBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWFhYWFhYWFhYWAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBARISEgEBAQEBAQEmJiYmJiYBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAABYWFhYWFhYWFhYWFhYBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBASYmJiYmJgEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAFhYWFhYWFhYWFhYWAQEBAQEBAQEBAQEBAQEBAQEBBgYGBgYGBgYGAQEBAQEBAQEBAQEBASYmJiYmJiYmAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAABYWFhYWFhYWFhYWFhYBAQEBAQEBAQEBAQEBAQEBAQEGBgYGBgYGBgYBAQEBAQEBAQEBAQEBJiYmJiYmJiYBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAWFhYWFhYWFhYWFhYWFgEBAQEBAQEBAQEBAQEBAQEBAQYGBgYGBgYGBgEBAQEBAQEBAQEBAQEmJiYmJiYmJgEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAABYWFhYWFhYWFhYWFhYWAQEBAQEBAQEBAQEBAQEBAQEBBgYGBAQEBgYGAQEBAQEBAQEBASQkJCEhISEiIiIiIyMjAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAFhYWFhYWFhYWFhYWFhYWAQEBAQEBAQEBAQEBAQEBAQEGBgYEBAQGBgYBAQEBAQEBAQEBJCQkISEhISIiIiIjIyMBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAABYWFhYWFhYWFhYWFhYWFhYWFhYBAQEBAQEBAQEBAQEBAQYGBgQEBAYGBgEBAQEBAQEkJCQkJCQhISEhIiIiIiMjIyMjAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAExMTFhYWFhYWFhYWFhYWFhYWFhYWFgEBAQEBAQEBAQEBAQEBBgYGBgYGBgYGAQEBAQEBAQEBASQkJCEhISEiIiIiIyMjAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAATExMWFhYWFhYWFhYWFhYWFhYWFgAAAAAAAAAAAQEBAQEBAQEGBgYGBgYGBgYBAQEBAQEBAQEBJCQkISEhISIiIiIjIyMBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAABYWFhYWFhYWFhYWFhYWFhYAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEkJCQhISEhIiIiIiMjIwEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAWFhYWFhYWFhYWFhYWFhYWAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBASQkJCEhISEiIiIiIyMjAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAABYWFhYWFhYWFhYWFhYWFgAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBJCQkISEhISIiIiIjIyMBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAFhYWFhYWFhYWFhYWFgAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBISElJSUlJSUlJSIiAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAWFhYWFhYWFhYGBgYGBgAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBASEhASUlJSUlJSUlASIiAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAWFhYWFhYWBgYGBgYGBgAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBJSUlJSUlJSUBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAWFhYWBgYGDQ0NBgYGAAAAAAAAAAAdHQAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBJSUlJSUBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAFhYGBg0NDQ0NBgYAAAAAAAAAAB0dAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQElJSUlJQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYGDQ0NDQ0GBgAAAAAAHR0dHR0AAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBGBgYAQEBAQEBARwcHAEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgYNDQ0NDQYeHh4dHR0dHR0dHR0dHSAgIAAAAAAAAAAAAAABAQEBAQEBAQEBAQEYGBgYGAEBAQEcHBwcHBwBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGBgYNDQ0GBh4eHh0dHR0dHR0dHR0dICAgAAAAAAAAAAAAAAAAAQEBAQEBAQEBGBgYGBgYGAEBHBwcHBwcHAEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYGBgYGBgYGHh4eHR0dHR0dHR0dHR0gICAAAAAAAAAAAAAAAAAAAAEBAQEBARgYGBgYGBgYGAEcHBwcHBwcHAEICAgICAgICAgICAgAAAAAAAICAgIAAAAAAAAAAAAAAAAABgYGBgYGBgYeHh4eHR0dHR0dHR0dICAgIAAAAAAAAAAAAAAAAAAAAAEBAQEYGBgYGBgYGBgYARwcHBwcHBwcAQgICAgICAgICAgICAAAAAAAAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAB4eHh4eHh4eHR0gICAgICAgAAAAAAAAAAAAAAAAAAAAAAEBARgYGBgYGBgYGhoaGhocHBwcHBwBCAgICAgICAgICAgIAAAAAAACAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAHh4eHh4eHh4dICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAGBgYGBgYGBoaGhoaGhocHBwcHBwICAgICAgICAgICAgAAAAAAAICAgIAAAAAAAAAAAAAAAAAAAAAAAAAHh4eHh4eHh4eHx8gICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAYGBgYGBgYGhoaGhoaGhwcHBwcHAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4eHh4fHx8fHx8fHx8gICAgAAAAAAAAAAAAAAAAAAAAAAAAABgYGBgYGBgaGhoaGhoaHBwcHBwcCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHh4eHx8fHx8fHx8fHx8gICAGBgYGBgYGBgYGAAAAAAAAAAAAGBgYGBgYGBoaGhoaGhocHBwcHBwICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeHh4fHx8fHx8fHx8fHyAgIAYGBgYGBgYGBgYAAAAAAAAAAAAYGBgYGBgYGBoaGhoaHBwcHBwcHAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4eHh8fHx8fHx8fHx8fICAgBgYFBQUFBQUGBgAAAAAAAAAAABgYGBgYGBgYGBgBHBwcHBwcHBwcCAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHx8fHx8AAAAAAAAGBgUFBQUFBQYGAAAAAAAAAAAAGBgYGBgYGBgYGAEcHBwcHBwcHBwICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFRUVAAAAHx8AAAAAAAAAAAYGBQUFBQUFBgYAAAAAAAAAAAAYGBgYGBgYGBgYARwcHBwcHBwcAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAoKCgoKCgoKAAAAAAAAAAAVFRUVFRUVAAAfHwAAAAAAAAAABgYFBQUFBQUGBgAAAAAAAAAAABgYGBgYGBgYGAEBHBwcHBwcHBwBCAgICAgICAgICAgIAAAAAAAAAAAAAAAACgoKCgoKCgoAAAAAAAAAFRUVFRUVFRUVFQAAAAAAAAAAAAAGBgUFBQUFBQYGAAAAAAAAAAAAARgYGBgYGBgBAQEBHBwcHBwBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAKCgoKCgoKCgAAAAAAFRUVFRUVFRUVFRUAAAAAAAAAAAAAAAYGBgYGBgYGBgYAAAAAAAAAAAEBARgYGBgYGAEBAQEBHBwcHAEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAoKCgoKCgoKAAAAAAAVFRUVFRUVFRUVFRUAAAAAAAAAAAAABgYGBgYGBgYGBgAAAAAAAAAAAQEBGBgYGBgBAQEBAQEBHBwBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAACgoKCgoKCgoAAAAAABUVFRUVFRUVFRUVFRUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBGBgYAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAKCgoKCgoKCgAAAAAAFRUVFRUVFRUVFRUVFQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAoKCgoKCgoKAAAAAAAVFRUVFRUVFRUVFRUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAACgoKCgoKCgoAAAAAABUVFRUVFRUVFRUVFRUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAKCgoKCgoKCgAAAAAAFRUVFRUVFRUVFRUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAoKCgoKCgoKAAAAAAAAABUVFRUVFRUVFRUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAACgoKCgoKCgoAAAAAAAAAAAAVFRUVFRUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgAAAAAAAAAAAAAAAAKCgoKCgoKCgAAAAAAAAAAAAAVFRUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAAAAAAAAAAAAAAAAAoKCgoKCgoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAgICAgICAgICAgIAAAAAAAAAAAAAAAACgoKCgoKCgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Mort Desert",
+      "centre": [
+        1220,
+        28.6,
+        1900
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1095652686,
+          "hashText": "ANUN",
+          "count": 190
+        },
+        {
+          "hash": 1129074497,
+          "hashText": "CLOA",
+          "count": 25
+        },
+        {
+          "hash": 1129918516,
+          "hashText": "CY04",
+          "count": 10
+        },
+        {
+          "hash": 1129918517,
+          "hashText": "CY05",
+          "count": 10
+        },
+        {
+          "hash": 1129918518,
+          "hashText": "CY06",
+          "count": 10
+        },
+        {
+          "hash": 1129918519,
+          "hashText": "CY07",
+          "count": 10
+        },
+        {
+          "hash": 1129918520,
+          "hashText": "CY08",
+          "count": 10
+        },
+        {
+          "hash": 1129918521,
+          "hashText": "CY09",
+          "count": 10
+        },
+        {
+          "hash": 1129918768,
+          "hashText": "CY10",
+          "count": 10
+        },
+        {
+          "hash": 1129918769,
+          "hashText": "CY11",
+          "count": 10
+        },
+        {
+          "hash": 1129918770,
+          "hashText": "CY12",
+          "count": 10
+        },
+        {
+          "hash": 1146236977,
+          "hashText": "DR01",
+          "count": 2
+        },
+        {
+          "hash": 1146236978,
+          "hashText": "DR02",
+          "count": 1
+        },
+        {
+          "hash": 1163014193,
+          "hashText": "ER01",
+          "count": 10
+        },
+        {
+          "hash": 1163014194,
+          "hashText": "ER02",
+          "count": 5
+        },
+        {
+          "hash": 1163014195,
+          "hashText": "ER03",
+          "count": 2
+        },
+        {
+          "hash": 1196765233,
+          "hashText": "GU01",
+          "count": 10
+        },
+        {
+          "hash": 1196765234,
+          "hashText": "GU02",
+          "count": 5
+        },
+        {
+          "hash": 1196765235,
+          "hashText": "GU03",
+          "count": 2
+        },
+        {
+          "hash": 1196765236,
+          "hashText": "GU04",
+          "count": 1
+        },
+        {
+          "hash": 1211250226,
+          "hashText": "H262",
+          "count": 10
+        },
+        {
+          "hash": 1211250487,
+          "hashText": "H277",
+          "count": 10
+        },
+        {
+          "hash": 1211381043,
+          "hashText": "H453",
+          "count": 5
+        },
+        {
+          "hash": 1211445299,
+          "hashText": "H503",
+          "count": 10
+        },
+        {
+          "hash": 1211577906,
+          "hashText": "H762",
+          "count": 10
+        },
+        {
+          "hash": 1211642417,
+          "hashText": "H821",
+          "count": 5
+        },
+        {
+          "hash": 1296969785,
+          "hashText": "MN09",
+          "count": 60
+        },
+        {
+          "hash": 1297756215,
+          "hashText": "MZ07",
+          "count": 20
+        },
+        {
+          "hash": 1297756216,
+          "hashText": "MZ08",
+          "count": 1
+        },
+        {
+          "hash": 1347767119,
+          "hashText": "PUKO",
+          "count": 25
+        },
+        {
+          "hash": 1396781110,
+          "hashText": "SA06",
+          "count": 1
+        },
+        {
+          "hash": 1396786245,
+          "hashText": "SADE",
+          "count": 150
+        },
+        {
+          "hash": 1397502007,
+          "hashText": "SL07",
+          "count": 20
+        },
+        {
+          "hash": 1398222899,
+          "hashText": "SW03",
+          "count": 60
+        },
+        {
+          "hash": 1448423476,
+          "hashText": "VU04",
+          "count": 50
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 100
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            373.1751,
+            27.253794,
+            1030.3087
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            389.24078,
+            33.302948,
+            1577.9265
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            410.24564,
+            32.965195,
+            2173.987
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            693.7109,
+            19.514902,
+            2666.5818
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            733.5891,
+            23.08654,
+            2226.5505
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            929.6557,
+            14.56567,
+            745.90955
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1909.5692,
+            17.723293,
+            402.24377
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2330.5017,
+            24.585512,
+            486.40015
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2294.2688,
+            41.57322,
+            2793.5283
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2589.2163,
+            37.94744,
+            3001.9102
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2437.8025,
+            25.212307,
+            817.6104
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2410.3054,
+            21.709322,
+            618.0465
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2430.4568,
+            23.041983,
+            370.12695
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2221.7776,
+            22.052782,
+            638.1893
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2165.4666,
+            36.64889,
+            3550.0427
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1957.6744,
+            17.926693,
+            965.7574
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1929.5477,
+            22.560648,
+            586.7009
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1158.5934,
+            15.337487,
+            394.74774
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1146.0287,
+            16.197231,
+            1306.1663
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1157.7108,
+            27.226498,
+            3182.3022
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1105.7053,
+            35.716263,
+            3414.3872
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1113.7349,
+            34.113358,
+            3689.8684
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1033.224,
+            25.347086,
+            2873.899
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1157.9452,
+            28.182865,
+            1882.2899
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            733.58026,
+            18.104975,
+            858.0975
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            870.78894,
+            20.000101,
+            2410.364
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            769.8123,
+            21.51763,
+            2903.0857
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            561.75024,
+            28.545425,
+            2342.1553
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            757.8013,
+            26.839748,
+            2046.2976
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            765.6049,
+            20.125729,
+            1238.3486
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            505.68158,
+            25.84671,
+            1170.0231
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            537.5963,
+            25.141123,
+            1754.1954
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            817.717,
+            18.828402,
+            2566.1494
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            326.06674,
+            33.39941,
+            2582.0269
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            325.6679,
+            20.088324,
+            3081.9822
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            350.0925,
+            11.3825445,
+            3434.102
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            505.72394,
+            20.343842,
+            3266.0864
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            902.0086,
+            34.657253,
+            2985.703
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1149.7256,
+            30.163088,
+            2978.0166
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1689.9464,
+            34.469444,
+            2450.4087
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1941.952,
+            32.78924,
+            2585.8813
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2393.5017,
+            35.387882,
+            3542.254
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2465.4346,
+            44.413185,
+            2862.1414
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2701.7966,
+            40.409782,
+            3218.4165
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            530.1168,
+            19.304464,
+            885.9127
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            533.34235,
+            34.227337,
+            1426.2859
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            521.69147,
+            35.626694,
+            2058.4468
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            525.4931,
+            32.507126,
+            2605.5771
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            526.24506,
+            28.438839,
+            3557.739
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            906.26904,
+            42.334415,
+            3133.8987
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            889.68567,
+            19.968668,
+            2757.7866
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            881.89954,
+            23.851034,
+            2133.3586
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            889.8804,
+            24.294119,
+            1729.9554
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            909.63184,
+            12.762997,
+            1001.62897
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            909.3084,
+            13.610773,
+            386.61954
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1417.7349,
+            23.209743,
+            309.36145
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1406.0635,
+            11.703274,
+            1385.849
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1394.3413,
+            21.717297,
+            1698.3422
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1533.6658,
+            25.733255,
+            2642.1067
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1380.811,
+            22.882448,
+            3025.647
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1385.7831,
+            31.421793,
+            3638.4604
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1869.7711,
+            37.349606,
+            3630.1345
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1901.1732,
+            38.69792,
+            3346.1553
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1865.4761,
+            35.470085,
+            2405.5847
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1654.204,
+            29.991837,
+            1530.8728
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1730.2043,
+            17.222452,
+            1282.166
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1710.0421,
+            18.973862,
+            378.5669
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2198.0344,
+            25.791336,
+            350.3374
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2206.1377,
+            27.119242,
+            894.12256
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2161.634,
+            41.970818,
+            2897.7048
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2153.9512,
+            45.50254,
+            3698.1606
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2662.3398,
+            29.72256,
+            3685.2659
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2705.7395,
+            30.926811,
+            3442.1758
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2717.8245,
+            34.844242,
+            2946.5781
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            550.55634,
+            33.59996,
+            2753.0527
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1087.0228,
+            33.486984,
+            3638.4436
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            525.75934,
+            32.706947,
+            2336.1038
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1914.8834,
+            33.714676,
+            2404.8542
+          ],
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "Mort Wastelands Big",
+      "centre": [
+        2900,
+        31,
+        1820
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1095652686,
+          "hashText": "ANUN",
+          "count": 190
+        },
+        {
+          "hash": 1129923151,
+          "hashText": "CYBO",
+          "count": 10
+        },
+        {
+          "hash": 1211119159,
+          "hashText": "H067",
+          "count": 10
+        },
+        {
+          "hash": 1211249713,
+          "hashText": "H241",
+          "count": 5
+        },
+        {
+          "hash": 1211250487,
+          "hashText": "H277",
+          "count": 10
+        },
+        {
+          "hash": 1211578419,
+          "hashText": "H783",
+          "count": 5
+        },
+        {
+          "hash": 1330791758,
+          "hashText": "OREN",
+          "count": 40
+        },
+        {
+          "hash": 1346980937,
+          "hashText": "PILI",
+          "count": 5
+        },
+        {
+          "hash": 1396786245,
+          "hashText": "SADE",
+          "count": 40
+        },
+        {
+          "hash": 1397637451,
+          "hashText": "SNAK",
+          "count": 40
+        },
+        {
+          "hash": 1397770564,
+          "hashText": "SPID",
+          "count": 130
+        },
+        {
+          "hash": 1398034254,
+          "hashText": "STON",
+          "count": 80
+        },
+        {
+          "hash": 1398222899,
+          "hashText": "SW03",
+          "count": 20
+        },
+        {
+          "hash": 1463898692,
+          "hashText": "WARD",
+          "count": 5
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1754.2993,
+            37.307854,
+            2090.4436
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1909.3981,
+            36.682877,
+            1489.7148
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2042.4272,
+            36.80208,
+            1589.1653
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2133.8052,
+            36.451393,
+            1973.8385
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2138.142,
+            36.307205,
+            2257.7683
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2785.9653,
+            30.416164,
+            1386.2866
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2517.9011,
+            29.654055,
+            1214.117
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2185.8723,
+            36.735374,
+            1162.3038
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2290.3237,
+            36.520683,
+            1346.1467
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2245.7285,
+            35.733738,
+            1518.1298
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2350.1824,
+            35.805595,
+            1829.9275
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2362.0122,
+            36.48427,
+            2497.7322
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2921.9863,
+            27.61315,
+            2613.7527
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2889.7563,
+            31.024466,
+            2458.1553
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2921.9167,
+            35.569828,
+            2077.826
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2934.0305,
+            34.990902,
+            1766.0924
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2917.5388,
+            31.713778,
+            1177.7264
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3153.4907,
+            20.4001,
+            382.1084
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3161.5125,
+            20.187475,
+            601.76495
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3202.1458,
+            26.80578,
+            853.69806
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3173.7717,
+            32.4001,
+            1078.9661
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3181.8699,
+            31.000103,
+            1305.8099
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3210.6162,
+            30.441729,
+            1862.5103
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3369.766,
+            30.382229,
+            2630.1235
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3390.681,
+            32.033737,
+            1742.0082
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3393.4426,
+            33.6001,
+            1498.0046
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3357.8381,
+            34.093376,
+            1269.8655
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3353.9626,
+            33.698235,
+            1090.0172
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3354.4822,
+            29.812222,
+            878.44006
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3353.8318,
+            25.185848,
+            694.1425
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3346.207,
+            28.510452,
+            485.8167
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3356.981,
+            18.416277,
+            298.09515
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3562.6072,
+            17.911997,
+            802.4224
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3553.8132,
+            36.057392,
+            994.95905
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3545.3965,
+            32.4001,
+            1197.8344
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3537.8306,
+            29.908571,
+            1385.9801
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3562.0781,
+            31.406618,
+            1589.7915
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3558.2175,
+            34.6001,
+            1793.9663
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3557.5156,
+            32.488613,
+            1998.1273
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3585.7288,
+            22.494497,
+            2366.112
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3614.3118,
+            22.545645,
+            2494.3057
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3593.678,
+            24.68744,
+            2661.7124
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2602.3708,
+            37.795425,
+            2621.9739
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2738.0662,
+            35.600273,
+            2689.866
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2814.0076,
+            35.945816,
+            2806.221
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3618.0764,
+            28.186087,
+            3282.1401
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3377.468,
+            24.8735,
+            3290.4448
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2889.8533,
+            42.42111,
+            3330.2732
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2914.277,
+            41.308426,
+            3473.6887
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3102.4265,
+            32.835197,
+            3450.9006
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3305.9092,
+            31.326529,
+            3469.4714
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3466.1748,
+            29.10602,
+            3473.8816
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3506.067,
+            32.118618,
+            3622.3704
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3366.2217,
+            31.11818,
+            3641.6384
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3138.2297,
+            36.288628,
+            3642.1116
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2966.0964,
+            36.6001,
+            3646.312
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2295.2654,
+            34.458073,
+            1312.8408
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            3576.2832,
+            35.922543,
+            996.7756
+          ],
+          "radius": 7.36
+        },
+        {
+          "position": [
+            1925.5945,
+            36.905167,
+            2095.148
+          ],
+          "radius": 21.57
+        },
+        {
+          "position": [
+            3078.49,
+            39.10993,
+            2047.1543
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "An Oasis in the Desert",
+      "centre": [
+        540,
+        32.600002,
+        2860
+      ],
+      "stats": [
+        2,
+        65535,
+        1,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 50,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1111633969,
+          "hashText": "BB01",
+          "count": 7
+        },
+        {
+          "hash": 1112682546,
+          "hashText": "BR02",
+          "count": 5
+        },
+        {
+          "hash": 1211183929,
+          "hashText": "H139",
+          "count": 1
+        },
+        {
+          "hash": 1211511094,
+          "hashText": "H616",
+          "count": 2
+        },
+        {
+          "hash": 1211512633,
+          "hashText": "H679",
+          "count": 2
+        },
+        {
+          "hash": 1280978995,
+          "hashText": "LZ03",
+          "count": 8
+        },
+        {
+          "hash": 1381249080,
+          "hashText": "RT08",
+          "count": 5
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 6
+        },
+        {
+          "id": 3,
+          "value": 4
+        },
+        {
+          "id": 5,
+          "value": 2
+        },
+        {
+          "id": 6,
+          "value": 10
+        },
+        {
+          "id": 8,
+          "value": 2
+        },
+        {
+          "id": 9,
+          "value": 2
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            496.44537,
+            32.688225,
+            2958.4106
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            457.6813,
+            32.178696,
+            2901.8906
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            453.83496,
+            32.67128,
+            2818.5764
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "Wastelands Oasis East",
+      "centre": [
+        3260,
+        28.6,
+        1500
+      ],
+      "stats": [
+        2,
+        65535,
+        1,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 61,
+      "npcMaxLevel": 100,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1211381303,
+          "hashText": "H467",
+          "count": 2
+        },
+        {
+          "hash": 1211381810,
+          "hashText": "H482",
+          "count": 2
+        },
+        {
+          "hash": 1211641911,
+          "hashText": "H807",
+          "count": 1
+        },
+        {
+          "hash": 1397633332,
+          "hashText": "SN14",
+          "count": 8
+        },
+        {
+          "hash": 1397961009,
+          "hashText": "SS11",
+          "count": 7
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 4
+        },
+        {
+          "id": 2,
+          "value": 2
+        },
+        {
+          "id": 3,
+          "value": 2
+        },
+        {
+          "id": 4,
+          "value": 2
+        },
+        {
+          "id": 5,
+          "value": 2
+        },
+        {
+          "id": 6,
+          "value": 10
+        },
+        {
+          "id": 7,
+          "value": 2
+        },
+        {
+          "id": 8,
+          "value": 2
+        },
+        {
+          "id": 9,
+          "value": 2
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            3218.06,
+            28.903103,
+            1537.3622
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3301.797,
+            32.2001,
+            1453.999
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3301.7527,
+            31.375368,
+            1537.7947
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3218.6013,
+            30.530167,
+            1454.0566
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "Monstercrater 2",
+      "centre": [
+        2420,
+        32.8,
+        2180
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 4,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1179398194,
+          "hashText": "FL02",
+          "count": 10
+        },
+        {
+          "hash": 1211117623,
+          "hashText": "H007",
+          "count": 1
+        },
+        {
+          "hash": 1381118008,
+          "hashText": "RR08",
+          "count": 13
+        },
+        {
+          "hash": 1396781113,
+          "hashText": "SA09",
+          "count": 1
+        },
+        {
+          "hash": 1397633333,
+          "hashText": "SN15",
+          "count": 12
+        },
+        {
+          "hash": 1397961010,
+          "hashText": "SS12",
+          "count": 13
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 10
+        },
+        {
+          "id": 5,
+          "value": 3
+        },
+        {
+          "id": 7,
+          "value": 3
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            2426.318,
+            32.0001,
+            2161.704
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2413.6736,
+            32.0001,
+            2145.503
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2397.8633,
+            32.800102,
+            2173.8389
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2410.1829,
+            32.800102,
+            2222.068
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2462.655,
+            32.390163,
+            2189.848
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "Monstercrater Mantis",
+      "centre": [
+        2300,
+        17.800001,
+        3180
+      ],
+      "stats": [
+        5,
+        65535,
+        6,
+        65535,
+        14,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 61,
+      "npcMaxLevel": 193,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 95,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1211314742,
+          "hashText": "H326",
+          "count": 2
+        },
+        {
+          "hash": 1211445808,
+          "hashText": "H520",
+          "count": 2
+        },
+        {
+          "hash": 1296969783,
+          "hashText": "MN07",
+          "count": 13
+        },
+        {
+          "hash": 1296969784,
+          "hashText": "MN08",
+          "count": 5
+        },
+        {
+          "hash": 1296969785,
+          "hashText": "MN09",
+          "count": 8
+        },
+        {
+          "hash": 1296970032,
+          "hashText": "MN10",
+          "count": 5
+        },
+        {
+          "hash": 1296970033,
+          "hashText": "MN11",
+          "count": 8
+        },
+        {
+          "hash": 1296970034,
+          "hashText": "MN12",
+          "count": 1
+        },
+        {
+          "hash": 1297756213,
+          "hashText": "MZ05",
+          "count": 10
+        },
+        {
+          "hash": 1297756214,
+          "hashText": "MZ06",
+          "count": 10
+        },
+        {
+          "hash": 1297756215,
+          "hashText": "MZ07",
+          "count": 5
+        },
+        {
+          "hash": 1297756216,
+          "hashText": "MZ08",
+          "count": 1
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 5
+        },
+        {
+          "id": 5,
+          "value": 3
+        },
+        {
+          "id": 7,
+          "value": 3
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            2406,
+            12.385086,
+            3182.3005
+          ],
+          "radius": 6
+        },
+        {
+          "position": [
+            2352.105,
+            11.4001,
+            3093.8032
+          ],
+          "radius": 6
+        },
+        {
+          "position": [
+            2239.2986,
+            12.365787,
+            3129.3384
+          ],
+          "radius": 6
+        },
+        {
+          "position": [
+            2297.2544,
+            19.317728,
+            3234.0781
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2247.2603,
+            16.479128,
+            3194.05
+          ],
+          "radius": 6
+        },
+        {
+          "position": [
+            2365.5518,
+            15.525955,
+            3242.2874
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "Craterwall Surrounding",
+      "centre": [
+        2260,
+        36.2,
+        2300
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 10,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 7,
+      "name": "Mort Crater",
+      "centre": [
+        1420,
+        5,
+        860
+      ],
+      "stats": [
+        10,
+        65535,
+        1,
+        65535,
+        10,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 27,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 95,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1129459762,
+          "hashText": "CR02",
+          "count": 10
+        },
+        {
+          "hash": 1129459763,
+          "hashText": "CR03",
+          "count": 10
+        },
+        {
+          "hash": 1129459764,
+          "hashText": "CR04",
+          "count": 2
+        },
+        {
+          "hash": 1129918777,
+          "hashText": "CY19",
+          "count": 5
+        },
+        {
+          "hash": 1179398196,
+          "hashText": "FL04",
+          "count": 23
+        },
+        {
+          "hash": 1211117620,
+          "hashText": "H004",
+          "count": 2
+        },
+        {
+          "hash": 1211117623,
+          "hashText": "H007",
+          "count": 2
+        },
+        {
+          "hash": 1211117872,
+          "hashText": "H010",
+          "count": 1
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 5,
+          "value": 5
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1553.7507,
+            9.025027,
+            1023.07947
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1288.1936,
+            8.8001,
+            745.2711
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1254.0947,
+            10.4001,
+            903.54565
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1487.2521,
+            8.4001,
+            1041.6389
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1366.2212,
+            9.866921,
+            916.3238
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1359.3022,
+            8.648416,
+            767.0337
+          ],
+          "radius": 5
+        },
+        {
+          "position": [
+            1557.6445,
+            10.504495,
+            873.3115
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1375.913,
+            13.638144,
+            1072.0217
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1443.3129,
+            15.240229,
+            661.6418
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "Border Area",
+      "centre": [
+        3700,
+        36.600002,
+        2020
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 9,
+      "name": "Sentinel Shops",
+      "centre": [
+        1940,
+        36.2,
+        1220
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1129197624,
+          "hashText": "CN08",
+          "count": 1
+        },
+        {
+          "hash": 1211117623,
+          "hashText": "H007",
+          "count": 2
+        },
+        {
+          "hash": 1211118130,
+          "hashText": "H022",
+          "count": 1
+        },
+        {
+          "hash": 1211119159,
+          "hashText": "H067",
+          "count": 2
+        },
+        {
+          "hash": 1211119666,
+          "hashText": "H082",
+          "count": 2
+        },
+        {
+          "hash": 1211119927,
+          "hashText": "H097",
+          "count": 2
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 5
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1860.7703,
+            43.4001,
+            1148.4982
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1904.0177,
+            28.077814,
+            1170.8702
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1933.4342,
+            36.5998,
+            1247.1836
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2033.264,
+            40.650906,
+            1332.6799
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1881.8828,
+            39.48252,
+            1350.5537
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1875.2439,
+            28.236582,
+            1216.601
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1925.9594,
+            26.75178,
+            1062.3745
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1768.3486,
+            24.97405,
+            1051.304
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1790.4404,
+            19.531033,
+            1176.8243
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1958.7068,
+            39.893703,
+            1373.064
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            1852.5647,
+            44.04935,
+            1074.7194
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "Mort Wastelands Small",
+      "centre": [
+        900,
+        39.2,
+        3500
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 95,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1211117623,
+          "hashText": "H007",
+          "count": 5
+        },
+        {
+          "hash": 1211118130,
+          "hashText": "H022",
+          "count": 5
+        },
+        {
+          "hash": 1211118391,
+          "hashText": "H037",
+          "count": 5
+        },
+        {
+          "hash": 1211381042,
+          "hashText": "H452",
+          "count": 5
+        },
+        {
+          "hash": 1396781108,
+          "hashText": "SA04",
+          "count": 8
+        },
+        {
+          "hash": 1397502003,
+          "hashText": "SL03",
+          "count": 2
+        },
+        {
+          "hash": 1398030670,
+          "hashText": "STAN",
+          "count": 60
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 10
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            769.5123,
+            36.30042,
+            3249.9692
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            998.03955,
+            41.961113,
+            3262.39
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            909.7781,
+            41.409866,
+            3350.3196
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            982.08795,
+            40.913223,
+            3454.2625
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            798.4314,
+            39.811123,
+            3481.7893
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            937.9101,
+            39.606297,
+            3625.8481
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            814.19446,
+            40.11425,
+            3661.336
+          ],
+          "radius": 8
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "Mort Craterwall",
+      "centre": [
+        1620,
+        10.8,
+        900
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1129923151,
+          "hashText": "CYBO",
+          "count": 25
+        },
+        {
+          "hash": 1211446320,
+          "hashText": "H540",
+          "count": 4
+        },
+        {
+          "hash": 1211577141,
+          "hashText": "H735",
+          "count": 3
+        },
+        {
+          "hash": 1211577909,
+          "hashText": "H765",
+          "count": 1
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 12,
+          "value": 1
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1709.3286,
+            46.98136,
+            930.3049
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1458.7609,
+            41.286274,
+            571.4827
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1614.3927,
+            42.974297,
+            590.04114
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1133.9238,
+            44.79382,
+            824.16956
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1246.9073,
+            44.885113,
+            640.4945
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1479.3273,
+            48.017822,
+            1163.182
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1193.6055,
+            48.44053,
+            1046.6415
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1629.0984,
+            45.446278,
+            1115.1016
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1710.006,
+            47.309982,
+            757.80237
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1313.2793,
+            46.14483,
+            1126.084
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "Wastelands Oasis West",
+      "centre": [
+        1780,
+        32.8,
+        1820
+      ],
+      "stats": [
+        2,
+        65535,
+        1,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 61,
+      "npcMaxLevel": 100,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1211250487,
+          "hashText": "H277",
+          "count": 2
+        },
+        {
+          "hash": 1211315250,
+          "hashText": "H342",
+          "count": 1
+        },
+        {
+          "hash": 1211381303,
+          "hashText": "H467",
+          "count": 2
+        },
+        {
+          "hash": 1397633332,
+          "hashText": "SN14",
+          "count": 8
+        },
+        {
+          "hash": 1397961009,
+          "hashText": "SS11",
+          "count": 7
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 4
+        },
+        {
+          "id": 2,
+          "value": 2
+        },
+        {
+          "id": 3,
+          "value": 2
+        },
+        {
+          "id": 4,
+          "value": 2
+        },
+        {
+          "id": 5,
+          "value": 2
+        },
+        {
+          "id": 6,
+          "value": 10
+        },
+        {
+          "id": 7,
+          "value": 2
+        },
+        {
+          "id": 8,
+          "value": 2
+        },
+        {
+          "id": 9,
+          "value": 2
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1742.307,
+            31.08475,
+            1778.2604
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1850.114,
+            31.854336,
+            1777.9137
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1737.6637,
+            33.61309,
+            1894.1554
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1849.9835,
+            36.482193,
+            1893.6418
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "The Green Mask",
+      "centre": [
+        1300,
+        35,
+        2660
+      ],
+      "stats": [
+        2,
+        65535,
+        5,
+        65535,
+        7,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 100,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 50,
+      "respawnTime": 30,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1111633971,
+          "hashText": "BB03",
+          "count": 5
+        },
+        {
+          "hash": 1112682546,
+          "hashText": "BR02",
+          "count": 5
+        },
+        {
+          "hash": 1211380025,
+          "hashText": "H419",
+          "count": 3
+        },
+        {
+          "hash": 1280978995,
+          "hashText": "LZ03",
+          "count": 5
+        },
+        {
+          "hash": 1280978998,
+          "hashText": "LZ06",
+          "count": 2
+        },
+        {
+          "hash": 1381249080,
+          "hashText": "RT08",
+          "count": 5
+        },
+        {
+          "hash": 1397567541,
+          "hashText": "SM05",
+          "count": 5
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 5
+        },
+        {
+          "id": 2,
+          "value": 3
+        },
+        {
+          "id": 3,
+          "value": 5
+        },
+        {
+          "id": 5,
+          "value": 5
+        },
+        {
+          "id": 6,
+          "value": 5
+        },
+        {
+          "id": 8,
+          "value": 5
+        },
+        {
+          "id": 9,
+          "value": 5
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1336.2223,
+            26.192759,
+            2567.9246
+          ],
+          "radius": 3.77
+        },
+        {
+          "position": [
+            1330.201,
+            26.825674,
+            2634.5144
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            1226.1523,
+            23.000101,
+            2639.252
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            1255.4303,
+            25.314646,
+            2588.8865
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            1393.8278,
+            23.182877,
+            2666.0635
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            1341.7496,
+            26.572958,
+            2722.2588
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            1257.8916,
+            24.722452,
+            2734.6672
+          ],
+          "radius": 4
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "Green Crater",
+      "centre": [
+        900,
+        24,
+        1460
+      ],
+      "stats": [
+        2,
+        65535,
+        5,
+        65535,
+        7,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 100,
+      "landControlMinLevel": 1,
+      "landControlMaxLevel": 100,
+      "respawnChance": 50,
+      "respawnTime": 30,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1111633971,
+          "hashText": "BB03",
+          "count": 3
+        },
+        {
+          "hash": 1112682546,
+          "hashText": "BR02",
+          "count": 5
+        },
+        {
+          "hash": 1211119414,
+          "hashText": "H076",
+          "count": 2
+        },
+        {
+          "hash": 1280978995,
+          "hashText": "LZ03",
+          "count": 5
+        },
+        {
+          "hash": 1280978998,
+          "hashText": "LZ06",
+          "count": 5
+        },
+        {
+          "hash": 1381249080,
+          "hashText": "RT08",
+          "count": 5
+        },
+        {
+          "hash": 1397567541,
+          "hashText": "SM05",
+          "count": 5
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 5
+        },
+        {
+          "id": 2,
+          "value": 3
+        },
+        {
+          "id": 3,
+          "value": 5
+        },
+        {
+          "id": 5,
+          "value": 5
+        },
+        {
+          "id": 6,
+          "value": 5
+        },
+        {
+          "id": 8,
+          "value": 5
+        },
+        {
+          "id": 9,
+          "value": 5
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            826.22363,
+            19.10126,
+            1545.8586
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            726.7025,
+            18.92985,
+            1541.6898
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            743.5121,
+            17.52582,
+            1491.4902
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            821.66797,
+            23.234085,
+            1449.9957
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            1153.8726,
+            32.265205,
+            1582.6979
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            946.1776,
+            16.862753,
+            1337.9296
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "Monstercrater 3",
+      "centre": [
+        2500,
+        6.4,
+        1540
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 4,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 20,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1179398194,
+          "hashText": "FL02",
+          "count": 10
+        },
+        {
+          "hash": 1211315250,
+          "hashText": "H342",
+          "count": 1
+        },
+        {
+          "hash": 1381118008,
+          "hashText": "RR08",
+          "count": 13
+        },
+        {
+          "hash": 1396781113,
+          "hashText": "SA09",
+          "count": 1
+        },
+        {
+          "hash": 1397633333,
+          "hashText": "SN15",
+          "count": 12
+        },
+        {
+          "hash": 1397961010,
+          "hashText": "SS12",
+          "count": 13
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 10
+        },
+        {
+          "id": 5,
+          "value": 3
+        },
+        {
+          "id": 7,
+          "value": 3
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            2474.2886,
+            6.42485,
+            1514.2064
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2494.2578,
+            6.6001,
+            1545.4813
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "Cyborg Camp",
+      "centre": [
+        1380,
+        41.4,
+        540
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 40,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1129923151,
+          "hashText": "CYBO",
+          "count": 10
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 12,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 3
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1381.8292,
+            40.4001,
+            591.6139
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1363.4703,
+            40.4001,
+            552.7894
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1321.1663,
+            40.4001,
+            589.1467
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1394.2253,
+            40.4001,
+            553.3712
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1407.62,
+            40.4001,
+            572.1584
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1311.7554,
+            40.784794,
+            562.2754
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1347.5564,
+            40.305405,
+            574.3375
+          ],
+          "radius": 3
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "Sentinel Headquarter Entrance",
+      "centre": [
+        1500,
+        12,
+        860
+      ],
+      "stats": [
+        10,
+        65535,
+        15,
+        65535,
+        10,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 150,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 99,
+      "respawnTime": 30,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1211117872,
+          "hashText": "H010",
+          "count": 1
+        },
+        {
+          "hash": 1211118133,
+          "hashText": "H025",
+          "count": 1
+        },
+        {
+          "hash": 1211249200,
+          "hashText": "H220",
+          "count": 1
+        },
+        {
+          "hash": 1211642421,
+          "hashText": "H825",
+          "count": 1
+        },
+        {
+          "hash": 1211642933,
+          "hashText": "H845",
+          "count": 1
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 2
+        },
+        {
+          "id": 5,
+          "value": 2
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1469.2478,
+            10.0001,
+            862.2479
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1455.6605,
+            10.0001,
+            857.4465
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1452.5955,
+            10.0001,
+            829.0853
+          ],
+          "radius": 3
+        },
+        {
+          "position": [
+            1464.9122,
+            10.0001,
+            826.98987
+          ],
+          "radius": 3
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "Hopeless",
+      "centre": [
+        2860,
+        36.600002,
+        1900
+      ],
+      "stats": [
+        7,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 75,
+      "respawnTime": 30,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1211117622,
+          "hashText": "H006",
+          "count": 3
+        },
+        {
+          "hash": 1211118129,
+          "hashText": "H021",
+          "count": 3
+        },
+        {
+          "hash": 1211118390,
+          "hashText": "H036",
+          "count": 3
+        },
+        {
+          "hash": 1211118897,
+          "hashText": "H051",
+          "count": 3
+        },
+        {
+          "hash": 1211119158,
+          "hashText": "H066",
+          "count": 2
+        },
+        {
+          "hash": 1211119665,
+          "hashText": "H081",
+          "count": 2
+        },
+        {
+          "hash": 1211119926,
+          "hashText": "H096",
+          "count": 2
+        },
+        {
+          "hash": 1211250486,
+          "hashText": "H276",
+          "count": 2
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 0,
+          "value": 4
+        },
+        {
+          "id": 1,
+          "value": 4
+        },
+        {
+          "id": 3,
+          "value": 2
+        },
+        {
+          "id": 4,
+          "value": 5
+        },
+        {
+          "id": 5,
+          "value": 3
+        },
+        {
+          "id": 7,
+          "value": 5
+        },
+        {
+          "id": 9,
+          "value": 5
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            2850.15,
+            36.6001,
+            1871.275
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2834.8335,
+            36.6001,
+            1885.6371
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2819.4128,
+            36.6001,
+            1903.4595
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2822.7168,
+            36.6001,
+            1929.5779
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2855.8562,
+            36.6001,
+            1931.4349
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2890.3313,
+            36.6001,
+            1900.4426
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2843.2476,
+            36.6001,
+            1910.7537
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2844.8264,
+            36.6001,
+            1930.7573
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            2870.5825,
+            36.6001,
+            1912.5206
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "Cyborg Hideout",
+      "centre": [
+        860,
+        10,
+        2300
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 95,
+      "respawnTime": 90,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1129923151,
+          "hashText": "CYBO",
+          "count": 10
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 11,
+          "value": 1
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            859.3412,
+            10.0001,
+            2294.5464
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            850.2288,
+            10.0001,
+            2267.3726
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            871.77246,
+            10.084975,
+            2258.3025
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            885.857,
+            10.0001,
+            2276.1165
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            866.08105,
+            10.0001,
+            2283.1624
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "South East Craterwall ",
+      "centre": [
+        2740,
+        31.2,
+        700
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 150,
+      "landControlMaxLevel": 200,
+      "respawnChance": 10,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2753.831,
+            23.930197,
+            802.3236
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2713.0576,
+            26.137392,
+            278.3772
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2953.8633,
+            20.385855,
+            302.14246
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "Terraform Edge",
+      "centre": [
+        1500,
+        35,
+        3420
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 100,
+      "landControlMaxLevel": 170,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1095652686,
+          "hashText": "ANUN",
+          "count": 20
+        },
+        {
+          "hash": 1396786245,
+          "hashText": "SADE",
+          "count": 20
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 100
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1245.7329,
+            27.732498,
+            3370.474
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1633.7799,
+            31.000265,
+            3362.8916
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1337.1464,
+            26.727386,
+            3406.5513
+          ],
+          "radius": 19.14
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "Middle Mort Desert",
+      "centre": [
+        1220,
+        26.800001,
+        2220
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 130,
+      "landControlMaxLevel": 170,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1095652686,
+          "hashText": "ANUN",
+          "count": 10
+        },
+        {
+          "hash": 1396786245,
+          "hashText": "SADE",
+          "count": 10
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 100
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1413.9558,
+            30.824984,
+            1986.1217
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1109.9695,
+            17.535366,
+            2470.1023
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1046.2207,
+            19.779373,
+            2626.7026
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1150.1416,
+            22.670145,
+            2106.2756
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1133.4506,
+            19.76887,
+            2330.3914
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1402.3182,
+            19.293472,
+            2302.5923
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "South West Craterwall ",
+      "centre": [
+        540,
+        15.2,
+        540
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 100,
+      "landControlMaxLevel": 150,
+      "respawnChance": 10,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            405.1277,
+            11.425637,
+            473.59708
+          ],
+          "radius": 3.21
+        },
+        {
+          "position": [
+            426.1286,
+            12.2806835,
+            441.61166
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            472.22217,
+            11.377883,
+            445.47778
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            385.65732,
+            17.8001,
+            683.07996
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            733.9731,
+            12.649668,
+            462.1742
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            793.69196,
+            17.894299,
+            630.3631
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            321.8678,
+            16.42654,
+            314.31116
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            549.37317,
+            13.291879,
+            278.16443
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "West Spirals",
+      "centre": [
+        3060,
+        40,
+        3020
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 170,
+      "landControlMaxLevel": 250,
+      "respawnChance": 10,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            3026.5142,
+            29.931889,
+            2834.6824
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2942.0366,
+            37.655144,
+            2941.9382
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2973.7412,
+            39.466362,
+            3082.0312
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            2998.4985,
+            38.66896,
+            3218.4104
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3230.0986,
+            26.430374,
+            3230.1514
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3105.5151,
+            30.69153,
+            3301.672
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "Oasis Ore",
+      "centre": [
+        3100,
+        28.2,
+        1460
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 110,
+      "landControlMaxLevel": 160,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1095652686,
+          "hashText": "ANUN",
+          "count": 10
+        },
+        {
+          "hash": 1397770564,
+          "hashText": "SPID",
+          "count": 10
+        },
+        {
+          "hash": 1398034254,
+          "hashText": "STON",
+          "count": 10
+        }
+      ],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            2929.4976,
+            30.674492,
+            1434.005
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3157.9229,
+            27.78908,
+            1562.1434
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "Coiled Crater",
+      "centre": [
+        3300,
+        28.2,
+        2940
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 10,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [
+        {
+          "hash": 1346973749,
+          "hashText": "PI05",
+          "count": 1
+        },
+        {
+          "hash": 1380141901,
+          "hashText": "RCKM",
+          "count": 8
+        }
+      ],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            3257.7002,
+            25.01702,
+            3033.3618
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3257.9988,
+            25.116238,
+            2866.42
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3190.3706,
+            26.414652,
+            2917.928
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3218.0784,
+            25.197378,
+            2993.8672
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3386.0088,
+            24.600979,
+            2933.7966
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3361.9128,
+            23.394583,
+            2897.9768
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3301.9995,
+            22.8001,
+            2877.9333
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3306.031,
+            23.114212,
+            3042.2822
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3377.6138,
+            23.784647,
+            3029.9229
+          ],
+          "radius": 2
+        },
+        {
+          "position": [
+            3389.9148,
+            25.366385,
+            2985.8333
+          ],
+          "radius": 2
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "Stormshelter",
+      "centre": [
+        2780,
+        17.4,
+        540
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 160,
+      "landControlMaxLevel": 210,
+      "respawnChance": 10,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            2689.7134,
+            17.409805,
+            526.09705
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            2685.374,
+            16.6001,
+            497.91214
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            2786.3184,
+            18.208817,
+            466.08716
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            2805.8208,
+            17.581839,
+            562.1826
+          ],
+          "radius": 4
+        },
+        {
+          "position": [
+            2765.6753,
+            18.342592,
+            578.20044
+          ],
+          "radius": 4
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "East Spirals",
+      "centre": [
+        3500,
+        34,
+        2980
+      ],
+      "stats": [
+        11,
+        65535,
+        17,
+        65535,
+        18,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 170,
+      "npcMaxLevel": 190,
+      "landControlMinLevel": 170,
+      "landControlMaxLevel": 250,
+      "respawnChance": 10,
+      "respawnTime": 10,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            3581.821,
+            25.296621,
+            2806.0547
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3621.856,
+            26.214504,
+            3049.9802
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3470.526,
+            24.526396,
+            3202.3264
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3626.0957,
+            27.4001,
+            3205.6382
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3506.1426,
+            27.092972,
+            3298.1516
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "City 1 Mort Desert South",
+      "centre": [
+        1780,
+        26.2,
+        2740
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 100
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1779.0375,
+            26.59996,
+            2708.7114
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "City 1 Mort Desert West",
+      "centre": [
+        1540,
+        26.2,
+        2900
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 100
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1658.4556,
+            26.59996,
+            2890.9946
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "City 1 Mort Desert North",
+      "centre": [
+        1780,
+        26.2,
+        3060
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 100
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            1802.7156,
+            26.59996,
+            2979.508
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            1572.7366,
+            26.59996,
+            3099.1904
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "City 1 Mort Desert East",
+      "centre": [
+        2020,
+        26.2,
+        2900
+      ],
+      "stats": [
+        5,
+        65535,
+        0,
+        65535,
+        2,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 4,
+          "value": 100
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            2004.5093,
+            26.59996,
+            2729.8428
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "City 2 Mot middle west",
+      "centre": [
+        3180,
+        33.600002,
+        2300
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            3169.785,
+            33.99996,
+            2422.586
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3122.5986,
+            33.99996,
+            2146.426
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "City 2 Mot middle east",
+      "centre": [
+        3380,
+        33.600002,
+        2300
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            3291.6558,
+            33.99996,
+            2328.2178
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "City 2 Mot east",
+      "centre": [
+        3500,
+        33.600002,
+        2260
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            3558.37,
+            26.505594,
+            2177.9634
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3460.266,
+            33.99996,
+            2405.364
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 36,
+      "name": "City 2 Mot  west",
+      "centre": [
+        3060,
+        33.600002,
+        2260
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 37,
+      "name": "City 2 Mot north",
+      "centre": [
+        3260,
+        33.600002,
+        2540
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            3177.5027,
+            22.275234,
+            2633.3982
+          ],
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "City 2 Mot south",
+      "centre": [
+        3300,
+        33.600002,
+        2020
+      ],
+      "stats": [
+        7,
+        65535,
+        12,
+        65535,
+        11,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 100,
+      "npcMaxLevel": 170,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 90,
+      "respawnTime": 5,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 40
+        },
+        {
+          "id": 4,
+          "value": 20
+        },
+        {
+          "id": 5,
+          "value": 20
+        },
+        {
+          "id": 7,
+          "value": 20
+        },
+        {
+          "id": 9,
+          "value": 20
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            3390.3984,
+            31.8001,
+            1910.023
+          ],
+          "radius": 10
+        },
+        {
+          "position": [
+            3344.215,
+            33.99996,
+            2066.0046
+          ],
+          "radius": 10
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Reconcile reviewed RK dyna captures against the current, private GameData.
+"""Reconcile reviewed RK dyna captures against the canonical GameData.
 
 This offline tool never writes GameData. Inputs are capture-derived CSVs and
 the exports of the existing items.dat reader. A compatible source is a possible

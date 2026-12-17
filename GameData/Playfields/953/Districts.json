@@ -1,0 +1,847 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 953,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 12,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Backyard",
+      "centre": [
+        60,
+        25,
+        100
+      ],
+      "stats": [
+        0,
+        19,
+        19,
+        19,
+        4,
+        4,
+        4,
+        4,
+        19
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 2,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 1,
+          "value": 12337
+        },
+        {
+          "id": 12337,
+          "value": 16708
+        },
+        {
+          "id": 16969,
+          "value": 1
+        }
+      ],
+      "spawnPoints": [
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        },
+        {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "radius": 0.1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 6056,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1095454021,
+      "hashText": "AKME",
+      "manifestHash": 1162693441,
+      "minLevel": 250,
+      "maxLevel": 250,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 1,
+      "version7Extra": 1,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 135,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 200,
+      "angleW": 1,
+      "position": [
+        212.24377,
+        1.4095345,
+        208.09338
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    },
+    {
+      "districtIndex": 0,
+      "hash": 1128483673,
+      "hashText": "CCKY",
+      "manifestHash": 1498104643,
+      "minLevel": 256,
+      "maxLevel": 260,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 350,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": true,
+      "nativeFlags": 15,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 71,
+      "angleW": 1,
+      "position": [
+        195.13812,
+        3.957843,
+        198.7372
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

@@ -79,3 +79,8 @@ tools-temp/AOSharpLiveInjector/patches/*.patch whitespace=-blank-at-eol
 *.RTF  diff=astextplain
 
 # Preserve compression-parity fixtures byte-for-byte.
+
+# Preserve canonical hashes, including authored CRLF, BOM and binary payloads.
+GameData/** -text !eol whitespace=cr-at-eol
+GameData/**/*.dat binary
+GameData.Packed/*.xz binary

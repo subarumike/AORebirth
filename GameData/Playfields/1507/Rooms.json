@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1507,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 5,
+      "tileY1": 88,
+      "tileX2": 16,
+      "tileY2": 99,
+      "center": [
+        5.5,
+        0,
+        5.5
+      ],
+      "template": [
+        200,
+        5,
+        112
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 460
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAANBrAAARdHu2cnynKXN89YzZpTqu9YwxdDquVpVbttmlW7ZWnQAAk4TUhDque7Z7vrSEAAA2lXeVHsc/zz7PNo0AAJidl5X9xn/PX9eYlQAAFoVXlZy2AAA+z7iVAAD1lFaVm7YAAB7Pz2sAADaVVpXdvj7PPs/UjAAA9Yw2ldy+/cYez/WMAAByhJOE+a06tlq2AAAAAK9r8GtatjaVVpVOYwAAAABSfFq2pynUhBmu1IRSfBmuuKU6tjq22KVSfAAAcnycvhWN3cbdvvWEVp17tjquWrY6rh7Hf9c6pv3GHsewU5y2Gqa0fJu2+aUart2+3b75rdy+X882lfmtGa5SfFq2e7YAAPWMe7a8vtzG1IS0hAAAPs8VlR7PX882jdilX88+z92+DUsVlX/X6DG8tugxnLZ7vn/XWr7sSrelPs+zhNzGAAB3ndzGPs9/1xWNs4wAAP3Gd5V/11/P1Iy3pXu2/cZavn/Xe75fzwAAW679xlu23MZfz5u+f9fYpZu+tIz9xgAAd539xj/Pf9c2lZOEAAB7tjaVHs+cxtSMd6V3nXu2GbZbtlq+Oq5avtilnL7YpZu+Oq5atnu2l6V3nbOMe7YAADWVe7Ydxx7PNpWThAAAW7YVjR3Pm8bUjHedNpVbthm2Ga5avvmlWr64nVq+uJ17vvmtOrYZrpelNpWzhFu2AAAVjVu2/cYezzaVk4QAALy+NpU+z7zG1IyXpfmtvL46tj7Pe768vlq++aVavtmle768vlq2Ps+3pfmts4S8vgAANpW8vv3OPs8VjXKEAAC4pRF0d52cxpOEd535rbilGbZFITq2Ps8ZttmlGbbZpTq2Ps86tggyd6X5rXOEuKViCDJ0uKXdxril1IwRdAAA2a2ThFq2+a1SfPSMFZXZrXed+a2Xpfmtd6UVlXelFZWXpfmtl6X5rfSMVp0RdNmtAACThNmtOrZbtnN8bmMAAHed0GtWlfWU0GsRdPmtd51yhLilghC8vpOEW7aThFu2k4S8vpOEuKURdPmtbmM6tgAA0Gs6tjaVVp3xcwAAAACva+QYEXxWnbituK1Wnbitdp35rXadAACva5OEf9df17OMAAAVlX/Xn98AAAAANpV/15/fMXwAABWNf9ef31adAAAVjRWNf9ef31adHtdWnVadHtcAAGEIhinkGEEIxzEAAIYpAAAVjTaVf9ef31adAAAyfF/Xf9cVlQAAk4R/13/X9YwAANBrOrb5rVJ8AADQayUhtIR/17SEUnx/1/mtvL68vjq2",
+      "cameraAttractors": [
+        {
+          "position": [
+            199.03214,
+            12.8,
+            101.66516
+          ],
+          "orientation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "target": [
+            199.03214,
+            12.8,
+            101.66516
+          ],
+          "range": 10,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

@@ -29,11 +29,13 @@
     <ProjectReference Include="AORebirth.Communication.Linux.csproj" />
     <ProjectReference Include="AORebirth.Database.Linux.csproj" />
     <ProjectReference Include="AORebirth.Enums.Linux.csproj" />
+    <ProjectReference Include="AORebirth.Interfaces.Linux.csproj" />
     <ProjectReference Include="AORebirth.Stats.Linux.csproj" />
     <ProjectReference Include="Cell.Core.Linux.csproj" />
     <ProjectReference Include="SmokeLounge.AOtomation.Messaging.Linux.csproj" />
     <ProjectReference Include="Translations.Linux.csproj" />
     <ProjectReference Include="Utility.Linux.csproj" />
+    <ProjectReference Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.World.Contracts/AORebirth.World.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,7 +44,28 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
+    <Content Include="$(AORebirthRepositoryRoot)/AORebirth/Config/ChatEngine.Config.xml">
+      <Link>ChatEngine.Config.xml</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="$(AORebirthRepositoryRoot)/GameData/ChatChannels.json">
+      <Link>GameData/ChatChannels.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="$(AORebirthRepositoryRoot)/GameData/Teams/LevelEligibility.json">
+      <Link>GameData/Teams/LevelEligibility.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 
-  <Import Project="../source-inventory/ChatEngine.CompileItems.props" />
+  <!-- Keep Chat's isolated authentication assembly. Only these Core readers are needed. -->
+  <ItemGroup>
+    <Compile Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.Core/GameData/GameDataPaths.cs" Link="GameData/GameDataPaths.cs" />
+    <Compile Include="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/AORebirth.Core/Teams/JsonTeamLevelEligibilityDao.cs" Link="Teams/JsonTeamLevelEligibilityDao.cs" />
+  </ItemGroup>
+
+  <Import Project="../../SharedBuild/source-inventory/ChatEngine.CompileItems.props" />
 </Project>

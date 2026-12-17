@@ -3,8 +3,10 @@
 These tools prepare private review inputs and validate an explicitly authored
 ordinary Rubi-Ka approval catalog. They do not install GameData, start an engine,
 award items, operate the AO client, or establish build or gameplay acceptance.
-Keep all exported definitions, reviews, cached source material and generated
-policy JSON outside public Git.
+Keep exported definitions, review files, cached source material and draft
+policies outside public Git. Commit approved runtime policies under
+`GameData/Loot/` in the official AORebirth repository. See the
+[mission chest policy contract](../../docs/project/LOOT_TABLE_DATA.md).
 
 `Tools/export-mission-chest-rk-metadata.cmd` runs the standalone source-linked
 metadata exporter. Supply `--gamedata-root` and `--output-root`. It reads
@@ -122,8 +124,8 @@ python -B Tools\reconstruct_rk_dyna_loot.py --reconciliation Captures\reviewed-r
 The generator writes an offline overlay with supporting slots, QL bounds,
 provisional weights and unresolved assignments. Its ordered equipment model
 admits full profiles and independently supported short-profile assignments.
-Review the reports and apply only the scoped overlay rows to the private
-ItemTemplates.json. Existing item families, shops, mission and ordinary loot
+Review the reports and apply only the approved rows to the official repository's
+`GameData/ItemTemplates.json`. Existing item families, shops, mission and ordinary loot
 keep their generic lookup rules.
 
 The finalized RK provisional weighting uses `--smooth-root AABC --smooth-root ARMO --smooth-root OUDY`

@@ -1,0 +1,2003 @@
+{
+  "Enabled": true,
+  "FacePlayerOnOpen": true,
+  "Npcs": [
+    "NESP"
+  ],
+  "NanoServiceShops": {
+    "general": {
+      "InstanceId": 318767201,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 223373,
+          "HighId": 223373,
+          "Quality": 25,
+          "ServiceNanoId": 223372
+        },
+        {
+          "Slot": 1,
+          "LowId": 215265,
+          "HighId": 215265,
+          "Quality": 25,
+          "ServiceNanoId": 215264
+        },
+        {
+          "Slot": 2,
+          "LowId": 223365,
+          "HighId": 223365,
+          "Quality": 25,
+          "ServiceNanoId": 223364
+        },
+        {
+          "Slot": 3,
+          "LowId": 287041,
+          "HighId": 287041,
+          "Quality": 25,
+          "ServiceNanoId": 287040
+        },
+        {
+          "Slot": 4,
+          "LowId": 26522,
+          "HighId": 26522,
+          "Quality": 10,
+          "ServiceNanoId": 26425
+        },
+        {
+          "Slot": 5,
+          "LowId": 26469,
+          "HighId": 26469,
+          "Quality": 7,
+          "ServiceNanoId": 26342
+        },
+        {
+          "Slot": 6,
+          "LowId": 27217,
+          "HighId": 27217,
+          "Quality": 7,
+          "ServiceNanoId": 27086
+        },
+        {
+          "Slot": 7,
+          "LowId": 27270,
+          "HighId": 27270,
+          "Quality": 7,
+          "ServiceNanoId": 27134
+        },
+        {
+          "Slot": 8,
+          "LowId": 27290,
+          "HighId": 27290,
+          "Quality": 7,
+          "ServiceNanoId": 27154
+        },
+        {
+          "Slot": 9,
+          "LowId": 27304,
+          "HighId": 27304,
+          "Quality": 7,
+          "ServiceNanoId": 27168
+        },
+        {
+          "Slot": 10,
+          "LowId": 27305,
+          "HighId": 27305,
+          "Quality": 7,
+          "ServiceNanoId": 27169
+        },
+        {
+          "Slot": 11,
+          "LowId": 287045,
+          "HighId": 287045,
+          "Quality": 25,
+          "ServiceNanoId": 287044
+        },
+        {
+          "Slot": 12,
+          "LowId": 223381,
+          "HighId": 223381,
+          "Quality": 25,
+          "ServiceNanoId": 223380
+        },
+        {
+          "Slot": 13,
+          "LowId": 287043,
+          "HighId": 287043,
+          "Quality": 25,
+          "ServiceNanoId": 287042
+        },
+        {
+          "Slot": 14,
+          "LowId": 287047,
+          "HighId": 287047,
+          "Quality": 25,
+          "ServiceNanoId": 287046
+        },
+        {
+          "Slot": 15,
+          "LowId": 302159,
+          "HighId": 302159,
+          "Quality": 25,
+          "ServiceNanoId": 302158
+        },
+        {
+          "Slot": 16,
+          "LowId": 223361,
+          "HighId": 223361,
+          "Quality": 25,
+          "ServiceNanoId": 223360
+        },
+        {
+          "Slot": 17,
+          "LowId": 223349,
+          "HighId": 223349,
+          "Quality": 25,
+          "ServiceNanoId": 223348
+        },
+        {
+          "Slot": 18,
+          "LowId": 26568,
+          "HighId": 26568,
+          "Quality": 10,
+          "ServiceNanoId": 26441
+        },
+        {
+          "Slot": 19,
+          "LowId": 27311,
+          "HighId": 27311,
+          "Quality": 10,
+          "ServiceNanoId": 27175
+        },
+        {
+          "Slot": 20,
+          "LowId": 27308,
+          "HighId": 27308,
+          "Quality": 4,
+          "ServiceNanoId": 27172
+        },
+        {
+          "Slot": 21,
+          "LowId": 26516,
+          "HighId": 26516,
+          "Quality": 10,
+          "ServiceNanoId": 26389
+        },
+        {
+          "Slot": 22,
+          "LowId": 26534,
+          "HighId": 26534,
+          "Quality": 10,
+          "ServiceNanoId": 26407
+        }
+      ]
+    },
+    "adventurer": {
+      "InstanceId": 318767202,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 26245,
+          "HighId": 26245,
+          "Quality": 43,
+          "ServiceNanoId": 26237
+        },
+        {
+          "Slot": 1,
+          "LowId": 28752,
+          "HighId": 28752,
+          "Quality": 10,
+          "ServiceNanoId": 26705
+        },
+        {
+          "Slot": 2,
+          "LowId": 75373,
+          "HighId": 75373,
+          "Quality": 123,
+          "ServiceNanoId": 74173
+        },
+        {
+          "Slot": 3,
+          "LowId": 55863,
+          "HighId": 55863,
+          "Quality": 1,
+          "ServiceNanoId": 55812
+        },
+        {
+          "Slot": 4,
+          "LowId": 55839,
+          "HighId": 55839,
+          "Quality": 169,
+          "ServiceNanoId": 55837
+        },
+        {
+          "Slot": 5,
+          "LowId": 28744,
+          "HighId": 28744,
+          "Quality": 33,
+          "ServiceNanoId": 26704
+        }
+      ]
+    },
+    "agent": {
+      "InstanceId": 318767203,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 26207,
+          "HighId": 26207,
+          "Quality": 27,
+          "ServiceNanoId": 25988
+        },
+        {
+          "Slot": 1,
+          "LowId": 26206,
+          "HighId": 26206,
+          "Quality": 53,
+          "ServiceNanoId": 25989
+        },
+        {
+          "Slot": 2,
+          "LowId": 32106,
+          "HighId": 32106,
+          "Quality": 152,
+          "ServiceNanoId": 32065
+        },
+        {
+          "Slot": 3,
+          "LowId": 32108,
+          "HighId": 32108,
+          "Quality": 136,
+          "ServiceNanoId": 32067
+        },
+        {
+          "Slot": 4,
+          "LowId": 81901,
+          "HighId": 81901,
+          "Quality": 139,
+          "ServiceNanoId": 81856
+        },
+        {
+          "Slot": 5,
+          "LowId": 26015,
+          "HighId": 26015,
+          "Quality": 63,
+          "ServiceNanoId": 25984
+        },
+        {
+          "Slot": 6,
+          "LowId": 160788,
+          "HighId": 160788,
+          "Quality": 40,
+          "ServiceNanoId": 160787
+        },
+        {
+          "Slot": 7,
+          "LowId": 81900,
+          "HighId": 81900,
+          "Quality": 106,
+          "ServiceNanoId": 81851
+        },
+        {
+          "Slot": 8,
+          "LowId": 160900,
+          "HighId": 160900,
+          "Quality": 17,
+          "ServiceNanoId": 160891,
+          "CrystalNanoId": 160899
+        },
+        {
+          "Slot": 9,
+          "LowId": 160910,
+          "HighId": 160910,
+          "Quality": 66,
+          "ServiceNanoId": 160892,
+          "CrystalNanoId": 160901
+        },
+        {
+          "Slot": 10,
+          "LowId": 160898,
+          "HighId": 160898,
+          "Quality": 169,
+          "ServiceNanoId": 160894,
+          "CrystalNanoId": 160897
+        }
+      ]
+    },
+    "bureaucrat": {
+      "InstanceId": 318767204,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 30109,
+          "HighId": 30109,
+          "Quality": 159,
+          "ServiceNanoId": 30064
+        },
+        {
+          "Slot": 1,
+          "LowId": 29202,
+          "HighId": 29202,
+          "Quality": 37,
+          "ServiceNanoId": 29200
+        },
+        {
+          "Slot": 2,
+          "LowId": 30140,
+          "HighId": 30140,
+          "Quality": 90,
+          "ServiceNanoId": 30095
+        },
+        {
+          "Slot": 3,
+          "LowId": 30102,
+          "HighId": 30102,
+          "Quality": 43,
+          "ServiceNanoId": 30057
+        },
+        {
+          "Slot": 4,
+          "LowId": 90453,
+          "HighId": 90453,
+          "Quality": 17,
+          "ServiceNanoId": 90446,
+          "CrystalNanoId": 90450
+        },
+        {
+          "Slot": 5,
+          "LowId": 90451,
+          "HighId": 90451,
+          "Quality": 99,
+          "ServiceNanoId": 90445,
+          "CrystalNanoId": 90449
+        },
+        {
+          "Slot": 6,
+          "LowId": 90452,
+          "HighId": 90452,
+          "Quality": 162,
+          "ServiceNanoId": 90444,
+          "CrystalNanoId": 90448
+        }
+      ]
+    },
+    "doctor": {
+      "InstanceId": 318767205,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 28788,
+          "HighId": 28788,
+          "Quality": 119,
+          "ServiceNanoId": 28675
+        },
+        {
+          "Slot": 1,
+          "LowId": 28784,
+          "HighId": 28784,
+          "Quality": 99,
+          "ServiceNanoId": 28671
+        },
+        {
+          "Slot": 2,
+          "LowId": 42415,
+          "HighId": 42415,
+          "Quality": 83,
+          "ServiceNanoId": 42400
+        },
+        {
+          "Slot": 3,
+          "LowId": 28770,
+          "HighId": 28770,
+          "Quality": 14,
+          "ServiceNanoId": 28657
+        },
+        {
+          "Slot": 4,
+          "LowId": 28787,
+          "HighId": 28787,
+          "Quality": 33,
+          "ServiceNanoId": 28674
+        },
+        {
+          "Slot": 5,
+          "LowId": 97459,
+          "HighId": 97459,
+          "Quality": 4,
+          "ServiceNanoId": 96248
+        },
+        {
+          "Slot": 6,
+          "LowId": 97455,
+          "HighId": 97455,
+          "Quality": 50,
+          "ServiceNanoId": 96252
+        },
+        {
+          "Slot": 7,
+          "LowId": 97456,
+          "HighId": 97456,
+          "Quality": 182,
+          "ServiceNanoId": 96247
+        },
+        {
+          "Slot": 8,
+          "LowId": 28771,
+          "HighId": 28771,
+          "Quality": 37,
+          "ServiceNanoId": 28658
+        },
+        {
+          "Slot": 9,
+          "LowId": 28764,
+          "HighId": 28764,
+          "Quality": 146,
+          "ServiceNanoId": 28651
+        },
+        {
+          "Slot": 10,
+          "LowId": 28782,
+          "HighId": 28782,
+          "Quality": 90,
+          "ServiceNanoId": 28669
+        },
+        {
+          "Slot": 11,
+          "LowId": 42416,
+          "HighId": 42416,
+          "Quality": 14,
+          "ServiceNanoId": 42401
+        },
+        {
+          "Slot": 12,
+          "LowId": 42414,
+          "HighId": 42414,
+          "Quality": 60,
+          "ServiceNanoId": 42399
+        },
+        {
+          "Slot": 13,
+          "LowId": 43984,
+          "HighId": 43984,
+          "Quality": 126,
+          "ServiceNanoId": 43867
+        },
+        {
+          "Slot": 14,
+          "LowId": 43989,
+          "HighId": 43989,
+          "Quality": 182,
+          "ServiceNanoId": 43852
+        },
+        {
+          "Slot": 15,
+          "LowId": 42412,
+          "HighId": 42412,
+          "Quality": 1,
+          "ServiceNanoId": 42050,
+          "CrystalNanoId": 42397
+        },
+        {
+          "Slot": 16,
+          "LowId": 95746,
+          "HighId": 95746,
+          "Quality": 47,
+          "ServiceNanoId": 95678,
+          "CrystalNanoId": 95714
+        },
+        {
+          "Slot": 17,
+          "LowId": 95741,
+          "HighId": 95741,
+          "Quality": 179,
+          "ServiceNanoId": 95673,
+          "CrystalNanoId": 95709
+        }
+      ]
+    },
+    "enforcer": {
+      "InstanceId": 318767206,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 95736,
+          "HighId": 95736,
+          "Quality": 152,
+          "ServiceNanoId": 95708
+        },
+        {
+          "Slot": 1,
+          "LowId": 29814,
+          "HighId": 29814,
+          "Quality": 136,
+          "ServiceNanoId": 29652
+        },
+        {
+          "Slot": 2,
+          "LowId": 29792,
+          "HighId": 29792,
+          "Quality": 76,
+          "ServiceNanoId": 29630
+        },
+        {
+          "Slot": 3,
+          "LowId": 95728,
+          "HighId": 95728,
+          "Quality": 14,
+          "ServiceNanoId": 95707
+        },
+        {
+          "Slot": 4,
+          "LowId": 95733,
+          "HighId": 95733,
+          "Quality": 57,
+          "ServiceNanoId": 95702
+        },
+        {
+          "Slot": 5,
+          "LowId": 95734,
+          "HighId": 95734,
+          "Quality": 123,
+          "ServiceNanoId": 95701
+        },
+        {
+          "Slot": 6,
+          "LowId": 273630,
+          "HighId": 273630,
+          "Quality": 215,
+          "ServiceNanoId": 273629
+        },
+        {
+          "Slot": 7,
+          "LowId": 118121,
+          "HighId": 118121,
+          "Quality": 150,
+          "ServiceNanoId": 117686
+        },
+        {
+          "Slot": 8,
+          "LowId": 118119,
+          "HighId": 118119,
+          "Quality": 90,
+          "ServiceNanoId": 117684
+        },
+        {
+          "Slot": 9,
+          "LowId": 118117,
+          "HighId": 118117,
+          "Quality": 37,
+          "ServiceNanoId": 117681
+        },
+        {
+          "Slot": 10,
+          "LowId": 55752,
+          "HighId": 55752,
+          "Quality": 146,
+          "ServiceNanoId": 55751
+        },
+        {
+          "Slot": 11,
+          "LowId": 29803,
+          "HighId": 29803,
+          "Quality": 60,
+          "ServiceNanoId": 29641
+        },
+        {
+          "Slot": 12,
+          "LowId": 29806,
+          "HighId": 29806,
+          "Quality": 30,
+          "ServiceNanoId": 29644
+        }
+      ]
+    },
+    "engineer": {
+      "InstanceId": 318767207,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 29842,
+          "HighId": 29842,
+          "Quality": 139,
+          "ServiceNanoId": 29762
+        },
+        {
+          "Slot": 1,
+          "LowId": 227675,
+          "HighId": 227675,
+          "Quality": 185,
+          "ServiceNanoId": 227674
+        },
+        {
+          "Slot": 2,
+          "LowId": 227679,
+          "HighId": 227679,
+          "Quality": 210,
+          "ServiceNanoId": 227678
+        },
+        {
+          "Slot": 3,
+          "LowId": 70585,
+          "HighId": 70585,
+          "Quality": 20,
+          "ServiceNanoId": 70544
+        },
+        {
+          "Slot": 4,
+          "LowId": 227681,
+          "HighId": 227681,
+          "Quality": 220,
+          "ServiceNanoId": 227680
+        },
+        {
+          "Slot": 5,
+          "LowId": 70573,
+          "HighId": 70573,
+          "Quality": 63,
+          "ServiceNanoId": 70554
+        },
+        {
+          "Slot": 6,
+          "LowId": 29868,
+          "HighId": 29868,
+          "Quality": 189,
+          "ServiceNanoId": 29788
+        },
+        {
+          "Slot": 7,
+          "LowId": 227654,
+          "HighId": 227654,
+          "Quality": 76,
+          "ServiceNanoId": 227652
+        },
+        {
+          "Slot": 8,
+          "LowId": 227664,
+          "HighId": 227664,
+          "Quality": 129,
+          "ServiceNanoId": 227663
+        },
+        {
+          "Slot": 9,
+          "LowId": 227656,
+          "HighId": 227656,
+          "Quality": 79,
+          "ServiceNanoId": 227655
+        },
+        {
+          "Slot": 10,
+          "LowId": 227666,
+          "HighId": 227666,
+          "Quality": 131,
+          "ServiceNanoId": 227665
+        },
+        {
+          "Slot": 11,
+          "LowId": 227658,
+          "HighId": 227658,
+          "Quality": 82,
+          "ServiceNanoId": 227657
+        },
+        {
+          "Slot": 12,
+          "LowId": 227668,
+          "HighId": 227668,
+          "Quality": 135,
+          "ServiceNanoId": 227667
+        },
+        {
+          "Slot": 13,
+          "LowId": 227660,
+          "HighId": 227660,
+          "Quality": 85,
+          "ServiceNanoId": 227659
+        },
+        {
+          "Slot": 14,
+          "LowId": 227670,
+          "HighId": 227670,
+          "Quality": 137,
+          "ServiceNanoId": 227669
+        },
+        {
+          "Slot": 15,
+          "LowId": 29852,
+          "HighId": 29852,
+          "Quality": 53,
+          "ServiceNanoId": 29772
+        },
+        {
+          "Slot": 16,
+          "LowId": 227662,
+          "HighId": 227662,
+          "Quality": 88,
+          "ServiceNanoId": 227661
+        },
+        {
+          "Slot": 17,
+          "LowId": 227673,
+          "HighId": 227673,
+          "Quality": 140,
+          "ServiceNanoId": 227671
+        }
+      ]
+    },
+    "fixer": {
+      "InstanceId": 318767208,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 31425,
+          "HighId": 31425,
+          "Quality": 152,
+          "ServiceNanoId": 31390
+        },
+        {
+          "Slot": 1,
+          "LowId": 31415,
+          "HighId": 31415,
+          "Quality": 116,
+          "ServiceNanoId": 31380
+        },
+        {
+          "Slot": 2,
+          "LowId": 93140,
+          "HighId": 93140,
+          "Quality": 17,
+          "ServiceNanoId": 93125
+        },
+        {
+          "Slot": 3,
+          "LowId": 93134,
+          "HighId": 93134,
+          "Quality": 113,
+          "ServiceNanoId": 93127
+        },
+        {
+          "Slot": 4,
+          "LowId": 93138,
+          "HighId": 93138,
+          "Quality": 43,
+          "ServiceNanoId": 93130
+        },
+        {
+          "Slot": 5,
+          "LowId": 93135,
+          "HighId": 93135,
+          "Quality": 156,
+          "ServiceNanoId": 93132
+        },
+        {
+          "Slot": 6,
+          "LowId": 31420,
+          "HighId": 31420,
+          "Quality": 14,
+          "ServiceNanoId": 31385
+        },
+        {
+          "Slot": 7,
+          "LowId": 31441,
+          "HighId": 31441,
+          "Quality": 70,
+          "ServiceNanoId": 31406
+        },
+        {
+          "Slot": 8,
+          "LowId": 162996,
+          "HighId": 162996,
+          "Quality": 20,
+          "ServiceNanoId": 162994,
+          "CrystalNanoId": 162995
+        },
+        {
+          "Slot": 9,
+          "LowId": 163080,
+          "HighId": 163080,
+          "Quality": 40,
+          "ServiceNanoId": 163005,
+          "CrystalNanoId": 163079
+        },
+        {
+          "Slot": 10,
+          "LowId": 163082,
+          "HighId": 163082,
+          "Quality": 63,
+          "ServiceNanoId": 163006,
+          "CrystalNanoId": 163081
+        },
+        {
+          "Slot": 11,
+          "LowId": 163084,
+          "HighId": 163084,
+          "Quality": 93,
+          "ServiceNanoId": 163008,
+          "CrystalNanoId": 163083
+        },
+        {
+          "Slot": 12,
+          "LowId": 163086,
+          "HighId": 163086,
+          "Quality": 123,
+          "ServiceNanoId": 163010,
+          "CrystalNanoId": 163085
+        },
+        {
+          "Slot": 13,
+          "LowId": 163088,
+          "HighId": 163088,
+          "Quality": 132,
+          "ServiceNanoId": 163012,
+          "CrystalNanoId": 163087
+        },
+        {
+          "Slot": 14,
+          "LowId": 163097,
+          "HighId": 163097,
+          "Quality": 149,
+          "ServiceNanoId": 163015,
+          "CrystalNanoId": 163094
+        },
+        {
+          "Slot": 15,
+          "LowId": 163096,
+          "HighId": 163096,
+          "Quality": 162,
+          "ServiceNanoId": 163057,
+          "CrystalNanoId": 163095
+        },
+        {
+          "Slot": 16,
+          "LowId": 31443,
+          "HighId": 31443,
+          "Quality": 57,
+          "ServiceNanoId": 31409
+        },
+        {
+          "Slot": 17,
+          "LowId": 162715,
+          "HighId": 162715,
+          "Quality": 7,
+          "ServiceNanoId": 162714
+        },
+        {
+          "Slot": 18,
+          "LowId": 162721,
+          "HighId": 162721,
+          "Quality": 53,
+          "ServiceNanoId": 162720
+        },
+        {
+          "Slot": 19,
+          "LowId": 162735,
+          "HighId": 162735,
+          "Quality": 152,
+          "ServiceNanoId": 162734
+        },
+        {
+          "Slot": 20,
+          "LowId": 252047,
+          "HighId": 252047,
+          "Quality": 205,
+          "ServiceNanoId": 252046
+        },
+        {
+          "Slot": 21,
+          "LowId": 252049,
+          "HighId": 252049,
+          "Quality": 208,
+          "ServiceNanoId": 252048
+        },
+        {
+          "Slot": 22,
+          "LowId": 252051,
+          "HighId": 252051,
+          "Quality": 211,
+          "ServiceNanoId": 252050
+        },
+        {
+          "Slot": 23,
+          "LowId": 162596,
+          "HighId": 162596,
+          "Quality": 156,
+          "ServiceNanoId": 162588,
+          "CrystalNanoId": 162595
+        },
+        {
+          "Slot": 24,
+          "LowId": 85273,
+          "HighId": 85273,
+          "Quality": 4,
+          "ServiceNanoId": 85215
+        },
+        {
+          "Slot": 25,
+          "LowId": 85267,
+          "HighId": 85267,
+          "Quality": 47,
+          "ServiceNanoId": 85232
+        },
+        {
+          "Slot": 26,
+          "LowId": 270242,
+          "HighId": 270242,
+          "Quality": 175,
+          "ServiceNanoId": 270352
+        }
+      ]
+    },
+    "keeper": {
+      "InstanceId": 318767209,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 210324,
+          "HighId": 210324,
+          "Quality": 57,
+          "ServiceNanoId": 210323
+        },
+        {
+          "Slot": 1,
+          "LowId": 210322,
+          "HighId": 210322,
+          "Quality": 14,
+          "ServiceNanoId": 210321
+        }
+      ]
+    },
+    "martial_artist": {
+      "InstanceId": 318767210,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 28954,
+          "HighId": 28954,
+          "Quality": 136,
+          "ServiceNanoId": 28903
+        },
+        {
+          "Slot": 1,
+          "LowId": 28946,
+          "HighId": 28946,
+          "Quality": 50,
+          "ServiceNanoId": 28895
+        },
+        {
+          "Slot": 2,
+          "LowId": 28921,
+          "HighId": 28921,
+          "Quality": 33,
+          "ServiceNanoId": 28870
+        },
+        {
+          "Slot": 3,
+          "LowId": 28955,
+          "HighId": 28955,
+          "Quality": 146,
+          "ServiceNanoId": 28904
+        },
+        {
+          "Slot": 4,
+          "LowId": 160577,
+          "HighId": 160577,
+          "Quality": 159,
+          "ServiceNanoId": 160574
+        },
+        {
+          "Slot": 5,
+          "LowId": 28927,
+          "HighId": 28927,
+          "Quality": 66,
+          "ServiceNanoId": 28876
+        },
+        {
+          "Slot": 6,
+          "LowId": 81844,
+          "HighId": 81844,
+          "Quality": 146,
+          "ServiceNanoId": 81825
+        },
+        {
+          "Slot": 7,
+          "LowId": 81841,
+          "HighId": 81841,
+          "Quality": 126,
+          "ServiceNanoId": 81822
+        },
+        {
+          "Slot": 8,
+          "LowId": 28923,
+          "HighId": 28923,
+          "Quality": 37,
+          "ServiceNanoId": 28872
+        },
+        {
+          "Slot": 9,
+          "LowId": 28919,
+          "HighId": 28919,
+          "Quality": 132,
+          "ServiceNanoId": 162358,
+          "CrystalNanoId": 28868
+        },
+        {
+          "Slot": 10,
+          "LowId": 28941,
+          "HighId": 28941,
+          "Quality": 149,
+          "ServiceNanoId": 162359,
+          "CrystalNanoId": 28890
+        }
+      ]
+    },
+    "meta_physicist": {
+      "InstanceId": 318767211,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 220332,
+          "HighId": 220332,
+          "Quality": 25,
+          "ServiceNanoId": 220331
+        },
+        {
+          "Slot": 1,
+          "LowId": 220334,
+          "HighId": 220334,
+          "Quality": 50,
+          "ServiceNanoId": 220333
+        },
+        {
+          "Slot": 2,
+          "LowId": 220338,
+          "HighId": 220338,
+          "Quality": 190,
+          "ServiceNanoId": 220337
+        },
+        {
+          "Slot": 3,
+          "LowId": 29399,
+          "HighId": 29399,
+          "Quality": 162,
+          "ServiceNanoId": 29302
+        },
+        {
+          "Slot": 4,
+          "LowId": 29397,
+          "HighId": 29397,
+          "Quality": 165,
+          "ServiceNanoId": 29300
+        },
+        {
+          "Slot": 5,
+          "LowId": 29398,
+          "HighId": 29398,
+          "Quality": 162,
+          "ServiceNanoId": 29301
+        },
+        {
+          "Slot": 6,
+          "LowId": 29396,
+          "HighId": 29396,
+          "Quality": 165,
+          "ServiceNanoId": 29299
+        },
+        {
+          "Slot": 7,
+          "LowId": 29401,
+          "HighId": 29401,
+          "Quality": 165,
+          "ServiceNanoId": 29304
+        },
+        {
+          "Slot": 8,
+          "LowId": 29400,
+          "HighId": 29400,
+          "Quality": 169,
+          "ServiceNanoId": 29303
+        },
+        {
+          "Slot": 9,
+          "LowId": 29424,
+          "HighId": 29424,
+          "Quality": 93,
+          "ServiceNanoId": 29327
+        },
+        {
+          "Slot": 10,
+          "LowId": 220336,
+          "HighId": 220336,
+          "Quality": 100,
+          "ServiceNanoId": 220335
+        },
+        {
+          "Slot": 11,
+          "LowId": 220340,
+          "HighId": 220340,
+          "Quality": 205,
+          "ServiceNanoId": 220339
+        },
+        {
+          "Slot": 12,
+          "LowId": 220342,
+          "HighId": 220342,
+          "Quality": 215,
+          "ServiceNanoId": 220341
+        },
+        {
+          "Slot": 13,
+          "LowId": 220344,
+          "HighId": 220344,
+          "Quality": 219,
+          "ServiceNanoId": 220343
+        },
+        {
+          "Slot": 14,
+          "LowId": 151776,
+          "HighId": 151776,
+          "Quality": 24,
+          "ServiceNanoId": 151763
+        },
+        {
+          "Slot": 15,
+          "LowId": 151777,
+          "HighId": 151777,
+          "Quality": 21,
+          "ServiceNanoId": 151764
+        },
+        {
+          "Slot": 16,
+          "LowId": 151778,
+          "HighId": 151778,
+          "Quality": 21,
+          "ServiceNanoId": 151765
+        },
+        {
+          "Slot": 17,
+          "LowId": 151779,
+          "HighId": 151779,
+          "Quality": 21,
+          "ServiceNanoId": 151766
+        },
+        {
+          "Slot": 18,
+          "LowId": 151775,
+          "HighId": 151775,
+          "Quality": 17,
+          "ServiceNanoId": 151767
+        },
+        {
+          "Slot": 19,
+          "LowId": 151780,
+          "HighId": 151780,
+          "Quality": 18,
+          "ServiceNanoId": 151768
+        },
+        {
+          "Slot": 20,
+          "LowId": 29372,
+          "HighId": 29372,
+          "Quality": 37,
+          "ServiceNanoId": 29275
+        },
+        {
+          "Slot": 21,
+          "LowId": 29391,
+          "HighId": 29391,
+          "Quality": 43,
+          "ServiceNanoId": 29294
+        },
+        {
+          "Slot": 22,
+          "LowId": 29392,
+          "HighId": 29392,
+          "Quality": 40,
+          "ServiceNanoId": 29295
+        },
+        {
+          "Slot": 23,
+          "LowId": 29393,
+          "HighId": 29393,
+          "Quality": 50,
+          "ServiceNanoId": 29296
+        },
+        {
+          "Slot": 24,
+          "LowId": 29409,
+          "HighId": 29409,
+          "Quality": 47,
+          "ServiceNanoId": 29312
+        },
+        {
+          "Slot": 25,
+          "LowId": 29412,
+          "HighId": 29412,
+          "Quality": 43,
+          "ServiceNanoId": 29315
+        },
+        {
+          "Slot": 26,
+          "LowId": 151769,
+          "HighId": 151769,
+          "Quality": 133,
+          "ServiceNanoId": 151757
+        },
+        {
+          "Slot": 27,
+          "LowId": 151774,
+          "HighId": 151774,
+          "Quality": 130,
+          "ServiceNanoId": 151758
+        },
+        {
+          "Slot": 28,
+          "LowId": 151770,
+          "HighId": 151770,
+          "Quality": 126,
+          "ServiceNanoId": 151759
+        },
+        {
+          "Slot": 29,
+          "LowId": 151771,
+          "HighId": 151771,
+          "Quality": 136,
+          "ServiceNanoId": 151760
+        },
+        {
+          "Slot": 30,
+          "LowId": 151772,
+          "HighId": 151772,
+          "Quality": 123,
+          "ServiceNanoId": 151761
+        },
+        {
+          "Slot": 31,
+          "LowId": 151773,
+          "HighId": 151773,
+          "Quality": 130,
+          "ServiceNanoId": 151762
+        },
+        {
+          "Slot": 32,
+          "LowId": 29192,
+          "HighId": 29192,
+          "Quality": 10,
+          "ServiceNanoId": 29113
+        },
+        {
+          "Slot": 33,
+          "LowId": 29369,
+          "HighId": 29369,
+          "Quality": 50,
+          "ServiceNanoId": 29272
+        },
+        {
+          "Slot": 34,
+          "LowId": 95428,
+          "HighId": 95428,
+          "Quality": 90,
+          "ServiceNanoId": 95411
+        },
+        {
+          "Slot": 35,
+          "LowId": 95425,
+          "HighId": 95425,
+          "Quality": 159,
+          "ServiceNanoId": 95409
+        }
+      ]
+    },
+    "nano_technician": {
+      "InstanceId": 318767212,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 220346,
+          "HighId": 220346,
+          "Quality": 28,
+          "ServiceNanoId": 220345
+        },
+        {
+          "Slot": 1,
+          "LowId": 95424,
+          "HighId": 95424,
+          "Quality": 179,
+          "ServiceNanoId": 95417
+        },
+        {
+          "Slot": 2,
+          "LowId": 28806,
+          "HighId": 28806,
+          "Quality": 90,
+          "ServiceNanoId": 28603
+        },
+        {
+          "Slot": 3,
+          "LowId": 95427,
+          "HighId": 95427,
+          "Quality": 10,
+          "ServiceNanoId": 95407
+        },
+        {
+          "Slot": 4,
+          "LowId": 95423,
+          "HighId": 95423,
+          "Quality": 123,
+          "ServiceNanoId": 95412
+        },
+        {
+          "Slot": 5,
+          "LowId": 95454,
+          "HighId": 95454,
+          "Quality": 40,
+          "ServiceNanoId": 95444
+        },
+        {
+          "Slot": 6,
+          "LowId": 95452,
+          "HighId": 95452,
+          "Quality": 4,
+          "ServiceNanoId": 95448
+        },
+        {
+          "Slot": 7,
+          "LowId": 95451,
+          "HighId": 95451,
+          "Quality": 175,
+          "ServiceNanoId": 95443
+        },
+        {
+          "Slot": 8,
+          "LowId": 90409,
+          "HighId": 90409,
+          "Quality": 1,
+          "ServiceNanoId": 90400
+        },
+        {
+          "Slot": 9,
+          "LowId": 90410,
+          "HighId": 90410,
+          "Quality": 40,
+          "ServiceNanoId": 90404
+        },
+        {
+          "Slot": 10,
+          "LowId": 90408,
+          "HighId": 90408,
+          "Quality": 99,
+          "ServiceNanoId": 90402
+        },
+        {
+          "Slot": 11,
+          "LowId": 90413,
+          "HighId": 90413,
+          "Quality": 169,
+          "ServiceNanoId": 90406
+        }
+      ]
+    },
+    "shade": {
+      "InstanceId": 318767213,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 210788,
+          "HighId": 210788,
+          "Quality": 22,
+          "ServiceNanoId": 210787
+        },
+        {
+          "Slot": 1,
+          "LowId": 272372,
+          "HighId": 272372,
+          "Quality": 150,
+          "ServiceNanoId": 272371
+        }
+      ]
+    },
+    "soldier": {
+      "InstanceId": 318767214,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 29363,
+          "HighId": 29363,
+          "Quality": 126,
+          "ServiceNanoId": 29251
+        },
+        {
+          "Slot": 1,
+          "LowId": 29352,
+          "HighId": 29352,
+          "Quality": 156,
+          "ServiceNanoId": 29240
+        },
+        {
+          "Slot": 2,
+          "LowId": 29342,
+          "HighId": 29342,
+          "Quality": 63,
+          "ServiceNanoId": 29230
+        },
+        {
+          "Slot": 3,
+          "LowId": 29332,
+          "HighId": 29332,
+          "Quality": 50,
+          "ServiceNanoId": 29220
+        },
+        {
+          "Slot": 4,
+          "LowId": 29334,
+          "HighId": 29334,
+          "Quality": 106,
+          "ServiceNanoId": 29222
+        },
+        {
+          "Slot": 5,
+          "LowId": 70386,
+          "HighId": 70386,
+          "Quality": 57,
+          "ServiceNanoId": 70335
+        },
+        {
+          "Slot": 6,
+          "LowId": 70408,
+          "HighId": 70408,
+          "Quality": 142,
+          "ServiceNanoId": 70311
+        },
+        {
+          "Slot": 7,
+          "LowId": 29358,
+          "HighId": 29358,
+          "Quality": 24,
+          "ServiceNanoId": 29246
+        },
+        {
+          "Slot": 8,
+          "LowId": 29362,
+          "HighId": 29362,
+          "Quality": 37,
+          "ServiceNanoId": 29250
+        },
+        {
+          "Slot": 9,
+          "LowId": 29333,
+          "HighId": 29333,
+          "Quality": 27,
+          "ServiceNanoId": 29221
+        },
+        {
+          "Slot": 10,
+          "LowId": 70401,
+          "HighId": 70401,
+          "Quality": 1,
+          "ServiceNanoId": 70320
+        },
+        {
+          "Slot": 11,
+          "LowId": 95726,
+          "HighId": 95726,
+          "Quality": 152,
+          "ServiceNanoId": 95697
+        },
+        {
+          "Slot": 12,
+          "LowId": 29357,
+          "HighId": 29357,
+          "Quality": 142,
+          "ServiceNanoId": 162357,
+          "CrystalNanoId": 29245
+        }
+      ]
+    },
+    "trader": {
+      "InstanceId": 318767215,
+      "TemplateId": 43579,
+      "SellModifier": 1,
+      "Stock": [
+        {
+          "Slot": 0,
+          "LowId": 30785,
+          "HighId": 30785,
+          "Quality": 152,
+          "ServiceNanoId": 30734
+        },
+        {
+          "Slot": 1,
+          "LowId": 30786,
+          "HighId": 30786,
+          "Quality": 152,
+          "ServiceNanoId": 30735
+        },
+        {
+          "Slot": 2,
+          "LowId": 30787,
+          "HighId": 30787,
+          "Quality": 152,
+          "ServiceNanoId": 30736
+        },
+        {
+          "Slot": 3,
+          "LowId": 30788,
+          "HighId": 30788,
+          "Quality": 156,
+          "ServiceNanoId": 30737
+        },
+        {
+          "Slot": 4,
+          "LowId": 30789,
+          "HighId": 30789,
+          "Quality": 156,
+          "ServiceNanoId": 30738
+        },
+        {
+          "Slot": 5,
+          "LowId": 121360,
+          "HighId": 121360,
+          "Quality": 8,
+          "ServiceNanoId": 288960,
+          "CrystalNanoId": 121330
+        },
+        {
+          "Slot": 6,
+          "LowId": 121367,
+          "HighId": 121367,
+          "Quality": 14,
+          "ServiceNanoId": 288964,
+          "CrystalNanoId": 121336
+        },
+        {
+          "Slot": 7,
+          "LowId": 121366,
+          "HighId": 121366,
+          "Quality": 21,
+          "ServiceNanoId": 288965,
+          "CrystalNanoId": 121337
+        },
+        {
+          "Slot": 8,
+          "LowId": 121375,
+          "HighId": 121375,
+          "Quality": 34,
+          "ServiceNanoId": 288966,
+          "CrystalNanoId": 121344
+        },
+        {
+          "Slot": 9,
+          "LowId": 121370,
+          "HighId": 121370,
+          "Quality": 41,
+          "ServiceNanoId": 288967,
+          "CrystalNanoId": 121339
+        },
+        {
+          "Slot": 10,
+          "LowId": 121369,
+          "HighId": 121369,
+          "Quality": 54,
+          "ServiceNanoId": 288968,
+          "CrystalNanoId": 121340
+        },
+        {
+          "Slot": 11,
+          "LowId": 121372,
+          "HighId": 121372,
+          "Quality": 70,
+          "ServiceNanoId": 288969,
+          "CrystalNanoId": 121341
+        },
+        {
+          "Slot": 12,
+          "LowId": 121376,
+          "HighId": 121376,
+          "Quality": 84,
+          "ServiceNanoId": 288970,
+          "CrystalNanoId": 121346
+        },
+        {
+          "Slot": 13,
+          "LowId": 121368,
+          "HighId": 121368,
+          "Quality": 97,
+          "ServiceNanoId": 288971,
+          "CrystalNanoId": 121338
+        },
+        {
+          "Slot": 14,
+          "LowId": 121374,
+          "HighId": 121374,
+          "Quality": 113,
+          "ServiceNanoId": 288972,
+          "CrystalNanoId": 121345
+        },
+        {
+          "Slot": 15,
+          "LowId": 121362,
+          "HighId": 121362,
+          "Quality": 126,
+          "ServiceNanoId": 288973,
+          "CrystalNanoId": 121332
+        },
+        {
+          "Slot": 16,
+          "LowId": 121371,
+          "HighId": 121371,
+          "Quality": 150,
+          "ServiceNanoId": 288974,
+          "CrystalNanoId": 121342
+        },
+        {
+          "Slot": 17,
+          "LowId": 121363,
+          "HighId": 121363,
+          "Quality": 156,
+          "ServiceNanoId": 288975,
+          "CrystalNanoId": 121334
+        },
+        {
+          "Slot": 18,
+          "LowId": 121364,
+          "HighId": 121364,
+          "Quality": 163,
+          "ServiceNanoId": 288976,
+          "CrystalNanoId": 121333
+        },
+        {
+          "Slot": 19,
+          "LowId": 121373,
+          "HighId": 121373,
+          "Quality": 176,
+          "ServiceNanoId": 288977,
+          "CrystalNanoId": 121343
+        },
+        {
+          "Slot": 20,
+          "LowId": 121365,
+          "HighId": 121365,
+          "Quality": 189,
+          "ServiceNanoId": 288978,
+          "CrystalNanoId": 121335
+        },
+        {
+          "Slot": 21,
+          "LowId": 30804,
+          "HighId": 30804,
+          "Quality": 24,
+          "ServiceNanoId": 30753
+        },
+        {
+          "Slot": 22,
+          "LowId": 30758,
+          "HighId": 30758,
+          "Quality": 27,
+          "ServiceNanoId": 30707
+        },
+        {
+          "Slot": 23,
+          "LowId": 30759,
+          "HighId": 30759,
+          "Quality": 30,
+          "ServiceNanoId": 30708
+        },
+        {
+          "Slot": 24,
+          "LowId": 29103,
+          "HighId": 29103,
+          "Quality": 33,
+          "ServiceNanoId": 29101
+        },
+        {
+          "Slot": 25,
+          "LowId": 29102,
+          "HighId": 29102,
+          "Quality": 33,
+          "ServiceNanoId": 29100
+        },
+        {
+          "Slot": 26,
+          "LowId": 30775,
+          "HighId": 30775,
+          "Quality": 80,
+          "ServiceNanoId": 30724
+        },
+        {
+          "Slot": 27,
+          "LowId": 30776,
+          "HighId": 30776,
+          "Quality": 80,
+          "ServiceNanoId": 30725
+        },
+        {
+          "Slot": 28,
+          "LowId": 30777,
+          "HighId": 30777,
+          "Quality": 83,
+          "ServiceNanoId": 30726
+        },
+        {
+          "Slot": 29,
+          "LowId": 30778,
+          "HighId": 30778,
+          "Quality": 86,
+          "ServiceNanoId": 30727
+        },
+        {
+          "Slot": 30,
+          "LowId": 30779,
+          "HighId": 30779,
+          "Quality": 86,
+          "ServiceNanoId": 30728
+        },
+        {
+          "Slot": 31,
+          "LowId": 30769,
+          "HighId": 30769,
+          "Quality": 126,
+          "ServiceNanoId": 30718
+        },
+        {
+          "Slot": 32,
+          "LowId": 30796,
+          "HighId": 30796,
+          "Quality": 139,
+          "ServiceNanoId": 30745
+        },
+        {
+          "Slot": 33,
+          "LowId": 81929,
+          "HighId": 81929,
+          "Quality": 30,
+          "ServiceNanoId": 81925,
+          "CrystalNanoId": 81928
+        },
+        {
+          "Slot": 34,
+          "LowId": 30798,
+          "HighId": 30798,
+          "Quality": 80,
+          "ServiceNanoId": 81926,
+          "CrystalNanoId": 30747
+        },
+        {
+          "Slot": 35,
+          "LowId": 30772,
+          "HighId": 30772,
+          "Quality": 149,
+          "ServiceNanoId": 81927,
+          "CrystalNanoId": 30721
+        }
+      ]
+    }
+  },
+  "Openers": [
+    {
+      "Say": "welcome"
+    }
+  ],
+  "Replies": {
+    "browse_general": {
+      "Text": "General",
+      "Goto": "shop_general"
+    },
+    "browse_adventurer": {
+      "Text": "Adventurer",
+      "Goto": "shop_adventurer"
+    },
+    "browse_agent": {
+      "Text": "Agent",
+      "Goto": "shop_agent"
+    },
+    "browse_bureaucrat": {
+      "Text": "Bureaucrat",
+      "Goto": "shop_bureaucrat"
+    },
+    "browse_doctor": {
+      "Text": "Doctor",
+      "Goto": "shop_doctor"
+    },
+    "browse_enforcer": {
+      "Text": "Enforcer",
+      "Goto": "shop_enforcer"
+    },
+    "browse_engineer": {
+      "Text": "Engineer",
+      "Goto": "shop_engineer"
+    },
+    "browse_fixer": {
+      "Text": "Fixer",
+      "Goto": "shop_fixer"
+    },
+    "browse_keeper": {
+      "Text": "Keeper",
+      "Goto": "shop_keeper"
+    },
+    "browse_martial_artist": {
+      "Text": "Martial Artist",
+      "Goto": "shop_martial_artist"
+    },
+    "browse_meta_physicist": {
+      "Text": "Meta-Physicist",
+      "Goto": "shop_meta_physicist"
+    },
+    "browse_nano_technician": {
+      "Text": "Nano-Technician",
+      "Goto": "shop_nano_technician"
+    },
+    "browse_shade": {
+      "Text": "Shade",
+      "Goto": "shop_shade"
+    },
+    "browse_soldier": {
+      "Text": "Soldier",
+      "Goto": "shop_soldier"
+    },
+    "browse_trader": {
+      "Text": "Trader",
+      "Goto": "shop_trader"
+    },
+    "browse_categories": {
+      "Text": "Choose another category",
+      "Goto": "welcome"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "Choose a category to browse its buffs.",
+      "Replies": [
+        "browse_general",
+        "browse_adventurer",
+        "browse_agent",
+        "browse_bureaucrat",
+        "browse_doctor",
+        "browse_enforcer",
+        "browse_engineer",
+        "browse_fixer",
+        "browse_keeper",
+        "browse_martial_artist",
+        "browse_meta_physicist",
+        "browse_nano_technician",
+        "browse_shade",
+        "browse_soldier",
+        "browse_trader"
+      ]
+    },
+    "shop_general": {
+      "Text": "{shop general}General buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_adventurer": {
+      "Text": "{shop adventurer}Adventurer buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_agent": {
+      "Text": "{shop agent}Agent buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_bureaucrat": {
+      "Text": "{shop bureaucrat}Bureaucrat buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_doctor": {
+      "Text": "{shop doctor}Doctor buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_enforcer": {
+      "Text": "{shop enforcer}Enforcer buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_engineer": {
+      "Text": "{shop engineer}Engineer buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_fixer": {
+      "Text": "{shop fixer}Fixer buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_keeper": {
+      "Text": "{shop keeper}Keeper buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_martial_artist": {
+      "Text": "{shop martial_artist}Martial Artist buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_meta_physicist": {
+      "Text": "{shop meta_physicist}Meta-Physicist buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_nano_technician": {
+      "Text": "{shop nano_technician}Nano-Technician buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_shade": {
+      "Text": "{shop shade}Shade buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_soldier": {
+      "Text": "{shop soldier}Soldier buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_trader": {
+      "Text": "{shop trader}Trader buffs.",
+      "Replies": [
+        "browse_categories"
+      ],
+      "Fail": "shop_unavailable"
+    },
+    "shop_unavailable": {
+      "Text": "This category is unavailable right now.",
+      "Replies": [
+        "browse_categories"
+      ]
+    }
+  }
+}

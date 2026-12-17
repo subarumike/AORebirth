@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 2042,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1329676630,
+      "hashText": "OAAV",
+      "manifestHash": 1447117135,
+      "minLevel": 180,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 30,
+      "position": [
+        198.8122,
+        5,
+        195.02571
+      ],
+      "radius": 0.68,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

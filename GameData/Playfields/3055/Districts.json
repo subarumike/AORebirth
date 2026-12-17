@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 3055,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 30,
+  "zoneToDistrictMap": "AQEBAQEBAQEBAQEBAAEBAQEAAQEBAQEBAQEBAQEB",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Backyard",
+      "centre": [
+        100,
+        115,
+        140
+      ],
+      "stats": [
+        0,
+        30,
+        30,
+        29,
+        29,
+        30,
+        29,
+        29,
+        29
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 2,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 13,
+          "value": 2
+        }
+      ],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Outside Backyard",
+      "centre": [
+        140,
+        0,
+        140
+      ],
+      "stats": [
+        0,
+        30,
+        30,
+        29,
+        29,
+        30,
+        29,
+        29,
+        29
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 2,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [
+        {
+          "id": 13,
+          "value": 5
+        }
+      ],
+      "spawnPoints": []
+    }
+  ]
+}

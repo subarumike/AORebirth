@@ -6,7 +6,7 @@ content_provenance_tool="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/Too
 content_provenance_evaluate()
 {
     local mode="$1" root="$2" sha="$3" platform="$4" expected="${5:-}" output key value
-    output="$(python3 "${content_provenance_tool}" "${mode}" "${root}" "${sha}" "${platform}" "${expected}")" || return 1
+    output="$(python3 "${content_provenance_tool}" "${mode}" "${root}" "${sha}" "${platform}" "${expected}" "${@:6}")" || return 1
     while IFS='=' read -r key value; do
         value="${value%$'\r'}"
         case "${key}" in

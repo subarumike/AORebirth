@@ -111,9 +111,7 @@ Backup*/
 UpgradeLog*.XML
 /*/AO.Core.XML
 /AORebirth/Built
-AORebirth/GameData/Playfields/
-AORebirth/GameData/items.dat
-AORebirth/GameData/Text.json
+/AORebirth/GameData/
 AORebirth/_dotMemory.AORebirth/
 AORebirth/AORebirth.sln.DotSettings
 
@@ -152,7 +150,21 @@ __pycache__/
 .aider*
 /password decoder/
 logs/
-/GameData/
+# Only authored runtime files belong in GameData. Generated meshes are
+# restored from the lossless Git objects in GameData.Packed.
+/GameData/**
+!/GameData/**/
+!/GameData/**/*.json
+!/GameData/items.dat
+!/GameData/nanos.dat
+!/GameData/Missions/Source/MissionLevels.csv
+!/GameData/**/Playfields/*/*.dat
+!/GameData/**/Playfields/*/GNDA.png
+!/GameData/**/Playfields/*/DCGA.png
+/GameData/Playfields/*/Navmesh.dat
+/GameData.Packed/*
+!/GameData.Packed/*.xz
+!/GameData.Packed/index.json
 /PrivateGameData/
 /GameData.rar
 /AO-Content-Dump-main/

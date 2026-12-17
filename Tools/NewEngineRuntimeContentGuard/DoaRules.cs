@@ -9,7 +9,7 @@ internal static class DoaRules
 {
     private const string DungeonRuntime = "AORebirth/Server/ZoneEngine_New/Core/Quests/Dungeons/";
     internal const string LayoutPath = DungeonRuntime + "DungeonLayoutGenerator.cs";
-    private const string DataPath = "AORebirth/GameData/";
+    internal const string DataPath = "GameData/";
     private const string DungeonPolicy = "DungeonGeneration.json";
     private static readonly string[] CapturedSymbols =
         ["MissionRollCaptureLibrary", "MissionRollCaptureTemplate", "CapturedRollBodiesHex", "CapturedPacketHex"];

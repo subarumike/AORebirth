@@ -1,0 +1,3441 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 324,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 55,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Ng==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "clan_startroom1",
+      "centre": [
+        32,
+        5,
+        378
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 1,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 0,
+      "respawnTime": -1,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            39.800003,
+            5.4,
+            367.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            30.5,
+            5.4,
+            369.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            22.400002,
+            5.4,
+            367.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            24,
+            5.4,
+            376
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            30.800001,
+            5.4,
+            373.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            36.5,
+            5.4,
+            379.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            31.1,
+            5.4,
+            384
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            23.5,
+            5.4,
+            384.8
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "clan_startroom2",
+      "centre": [
+        70,
+        5,
+        380
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            58.8,
+            5.4,
+            390.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            58.100002,
+            5.4,
+            378.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            58,
+            5.4,
+            366.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            68,
+            5.4,
+            367.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            77.5,
+            5.4,
+            367.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            80,
+            5.4,
+            374.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            80,
+            5.4,
+            384.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            75.4,
+            5.4,
+            389.90002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            67.100006,
+            5.4,
+            389.90002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "clan_startroom3",
+      "centre": [
+        30,
+        5,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            20.2,
+            5.4,
+            328.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            37.5,
+            5.4,
+            329.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            20.7,
+            5.4,
+            339.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            41.2,
+            5.4,
+            339.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            19.7,
+            5.4,
+            349.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            40,
+            5.4,
+            349.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            25.8,
+            5.4,
+            348.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            32,
+            5.4,
+            338.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            25.3,
+            5.4,
+            329.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "clan_startroom4",
+      "centre": [
+        80,
+        5,
+        336
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            79.4,
+            5.4,
+            324.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            78.7,
+            5.4,
+            332.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            76.9,
+            5.4,
+            340.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            70.8,
+            5.4,
+            342.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            66,
+            5.4,
+            332.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            66.600006,
+            5.4,
+            323.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.4,
+            5.4,
+            323.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            91.9,
+            5.4,
+            332.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            89.7,
+            5.4,
+            341.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            85.100006,
+            5.4,
+            341.4
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "clan_hallway_w_cells",
+      "centre": [
+        24,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            24.7,
+            5.4,
+            289.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            24.4,
+            5.4,
+            293.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            24.4,
+            5.4,
+            297.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            25.1,
+            5.4,
+            302
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "clan_wc",
+      "centre": [
+        40,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            36.7,
+            5.4,
+            293.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            41.7,
+            5.4,
+            294
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "clan_rest_rooms",
+      "centre": [
+        72,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            69.8,
+            5.4,
+            296.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            72.600006,
+            5.4,
+            293
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            73.2,
+            5.4,
+            295.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "clan_locker",
+      "centre": [
+        88,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            85.4,
+            5.4,
+            291.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            90.1,
+            5.4,
+            295.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            89.1,
+            5.4,
+            291.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "clan_library",
+      "centre": [
+        104,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            102.700005,
+            5.4,
+            298.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            106.4,
+            5.4,
+            295.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            99.5,
+            5.4,
+            294.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            103,
+            5.4,
+            291.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "clan_computer_room",
+      "centre": [
+        120,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            119.1,
+            5.4,
+            297.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            118.200005,
+            5.4,
+            294.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "clan_communications_room",
+      "centre": [
+        136,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            137.9,
+            5.4,
+            292.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            132.6,
+            5.4,
+            292.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            135,
+            5.4,
+            298.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "clan_cells",
+      "centre": [
+        152,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            152.6,
+            5.4,
+            293.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            152.6,
+            5.4,
+            297.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "clan_elevator",
+      "centre": [
+        168,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            165.7,
+            5.4,
+            294.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            169.2,
+            5.4,
+            294.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            167.8,
+            5.4,
+            292.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "clan_stair",
+      "centre": [
+        184,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            182.2,
+            5.4,
+            296.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            184.8,
+            5.4,
+            292.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "clan_living_room_recreational",
+      "centre": [
+        208,
+        5,
+        288
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            205.7,
+            5.4,
+            281.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            206.8,
+            5.4,
+            285.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            208.40001,
+            5.4,
+            291.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "clan_eating_facilities",
+      "centre": [
+        230,
+        5,
+        288
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            229.7,
+            5.4,
+            294.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            228.1,
+            5.4,
+            290
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            228.8,
+            5.4,
+            283.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "clan_meeting_room",
+      "centre": [
+        248,
+        5,
+        288
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            243.8,
+            5.4,
+            280.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            249.7,
+            5.4,
+            282.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            250.1,
+            5.4,
+            296.4
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "clan_av_room",
+      "centre": [
+        16,
+        5,
+        268
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            9.8,
+            5.4,
+            269.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            9.5,
+            5.4,
+            275.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            11.5,
+            5.4,
+            262.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            20.1,
+            5.4,
+            261.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            23.1,
+            5.4,
+            272.8
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 18,
+      "name": "clan_shelf_room",
+      "centre": [
+        40,
+        5,
+        270
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            40.9,
+            5.4,
+            271
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            44.600002,
+            5.4,
+            274.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            34.6,
+            5.4,
+            275.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            36,
+            5.4,
+            264.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            42.600002,
+            5.4,
+            266.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 19,
+      "name": "clan_docking_area",
+      "centre": [
+        64,
+        5,
+        270
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            61.7,
+            5.4,
+            279.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            63.5,
+            5.4,
+            272.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            63.5,
+            5.4,
+            264.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            63.8,
+            5.4,
+            261.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 20,
+      "name": "clan_hq_room",
+      "centre": [
+        96,
+        5,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            95.200005,
+            5.4,
+            263.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            93.6,
+            5.4,
+            260
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 21,
+      "name": "clan_computer_mainframe_room",
+      "centre": [
+        112,
+        5,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            110.8,
+            5.4,
+            265
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            113.200005,
+            5.4,
+            262.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "clan_air_monitoring_room",
+      "centre": [
+        128,
+        5,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            128.8,
+            5.4,
+            263.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            127,
+            5.4,
+            260.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "clan_showers",
+      "centre": [
+        144,
+        5,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            144.8,
+            5.4,
+            262.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            141.8,
+            5.4,
+            260.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "clan_high_security_room",
+      "centre": [
+        160,
+        5,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            161.40001,
+            5.4,
+            264.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            157.2,
+            5.4,
+            262.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "clan_sleeping_room",
+      "centre": [
+        176,
+        5,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            177.6,
+            5.4,
+            264.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            175.40001,
+            5.4,
+            263.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "clan_living_room_1",
+      "centre": [
+        230,
+        5,
+        260
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            231.40001,
+            5.4,
+            260.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            226.6,
+            5.4,
+            260.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            228.6,
+            5.4,
+            253.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "clan_entrance_area",
+      "centre": [
+        248,
+        5,
+        260
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            246.5,
+            5.4,
+            253.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            247,
+            5.4,
+            260.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            246.90001,
+            5.4,
+            265.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "clan_shop_1",
+      "centre": [
+        16,
+        5,
+        240
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            15,
+            5.4,
+            237.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            16.7,
+            5.4,
+            240.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            12.8,
+            5.4,
+            240.8
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "clan_practice_range",
+      "centre": [
+        38,
+        5,
+        238
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            36.4,
+            5.4,
+            243.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            37.1,
+            5.4,
+            239.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            37.4,
+            5.4,
+            236.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "clan_school_room",
+      "centre": [
+        54,
+        5,
+        238
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            55.3,
+            5.4,
+            232.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            50.5,
+            5.4,
+            233.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            52.7,
+            5.4,
+            242.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            55.3,
+            5.4,
+            243.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "clan_op_room",
+      "centre": [
+        76,
+        5,
+        238
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            76.3,
+            5.4,
+            240.2
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            76.3,
+            5.4,
+            244.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            67.8,
+            5.4,
+            235.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            80.3,
+            5.4,
+            234.4
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "clan_sick_bay",
+      "centre": [
+        108,
+        5,
+        236
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            101.4,
+            5.4,
+            234.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            108.200005,
+            5.4,
+            242.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            114.9,
+            5.4,
+            240.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            114.3,
+            5.4,
+            230.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            105.5,
+            5.4,
+            228.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "clan_hq_room2",
+      "centre": [
+        140,
+        5,
+        236
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            146,
+            5.4,
+            241.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            140.8,
+            5.4,
+            241.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            134.5,
+            5.4,
+            238.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            134.70001,
+            5.4,
+            231.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            142.8,
+            5.4,
+            233.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "clanvillage_entrance",
+      "centre": [
+        160,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 35,
+      "name": "clanstronghold_entrance",
+      "centre": [
+        182,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 36,
+      "name": "clan_large_empty_room",
+      "centre": [
+        80,
+        5,
+        264
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            80.9,
+            5.4,
+            263.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            76.6,
+            5.4,
+            263.8
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "clan_endblock_one_bigger",
+      "centre": [
+        140,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            138.9,
+            5.4,
+            204
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.20001,
+            5.4,
+            206.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.3,
+            5.4,
+            209.4
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "clan_endblock_double_l",
+      "centre": [
+        120,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            118.1,
+            5.4,
+            206.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            122.1,
+            5.4,
+            207.4
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            120,
+            5.4,
+            210
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "clan_endblock_quad",
+      "centre": [
+        104,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            105.5,
+            5.5,
+            207
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            102.5,
+            5.5,
+            204.5
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 40,
+      "name": "clan_endblock_tripple",
+      "centre": [
+        82,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            81.5,
+            5.4,
+            209.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            81.5,
+            5.4,
+            204.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            84.5,
+            5.4,
+            206.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 41,
+      "name": "clan_endblock_double_oppo",
+      "centre": [
+        64,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            63.1,
+            5.4,
+            209.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            62.9,
+            5.4,
+            206.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            62,
+            5.4,
+            204.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 42,
+      "name": "clan_endblock_one",
+      "centre": [
+        48,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            46.1,
+            5.4,
+            206
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            48.1,
+            5.4,
+            208.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            45,
+            5.4,
+            209.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 43,
+      "name": "militaryc_entrance",
+      "centre": [
+        200,
+        5,
+        208
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 44,
+      "name": "clan_kitchen",
+      "centre": [
+        56,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            55.5,
+            5.4,
+            292.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            53.100002,
+            5.4,
+            295.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 45,
+      "name": "clan_bossroom1",
+      "centre": [
+        152,
+        0,
+        372
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            144.82907,
+            2.4,
+            380.9098
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            155.04816,
+            2.4,
+            380.42746
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.65808,
+            2.4,
+            382.50677
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.98628,
+            2.4,
+            383.11038
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            140.95045,
+            2.4,
+            358.4682
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            151.04288,
+            2.4,
+            358.4145
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.17487,
+            2.4,
+            358.4011
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 46,
+      "name": "clan_bossroom2",
+      "centre": [
+        150,
+        0,
+        332
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            138.09929,
+            0.4,
+            330.47925
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            146.1689,
+            0.4,
+            322.56714
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            160.97311,
+            0.4,
+            322.38416
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            155.67966,
+            0.4,
+            332.84784
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.7689,
+            0.4,
+            339.1933
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            146.9581,
+            0.4,
+            342.32172
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 47,
+      "name": "clan_mh1",
+      "centre": [
+        46,
+        5,
+        142
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            38.81736,
+            5.3998656,
+            120.47003
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            40.800003,
+            5.4,
+            134.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            40.5,
+            5.4,
+            147.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            41.2,
+            5.4,
+            159.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            61,
+            5.4,
+            156.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            40.300003,
+            5.4,
+            166.40001
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 48,
+      "name": "clan_mh2",
+      "centre": [
+        134,
+        5,
+        128
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            128.9,
+            5.4,
+            112.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            118,
+            5.4,
+            123.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            128.8,
+            5.4,
+            135.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            140.20001,
+            5.4,
+            123.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            131.6,
+            5.4,
+            103.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            159.3,
+            5.4,
+            125.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            129.6,
+            5.4,
+            149.3
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 49,
+      "name": "clan_mh3",
+      "centre": [
+        200,
+        5,
+        142
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            209.40001,
+            5.4,
+            118
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            209,
+            5.4,
+            136.1
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            199.40001,
+            5.4,
+            137.90001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            199.3,
+            5.4,
+            150.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            197.90001,
+            5.4,
+            157.8
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            190.7,
+            5.4,
+            157.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 50,
+      "name": "clan_mh4",
+      "centre": [
+        262,
+        5,
+        158
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            261.6,
+            5.4,
+            144.3
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.8,
+            5.4,
+            154.6
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.40002,
+            5.4,
+            171.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.3,
+            5.4,
+            166
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            251,
+            5.4,
+            163.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 51,
+      "name": "clan_mh5",
+      "centre": [
+        42,
+        5,
+        60
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            31.6,
+            5.4,
+            49.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            33.1,
+            5.4,
+            58.700012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            50.8,
+            5.4,
+            58.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            50.9,
+            5.4,
+            68.899994
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 52,
+      "name": "clan_mh6",
+      "centre": [
+        108,
+        5,
+        56
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            97.1,
+            5.4,
+            52.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            98.1,
+            5.4,
+            60.200012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            107.700005,
+            5.4,
+            61.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            117.5,
+            5.4,
+            60.700012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            117.6,
+            5.4,
+            42.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            107.5,
+            5.4,
+            71.30002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 53,
+      "name": "clan_mh7",
+      "centre": [
+        200,
+        5,
+        56
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            199.20001,
+            5.4,
+            17.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            204.90001,
+            5.4,
+            30.200012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            192.9,
+            5.4,
+            32.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            218.90001,
+            5.4,
+            36.399994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            219.3,
+            5.4,
+            55.700012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            219.7,
+            5.4,
+            72.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            219.5,
+            5.4,
+            89.20001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            179.3,
+            5.4,
+            37.80002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            179,
+            5.4,
+            46.899994
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 54,
+      "name": "clan_mh8",
+      "centre": [
+        290,
+        5,
+        74
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            285.8,
+            5.4,
+            52.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            285.8,
+            5.4,
+            58.700012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            304.8,
+            5.4,
+            59.200012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            298.5,
+            5.4,
+            59.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            305.6,
+            5.4,
+            68.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            305.4,
+            5.4,
+            80.70001
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            305.2,
+            5.4,
+            92.899994
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            302.3,
+            5.4,
+            99
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            287.3,
+            5.4,
+            99.100006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            278.6,
+            5.4,
+            99.20001
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "playfieldId": 4475,
+  "spawns": [
+    {
+      "districtIndex": 0,
+      "hash": 1414681171,
+      "hashText": "TRRS",
+      "staticTemplateId": 284431,
+      "manifestHash": 1397903956,
+      "minLevel": 1,
+      "maxLevel": 1,
+      "respawnChance": 80,
+      "flags": 0,
+      "respawnTime": 30,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        231.62555,
+        11.3680105,
+        189.25645
+      ],
+      "radius": 0.001,
+      "additionalPoints": [],
+      "extensions": null
+    }
+  ]
+}

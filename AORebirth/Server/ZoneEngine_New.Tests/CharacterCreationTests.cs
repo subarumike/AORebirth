@@ -44,10 +44,11 @@ public sealed class CharacterCreationTests
     }
 
     [TestMethod]
-    public void NoOverrideLoadsTheFileBesideTheRuntime()
+    public void NoOverrideLoadsTheCanonicalCharacterData()
     {
         Environment.SetEnvironmentVariable(GameDataPaths.EnvironmentVariableName, null);
-        Assert.AreEqual(Path.GetDirectoryName(DefaultFile), GameDataPaths.ResolveRuntimeRoot());
+        CollectionAssert.AreEqual(File.ReadAllBytes(DefaultFile),
+            File.ReadAllBytes(Path.Combine(GameDataPaths.ResolveRuntimeRoot(), GameDataPaths.NewCharacterFileName)));
         NewCharacterStats starter = NewCharacterStats.Current;
         Assert.IsTrue(starter.StartLocation.Playfield > 0);
         Assert.IsTrue(starter.Stats.Single(s => s.Stat == 54).Value > 0);

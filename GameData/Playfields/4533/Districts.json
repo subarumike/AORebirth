@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 4533,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 255,
+  "zoneToDistrictMap": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAgICAgIBAQEBAQAAAAACAgICAgIBAQEBAQAAAAACAgICAgIBAQEBAQAAAAACAgICAgIBAQEBAQAAAAACAgICAgIBAQEBAQAAAAACAgICAgIBAQEBAQAAAAABAQEBAQEBAQEBAQAAAAABAQEBAQEBAQEBAQAAAAABAQEBAQEBAQEBAQAAAAABAQEBAQEBAQEBAQAAAAABAQEBAQEBAQEBAQAAAAABAQEBAQEBAQEBAQAAAAABAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Sea of Jobe",
+      "centre": [
+        540,
+        0,
+        340
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 1,
+      "name": "Jobe Plaza Bridge District",
+      "centre": [
+        340,
+        0,
+        380
+      ],
+      "stats": [
+        253,
+        70,
+        70,
+        70,
+        70,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 2,
+      "name": "Jobe Plaza District",
+      "centre": [
+        220,
+        0,
+        220
+      ],
+      "stats": [
+        253,
+        71,
+        71,
+        71,
+        71,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 0,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    }
+  ]
+}

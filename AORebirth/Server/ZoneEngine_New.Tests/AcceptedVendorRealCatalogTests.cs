@@ -22,9 +22,9 @@ public sealed class AcceptedVendorRealCatalogTests
     [TestMethod]
     public void PackagedRealCatalogResolvesEveryAcceptedShopAndPreservesItsTemplatePricing()
     {
-        string dataRoot = Path.Combine(AppContext.BaseDirectory, "GameData");
+        string dataRoot = AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot();
         string path = Path.Combine(dataRoot, "items.dat");
-        Assert.IsTrue(File.Exists(path), "The repository GameData/items.dat must be packaged; no synthetic catalog is permitted.");
+        Assert.IsTrue(File.Exists(path), "The vendor catalog requires the real GameData/items.dat.");
         var data = new StubGameData(HashItemCatalog.Parse("{}")) { RootPath = dataRoot };
         // No SQL/name rows are supplied: the real catalog cannot turn missing templates into name-only stubs.
         var catalog = new ItemTemplateCatalog(data, new StubLogger());

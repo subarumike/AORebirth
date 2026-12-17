@@ -36,7 +36,7 @@
     <Compile Include="../../../Tests/Fixtures/Gameplay/Packets/MorphCaptureWireCatalog.cs" Link="Fixtures/MorphCaptureWireCatalog.cs" />
     <Compile Include="../../../Tests/Fixtures/Gameplay/Doja/DojaChipInteractionRules.cs" Link="Fixtures/DojaChipInteractionRules.cs" />
     <Compile Include="../../../Tests/Fixtures/Gameplay/Doja/DojaChipPacketSender.Data.cs" Link="Fixtures/DojaChipPacketSender.Data.cs" />
-    <None Include="../../GameData/Knubot/ScarlettDalquist.json" Link="DojaGameData/Knubot/ScarlettDalquist.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../GameData/Knubot/ScarlettDalquist.json" Link="DojaGameData/Knubot/ScarlettDalquist.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../Tests/Fixtures/Gameplay/Doja/ScarlettPlacement.json" Link="DojaGameData/PlayfieldContent/7010/Npcs.json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../../Tests/Fixtures/Gameplay/Playfields/CapturedSubwayVendorContentProvider.cs" Link="Fixtures/CapturedSubwayVendorContentProvider.cs" />
     <Compile Include="../../../Tests/Fixtures/Gameplay/Playfields/CapturedBucketheadTechnodealerContentProvider.cs" Link="Fixtures/CapturedBucketheadTechnodealerContentProvider.cs" />
@@ -51,8 +51,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="ChatNetworkTests.cs;ClientSendTests.cs;WorldTeamRegistryTests.cs" />
-    <None Include="../../GameData/MonsterCombatRules.json" Link="Fixtures/MonsterCombatRules.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../GameData/Missions/Layouts.json" Link="Fixtures/CapturedMissionLayouts.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../GameData/MonsterCombatRules.json" Link="Fixtures/MonsterCombatRules.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/Gameplay/Missions/CapturedMissionLayouts.json" TargetPath="Fixtures/CapturedMissionLayouts.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Explicit focused run: the clean baseline contains unrelated stale test types.
        The default/full suite remains unchanged and continues reporting those failures. -->
@@ -254,7 +254,7 @@
     <Compile Remove="@(Compile)" />
     <Compile Include="CharacterCreationTests.cs" />
     <Compile Include="CharacterListTests.cs" />
-    <None Include="../../GameData/NewCharacter.json" Link="GameData/NewCharacter.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../GameData/NewCharacter.json" Link="GameData/NewCharacter.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="'$(LoginCharacterCreationFocusedTests)' != 'true'">
     <Compile Remove="CharacterCreationTests.cs" />

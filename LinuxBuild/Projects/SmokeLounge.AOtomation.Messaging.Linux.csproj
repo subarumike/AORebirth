@@ -15,5 +15,5 @@
     <AORebirthRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../..'))</AORebirthRepositoryRoot>
   </PropertyGroup>
 
-  <Import Project="../source-inventory/SmokeLounge.AOtomation.Messaging.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/SmokeLounge.AOtomation.Messaging.CompileItems.props" />
 </Project>

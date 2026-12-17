@@ -1,0 +1,5052 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000014,
+  "recordId": 341,
+  "recordVersion": 1,
+  "formatVersion": 6,
+  "zoneCount": 103,
+  "zoneToDistrictMap": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZg==",
+  "districts": [
+    {
+      "districtIndex": 0,
+      "name": "Mine_Big16_1",
+      "centre": [
+        128,
+        5,
+        182
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            123.23724,
+            5.1,
+            178.31836
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            137.12863,
+            5.6,
+            170.59955
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            123.60012,
+            5.1,
+            189.94833
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            139.36902,
+            5.7,
+            190.07045
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 1,
+      "name": "Mine_Big16_2",
+      "centre": [
+        70,
+        5,
+        186
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            77.71271,
+            5.9,
+            192.67918
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            73.92598,
+            5.6,
+            175.40916
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            60.91821,
+            6.191821,
+            192.9593
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 2,
+      "name": "Mine_Big16_3",
+      "centre": [
+        124,
+        0,
+        126
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            123.45921,
+            0.5,
+            129.5876
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            123.70606,
+            0.7,
+            118.006836
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 3,
+      "name": "Mine_Big4",
+      "centre": [
+        28,
+        5,
+        176
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            27.101807,
+            8,
+            171.62541
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            18.83545,
+            5.8,
+            166.6341
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 4,
+      "name": "Mine_Big8_1",
+      "centre": [
+        118,
+        5,
+        234
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            125.96278,
+            6,
+            233.25627
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            109.2509,
+            8.2,
+            240.45537
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            117.57096,
+            6.8,
+            240.6192
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 5,
+      "name": "Mine_Big8_2",
+      "centre": [
+        78,
+        5,
+        234
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            66.29075,
+            6.4,
+            226.17801
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            76.24187,
+            5.7,
+            239.76471
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            78.30358,
+            6.2,
+            228.0971
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 6,
+      "name": "Mine_Big8_3",
+      "centre": [
+        30,
+        5,
+        226
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            22.281982,
+            6,
+            214.89198
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            37.493317,
+            6.6,
+            225.5454
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            18.416458,
+            6,
+            218.25848
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            27.631393,
+            6.8,
+            226.70699
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            35.412613,
+            6.4,
+            214.20525
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 7,
+      "name": "Mine_Endblock_Double_L_S_01",
+      "centre": [
+        192,
+        5,
+        352
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            190.84207,
+            5.2,
+            350.51447
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 8,
+      "name": "Mine_Endblock_Double_L_S_06",
+      "centre": [
+        62,
+        5,
+        354
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            63.4,
+            6.2,
+            354.30002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 9,
+      "name": "Mine_Endblock_Double_L_Small_09",
+      "centre": [
+        192,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            190.9,
+            5.1,
+            384.80002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 10,
+      "name": "Mine_Endblock_Double_L_S_14",
+      "centre": [
+        58,
+        5.000069,
+        386
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            57.61805,
+            5.400069,
+            383.9715
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 11,
+      "name": "Mine_Endblock_One_Small_07",
+      "centre": [
+        34,
+        5,
+        356
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            32.896095,
+            5.1,
+            354.89432
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 12,
+      "name": "Mine_Endblock_One_Small_08",
+      "centre": [
+        14,
+        5,
+        358
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            12.90741,
+            5.1,
+            356.13342
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 13,
+      "name": "Mine_Endblock_One_Small_15",
+      "centre": [
+        36,
+        5,
+        384
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            34.335396,
+            5.1,
+            382.355
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 14,
+      "name": "Mine_Endblock_One_Small_16",
+      "centre": [
+        12,
+        5,
+        382
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            10.900001,
+            5.1,
+            380.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 15,
+      "name": "Mine_Endblock_Tripple_Small_05",
+      "centre": [
+        90,
+        5,
+        352
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            89.4,
+            5.1,
+            349.2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 16,
+      "name": "Mine_Endblock_Tripple_S_13",
+      "centre": [
+        78,
+        5.000045,
+        386
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            78.8,
+            5.500045,
+            386.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 17,
+      "name": "Mine_Entrance_Small_02",
+      "centre": [
+        164,
+        5,
+        354
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 18,
+      "name": "Mine_Entrance_Small_03",
+      "centre": [
+        138,
+        5,
+        352
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 19,
+      "name": "Mine_Entrance_Small_10",
+      "centre": [
+        160,
+        5,
+        380
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 20,
+      "name": "Mine_Entrance_Small_11",
+      "centre": [
+        130,
+        5,
+        382
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 21,
+      "name": "Mine_Lesser16_1",
+      "centre": [
+        156,
+        5,
+        284
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            160.27905,
+            5.8,
+            280.21927
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            148.86313,
+            5.9,
+            279.3274
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            161.1278,
+            5.5,
+            283.75803
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 22,
+      "name": "Mine_Lesser16_2",
+      "centre": [
+        124,
+        5,
+        284
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            122.40904,
+            6,
+            291.74548
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            116.11571,
+            6,
+            287.01688
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            123.44943,
+            5.5,
+            277.1267
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 23,
+      "name": "Mine_Lesser16_3",
+      "centre": [
+        88,
+        5,
+        286
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            90.36892,
+            5.8,
+            289.49142
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            90.72155,
+            5.5,
+            282.70465
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 24,
+      "name": "Mine_Lesser4_1",
+      "centre": [
+        156,
+        5,
+        320
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            159.79102,
+            6.3,
+            320.28903
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            150.81178,
+            6,
+            320.63135
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 25,
+      "name": "Mine_Lesser4_2",
+      "centre": [
+        114,
+        5,
+        320
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            118.373055,
+            5.3,
+            314.29364
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            109.03602,
+            7.7808247,
+            320.77222
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            118.69908,
+            7.3,
+            324.39206
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 26,
+      "name": "Mine_Lesser8_1",
+      "centre": [
+        48,
+        5,
+        286
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            42.195107,
+            5.2,
+            282.48944
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            53.357468,
+            5.2,
+            282.80646
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 27,
+      "name": "Mine_Lesser8_2",
+      "centre": [
+        18,
+        5,
+        284
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            13.820374,
+            6.5,
+            289.85284
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            15.780563,
+            7.5,
+            279.55515
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            22.02832,
+            6.5,
+            288.79025
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 28,
+      "name": "Mine_Lesser8_3",
+      "centre": [
+        80,
+        5,
+        320
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            76.05879,
+            6.3,
+            318.3841
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            78.67897,
+            5.2,
+            324.44995
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            85.27776,
+            5.3,
+            317.0371
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 29,
+      "name": "Mine_Lesser8_4",
+      "centre": [
+        46,
+        5,
+        322
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            52.315147,
+            5.8,
+            325.2854
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            46.18557,
+            6.1,
+            316.38614
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            44.028664,
+            6,
+            327.29578
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 30,
+      "name": "Mine_Lesser8_5",
+      "centre": [
+        14,
+        5,
+        324
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            18.299454,
+            7.2,
+            318.78995
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            7.6571655,
+            5.2,
+            327.72867
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            11.682449,
+            6.6,
+            322.35498
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 31,
+      "name": "Mine_Long16",
+      "centre": [
+        86,
+        5,
+        94
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            86.85237,
+            6.209707,
+            102.98315
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            82.26252,
+            5.5999994,
+            95.01701
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 32,
+      "name": "Mine_Long8_1",
+      "centre": [
+        60,
+        5,
+        90
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            57.26786,
+            6.6,
+            85.979706
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            60.222122,
+            5.5,
+            99.10417
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 33,
+      "name": "Mine_Long8_2",
+      "centre": [
+        36,
+        5,
+        98
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            36.930885,
+            7,
+            104.09186
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 34,
+      "name": "Mine_Long8_3",
+      "centre": [
+        16,
+        5,
+        94
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            14.021164,
+            7.1000123,
+            95.128845
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 35,
+      "name": "Mine_Medium16",
+      "centre": [
+        50,
+        5,
+        56
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            45.911224,
+            5.5,
+            58.734814
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            55.94302,
+            5.505698,
+            51.85556
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 36,
+      "name": "Mine_Medium8_1",
+      "centre": [
+        88,
+        5,
+        56
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            85.43251,
+            6.452644,
+            58.22541
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            86.362175,
+            5.889248,
+            47.78485
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 37,
+      "name": "Mine_Short16",
+      "centre": [
+        90,
+        5,
+        140
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            87.71096,
+            5.1,
+            137.98083
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 38,
+      "name": "Mine_Short4",
+      "centre": [
+        16,
+        5,
+        130
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            15.77342,
+            5.9,
+            130.4429
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 39,
+      "name": "Mine_Short8_2",
+      "centre": [
+        40,
+        5,
+        136
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            37.61471,
+            6,
+            139.92737
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 40,
+      "name": "Mine_Smallclean_1",
+      "centre": [
+        42,
+        5.00007,
+        18
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            42.61637,
+            5.10007,
+            17.332472
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 41,
+      "name": "Mine_Smallclean_2",
+      "centre": [
+        18,
+        5.0000386,
+        18
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            18.251749,
+            5.1000385,
+            17.250113
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 42,
+      "name": "Mine_Startroom_Short8_1",
+      "centre": [
+        64,
+        5,
+        138
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            62.82695,
+            5.1,
+            136.42453
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            63.18288,
+            5.1,
+            140.0491
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 43,
+      "name": "Mine_Startroom_Medium8_2",
+      "centre": [
+        20,
+        5,
+        54
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            16.04335,
+            5.7,
+            50.57361
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            27.737179,
+            7.1,
+            58.189606
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 44,
+      "name": "Mine_Startroom_Small_04",
+      "centre": [
+        114,
+        5,
+        350
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            112.98664,
+            5.1,
+            346.5003
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 45,
+      "name": "Mine_Startroom_Small_12",
+      "centre": [
+        104,
+        5,
+        382
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            103.4,
+            5.6,
+            382.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 46,
+      "name": "WildCave_Big8_Corridor",
+      "centre": [
+        372,
+        5,
+        124
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            359.98944,
+            7.9,
+            113.69023
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            374.2975,
+            7.500042,
+            131.85983
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            378.57245,
+            6.7,
+            119.47317
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            366.91394,
+            6.8,
+            112.85908
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            382.77713,
+            6.2,
+            113.66706
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 47,
+      "name": "WildCave_Endblock_Double_L_S_01",
+      "centre": [
+        388,
+        5,
+        366
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            386.48764,
+            5.3,
+            363.68454
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 48,
+      "name": "WildCave_Endblock_Double_L_S_06",
+      "centre": [
+        286,
+        5,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            286.90002,
+            5.8,
+            364.9
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 49,
+      "name": "WildCave_Endblock_Double_L_S_09",
+      "centre": [
+        388,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            387.4585,
+            5.7,
+            385.82208
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 50,
+      "name": "WildCave_Endblock_Double_L_S_14",
+      "centre": [
+        288,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            287.76324,
+            5.5,
+            386.807
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 51,
+      "name": "WildCave_Endblock_One_Small_07",
+      "centre": [
+        268,
+        5,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            266.5041,
+            5.4,
+            361.76038
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 52,
+      "name": "WildCave_Big16_1",
+      "centre": [
+        372,
+        5,
+        200
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            369.97604,
+            5.8,
+            193.12962
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            379.80124,
+            5.2,
+            197.19205
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 53,
+      "name": "WildCave_Big16_2",
+      "centre": [
+        330,
+        1,
+        204
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            328.98895,
+            3.1,
+            208.61902
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            338.7306,
+            3.8,
+            203.15765
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            320.56665,
+            4.5,
+            193.84695
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 54,
+      "name": "WildCave_Endblock_One_Small_08",
+      "centre": [
+        246,
+        5,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            245.77458,
+            5.3,
+            360.6886
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 55,
+      "name": "WildCave_Big8_1",
+      "centre": [
+        376,
+        3,
+        248
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            383.22217,
+            5,
+            248.00986
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 56,
+      "name": "WildCave_Endblock_One_Small_15",
+      "centre": [
+        272,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            269.15887,
+            5.7,
+            387.39746
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 57,
+      "name": "WildCave_Big8_2",
+      "centre": [
+        334,
+        5,
+        252
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            324.00162,
+            6.159362,
+            255.27643
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            335.52686,
+            5.4,
+            248.68495
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 58,
+      "name": "WildCave_Big8_3",
+      "centre": [
+        286,
+        5,
+        258
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            274.3689,
+            5.8,
+            255.4881
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            290.58344,
+            6,
+            248.45377
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 59,
+      "name": "WildCave_Endblock_One_Small_16",
+      "centre": [
+        252,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            250.76575,
+            5.7,
+            385.97733
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 60,
+      "name": "WildCave_Endblock_Tripple_S_05",
+      "centre": [
+        304,
+        5,
+        366
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            306.0879,
+            5.4,
+            364.92917
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 61,
+      "name": "WildCave_Endblock_Tripple_S_13",
+      "centre": [
+        308,
+        5,
+        386
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            309.3,
+            5.4,
+            384.80002
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 62,
+      "name": "WildCave_Big4",
+      "centre": [
+        276,
+        5,
+        202
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            266.4214,
+            5.5,
+            191.24725
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            275.2779,
+            6.7,
+            204.30447
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            279.36737,
+            6.5,
+            193.81119
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 63,
+      "name": "WildCave_Entrance_Small_02",
+      "centre": [
+        366,
+        5,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 64,
+      "name": "WildCave_Entrance_Small_03",
+      "centre": [
+        344,
+        5,
+        364
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 65,
+      "name": "WildCave_Entrance_Small_10",
+      "centre": [
+        364,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 66,
+      "name": "WildCave_Entrance_Small_11",
+      "centre": [
+        344,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": []
+    },
+    {
+      "districtIndex": 67,
+      "name": "WildCave_Lesser16_1",
+      "centre": [
+        380,
+        5,
+        296
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            377.99146,
+            6.6,
+            298.1864
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            385.73193,
+            6.2,
+            295.45786
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            374.06732,
+            7.5,
+            292.01767
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 68,
+      "name": "WildCave_Lesser16_2",
+      "centre": [
+        346,
+        5,
+        298
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            342.88275,
+            6.2,
+            292.71735
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            349.6161,
+            6.6,
+            300.11255
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            349.6065,
+            6.1,
+            291.84576
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 69,
+      "name": "WildCave_Lesser16_3",
+      "centre": [
+        318,
+        5,
+        300
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            317.00885,
+            5.9,
+            304.19406
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            314.4922,
+            5.499999,
+            298.67947
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 70,
+      "name": "WildCave_Lesser4_1",
+      "centre": [
+        382,
+        5,
+        334
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            387.00775,
+            5.5,
+            338.42838
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            378.2556,
+            5.6,
+            328.3805
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 71,
+      "name": "WildCave_Lesser4_2",
+      "centre": [
+        356,
+        5,
+        334
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            350.29306,
+            6.3999987,
+            332.731
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            360.77512,
+            6,
+            340.15176
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            359.8064,
+            5.6,
+            327.05145
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 72,
+      "name": "WildCave_Lesser8_1",
+      "centre": [
+        288,
+        5,
+        298
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            293.36145,
+            5.6,
+            301.91125
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            283.7,
+            6,
+            297.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 73,
+      "name": "WildCave_Lesser8_2",
+      "centre": [
+        252,
+        5,
+        298
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            252.1,
+            5.9,
+            295.40002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            247.08995,
+            5.7,
+            300.7716
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 74,
+      "name": "WildCave_Lesser8_3",
+      "centre": [
+        326,
+        5,
+        334
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            327.9,
+            6.8,
+            331.5
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            330.0063,
+            6.4,
+            335.0609
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 75,
+      "name": "WildCave_Lesser8_4",
+      "centre": [
+        292,
+        5,
+        334
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            288.55328,
+            5.6,
+            338.02097
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            295.61313,
+            5.9,
+            336.7801
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            296.07642,
+            5.5,
+            329.20844
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            285.1714,
+            5.8,
+            331.03146
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 76,
+      "name": "WildCave_Lesser8_5",
+      "centre": [
+        254,
+        5,
+        332
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            250.38313,
+            6.8,
+            332.4169
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            259.38794,
+            7.8,
+            329.98273
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 77,
+      "name": "WildCave_Long16",
+      "centre": [
+        340,
+        2.2,
+        128
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            339.05536,
+            2.9,
+            135.38814
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            338.59387,
+            3.2,
+            127.49146
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            339.02573,
+            5.4,
+            117.52699
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 78,
+      "name": "WildCave_Long8_1",
+      "centre": [
+        316,
+        3,
+        130
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            314.8385,
+            4.1,
+            122.066124
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            315.6623,
+            4.8,
+            139.1755
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 79,
+      "name": "WildCave_Long8_2",
+      "centre": [
+        290,
+        5,
+        130
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            286.88022,
+            6.1000004,
+            125.58038
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 80,
+      "name": "WildCave_Long8_3",
+      "centre": [
+        262,
+        5,
+        134
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            261.14944,
+            5.7,
+            137.73434
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            261.244,
+            5.5,
+            129.62402
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 81,
+      "name": "WildCave_Medium16",
+      "centre": [
+        316,
+        2.3999999,
+        82
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            315.36047,
+            4,
+            85.492546
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            322.67136,
+            4.8,
+            77.131966
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 82,
+      "name": "WildCave_Medium8_1",
+      "centre": [
+        348,
+        5,
+        76
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            350.97986,
+            6.3999987,
+            68.50114
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            347.1253,
+            7.3,
+            77.73728
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 83,
+      "name": "WildCave_Short16",
+      "centre": [
+        346,
+        2.2,
+        162
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            343.5587,
+            3.1000025,
+            160.16537
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 84,
+      "name": "WildCave_Short4",
+      "centre": [
+        278,
+        5,
+        166
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            275.60867,
+            7.7,
+            161.93845
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            277.26752,
+            6.8,
+            171.05414
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 85,
+      "name": "WildCave_Short8_2",
+      "centre": [
+        304,
+        5,
+        166
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            303.2,
+            6.5,
+            170.1
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 86,
+      "name": "WildCave_Smallclean_1",
+      "centre": [
+        278,
+        5,
+        30
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            279.29794,
+            6.2,
+            28.812824
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 87,
+      "name": "WildCave_Smallclean_2",
+      "centre": [
+        256,
+        5,
+        32
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            257.41034,
+            5.9,
+            31.515469
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 88,
+      "name": "WildCave_Startroom_Medium8_2",
+      "centre": [
+        270,
+        2.8,
+        74
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            267.2648,
+            4.3,
+            75.512115
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            274.96912,
+            5,
+            76.06737
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 89,
+      "name": "WildCave_Startroom_Short8_1",
+      "centre": [
+        326,
+        5,
+        166
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            324.91913,
+            5.6,
+            171.98488
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            324.90002,
+            6.4000006,
+            165.6
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 90,
+      "name": "WildCave_Startroom_Small_04",
+      "centre": [
+        324,
+        5,
+        368
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            324.15454,
+            5.5,
+            367.42487
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 91,
+      "name": "WildCave_Startroom_Small_12",
+      "centre": [
+        326,
+        5,
+        388
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            326.7,
+            5.7,
+            386.7
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 92,
+      "name": "WildCave_bossroom2",
+      "centre": [
+        316,
+        0,
+        30
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            318.8368,
+            0.7,
+            26.492699
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            307.08124,
+            0.9,
+            38.282715
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            314.51904,
+            0.8,
+            30.593605
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            312.84583,
+            0.6113113,
+            25.369646
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            321.23456,
+            0.572435,
+            31.325182
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            321.42004,
+            0.55388796,
+            22.747322
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 93,
+      "name": "Mine_bossroom1",
+      "centre": [
+        114,
+        0.00026275218,
+        22
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            105.967125,
+            0.40026277,
+            24.61189
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            105.47171,
+            0.40026277,
+            14.888278
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            113.96643,
+            0.7737525,
+            15.522774
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            117.25144,
+            0.71282226,
+            23.843527
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            120.12775,
+            0.70396686,
+            27.896618
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 94,
+      "name": "Mine_bossroom2",
+      "centre": [
+        74,
+        0.0002201721,
+        20
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            73.20215,
+            0.68788344,
+            19.456625
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            66.50729,
+            0.6407155,
+            25.202477
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            70.9931,
+            0.74444664,
+            15.83597
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            63.717896,
+            0.7256589,
+            9.188699
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 95,
+      "name": "WildCave_bossroom1",
+      "centre": [
+        366,
+        0,
+        30
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            373.49527,
+            1.3,
+            21.17286
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            360.00287,
+            3.4,
+            34.476795
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            367.3541,
+            1.4,
+            32.414555
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            357.86685,
+            0.4,
+            21.274979
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            370.56525,
+            0.4,
+            40.878178
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 96,
+      "name": "grey_mh1",
+      "centre": [
+        422,
+        5,
+        28
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            429.83832,
+            5.3,
+            17.140564
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            421.50134,
+            5.2999396,
+            17.221313
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            420.1,
+            5.3,
+            27.600006
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            420.5971,
+            5.3000216,
+            35.675476
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            411.45306,
+            5.2999988,
+            27.445251
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 97,
+      "name": "grey_mh2",
+      "centre": [
+        424,
+        5.0000386,
+        78
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            409.5829,
+            5.300039,
+            83.53662
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            418.28796,
+            5.3003426,
+            83.41055
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            418.77478,
+            5.3005567,
+            91.90741
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            419.0923,
+            5.300564,
+            73.05472
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            419.1043,
+            5.30107,
+            65.05856
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            426.6526,
+            5.3009176,
+            73.48563
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            436.61575,
+            5.300829,
+            72.642
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            439.04205,
+            5.300692,
+            81.054565
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 98,
+      "name": "grey_mh3",
+      "centre": [
+        430,
+        5,
+        140
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            418.2147,
+            5.3,
+            119.14725
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            419.33813,
+            5.300125,
+            126.67297
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            419.2237,
+            5.3003125,
+            133.87265
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            419.83252,
+            5.3003407,
+            141.96536
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            424.45285,
+            5.3003592,
+            146.72174
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            430.05695,
+            5.3005934,
+            148.49088
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            438.693,
+            5.3009276,
+            149.28885
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            439.0899,
+            5.301157,
+            156.58002
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            438.6352,
+            5.3017154,
+            138.92136
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 99,
+      "name": "grey_mh4",
+      "centre": [
+        444,
+        5,
+        206
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            438.77243,
+            5.3,
+            181.69861
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            439.17252,
+            5.300035,
+            190.99893
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            438.8673,
+            5.300091,
+            202.23083
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            438.9363,
+            5.299979,
+            210.31198
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            432.95593,
+            5.3003826,
+            212.815
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            419.57962,
+            5.3003106,
+            212.193
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            438.93,
+            5.300677,
+            226.92175
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            456.39938,
+            5.300082,
+            211.34552
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            468.92212,
+            5.3001184,
+            211.78232
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            469.11023,
+            5.300167,
+            221.6127
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            469.29578,
+            5.300164,
+            201.88339
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 100,
+      "name": "grey_mh5",
+      "centre": [
+        436,
+        5,
+        280
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            451.11768,
+            5.3,
+            290.49335
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            451.33002,
+            5.3000584,
+            299.48282
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            440.90002,
+            5.3,
+            289.7
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            439.90002,
+            5.3,
+            278.9
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            440.98508,
+            5.299952,
+            266.66385
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            428.05594,
+            5.299815,
+            279.11514
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 101,
+      "name": "grey_mh6",
+      "centre": [
+        434,
+        5,
+        334
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            423.36975,
+            5.299986,
+            333.00012
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            431.4822,
+            5.299836,
+            333.21887
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            434.1563,
+            5.2997074,
+            330.18234
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            433.56134,
+            5.299573,
+            323.2641
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            441.62958,
+            5.2994647,
+            333.69385
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            443.471,
+            5.299399,
+            342.45334
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "districtIndex": 102,
+      "name": "grey_mh7",
+      "centre": [
+        526,
+        5,
+        324
+      ],
+      "stats": [
+        0,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535
+      ],
+      "npcMinLevel": 1,
+      "npcMaxLevel": 200,
+      "landControlMinLevel": 0,
+      "landControlMaxLevel": 0,
+      "respawnChance": 100,
+      "respawnTime": 100,
+      "fightMode": 1,
+      "spawnInfos": [],
+      "musicPairs": [],
+      "spawnPoints": [
+        {
+          "position": [
+            520.892,
+            5.3,
+            316.80087
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            521.35486,
+            5.2997117,
+            301.47885
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            520.07214,
+            5.2995257,
+            313.06677
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            502.58127,
+            5.3001394,
+            319.01477
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            501.29907,
+            5.299931,
+            332.7608
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            537.78143,
+            5.299919,
+            319.43433
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            548.0291,
+            5.2998734,
+            319.01663
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            550.8745,
+            5.299591,
+            331.01996
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            550.92334,
+            5.299541,
+            348.25183
+          ],
+          "radius": 1
+        },
+        {
+          "position": [
+            537.4248,
+            5.299418,
+            348.33212
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ]
+}

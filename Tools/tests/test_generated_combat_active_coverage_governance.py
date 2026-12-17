@@ -56,7 +56,7 @@ class GeneratedCombatActiveCoverageGovernanceTests(unittest.TestCase):
     def test_editable_content_audit_does_not_claim_private_or_historical_population(self):
         current = self.generator.editable_content_inventory(REPO_ROOT)
         npc_count = 0
-        for path in sorted((REPO_ROOT / "AORebirth/GameData/PlayfieldContent").glob("*/Npcs.json")):
+        for path in sorted((REPO_ROOT / "GameData/PlayfieldContent").glob("*/Npcs.json")):
             document = json.loads(path.read_text())
             npc_count += len(document["Npcs"])
         self.assertEqual(npc_count, current["authoredNpcDefinitionCount"])

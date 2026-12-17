@@ -5,6 +5,11 @@ systemd units as one transaction from one accepted source SHA. It preserves the
 current immutable release pair and installed units in a rollback snapshot before
 stopping either service.
 
+To exercise the complete four-engine package from a clean checkout, follow
+the [offline candidate instructions](../../README.md#four-engine-candidate).
+The candidate uses the same packager and embeds the same canonical GameData.
+It carries no acceptance receipt or rollback target and cannot activate services.
+
 ## Build and validate the deployment archive
 
 After exact-source Windows and native Linux acceptance, use the tracked builder
@@ -25,8 +30,11 @@ python3 LinuxBuild/deployment/production-release/package-release.py \
 SHAs and lists every transitive deployment dependency, its
 consumer, archive path, hash and executable requirement. Shell `source` directives
 are followed recursively; unresolved expressions and missing helpers fail closed.
-Both complete published engine directories include runtime libraries, configuration
-defaults, acceptance/source receipts, GameData and editable content integrity manifests. New releases use manifest format 3
+Published engine directories include runtime libraries, configuration defaults
+and acceptance receipts. The ZoneEngine manifest also covers the repository's
+GameData. Packaging rechecks the source revision, complete file set and content
+hashes, then streams GameData into the ZoneEngine archive directory. The standalone
+archive retains the complete editable data and integrity manifest. New releases use manifest format 3
 with `ZONEENGINE_IMPLEMENTATION=new`. The four `CONTENT_*` fields bind the accepted
 content manifest, file count and bytes to this artifact; they do not select or authorize
 NPC content. Historical format 2 artifacts retain their original placement checks.

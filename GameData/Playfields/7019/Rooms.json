@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 7019,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 128,
+      "unused": 5,
+      "tileX1": 7,
+      "tileY1": 5,
+      "tileX2": 14,
+      "tileY2": 11,
+      "center": [
+        3.5,
+        0,
+        2.5
+      ],
+      "template": [
+        192,
+        6.01,
+        174
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 14
+        }
+      ],
+      "name": "Lobby",
+      "lightmap": "AAAAAKIQAAAAAEUpghAAAAAAAABFKQAAAAAAAAAA4xgAAEEIAAAAAAAAwxhhCGUpRSnjGCQhAADjGAAAAAAEIQAAAAAAAAAAAAAAAAAAAAAAAAAA4xhlKWEIAADDGAAAAADDGOMYohCiECAAAAAAAAAAAAAAAKIQAAAAAAAAAADjGAAAAAAAAAAAwxgAAAAAAAAAAAAA4xiCEIYx5znDGAAASUqiEOc5SUrDGKIQAAAAAAAACELjGAAARSlJSklKZSnLWihC61okIUUpKEIkIcMYwxjDGGUpAACKUgAAJCGiEEUp4xiGMQQhohAAAAAAohBFKWEIAABFKQAAohBFKYYx4xjjGAQhwxgAAAAAwxgAAAAABCEAAOc5ohCGMShCqlLnOW1rKEIMY1GMy1oQhGUpRSnnOQAA4xjnOShCRSnDGAAAAADDGAAAIAAAAGEI4xgAAOMYAABBCAAAilKiEIpSilLjGKIQAAAAAAAAohAIQgAAAACiECxjCEIAAO97AACuc897cYyGMWUphjHPe6IQhjEAAAAAAAAAAAAAAAAAAMc55znjGMMYhjHDGAAAhjGGMQQhBCGiEAAAAADDGEUpghCiEOMYAAAAAAAA5zlFKQAAKEIAAAhCAAAEIQhCxzmGMcMYAAAAAAAAYQgAAAAAAAAEIQAAAAAAAAAAwxgAAAAAAABhCAQhpjFpSgAAAACiEAQhqlLDGAAAohAkIcc5wxgAAAQhghAAAGUpAADDGGUpxzkEIQQhJCE=",
+      "cameraAttractors": []
+    }
+  ]
+}

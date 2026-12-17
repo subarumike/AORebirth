@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "recordType": 1000001,
+  "recordId": 1603,
+  "recordVersion": 1,
+  "rooms": [
+    {
+      "index": 0,
+      "flags": 0,
+      "unused": 5,
+      "tileX1": 29,
+      "tileY1": 42,
+      "tileX2": 34,
+      "tileY2": 48,
+      "center": [
+        2.5,
+        0,
+        2.5
+      ],
+      "template": [
+        208,
+        5,
+        166
+      ],
+      "rotation": 0,
+      "doorConnections": [
+        {
+          "zoneLink": -1,
+          "posRot": 108
+        }
+      ],
+      "name": "",
+      "lightmap": "AAAAAElCAACGKccxhilmKQAApzEpQuxSq0oAAOg5AADDEIYpwxhFIaMQZSmiECQhKTrLUopKxzEAAAAApzEAAAAAbmPHMeMYTmMAAAAApzEAAAAAbmOnMeMYTVsAAClChinHMacxy1KGKcMYq0oAAAAAhinHMWUpJSGGKeg5i0oIOmUpohBmKcMQJCHDEEUhxzGKSgg67FIAAIYpAADHMccxr2vDEKYpbmNuY8cxAAAAAG5jAAAAAMtSxzEAAAAApzEAAMcxjmOnMcMYTmMNWwAAAAAAAOgxMXwAAAAA0HPQawAAAACvawAA7FIAAAAAAAAAAOg58HMAAAAAr2vLUgAA6DmnMacxbmPDEIYpTWNOYwAA6DlNWwAAq0oAAAAApzEAAMcxbmOmKcMYLVspQgAAxzGGKWYpakqjEEUhSkKKSscxxzFqSscxKTqnMQAAhimnMWYpakplKcMQSkIAAAAAhillKSQhpzFOY8cxSUJmKaIQAADjGAAAwxgAAKcxLVspQgAAhimGKeg5k4TkGAAAMXwAAIYpcoToOeg56DmzjM9rAAAAAEEIYggAAAAAAAAAAAAAAABBCCAAr2uThAAA5BgAAFJ8EXQAAIYppzEtW+MYAADsUgAAhilFKWYpKTpqSmYppzElIcMQAADDEGUpohAAAAg6SkKnMQ==",
+      "cameraAttractors": []
+    }
+  ]
+}

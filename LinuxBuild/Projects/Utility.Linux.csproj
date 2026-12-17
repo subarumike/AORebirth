@@ -24,7 +24,7 @@
     <ProjectReference Include="Translations.Linux.csproj" />
   </ItemGroup>
 
-  <Import Project="../source-inventory/Utility.CompileItems.props" />
+  <Import Project="../../SharedBuild/source-inventory/Utility.CompileItems.props" />
 
   <ItemGroup>
     <Compile Remove="$(AORebirthRepositoryRoot)/AORebirth/Libraries/Source/Utility/CpuRamUtilization.cs" />
