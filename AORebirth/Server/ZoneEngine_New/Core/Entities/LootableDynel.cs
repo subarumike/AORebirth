@@ -24,8 +24,6 @@ namespace ZoneEngine_New.Core.Entities
 
         const int CloseActionIdentity = 0x66;
 
-        static readonly Random LootRandom = new();
-
         int _inventoryHandle;
         bool _wasOpened;
         DateTime? _emptyDespawnAtUtc;
@@ -83,6 +81,10 @@ namespace ZoneEngine_New.Core.Entities
         /// <see cref="Item.InstanceId"/> (no DB write). Persistence happens on loot via MarkDirty / flush.
         /// </summary>
         public void ResolveLoot(HashItemMinter minter, int qualityVariancePercent, Func<int, int, int, Item>? buildUnpersisted = null)
+            => ResolveLoot(minter, qualityVariancePercent, buildUnpersisted, Random.Shared);
+
+        internal void ResolveLoot(HashItemMinter minter, int qualityVariancePercent,
+            Func<int, int, int, Item>? buildUnpersisted, Random random)
         {
             ArgumentNullException.ThrowIfNull(minter);
 
@@ -100,8 +102,8 @@ namespace ZoneEngine_New.Core.Entities
             var rolled = new List<(int LowId, int HighId, int Quality)>();
             if (LootEquipment != null)
                 EquipmentLoot.Roll(LootEquipment, minter, Loot.Capacity - slot, qualityVariancePercent, rolled,
-                    ShareScalingEquipmentQuality);
-            RollItemTable(ItemTable, LootLevel, minter, Loot.Capacity - slot - rolled.Count, qualityVariancePercent, rolled);
+                    ShareScalingEquipmentQuality, random);
+            RollItemTable(ItemTable, LootLevel, minter, Loot.Capacity - slot - rolled.Count, qualityVariancePercent, rolled, random);
             for (int i = 0; i < rolled.Count; i++, slot++)
             {
                 (int lowId, int highId, int quality) = rolled[i];
@@ -125,6 +127,16 @@ namespace ZoneEngine_New.Core.Entities
             int capacity,
             int qualityVariancePercent,
             List<(int LowId, int HighId, int Quality)> into)
+            => RollItemTable(itemTable, level, minter, capacity, qualityVariancePercent, into, Random.Shared);
+
+        internal static void RollItemTable(
+            IReadOnlyList<MobItemTableEntry>? itemTable,
+            int level,
+            HashItemMinter minter,
+            int capacity,
+            int qualityVariancePercent,
+            List<(int LowId, int HighId, int Quality)> into,
+            Random random)
         {
             ArgumentNullException.ThrowIfNull(minter);
             ArgumentNullException.ThrowIfNull(into);
@@ -143,14 +155,14 @@ namespace ZoneEngine_New.Core.Entities
                     if (into.Count - start >= capacity)
                         return;
 
-                    if (!RollChance(entry.Chance))
+                    if (!RollChance(entry.Chance, random))
                         continue;
 
                     spawned.Clear();
                     (int minQuality, int maxQuality) = QualityWindow(
                         level, entry.LevelMod > 0 ? entry.LevelMod : qualityVariancePercent);
                     minter.RollSpawnIds(
-                        entry.Hash, minQuality, maxQuality, LootRandom.Next(minQuality, maxQuality + 1), spawned);
+                        entry.Hash, minQuality, maxQuality, random.Next(minQuality, maxQuality + 1), spawned);
                     for (int i = 0; i < spawned.Count; i++)
                     {
                         if (into.Count - start >= capacity)
@@ -299,14 +311,14 @@ namespace ZoneEngine_New.Core.Entities
             }
         }
 
-        static bool RollChance(int chance)
+        static bool RollChance(int chance, Random random)
         {
             if (chance >= 100)
                 return true;
             if (chance <= 0)
                 return false;
 
-            return LootRandom.Next(1, 101) <= chance;
+            return random.Next(1, 101) <= chance;
         }
 
         /// <summary>The QL window a drop centred on <paramref name="level"/> rolls in: ± <paramref name="percent"/>.</summary>

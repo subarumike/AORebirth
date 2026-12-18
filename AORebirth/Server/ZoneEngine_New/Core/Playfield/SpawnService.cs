@@ -618,21 +618,23 @@ namespace ZoneEngine_New.Core.Playfield
         /// <summary>
         /// Spawns a corpse for a dead character. Resolves loot before cell registration (spawn packet).
         /// </summary>
-        public Corpse SpawnCorpse(Character dead)
+        public Corpse SpawnCorpse(Character dead) => SpawnCorpse(dead, Random.Shared);
+
+        internal Corpse SpawnCorpse(Character dead, Random random)
         {
             ArgumentNullException.ThrowIfNull(dead);
 
             if (dead is NpcCharacter { DurableCorpse: { } saved })
                 return PublishWorldCorpse(saved, announceRights: true);
 
-            Corpse corpse = PrepareCorpse(_registry.AllocateCorpseIdentity(), dead, DateTime.UtcNow, durable: false);
+            Corpse corpse = PrepareCorpse(_registry.AllocateCorpseIdentity(), dead, DateTime.UtcNow, durable: false, random);
             if (corpse.LootWinner != Identity.None)
                 AnnounceLootRights(corpse.LootWinner);
             RegisterCorpse(corpse, dead is NpcCharacter && !dead.PlayersEarnedSpoils());
             return corpse;
         }
 
-        private Corpse PrepareCorpse(Identity identity, Character dead, DateTime publishAt, bool durable)
+        private Corpse PrepareCorpse(Identity identity, Character dead, DateTime publishAt, bool durable, Random? random = null)
         {
             Corpse corpse = new Corpse(identity, dead, _gameData, durable)
             {
@@ -653,7 +655,8 @@ namespace ZoneEngine_New.Core.Playfield
 
             corpse.ResolveLoot(_hashItems,
                 _playfield.GetService<Configuration.GameplaySettings>()?.Loot.QualityVariancePercent ?? new Configuration.GameplayLoot().QualityVariancePercent,
-                durable ? (low, high, quality) => _items.Create(low, high, quality, AORebirth.Enums.ItemSource.Loot) : null);
+                durable ? (low, high, quality) => _items.Create(low, high, quality, AORebirth.Enums.ItemSource.Loot) : null,
+                random ?? Random.Shared);
             return corpse;
         }
 

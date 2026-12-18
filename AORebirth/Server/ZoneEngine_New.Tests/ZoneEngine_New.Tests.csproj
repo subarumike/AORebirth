@@ -48,6 +48,7 @@
     <Compile Include="../../../Tests/Fixtures/Gameplay/Playfields/CapturedAreteAlexAreaVendorContentProvider.cs" Link="Fixtures/CapturedAreteAlexAreaVendorContentProvider.cs" />
     <Compile Include="../../../Tests/Fixtures/Gameplay/Playfields/CapturedAreteLoreleiVendorContentProvider.cs" Link="Fixtures/CapturedAreteLoreleiVendorContentProvider.cs" />
     <EmbeddedResource Include="Fixtures/LegacyProductionCharacterStats.json" />
+    <EmbeddedResource Include="../../../docs/reports/AOR_BUGFIX_002_WITNESSES.csv" LogicalName="PocketBossLootWitnesses.csv" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="ChatNetworkTests.cs;ClientSendTests.cs;WorldTeamRegistryTests.cs" />
