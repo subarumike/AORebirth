@@ -58,7 +58,7 @@ public sealed partial class HashSpawnSystem
             ApplyEncounterPhase(point, saved);
         }
         _spawnService.RestoreWorldCorpses(
-            await dao.LoadCorpsesAsync(LifecycleScope, DateTime.UtcNow, timeout.Token).ConfigureAwait(false));
+            await dao.LoadCorpsesAsync(LifecycleScope, Now, timeout.Token).ConfigureAwait(false));
     }
 
     private bool PrepareEncounterSpawn(HashSpawnPoint point)
@@ -148,7 +148,7 @@ public sealed partial class HashSpawnSystem
         if (point.LifecycleFaulted)
             return;
 
-        DateTime now = DateTime.UtcNow;
+        DateTime now = Now;
         HashSpawnFollowUp followUp = point.FollowUp!;
         bool spawnSuccessor = combatDeath && point.Phase == WorldSpawnPhase.Ready
             && npc.Equipment.Content.Values.Any(item => item.LowId == followUp.ItemLowId

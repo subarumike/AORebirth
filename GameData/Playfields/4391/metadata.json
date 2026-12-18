@@ -32,5 +32,22 @@
   "unknownV9D": 540,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "raidInstance": {
+    "entryPlayfields": [
+      4390
+    ],
+    "returnPlayfield": 4328,
+    "returnPosition": [
+      180.27971,
+      25.825533,
+      54.24077
+    ],
+    "progression": {
+      "THBA": {
+        "lockSeconds": 32400,
+        "suppressRespawns": false
+      }
+    }
+  }
 }

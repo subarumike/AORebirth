@@ -75,6 +75,10 @@ namespace AORebirth.Core.GameData
         /// <summary>Adopts an existing standalone shop at this anchor without spawning a duplicate.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public string StandaloneShopKey { get; set; }
+
+        /// <summary>Stops this NPC placement from respawning after its instance enters encounter progression.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool SuppressRespawnAfterEncounterProgress { get; set; }
     }
 
     public sealed class PlayfieldRotationSpawnPoint

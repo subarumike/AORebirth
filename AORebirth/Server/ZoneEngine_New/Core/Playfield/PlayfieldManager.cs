@@ -8,7 +8,11 @@ namespace ZoneEngine_New.Core.Playfield
     using System.Threading;
     using System.Threading.Tasks;
 
+    using AORebirth.Core.GameData;
+    using AORebirth.World.Contracts;
+
     using SmokeLounge.AOtomation.Messaging.GameData;
+    using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
     using Utility.Config;
 
@@ -24,6 +28,7 @@ namespace ZoneEngine_New.Core.Playfield
     using ZoneEngine_New.Core.Teams;
     using ZoneEngine_New.Core.Missions;
     using ZoneEngine_New.Core.Quests.Dungeons;
+    using ZoneEngine_New.Core.World;
     using ZoneEngine_New.Core.WorldSimulation;
     using ZoneEngine.Core.Missions;
     using AORebirth.Interfaces.Persistence.Missions;
@@ -46,6 +51,7 @@ namespace ZoneEngine_New.Core.Playfield
 
         /// <summary>Players waiting on a background build to move (character id to playfield id): one move at a time.</summary>
         private readonly ConcurrentDictionary<int, int> _pendingMoveByCharacter = new();
+        private readonly RaidPlayfieldRegistry _raidPlayfields;
 
         /// <summary>When each quest dungeon was first seen empty (UTC ticks); absent while occupied or just requested.</summary>
         private readonly Dictionary<int, long> _dungeonEmptySince = new();
@@ -105,8 +111,10 @@ namespace ZoneEngine_New.Core.Playfield
             IMissionDungeonDoorModule? dungeonDoors = null,
             IWorldSpawnLifecycleDao? spawnLifecycle = null,
             InventoryActionService? inventoryActions = null,
-            WorldKillXpDelivery? worldKillXp = null)
+            WorldKillXpDelivery? worldKillXp = null,
+            Func<DateTime>? raidUtcNow = null)
         {
+            _raidPlayfields = new(raidUtcNow ?? (() => DateTime.UtcNow));
             SpawnLifecycle = spawnLifecycle;
             InventoryActions = inventoryActions;
             WorldKillXp = worldKillXp;
@@ -320,6 +328,15 @@ namespace ZoneEngine_New.Core.Playfield
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(then);
 
+            if (!TryAuthorizeRaidMove(playfieldId, player, out playfieldId))
+            {
+                player.Session?.Send(new ChatTextMessage
+                {
+                    Identity = player.Identity, Text = "Your raid cannot enter that instance."
+                });
+                return false;
+            }
+
             using (PlayfieldAdmission? loaded = TryAcquireLoadedPlayfield(playfieldId))
             {
                 if (loaded != null)
@@ -348,7 +365,8 @@ namespace ZoneEngine_New.Core.Playfield
         {
             int characterId = player.Identity.Instance;
             Playfield? source = player.Playfield;
-            World!.ResolveAsync(playfieldId).ContinueWith(resolve =>
+            bool requiresLocalOwner = RaidPlayfieldIds.TryGetResource(playfieldId, out _);
+            World!.ResolveAsync(playfieldId, requireAffinity: requiresLocalOwner).ContinueWith(resolve =>
             {
                 AORebirth.World.Contracts.V1.ResolveReply? reply = resolve.IsCompletedSuccessfully ? resolve.Result : null;
                 if (reply == null || !reply.Accepted)
@@ -367,7 +385,7 @@ namespace ZoneEngine_New.Core.Playfield
                 }
 
                 _pendingMoveByCharacter.TryRemove(characterId, out _);
-                if (source == null || remote == null || _crossInstance == null)
+                if (requiresLocalOwner || source == null || remote == null || _crossInstance == null)
                 {
                     _logger.Warn(string.Format(CultureInfo.InvariantCulture,
                         "Playfield {0} runs on {1}; this move of character {2} has no cross-instance landing", playfieldId,
@@ -472,7 +490,14 @@ namespace ZoneEngine_New.Core.Playfield
             if (ZoneEngine_New.Core.Quests.Dungeons.QuestDungeonIds.IsDungeonPlayfield(playfieldId))
                 throw new InvalidOperationException("A quest dungeon playfield requires its quest's generated layout.");
 
-            RequireHostedHere(playfieldId);
+            var raidPolicy = RaidPolicy(playfieldId);
+            if (raidPolicy != null)
+                throw new InvalidOperationException("A raid resource requires a registered private instance.");
+            bool isRaid = RaidPlayfieldIds.TryGetResource(playfieldId, out int raidResource);
+            if (isRaid)
+                RequireRegisteredRaidInstance(playfieldId);
+
+            RequireHostedHere(playfieldId, isRaid);
 
             while (true)
             {
@@ -480,6 +505,8 @@ namespace ZoneEngine_New.Core.Playfield
                 lock (_sync)
                 {
                     ObjectDisposedException.ThrowIf(_disposed, this);
+                    if (isRaid)
+                        RequireRegisteredRaidInstance(playfieldId);
 
                     if (_playfields.TryGetValue(playfieldId, out Playfield? existing))
                     {
@@ -507,7 +534,7 @@ namespace ZoneEngine_New.Core.Playfield
             };
 
             // A proxy instance is built from the interior its source door leads to, under its own identity.
-            int resourceId = playfieldId;
+            int resourceId = isRaid ? raidResource : playfieldId;
             int sourceDoor = 0;
             if (ProxyPlayfieldIds.IsProxy(playfieldId))
             {
@@ -580,6 +607,12 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
 
+                if (isRaid && !_raidPlayfields.TryGet(playfieldId, out _))
+                {
+                    created.Dispose();
+                    RequireRegisteredRaidInstance(playfieldId);
+                }
+
                 if (_playfields.TryGetValue(playfieldId, out Playfield? raced))
                 {
                     created.Dispose();
@@ -604,14 +637,15 @@ namespace ZoneEngine_New.Core.Playfield
         /// Never simulate a playfield World gave to another instance: two copies would each run its NPCs and loot.
         /// Asks World (off any tick: builds never run on one) when this instance does not know yet.
         /// </summary>
-        void RequireHostedHere(int playfieldId)
+        void RequireHostedHere(int playfieldId, bool requireAffinity = false)
         {
             if (World == null || World.HostsPlayfield(playfieldId))
                 return;
             if (!World.IsServing)
                 throw new InvalidOperationException("World is unavailable; playfield " + playfieldId.ToString(CultureInfo.InvariantCulture)
                     + " cannot be assigned.");
-            AORebirth.World.Contracts.V1.ResolveReply reply = World.ResolveAsync(playfieldId).GetAwaiter().GetResult();
+            AORebirth.World.Contracts.V1.ResolveReply reply =
+                World.ResolveAsync(playfieldId, requireAffinity: requireAffinity).GetAwaiter().GetResult();
             if (!reply.Accepted)
                 throw new InvalidOperationException("World could not assign playfield " + playfieldId.ToString(CultureInfo.InvariantCulture)
                     + ": " + reply.Reason);
@@ -631,6 +665,78 @@ namespace ZoneEngine_New.Core.Playfield
         /// </summary>
         public bool TryResolveProxyResource(int playfieldId, out int resourceId, out int sourcePlayfieldId)
             => ProxyPlayfieldIds.TryResolveResource(_gameData, playfieldId, out resourceId, out sourcePlayfieldId, out _);
+
+        private RaidInstancePolicy? RaidPolicy(int resource)
+            => resource is > 0 and <= RaidPlayfieldIds.MaximumResource
+                ? _gameData?.GetPlayfieldMetaData(resource)?.RaidInstance : null;
+
+        private void RequireRegisteredRaidInstance(int destination)
+        {
+            if (_raidPlayfields.TryGet(destination, out _))
+                return;
+
+            if (TryResolveExpiredRaidLogin(destination, 0, out int exterior, out var landing))
+                throw new LoginRelocationException(exterior, landing);
+
+            throw new InvalidOperationException("The private raid instance no longer exists.");
+        }
+
+        private bool TryAuthorizeRaidMove(int destination, Player player, out int target)
+        {
+            target = destination;
+            if (RaidPlayfieldIds.TryGetResource(destination, out _))
+                return player.Playfield is { } from && CanTransferToRaid(destination, player, from);
+
+            if (RaidPolicy(destination) is not { } policy)
+                return true;
+
+            return player.Playfield is { } source
+                && (RaidPolicy(source.ResourceId) == null
+                    || RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _))
+                && _raidPlayfields.TryEnter(source.Identity.Instance, source.ResourceId, destination,
+                    policy, player.Identity.Instance, Teams.GetTeam(player), out target);
+        }
+
+        internal bool CanTransferToRaid(int destination, Player player, Playfield source)
+            => !RaidPlayfieldIds.TryGetResource(destination, out _)
+                ? RaidPolicy(destination) == null
+                : (RaidPolicy(source.ResourceId) == null || RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _))
+                    && _raidPlayfields.CanTransfer(destination, source.Identity.Instance, source.ResourceId,
+                        player.Identity.Instance, Teams.GetTeam(player));
+
+        internal void RecordRaidArrival(int instanceId, Player player)
+        {
+            if (RaidPlayfieldIds.TryGetResource(instanceId, out _))
+                _raidPlayfields.RecordArrival(instanceId, player.Identity.Instance);
+        }
+
+        internal bool CanReconnectToRaid(Playfield playfield, Player player)
+            => !RaidPlayfieldIds.TryGetResource(playfield.Identity.Instance, out _)
+                || _raidPlayfields.CanReenterSavedInstance(playfield.Identity.Instance, player.Identity.Instance,
+                    Teams.GetTeam(player));
+
+        internal bool TryResolveExpiredRaidLogin(int storedPlayfield, int character, out int exterior, out AORebirth.Core.Vector.Vector3 landing)
+        {
+            exterior = 0;
+            landing = default!;
+            if (!RaidPlayfieldIds.TryGetResource(storedPlayfield, out int resource))
+                resource = storedPlayfield;
+            else if (_raidPlayfields.CanReenterSavedInstance(storedPlayfield, character))
+                return false;
+
+            if (RaidPolicy(resource) is not { } policy)
+                return false;
+
+            exterior = policy.ReturnPlayfield;
+            landing = new AORebirth.Core.Vector.Vector3(policy.ReturnPosition[0], policy.ReturnPosition[1], policy.ReturnPosition[2]);
+            return true;
+        }
+
+        internal bool RecordRaidEncounterDeath(int instanceId, string defeatedHash, Func<bool> hasPlayerCredit)
+            => RaidPlayfieldIds.TryGetResource(instanceId, out _)
+                && TryGet(instanceId, out Playfield? playfield)
+                && _raidPlayfields.RecordEncounterDeath(instanceId, defeatedHash, hasPlayerCredit,
+                    () => playfield!.GetRequiredService<DynelRegistry>().PlayerEntities().Select(p => p.Identity.Instance));
 
         internal static bool RequiresWorldSimulation(IGameData gameData, int playfieldId)
         {
@@ -672,6 +778,10 @@ namespace ZoneEngine_New.Core.Playfield
                         return;
 
                     var pendingDestinations = new HashSet<int>(_pendingMoveByCharacter.Values);
+                    var retainedRaids = new HashSet<int>(_playfields.Keys);
+                    retainedRaids.UnionWith(_building.Keys);
+                    retainedRaids.UnionWith(pendingDestinations);
+                    _raidPlayfields?.PruneUnloaded(retainedRaids, EmptyPlayfieldLifetime);
                     candidates = _playfields.Values
                         .Where(playfield => playfield is not QuestDungeonPlayfield
                             && !playfield.IsDisposed
@@ -683,7 +793,8 @@ namespace ZoneEngine_New.Core.Playfield
                 foreach (Playfield playfield in candidates)
                 {
                     // A tick may acquire _sync. Do not take its tick lock while holding _sync.
-                    if (!playfield.TryBeginIdleRetirement(nowUtc, EmptyPlayfieldLifetime))
+                    if (!playfield.TryBeginIdleRetirement(nowUtc, EmptyPlayfieldLifetime,
+                        () => _raidPlayfields?.RequiresLoadedWorld(playfield.Identity.Instance) == true))
                         continue;
 
                     try
@@ -701,6 +812,7 @@ namespace ZoneEngine_New.Core.Playfield
                                     store.ReleasePlayfieldCache(id);
                                 _metricsRegistry.Remove(id);
                                 _playfields.Remove(id);
+                                _raidPlayfields?.Remove(id);
                             }
                         }
 

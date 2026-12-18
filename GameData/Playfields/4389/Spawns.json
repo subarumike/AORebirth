@@ -12,7 +12,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -28,7 +28,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 0,
@@ -66,7 +67,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -82,7 +83,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 0,
@@ -93,7 +95,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -109,7 +111,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 0,
@@ -120,7 +123,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -136,7 +139,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -201,7 +205,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -217,7 +221,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -228,7 +233,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -244,7 +249,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -255,7 +261,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -271,7 +277,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -282,7 +289,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -298,7 +305,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -309,7 +317,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -325,7 +333,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -336,7 +345,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -352,7 +361,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -363,7 +373,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -379,7 +389,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -390,7 +401,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -406,7 +417,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -417,7 +429,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -433,7 +445,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -444,7 +457,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -460,7 +473,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -471,7 +485,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -487,7 +501,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -498,7 +513,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -514,7 +529,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -525,7 +541,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -541,7 +557,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -552,7 +569,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -568,7 +585,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -579,7 +597,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -595,7 +613,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -606,7 +625,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -622,7 +641,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -633,7 +653,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -649,7 +669,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -660,7 +681,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 400,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -676,7 +697,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -687,7 +709,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -703,7 +725,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -714,7 +737,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -730,7 +753,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -741,7 +765,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -757,7 +781,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -768,7 +793,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -784,7 +809,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -795,7 +821,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 300,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -811,7 +837,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -822,7 +849,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 300,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -838,7 +865,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -849,7 +877,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -865,7 +893,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -876,7 +905,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -892,7 +921,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -903,7 +933,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -919,7 +949,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -930,7 +961,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -946,7 +977,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -957,7 +989,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -973,7 +1005,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -984,7 +1017,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1000,7 +1033,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1011,7 +1045,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1027,7 +1061,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1038,7 +1073,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1054,7 +1089,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1065,7 +1101,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 300,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1081,7 +1117,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1092,7 +1129,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1108,7 +1145,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1119,7 +1157,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1135,7 +1173,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1146,7 +1185,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1162,7 +1201,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1173,7 +1213,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1189,7 +1229,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1200,7 +1241,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1216,7 +1257,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1227,7 +1269,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1243,7 +1285,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1254,7 +1297,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1270,7 +1313,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1281,7 +1325,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1297,7 +1341,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1308,7 +1353,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1324,7 +1369,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1335,7 +1381,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 500,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1351,7 +1397,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1362,7 +1409,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 500,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1378,7 +1425,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1389,7 +1437,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 300,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1405,7 +1453,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1416,7 +1465,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1432,7 +1481,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1443,7 +1493,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1459,7 +1509,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1470,7 +1521,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1486,7 +1537,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1497,7 +1549,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1513,7 +1565,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1524,7 +1577,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1540,7 +1593,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1551,7 +1605,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1567,7 +1621,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1578,7 +1633,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1594,7 +1649,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1605,7 +1661,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1621,7 +1677,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1632,7 +1689,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1648,7 +1705,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1659,7 +1717,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 300,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1675,7 +1733,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1686,7 +1745,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1702,7 +1761,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 1,
@@ -1713,7 +1773,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1729,7 +1789,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1740,7 +1801,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1756,7 +1817,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1767,7 +1829,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1783,7 +1845,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1794,7 +1857,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1810,7 +1873,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1821,7 +1885,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1837,7 +1901,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1848,7 +1913,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1864,7 +1929,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1875,7 +1941,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -1891,7 +1957,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1902,7 +1969,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1918,7 +1985,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1929,7 +1997,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1945,7 +2013,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1956,7 +2025,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -1972,7 +2041,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -1983,7 +2053,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -1999,7 +2069,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -2010,7 +2081,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2026,7 +2097,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -2037,7 +2109,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2053,7 +2125,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -2064,7 +2137,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2080,7 +2153,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -2091,7 +2165,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2107,7 +2181,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 2,
@@ -2118,7 +2193,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2134,7 +2209,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2172,7 +2248,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2188,7 +2264,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2199,7 +2276,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2215,7 +2292,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2226,7 +2304,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2242,7 +2320,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2253,7 +2332,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2269,7 +2348,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2280,7 +2360,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2296,7 +2376,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2307,7 +2388,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2323,7 +2404,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2334,7 +2416,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2350,7 +2432,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2361,7 +2444,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2377,7 +2460,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2388,7 +2472,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2404,7 +2488,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2415,7 +2500,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2431,7 +2516,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2442,7 +2528,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2458,7 +2544,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2469,7 +2556,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2485,7 +2572,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2496,7 +2584,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2512,7 +2600,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2523,7 +2612,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2539,7 +2628,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2550,7 +2640,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2566,7 +2656,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2577,7 +2668,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -2593,7 +2684,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2604,7 +2696,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2620,7 +2712,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2631,7 +2724,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2647,7 +2740,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2658,7 +2752,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2674,7 +2768,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2685,7 +2780,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2701,7 +2796,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2712,7 +2808,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2728,7 +2824,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2739,7 +2836,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2755,7 +2852,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2766,7 +2864,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2782,7 +2880,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2793,7 +2892,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2809,7 +2908,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2820,7 +2920,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2836,7 +2936,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2847,7 +2948,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -2863,7 +2964,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2874,7 +2976,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2890,7 +2992,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2901,7 +3004,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2917,7 +3020,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2928,7 +3032,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2944,7 +3048,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2955,7 +3060,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2971,7 +3076,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -2982,7 +3088,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -2998,7 +3104,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3009,7 +3116,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3025,7 +3132,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3036,7 +3144,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3052,7 +3160,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3063,7 +3172,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3079,7 +3188,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3090,7 +3200,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3106,7 +3216,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3117,7 +3228,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 60,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3133,7 +3244,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3144,7 +3256,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -3160,7 +3272,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3171,7 +3284,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -3187,7 +3300,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3198,7 +3312,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -3214,7 +3328,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3225,7 +3340,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3241,7 +3356,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3252,7 +3368,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3268,7 +3384,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3279,7 +3396,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3295,7 +3412,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3306,7 +3424,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3322,7 +3440,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3333,7 +3452,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3349,7 +3468,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3360,7 +3480,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3376,7 +3496,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3387,7 +3508,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3403,7 +3524,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3414,7 +3536,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3430,7 +3552,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3441,7 +3564,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3457,7 +3580,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3468,7 +3592,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3484,7 +3608,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3495,7 +3620,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3511,7 +3636,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3522,7 +3648,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3538,7 +3664,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3549,7 +3676,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3565,7 +3692,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3576,7 +3704,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3592,7 +3720,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3603,7 +3732,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3619,7 +3748,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3630,7 +3760,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3646,7 +3776,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3657,7 +3788,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3673,7 +3804,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3684,7 +3816,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3700,7 +3832,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3711,7 +3844,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3727,7 +3860,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3738,7 +3872,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3754,7 +3888,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3765,7 +3900,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3781,7 +3916,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3792,7 +3928,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3808,7 +3944,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3819,7 +3956,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -3835,7 +3972,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3846,7 +3984,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -3862,7 +4000,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3873,7 +4012,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3889,7 +4028,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3900,7 +4040,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3916,7 +4056,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3927,7 +4068,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3943,7 +4084,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3954,7 +4096,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -3970,7 +4112,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -3981,7 +4124,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -3997,7 +4140,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4008,7 +4152,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4024,7 +4168,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4035,7 +4180,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4051,7 +4196,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4062,7 +4208,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4078,7 +4224,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4089,7 +4236,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4105,7 +4252,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4116,7 +4264,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4132,7 +4280,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4143,7 +4292,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4159,7 +4308,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4170,7 +4320,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4186,7 +4336,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4197,7 +4348,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4213,7 +4364,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4224,7 +4376,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4240,7 +4392,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4251,7 +4404,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4267,7 +4420,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4278,7 +4432,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4294,7 +4448,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4494,7 +4649,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4510,7 +4665,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4521,7 +4677,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4537,7 +4693,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4548,7 +4705,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4564,7 +4721,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4575,7 +4733,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4591,7 +4749,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4602,7 +4761,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4618,7 +4777,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4629,7 +4789,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4645,7 +4805,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4656,7 +4817,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4672,7 +4833,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4683,7 +4845,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 60,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4699,7 +4861,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4710,7 +4873,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4726,7 +4889,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4737,7 +4901,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4753,7 +4917,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4764,7 +4929,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4780,7 +4945,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4791,7 +4957,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4807,7 +4973,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4818,7 +4985,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4834,7 +5001,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4845,7 +5013,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4861,7 +5029,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4872,7 +5041,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -4888,7 +5057,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4899,7 +5069,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -4915,7 +5085,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4926,7 +5097,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4942,7 +5113,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4953,7 +5125,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4969,7 +5141,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4980,7 +5153,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -4996,7 +5169,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5007,7 +5181,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5023,7 +5197,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5034,7 +5209,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5050,7 +5225,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5061,7 +5237,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5077,7 +5253,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5088,7 +5265,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5104,7 +5281,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5115,7 +5293,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5131,7 +5309,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5142,7 +5321,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5158,7 +5337,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5169,7 +5349,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 39,
@@ -5185,7 +5365,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5196,7 +5377,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5212,7 +5393,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5223,7 +5405,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5239,7 +5421,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5250,7 +5433,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5266,7 +5449,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5277,7 +5461,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5293,7 +5477,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5304,7 +5489,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5320,7 +5505,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5331,7 +5517,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5347,7 +5533,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5358,7 +5545,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5374,7 +5561,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5385,7 +5573,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5401,7 +5589,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5412,7 +5601,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5428,7 +5617,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5439,7 +5629,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5455,7 +5645,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5466,7 +5657,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5482,7 +5673,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5493,7 +5685,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5509,7 +5701,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5520,7 +5713,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5536,7 +5729,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5547,7 +5741,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5563,7 +5757,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5574,7 +5769,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5590,7 +5785,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5601,7 +5797,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5617,7 +5813,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5628,7 +5825,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5644,7 +5841,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5655,7 +5853,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5671,7 +5869,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5682,7 +5881,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5698,7 +5897,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5709,7 +5909,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5725,7 +5925,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5736,7 +5937,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5752,7 +5953,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5763,7 +5965,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5779,7 +5981,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5790,7 +5993,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 1,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": true,
       "nativeFlags": 7,
@@ -5806,7 +6009,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5817,7 +6021,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5833,7 +6037,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5844,7 +6049,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5860,7 +6065,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5871,7 +6077,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 240,
+      "respawnTime": 600,
       "version7Extra": 1,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5887,7 +6093,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5898,7 +6105,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 60,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5914,7 +6121,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -5925,7 +6133,7 @@
       "maxLevel": 240,
       "respawnChance": 100,
       "flags": 0,
-      "respawnTime": 60,
+      "respawnTime": 600,
       "version7Extra": 0,
       "hasOptionalFlagBlock": false,
       "nativeFlags": 0,
@@ -5941,7 +6149,8 @@
       ],
       "radius": 1,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,

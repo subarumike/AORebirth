@@ -41,7 +41,8 @@ namespace ZoneEngine_New.Tests
 
         public TriggerTestWorld(StaticObjectStateMachineCatalog? catalog = null, TeamService? teams = null,
             IItemBuilder? items = null, bool trackPlayers = false,
-            int playfieldId = 1, IGameData? data = null, IItemTemplateCatalog? templates = null)
+            int playfieldId = 1, IGameData? data = null, IItemTemplateCatalog? templates = null,
+            Action<IServiceCollection>? configure = null)
         {
             Playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             Locality = new PlayfieldLocality(playfieldId, null);
@@ -85,6 +86,7 @@ namespace ZoneEngine_New.Tests
                     .SetValue(manager, _players);
                 services.AddSingleton(manager);
             }
+            configure?.Invoke(services);
             _services = services.BuildServiceProvider();
             SetField("_serviceProvider", _services);
             SetField("_lifecycleSync", new Lock());

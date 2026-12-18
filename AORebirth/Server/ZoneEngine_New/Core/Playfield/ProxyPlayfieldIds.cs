@@ -63,7 +63,8 @@ namespace ZoneEngine_New.Core.Playfield
         public static bool ShouldInstance(IGameData gameData, int destinationPlayfieldId)
         {
             ArgumentNullException.ThrowIfNull(gameData);
-            return destinationPlayfieldId > 0 && destinationPlayfieldId <= DoorPlayfieldMask;
+            return destinationPlayfieldId > 0 && destinationPlayfieldId <= DoorPlayfieldMask
+                && gameData.GetPlayfieldMetaData(destinationPlayfieldId)?.RaidInstance == null;
         }
 
         /// <summary>

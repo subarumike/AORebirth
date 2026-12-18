@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -13,9 +14,11 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using AORebirth.Database.Dao;
 using AORebirth.World.Collision;
+using AORebirth.World.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.SystemMessages;
 using ZoneEngine_New.Core.Characters;
@@ -313,6 +316,198 @@ public sealed class PlayfieldTransferTests
     }
 
     [TestMethod]
+    public void Pandemonium_raids_zone_separately_and_a_member_cannot_bypass_their_lock()
+    {
+        const int exteriorId = 4328;
+        const int resourceId = 4389;
+        DateTime now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var data = new GameDataStore(new StubLogger());
+        using var f = new Fixture();
+        f.EnableRaidRouting(data, () => now);
+        Playfield exterior = f.World(exteriorId);
+        Playfield first = f.World(RaidPlayfieldIds.Create(resourceId, 0), resourceId: resourceId);
+        Playfield second = f.World(RaidPlayfieldIds.Create(resourceId, 1), resourceId: resourceId);
+        Player a = f.Player(exterior, 1);
+        Player aLeader = f.Player(exterior, 2);
+        Player late = f.Player(exterior, 3);
+        Player bLeader = f.Player(exterior, 4);
+        Player b = f.Player(exterior, 5);
+        TeamService teams = f.Manager.Teams;
+        foreach (Player member in new[] { a, aLeader, late, bLeader, b })
+        {
+            member.Name = "Fixture raider " + member.Identity.Instance;
+            foreach (CharacterStat stat in CharacterHydrationValidator.RequiredSpawnStats)
+                member.Stats.Set(stat, 1, StatDetail.Base);
+            member.Stats.Set(CharacterStat.Flags, 0x00081241);
+            member.Stats.Set(CharacterStat.Expansion, 171);
+            member.Stats.Set(CharacterStat.HeadMesh, 40683);
+            member.Stats.Set(CharacterStat.Level, 220);
+            member.Stats.Set(CharacterStat.Scale, 100);
+            member.Stats.Set(CharacterStat.Health, 100);
+            member.Stats.Set(CharacterStat.MaxHealth, 100);
+            teams.AttachPlayer(member);
+        }
+
+        Act(a, CharacterActionType.TeamRequestInvite, aLeader, 1);
+        Act(aLeader, CharacterActionType.TeamRequestReply, a, 1);
+        f.Owner(exterior, () => Assert.IsFalse(f.Manager.WithPlayfield(resourceId, a,
+            _ => Assert.Fail("An ordinary team cannot enter the raid."))));
+        Assert.IsTrue(teams.ConvertToRaid(a));
+        Act(bLeader, CharacterActionType.TeamRequestInvite, b, 1);
+        Act(b, CharacterActionType.TeamRequestReply, bLeader, 1);
+        Assert.IsTrue(teams.ConvertToRaid(bLeader));
+
+        Enter(a, first);
+        Enter(aLeader, first);
+        Enter(bLeader, second);
+        Enter(b, second);
+        Assert.IsTrue(f.Manager.CanReconnectToRaid(first, aLeader));
+        Assert.IsTrue(f.Manager.TryResolveExpiredRaidLogin(first.Identity.Instance, aLeader.Identity.Instance,
+            out int authoredExit, out _), "A full logout without a lock loses the RI reentry authority.");
+        Assert.AreEqual(exteriorId, authoredExit);
+
+        Act(a, CharacterActionType.TransferLeader, aLeader);
+        Assert.AreEqual(aLeader.Identity.Instance, teams.GetTeam(a)?.LeaderId);
+        f.Owner(first, () => Assert.IsTrue(f.Manager.RecordRaidEncounterDeath(first.Identity.Instance, "SLSC", () => true)));
+        Assert.IsFalse(f.Manager.TryResolveExpiredRaidLogin(first.Identity.Instance, a.Identity.Instance, out _, out _));
+        Assert.IsTrue(f.Manager.TryResolveExpiredRaidLogin(second.Identity.Instance, b.Identity.Instance, out _, out _));
+
+        Act(aLeader, CharacterActionType.TeamRequestInvite, late, 1);
+        Act(late, CharacterActionType.TeamRequestReply, aLeader, 1);
+        Enter(late, first);
+        Assert.IsTrue(f.Manager.TryResolveExpiredRaidLogin(first.Identity.Instance, late.Identity.Instance, out _, out _),
+            "A late arrival did not inherit an earlier kill's lock.");
+
+        ZoneSession deathSession = (ZoneSession)a.Session!;
+        f.Owner(first, () =>
+        {
+            a.StoreSavePoint(exteriorId, new Vector3(8, 0, 8));
+            a.OnDeath();
+            Assert.IsTrue(a.IsDead);
+            a.Tick(3.0);
+            Assert.IsFalse(a.IsDead);
+        });
+        CompleteMove(a, deathSession, first, exterior);
+        Act(a, CharacterActionType.LeaveTeam, a);
+        Act(bLeader, CharacterActionType.TeamRequestInvite, a, 1);
+        Act(a, CharacterActionType.TeamRequestReply, bLeader, 1);
+        f.Owner(exterior, () => Assert.IsFalse(f.Manager.WithPlayfield(resourceId, a,
+            _ => Assert.Fail("An incompatible domain lock cannot queue a move."))));
+        Assert.AreSame(exterior, a.Playfield);
+        Assert.AreSame(second, b.Playfield);
+
+        Act(late, CharacterActionType.LeaveTeam, late);
+        ZoneSession rejectedReconnect = f.ReconnectFromInbound(first, late);
+        Assert.AreEqual(SessionState.Closed, rejectedReconnect.State);
+        Assert.IsNull(late.Playfield);
+        Assert.AreEqual(first.Identity.Instance, f.Snapshots.Writes.Last(write => write.Id == late.Identity.Instance).Playfield);
+        Assert.IsTrue(f.Manager.TryResolveExpiredRaidLogin(first.Identity.Instance, late.Identity.Instance, out int lateExit, out _));
+        Assert.AreEqual(exteriorId, lateExit);
+
+        now = now.AddHours(4);
+        Enter(a, second);
+        f.Owner(second, () => Assert.IsTrue(f.Manager.RecordRaidEncounterDeath(second.Identity.Instance, "SLSC", () => true)));
+        f.Owner(second, () => second.GetRequiredService<SpawnService>().LogoutPlayer(a));
+        int saved = f.Snapshots.Writes.Last(write => write.Id == a.Identity.Instance).Playfield;
+        Assert.AreEqual(second.Identity.Instance, saved);
+        Assert.AreEqual(resourceId, RaidPlayfieldIds.ToClientId(saved));
+        Assert.IsFalse(f.Manager.TryResolveExpiredRaidLogin(saved, a.Identity.Instance, out _, out _),
+            "A real logout persists the private route and its active personal lock permits returning.");
+
+        void Act(Player actor, CharacterActionType action, Player target, int parameter = 0)
+            => f.Owner(actor.Playfield!, () => Assert.IsTrue(teams.TryHandle(actor,
+                new CharacterActionMessage
+                {
+                    Identity = actor.Identity, Action = action, Target = target.Identity, Parameter2 = parameter
+                })));
+
+        void Enter(Player actor, Playfield expected)
+        {
+            ZoneSession session = (ZoneSession)actor.Session!;
+            f.Owner(exterior, () => Assert.IsTrue(f.Manager.WithPlayfield(resourceId, actor, destination =>
+            {
+                Assert.AreSame(expected, destination);
+                Assert.IsTrue(session.TransferToPlayfield(destination, new Vector3(8, 0, 8)));
+            })));
+            CompleteMove(actor, session, exterior, expected);
+        }
+
+        void CompleteMove(Player actor, ZoneSession session, Playfield source, Playfield destination)
+        {
+            f.Drain(source);
+            Assert.IsNull(actor.Playfield);
+            f.Drain(destination);
+            Assert.AreSame(destination, actor.Playfield);
+            Assert.IsNull(actor.Session);
+            var codec = new ZoneMessageCodec();
+            var messages = f.Packets(session)
+                .Where(packet => HasSubtype(packet, PacketType.N3Message, (uint)N3MessageType.N3Teleport)
+                    || HasSubtype(packet, PacketType.SystemMessage, (uint)SystemMessageType.ZoneRedirection))
+                .Select(packet => codec.Deserialize(packet)?.Body).ToArray();
+            var teleport = messages.OfType<N3TeleportMessage>().Single();
+            Assert.AreEqual(destination.ResourceId, teleport.ChangePlayfield.Instance);
+            Assert.AreEqual(destination.ResourceId, teleport.Playfield.Instance);
+            Assert.IsTrue(f.ClaimRedirect(actor.Identity.Instance, messages.OfType<ZoneRedirectionMessage>().Single()));
+            Assert.IsTrue(f.Manager.CanReconnectToRaid(destination, actor));
+            ZoneSession connected = f.ReconnectFromInbound(destination, actor);
+            Assert.AreEqual(SessionState.InPlay, connected.State);
+            Assert.AreSame(actor, connected.Player);
+            byte[][] reconnect = f.Packets(connected);
+            Assert.HasCount(1, reconnect.Where(packet => HasSubtype(packet, PacketType.N3Message, (uint)N3MessageType.FullCharacter)).ToArray());
+            var scfu = reconnect.Where(packet => HasSubtype(packet, PacketType.N3Message, (uint)N3MessageType.SimpleCharFullUpdate))
+                .Select(packet => codec.Deserialize(packet)?.Body).OfType<SimpleCharFullUpdateMessage>()
+                .Single(update => update.Identity == actor.Identity);
+            Assert.AreEqual(destination.ResourceId,
+                scfu.PlayfieldId);
+        }
+
+        static bool HasSubtype(byte[] packet, PacketType type, uint subtype)
+            => packet.Length >= 20 && BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(2, 2)) == (ushort)type
+                && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == subtype;
+    }
+
+    [TestMethod]
+    public void Pandemonium_native_vicinity_portals_keep_their_midpoint_routes()
+    {
+        var data = new GameDataStore(new StubLogger());
+        var destinations = new DestinationsCatalog();
+        destinations.ConfigureRoot(data.RootPath);
+        var localPads = ReadPortals(4389, 4389);
+        CollectionAssert.AreEqual(new byte[] { 4, 9, 12, 13 }, localPads.Select(p => p.DestinationIndex).Order().ToArray());
+        var beastEntrances = ReadPortals(4390, 4391);
+        Assert.HasCount(60, beastEntrances);
+        Assert.IsTrue(beastEntrances.All(p => p.DestinationIndex == 1));
+
+        PortalDestination[] ReadPortals(int source, int target)
+        {
+            var geometry = data.GetPlayfieldGeometry(source);
+            Assert.IsNotNull(geometry.Dynels);
+            List<PortalDestination> routes = [];
+            foreach (var placement in geometry.Dynels.Dynels)
+            {
+                var events = DynelEventSpells.WithOnUseFromDynel(new ItemTemplate(), placement).SpellList;
+                if (!events.TryGetValue(AORebirth.Enums.EventType.OnTargetInVicinity, out var spells))
+                    continue;
+
+                foreach (ItemSpell spell in spells)
+                {
+                    if (!spell.Is(AORebirth.Enums.FunctionType.TeleportProxy2)
+                        || !PortalDoorLandingResolver.TryParseProxyDestination(spell.Arguments,
+                            PortalDoorLandingResolver.Proxy2EntryDoorClearance, recordsReturn: false, out PortalDestination route)
+                        || route.PlayfieldId != target || route.Kind != PortalLandingKind.DestinationMidpoint)
+                        continue;
+
+                    Assert.IsFalse(route.RecordsReturn);
+                    Assert.IsTrue(PortalDoorLandingResolver.TryResolveMidpointLanding(destinations, target,
+                        route.DestinationIndex, out _, out _));
+                    routes.Add(route);
+                }
+            }
+            return routes.ToArray();
+        }
+    }
+
+    [TestMethod]
     public void FairTrade_repeated_zone_returns_replay_all_63_vending_machines()
     {
         using var f = new Fixture();
@@ -580,6 +775,7 @@ public sealed class PlayfieldTransferTests
         internal readonly PlayfieldManager Manager = Blank<PlayfieldManager>();
         internal readonly PersistStore Persist = new();
         internal readonly SnapshotStore Snapshots = new();
+        Dictionary<int, Playfield>? _routedPlayfields;
         readonly InventoryFlushService _flush;
         readonly TradeService _trades = Blank<TradeService>();
         readonly List<Playfield> _worlds = [];
@@ -597,6 +793,14 @@ public sealed class PlayfieldTransferTests
             _flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => Manager), Persist, new StubLogger());
             Set(_trades, "_gate", new object()); Set(_trades, "_byPlayer", new Dictionary<int, TradeSession>());
         }
+        internal void EnableRaidRouting(IGameData data, Func<DateTime> utcNow)
+        {
+            _routedPlayfields = [];
+            Set(Manager, "_playfields", _routedPlayfields);
+            Set(Manager, "_building", new ConcurrentDictionary<int, Lazy<Task<Playfield>>>());
+            Set(Manager, "_gameData", data);
+            Set(Manager, "_raidPlayfields", new RaidPlayfieldRegistry(utcNow));
+        }
         internal Playfield World(int id, IItemTemplateCatalog? itemCatalog = null, IItemBuilder? itemBuilder = null,
             Func<long>? milliseconds = null, int resourceId = 0)
         {
@@ -610,6 +814,7 @@ public sealed class PlayfieldTransferTests
             Set(world, "_incomingTransfers", new ConcurrentDictionary<PlayfieldTransfer, byte>());
             Set(world, "_pendingStatRebases", new ConcurrentDictionary<Character, byte>());
             Set(world, "_dynelRegistry", registry); Set(world, "_logger", logger); Set(world, "_playfieldManager", Manager);
+            Set(world, "<FightModes>k__BackingField", DistrictFightModes.None);
             itemCatalog ??= new StubCatalog(); itemBuilder ??= new StubItemBuilder();
             var accepted = new NpcContentActivationService(world, registry, locality, itemBuilder, itemCatalog);
             var contentData = new StubGameData(HashItemCatalog.Parse("{}"))
@@ -630,7 +835,7 @@ public sealed class PlayfieldTransferTests
                 .AddSingleton(provider => new SpawnService(provider, registry, logger, world, Manager, contentData,
                     itemBuilder, minter, _flush, _trades, snapshot))
                 .AddSingleton<IGameData>(contentData)
-                .AddSingleton(Manager.Teams).AddSingleton(new WorldSimulationAccess { Instance = simulation })
+                .AddSingleton(Manager).AddSingleton(Manager.Teams).AddSingleton(new WorldSimulationAccess { Instance = simulation })
                 .AddSingleton(new AreaTriggerService(world, registry, StaticObjectStateMachineCatalog.Empty, logger))
                 .AddSingleton(new PetService(world, contentData, logger))
                 .AddSingleton(new InventoryMoveService(logger, _flush, Blank<InventoryActionService>()))
@@ -639,6 +844,7 @@ public sealed class PlayfieldTransferTests
                 .AddSingleton(accepted)
                 .BuildServiceProvider();
             Set(world, "_serviceProvider", services);
+            _routedPlayfields?.Add(id, world);
             _worlds.Add(world); return world;
         }
         internal Player Player(Playfield world, int id)
@@ -672,6 +878,16 @@ public sealed class PlayfieldTransferTests
                 session.State = SessionState.InPlay;
                 locality.ActivatePlayerVisibility(player);
             });
+            return session;
+        }
+        internal ZoneSession ReconnectFromInbound(Playfield world, Player player)
+        {
+            ZoneSession session = Session();
+            int character = player.Identity.Instance;
+            BindHandoff(session, character);
+            session.State = SessionState.Loading;
+            Assert.IsTrue(world.TryEnqueue(new PendingReconnectInboundItem { Session = session, CharacterId = character }));
+            Drain(world);
             return session;
         }
         internal bool Held(Playfield world) => ((Lock)Get(world, "_tickSync")).IsHeldByCurrentThread;

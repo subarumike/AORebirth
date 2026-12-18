@@ -22,6 +22,7 @@ using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Logging;
 using ZoneEngine_New.Core.Mobs;
@@ -30,6 +31,7 @@ using ZoneEngine_New.Core.NpcScripts;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
 using ZoneEngine_New.Core.Trade;
+using ZoneEngine_New.Core.Teams;
 using ZoneEngine_New.Core.WorldSimulation;
 using Vector3 = AORebirth.Core.Vector.Vector3;
 
@@ -41,6 +43,7 @@ public sealed class HashSpawnDeathSpawnTests
     const int SuccessorLevel = 20;
     const int TerminationItemId = 930120;
     const int LootItemId = 930121;
+    const int HostileNanoId = 930122;
     const int DelaySeconds = 30;
     const int RespawnSeconds = 300;
     const string SourceHash = "SRC1";
@@ -182,6 +185,238 @@ public sealed class HashSpawnDeathSpawnTests
         Assert.AreEqual(0, reset.Successors.Length);
     }
 
+    [TestMethod]
+    public void EncounterProgressCancelsPendingRespawnsAfterTheAuthoredInterval()
+    {
+        var clock = new SpawnClock();
+        using var world = new EncounterPlayfield(suppressNeighborRespawn: true, clock: clock);
+        NpcCharacter first = world.Neighbor;
+        HashSpawnPoint point = world.GetPoint(first);
+
+        world.Kill(first);
+        Assert.AreEqual(clock.GetUtcNow().UtcDateTime.AddSeconds(RespawnSeconds), point.NextSpawnTime);
+        clock.Advance(TimeSpan.FromSeconds(RespawnSeconds - 1));
+        world.TickCell();
+        Assert.AreEqual(0, world.Neighbors.Length);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        world.TickCell();
+        Assert.AreNotSame(first, world.Neighbor);
+
+        world.Kill(world.Neighbor);
+        world.DisableEncounterRespawns();
+        Assert.IsTrue(point.Retired);
+        Assert.AreEqual(DateTime.MaxValue, point.NextSpawnTime);
+        clock.Advance(TimeSpan.FromSeconds(RespawnSeconds * 10));
+        world.SleepCell();
+        world.TickCell();
+        world.TickCell();
+
+        Assert.AreEqual(0, world.Neighbors.Length);
+        Assert.IsFalse(world.Source.IsDead, "The surviving encounter source wakes normally.");
+        using var fresh = new EncounterPlayfield(suppressNeighborRespawn: true, clock: clock);
+        Assert.IsFalse(fresh.Neighbor.IsDead, "A newly constructed instance spawns normally.");
+    }
+
+    [TestMethod]
+    public void LockedSpawnKeepsItsSurvivorsAndRetiresOnlyItsMarkedPlacements()
+    {
+        var clock = new SpawnClock();
+        using var world = new EncounterPlayfield(suppressNeighborRespawn: true, clock: clock);
+        NpcCharacter neighbor = world.Neighbor;
+        HashSpawnPoint point = world.GetPoint(neighbor);
+
+        world.DisableEncounterRespawns();
+        Assert.IsFalse(point.Retired);
+        Assert.AreSame(neighbor, world.Neighbor);
+        Assert.IsFalse(world.ForceRespawn(neighbor));
+        Assert.AreSame(neighbor, world.Neighbor);
+
+        world.SleepNeighborCell();
+        Assert.AreEqual(0, world.Neighbors.Length);
+        world.TickCell();
+        world.TickCell();
+        NpcCharacter awake = world.Neighbor;
+        Assert.IsFalse(awake.IsDead);
+        world.OnTick(() => Assert.IsTrue(awake.ApplyDamage(world.First, 1000, HitType.Normal)));
+        world.SleepNeighborCell();
+        Assert.AreSame(awake, world.Neighbor, "Sleep must not capture a dead NPC as a living survivor.");
+        world.OnTick(() => awake.Tick(Character.CorpseSwapDelayMilliseconds / 1000.0));
+        Assert.IsTrue(point.Retired);
+
+        // This fixture's two points share a cell. Wake the unmarked survivor before exercising its follow-up.
+        world.TickCell();
+        Assert.AreEqual(0, world.Neighbors.Length);
+        world.Kill(world.Source);
+        clock.Advance(TimeSpan.FromSeconds(DelaySeconds));
+        world.TickCell();
+        world.TickCell();
+        Assert.AreEqual(1, world.Successors.Length, "An unmarked authored follow-up is unaffected.");
+        clock.Advance(TimeSpan.FromSeconds(RespawnSeconds));
+        world.TickCell();
+        Assert.AreEqual(0, world.Neighbors.Length);
+    }
+
+    [TestMethod]
+    public void AcceptedBossDeathLocksOnlyItsRaidAndCancelsPendingNormalRespawnBeforeCorpseSwap()
+    {
+        const int exterior = 591;
+        var clock = new SpawnClock();
+        var raids = new RaidPlayfieldRegistry(() => clock.GetUtcNow().UtcDateTime);
+        var worlds = new Dictionary<int, Playfield>();
+        var manager = (PlayfieldManager)RuntimeHelpers.GetUninitializedObject(typeof(PlayfieldManager));
+        SetManagerField("_sync", new Lock());
+        SetManagerField("_playfields", worlds);
+        SetManagerField("_raidPlayfields", raids);
+        var policy = new RaidInstancePolicy
+        {
+            EntryPlayfields = [exterior], ReturnPlayfield = exterior, ReturnPosition = [1, 2, 3],
+            Progression = new() { [SuccessorHash] = new RaidProgressionRule(2400, true) }
+        };
+        using var first = CreateRaid(new TeamSnapshot(10, 1, [1, 2], true), out int firstId);
+        using var second = CreateRaid(new TeamSnapshot(20, 3, [3, 4], true), out int secondId);
+        Assert.AreNotEqual(firstId, secondId);
+        NpcCharacter firstNormal = first.Neighbor;
+        NpcCharacter secondNormal = second.Neighbor;
+        HashSpawnPoint firstPoint = first.GetPoint(firstNormal);
+        first.Kill(firstNormal);
+        second.Kill(secondNormal);
+
+        first.Kill(first.Source);
+        Assert.IsFalse(firstPoint.Retired, "The source leaf is not the progression trigger.");
+        Assert.IsFalse(raids.CanReenterSavedInstance(firstId, first.First.Identity.Instance));
+        clock.Advance(TimeSpan.FromSeconds(DelaySeconds));
+        first.TickCell();
+        first.TickCell();
+        first.Kill(first.Successors.Single(), beforeCorpseSwap: () =>
+        {
+            Assert.IsTrue(firstPoint.Retired);
+            Assert.AreEqual(DateTime.MaxValue, firstPoint.NextSpawnTime);
+            Assert.IsTrue(raids.CanReenterSavedInstance(firstId, first.First.Identity.Instance));
+            Assert.IsTrue(raids.CanReenterSavedInstance(firstId, first.Second.Identity.Instance));
+            Assert.IsFalse(raids.CanReenterSavedInstance(secondId, second.First.Identity.Instance));
+        });
+
+        clock.Advance(TimeSpan.FromSeconds(RespawnSeconds - DelaySeconds));
+        first.TickCell();
+        second.TickCell();
+        Assert.AreEqual(0, first.Neighbors.Length);
+        Assert.AreNotSame(secondNormal, second.Neighbor);
+
+        EncounterPlayfield CreateRaid(TeamSnapshot team, out int id)
+        {
+            Assert.IsTrue(raids.TryEnter(exterior, exterior, PlayfieldId, policy, team.LeaderId, team, out id));
+            var world = new EncounterPlayfield(suppressNeighborRespawn: true, clock: clock,
+                raid: new RaidSpawnWorld(manager, worlds, id, team));
+            foreach (int member in team.MemberIds)
+                raids.RecordArrival(id, member);
+            return world;
+        }
+
+        void SetManagerField(string name, object value) => typeof(PlayfieldManager)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(manager, value);
+    }
+
+    [TestMethod]
+    public void AuthoredNoMoveNpcUsesOnlyItsPrimaryAnchorAndCanBeKilled()
+    {
+        using var world = new EncounterPlayfield(fixedPosition: true);
+        NpcCharacter npc = world.Neighbor;
+        Assert.IsTrue(npc.IsImmobile);
+        Assert.AreEqual(NeighborPosition.x, npc.Position.x);
+        Assert.AreEqual(NeighborPosition.z, npc.Position.z);
+
+        world.OnTick(() =>
+        {
+            npc.Brain!.EnableWander(NeighborPosition, 15, 0, 0);
+            Assert.IsFalse(npc.Brain.WanderEnabled);
+            Assert.IsFalse(npc.Brain.CanPathTo(world.First));
+            Assert.IsFalse(npc.Brain.CanAttackNow(world.First));
+            Assert.IsFalse(npc.Brain.HasChance(world.First));
+
+            npc.UploadedNanoIds.Add(HostileNanoId);
+            Assert.IsTrue(npc.Brain.HasChance(world.First), "An attackable nano target must not require a path.");
+
+            var destination = new Vector3(NeighborPosition.x + 20, NeighborPosition.y + 16, NeighborPosition.z);
+            npc.Motor.SetPath([destination]);
+            npc.Motor.ReplacePath([destination]);
+            npc.Motor.NavigateTo(destination);
+            npc.Brain.WarpTo(destination);
+            npc.Motor.Vehicle.SetForwardDrive(1f);
+            npc.Motor.Tick(3);
+            Assert.IsFalse(npc.Motor.HasPath);
+            Assert.AreEqual(NeighborPosition.x, npc.Position.x);
+            Assert.AreEqual(NeighborPosition.y, npc.Position.y);
+            Assert.AreEqual(NeighborPosition.z, npc.Position.z);
+        });
+
+        world.Kill(npc);
+        Assert.AreEqual(0, world.Neighbors.Length);
+    }
+
+    [TestMethod]
+    [DataRow("PAZD", "Scorpio,Capricorn,Sagittarius")]
+    [DataRow("PAZO", "Cancer,Aquarius,Gemini")]
+    [DataRow("PNZD", "Taurus,Pisces,Libra")]
+    [DataRow("PNZO", "Aries,Virgo")]
+    public void CanonicalZodiacKeepsItsAnchorAndCanAttackAndTakeDamage(string spawnHash, string expectedNames)
+    {
+        const int pandemoniumInstance = 4389;
+        var catalog = RequirementMaskTests.Catalog;
+        var items = new ItemBuilder(catalog, new StubInstanceIdAllocator(), new StubLogger());
+        using var world = new HalloweenActivationTests.World(RequirementMaskTests.Data.RootPath,
+            false, pandemoniumInstance, catalog, items);
+        HashSpawnPoint point = world.Points.Single(p => p.HashText == spawnHash);
+        // Run the production eligibility, category selection and materialization path for the exact canonical point.
+        typeof(HashSpawnSystem).GetMethod("EvaluateCell", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(world.System, [new List<HashSpawnPoint> { point }]);
+        var zodiac = (NpcCharacter)point.MembersSnapshot().Single();
+        Assert.IsTrue(expectedNames.Split(',').Contains(zodiac.Name), zodiac.Name);
+        Assert.IsTrue(zodiac.IsImmobile, zodiac.Name);
+
+        Vector3 anchor = point.Sites[0].Centre;
+        var player = TestWorld.CreatePlayer(7130);
+        player.Playfield = world.Playfield;
+        player.Position = new Vector3(anchor.x + 2, anchor.y, anchor.z);
+        world.Registry.Register(player);
+        world.Locality.RegisterDynel(player);
+        Assert.IsTrue(CombatRules.CanAttack(zodiac, player));
+        Assert.IsTrue(CombatRules.CanAttack(player, zodiac));
+        Assert.IsTrue(zodiac.Brain!.CanAttackNow(player));
+
+        var heading = SpawnHeading.FromFacingDegrees(135);
+        zodiac.Rotation = heading;
+        zodiac.Brain.PathTo(new Vector3(anchor.x + 10, anchor.y, anchor.z + 10));
+        zodiac.Motor.Tick(1);
+        Assert.AreEqual(anchor.x, zodiac.Position.x);
+        Assert.AreEqual(anchor.y, zodiac.Position.y);
+        Assert.AreEqual(anchor.z, zodiac.Position.z);
+        Assert.AreEqual(heading.xf, zodiac.Rotation.xf);
+        Assert.AreEqual(heading.yf, zodiac.Rotation.yf);
+        Assert.AreEqual(heading.zf, zodiac.Rotation.zf);
+        Assert.AreEqual(heading.wf, zodiac.Rotation.wf);
+        Assert.IsFalse(zodiac.Motor.HasPath);
+
+        int health = zodiac.Stats.GetOrZero(CharacterStat.Health);
+        Assert.IsTrue(health > 25);
+        Assert.IsFalse(zodiac.HasPlayerKillCredit());
+        Assert.IsFalse(zodiac.ApplyDamage(player, 25, HitType.Normal));
+        Assert.AreEqual(health - 25, zodiac.Stats.GetOrZero(CharacterStat.Health));
+        Assert.IsTrue(zodiac.HasPlayerKillCredit());
+        Assert.IsTrue(zodiac.Brain.TrySelectHighestThreat());
+        Assert.AreEqual(player.Identity, zodiac.Brain.CurrentTarget);
+        Assert.AreEqual(anchor.x, zodiac.Position.x);
+        Assert.AreEqual(anchor.z, zodiac.Position.z);
+    }
+
+    sealed class SpawnClock : TimeProvider
+    {
+        private DateTimeOffset _now = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan amount) => _now += amount;
+    }
+
     sealed class MemoryLifecycleDao : IWorldSpawnLifecycleDao
     {
         private int _nextItemId;
@@ -231,6 +466,9 @@ public sealed class HashSpawnDeathSpawnTests
             => Task.FromResult(0);
     }
 
+    sealed record RaidSpawnWorld(PlayfieldManager Manager, Dictionary<int, Playfield> Worlds, int InstanceId,
+        TeamSnapshot Team);
+
     sealed class EncounterPlayfield : IDisposable
     {
         static readonly MethodInfo CellTick = typeof(HashSpawnSystem).GetMethod("OnCellTick", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -240,7 +478,7 @@ public sealed class HashSpawnDeathSpawnTests
         readonly Lock _tick = new();
         readonly ServiceProvider _services;
         readonly Playfield _field = Blank<Playfield>();
-        readonly PlayfieldLocality _locality = new(PlayfieldId, null);
+        readonly PlayfieldLocality _locality;
         readonly HashSpawnSystem _spawns;
         readonly int _cellId;
         readonly int _neighborCellId;
@@ -258,8 +496,11 @@ public sealed class HashSpawnDeathSpawnTests
         public NpcCharacter Source => LinkedSources.Single();
         public NpcCharacter Neighbor => Neighbors.Single();
 
-        public EncounterPlayfield(MemoryLifecycleDao? saved = null)
+        public EncounterPlayfield(MemoryLifecycleDao? saved = null, bool suppressNeighborRespawn = false,
+            bool fixedPosition = false, TimeProvider? clock = null, RaidSpawnWorld? raid = null)
         {
+            int instanceId = raid?.InstanceId ?? PlayfieldId;
+            _locality = new PlayfieldLocality(instanceId, null);
             Lifecycle = saved ?? new MemoryLifecycleDao();
             string spawnKey = SpawnPointKey.Build(SourceHash, SourcePosition.xf, SourcePosition.yf, SourcePosition.zf, 1);
             var sourceBand = Band("Source", SourceLevel, 90);
@@ -276,9 +517,23 @@ public sealed class HashSpawnDeathSpawnTests
             {
                 [LootHash] = new { Templates = new[] { LootItemId } }
             });
+            var neighborPoint = PointAt(NeighborPosition);
+            neighborPoint.SuppressRespawnAfterEncounterProgress = suppressNeighborRespawn;
+            if (fixedPosition)
+            {
+                Write("MonsterCombatRules.json", new Dictionary<string, object>
+                {
+                    [SourceHash] = new { Features = new[] { "NoMove" } }
+                });
+                neighborPoint.Radius = 15;
+                neighborPoint.AdditionalPoints =
+                [
+                    new() { Position = [90, 0, 60], Radius = 10 }
+                ];
+            }
             Write(Path.Combine("Playfields", PlayfieldId.ToString(), "Spawns.json"), new PlayfieldSpawnsData
             {
-                SchemaVersion = 1, PlayfieldId = PlayfieldId, Spawns = [PointAt(SourcePosition), PointAt(NeighborPosition)]
+                SchemaVersion = 1, PlayfieldId = PlayfieldId, Spawns = [PointAt(SourcePosition), neighborPoint]
             });
             Write(GameDataPaths.PlayfieldNpcsRelativePath(PlayfieldId), new PlayfieldNpcContentCatalog
             {
@@ -294,7 +549,7 @@ public sealed class HashSpawnDeathSpawnTests
                 ]
             });
 
-            SetField("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = PlayfieldId });
+            SetField("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = instanceId });
             SetField("<ResourceId>k__BackingField", PlayfieldId);
             SetField("_tickSync", _tick);
             SetField("_lifecycleSync", new Lock());
@@ -321,9 +576,30 @@ public sealed class HashSpawnDeathSpawnTests
             };
             var catalog = new StubCatalog().Add(TerminationItemId, SourceLevel).Add(LootItemId, SuccessorLevel);
             catalog.Require(TerminationItemId).SpellList.Add(EventType.OnTerminate, terminationItem.SpellList[EventType.OnTerminate]);
-            var items = new StubItemBuilder().Add(terminationItem);
+            var items = new StubItemBuilder().Add(terminationItem).Add(new ItemTemplate
+            {
+                Id = HostileNanoId,
+                Stats = new()
+                {
+                    [CharacterStat.Can] = (int)CanFlags.ApplyOnHostile,
+                    [CharacterStat.AttackRange] = 30
+                },
+                SpellList = new()
+                {
+                    [EventType.OnUse] = [
+                        new ItemSpell { FunctionType = (int)FunctionType.Hit, Target = (int)ItemTarget.Target }
+                    ]
+                }
+            });
             var minter = new HashItemMinter(data, catalog, items);
-            _services = new ServiceCollection()
+            PlayfieldManager manager = raid?.Manager ?? Blank<PlayfieldManager>();
+            var services = new ServiceCollection();
+            if (raid != null)
+            {
+                services.AddSingleton(manager);
+                raid.Worlds.Add(instanceId, _field);
+            }
+            _services = services
                 .AddSingleton(_field).AddSingleton(Registry).AddSingleton(_locality)
                 .AddSingleton<IGameData>(data).AddSingleton<IZoneLogger>(logger)
                 .AddSingleton<IItemBuilder>(items).AddSingleton<IItemTemplateCatalog>(catalog)
@@ -332,10 +608,10 @@ public sealed class HashSpawnDeathSpawnTests
                 .AddSingleton<WorldSimulationAccess>()
                 .AddSingleton(new NpcContentActivationService(_field, Registry, _locality, items, catalog, data))
                 .AddSingleton(provider => new SpawnService(provider, Registry, logger, _field,
-                    Blank<PlayfieldManager>(), data, items, minter, Blank<InventoryFlushService>(),
+                    manager, data, items, minter, Blank<InventoryFlushService>(),
                     Blank<TradeService>(), Blank<CharacterSnapshotService>()))
                 .AddSingleton(provider => new HashSpawnSystem(_field, provider.GetRequiredService<SpawnService>(),
-                    data, logger, lifecycleDao: Lifecycle))
+                    data, logger, lifecycleDao: Lifecycle, clock: clock))
                 .BuildServiceProvider();
             SetField("_serviceProvider", _services);
             _spawns = _services.GetRequiredService<HashSpawnSystem>();
@@ -343,8 +619,8 @@ public sealed class HashSpawnDeathSpawnTests
             _spawns.LoadEncounterLifecyclesAsync().GetAwaiter().GetResult();
             Assert.IsTrue(_locality.Grid.TryGetCellId(SourcePosition, out _cellId));
             Assert.IsTrue(_locality.Grid.TryGetCellId(NeighborPosition, out _neighborCellId));
-            First = AddPlayer(1);
-            Second = AddPlayer(2);
+            First = AddPlayer(raid?.Team.MemberIds[0] ?? 1);
+            Second = AddPlayer(raid?.Team.MemberIds[1] ?? 2);
             // A locality tick fills at most one point per cell with the default spawn budget.
             TickCell();
             TickCell();
@@ -394,6 +670,23 @@ public sealed class HashSpawnDeathSpawnTests
         }
 
         public void SleepCell() => OnTick(() => CellSleep.Invoke(_spawns, [_cellId]));
+
+        public void SleepNeighborCell() => OnTick(() => CellSleep.Invoke(_spawns, [_neighborCellId]));
+
+        public void DisableEncounterRespawns() => OnTick(_spawns.DisableEncounterRespawns);
+
+        public bool ForceRespawn(NpcCharacter npc)
+        {
+            lock (_tick)
+                return _spawns.TryRespawnNow(npc);
+        }
+
+        public void Kill(NpcCharacter npc, Action? beforeCorpseSwap = null) => OnTick(() =>
+        {
+            Assert.IsTrue(npc.ApplyDamage(First, 1000, HitType.Normal));
+            beforeCorpseSwap?.Invoke();
+            npc.Tick(Character.CorpseSwapDelayMilliseconds / 1000.0);
+        });
 
         public void TickCell() => OnTick(() =>
         {

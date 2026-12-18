@@ -11,6 +11,7 @@ namespace ZoneEngine_New.Core.Playfield
     using AORebirth.Core.Vector;
     using AORebirth.Enums;
     using AORebirth.Interfaces.Persistence.World;
+    using AORebirth.World.Contracts;
 
     using Utility;
 
@@ -263,12 +264,14 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly IZoneLogger _logger;
         private readonly bool _halloweenEnabled;
         private readonly IWorldSpawnLifecycleDao? _lifecycleDao;
+        private readonly TimeProvider _clock;
         private readonly Dictionary<int, List<HashSpawnPoint>> _pointsByCell = new();
         private readonly List<HashSpawnPoint> _allPoints = new();
         private readonly Dictionary<string, List<HashSpawnPoint>> _pointsByHash = new(StringComparer.Ordinal);
         private readonly Dictionary<Dynel, HashSpawnPoint> _pointBySpawned = new();
         private int _spawnRate = 1;
         private bool _initialized;
+        private bool _encounterRespawnsDisabled;
         private CellGrid? _grid;
 
         public HashSpawnSystem(
@@ -277,7 +280,8 @@ namespace ZoneEngine_New.Core.Playfield
             IGameData gameData,
             IZoneLogger logger,
             GameplaySettings? gameplay = null,
-            IWorldSpawnLifecycleDao? lifecycleDao = null)
+            IWorldSpawnLifecycleDao? lifecycleDao = null,
+            TimeProvider? clock = null)
         {
             ArgumentNullException.ThrowIfNull(playfield);
             ArgumentNullException.ThrowIfNull(spawnService);
@@ -290,6 +294,33 @@ namespace ZoneEngine_New.Core.Playfield
             _logger = logger;
             _halloweenEnabled = gameplay?.Events.Halloween.Enabled ?? false;
             _lifecycleDao = lifecycleDao;
+            _clock = clock ?? TimeProvider.System;
+        }
+
+        private DateTime Now => _clock.GetUtcNow().UtcDateTime;
+
+        /// <summary>Cancels pending respawns in this instance. Surviving and never-activated placements are retained.</summary>
+        internal void DisableEncounterRespawns()
+        {
+            _playfield.RequireTick();
+            if (_encounterRespawnsDisabled)
+                return;
+
+            _encounterRespawnsDisabled = true;
+            foreach (HashSpawnPoint point in _allPoints)
+            {
+                if (point.State == HashSpawnState.Dead && point.HasSpawned && EncounterRespawnSuppressed(point))
+                    RetireEncounterPoint(point);
+            }
+        }
+
+        private bool EncounterRespawnSuppressed(HashSpawnPoint point)
+            => _encounterRespawnsDisabled && point.Source.SuppressRespawnAfterEncounterProgress;
+
+        private static void RetireEncounterPoint(HashSpawnPoint point)
+        {
+            point.Retired = true;
+            point.NextSpawnTime = DateTime.MaxValue;
         }
 
         internal int PointCount => _allPoints.Count;
@@ -389,6 +420,12 @@ namespace ZoneEngine_New.Core.Playfield
                     ? identity : null;
                 bool isStatic = staticBinding
                     || (npcBinding == null && pendingIdentity == null && _gameData.IsStaticSpawnHash(spawnHash));
+                if (entry.SuppressRespawnAfterEncounterProgress && isStatic)
+                {
+                    _logger.Warn($"Skipping invalid NPC encounter respawn policy on static placement hash={spawnHash}");
+                    skipped++;
+                    continue;
+                }
                 bool isMob = !isStatic && pendingIdentity == null && (npcBinding == null
                     ? HasSpawnableMob(spawnHash, entry.MinLevel)
                     : _gameData.CanBindNpcSpawn(npcBinding));
@@ -547,6 +584,7 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 HashSpawnPoint? point = _allPoints.Find(candidate => candidate.Key == definition.SpawnPoint);
                 if (point == null || point.IsStatic || point.Wanders || point.Sites.Length != 1
+                    || point.Source.SuppressRespawnAfterEncounterProgress
                     || point.MinLevel != point.MaxLevel || point.FollowUp != null || !point.RespawnsAfterDeath
                     || !_gameData.TryResolveMobTemplate(point.HashText, point.MinLevel, out MobTemplate source)
                     || source.Hash != point.HashText || !NpcTemplateValidation.CanSpawn(source)
@@ -800,6 +838,7 @@ namespace ZoneEngine_New.Core.Playfield
 
         void AddPoint(HashSpawnPoint point)
         {
+            point.NextSpawnTime = Now;
             _allPoints.Add(point);
             if (!_pointsByHash.TryGetValue(point.HashText, out List<HashSpawnPoint>? byHash))
                 _pointsByHash[point.HashText] = byHash = new List<HashSpawnPoint>();
@@ -932,7 +971,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (budget <= 0)
                 return;
 
-            DateTime now = DateTime.UtcNow;
+            DateTime now = Now;
             foreach (HashSpawnPoint point in points)
             {
                 if (budget <= 0)
@@ -955,7 +994,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             RecoverOrphanedSpawn(point);
 
-            if (point.MemberCount > 0)
+            if (point.Retired || point.MemberCount > 0)
                 return false;
 
             if (AllFrozenBranchesKilled(point))
@@ -1029,9 +1068,9 @@ namespace ZoneEngine_New.Core.Playfield
         /// Dead points roll once per elapsed respawn window (catch-up while asleep).
         /// Stops at the first success so at most one spawn is created.
         /// </summary>
-        private static bool TryConsumeRespawnChance(HashSpawnPoint point)
+        private bool TryConsumeRespawnChance(HashSpawnPoint point)
         {
-            DateTime now = DateTime.UtcNow;
+            DateTime now = Now;
             int windowSeconds = point.RespawnTimeSeconds;
             int rolls = 1;
             if (windowSeconds > 0 && now > point.NextSpawnTime)
@@ -1091,16 +1130,17 @@ namespace ZoneEngine_New.Core.Playfield
             HashSpawnPoint point,
             out Vector3 position,
             out Quaternion heading,
-            Random? random = null)
+            Random? random = null,
+            bool fixedPosition = false)
         {
             random ??= Random.Shared;
-            SpawnSite site = point.Sites[random.Next(point.Sites.Length)];
+            SpawnSite site = point.Sites[fixedPosition ? 0 : random.Next(point.Sites.Length)];
             heading = SpawnHeading.Sample(
                 site.FacingDegrees,
                 site.WidthDegrees,
                 random.NextDouble());
             position = site.Centre;
-            if (site.Radius <= 0f)
+            if (fixedPosition || site.Radius <= 0f)
                 return;
 
             // Uniform disk on XZ; Y stays at the site centre.
@@ -1155,14 +1195,15 @@ namespace ZoneEngine_New.Core.Playfield
 
                 Metrics.TickStallWatch.Stage("spawn.place", point.CellId);
                 Random? transformRoll = point.InitialTransformSeed is int seed ? new Random(unchecked((seed * 397) ^ i)) : null;
-                PickSpawnTransform(point, out Vector3 position, out Quaternion heading, transformRoll);
+                bool fixedPosition = templates[i].Has(NpcFeature.NoMove);
+                PickSpawnTransform(point, out Vector3 position, out Quaternion heading, transformRoll, fixedPosition);
                 Action<NpcCharacter>? configure = null;
                 GameplayWander? wander = point.Wanders ? _playfield.GetService<GameplaySettings>()?.Wander : null;
                 // A body that cannot move (plants, towers, turrets) stays exactly on its point.
-                bool immobile = templates[i].Stats.TryGetValue((int)SmokeLounge.AOtomation.Messaging.GameData.CharacterStat.MonsterData,
-                        out int monsterData)
-                    && _gameData.TryGetMonsterFeatures(monsterData, out int features)
-                    && MonsterBodyFeatures.IsImmobile(features);
+                bool immobile = fixedPosition
+                    || (templates[i].Stats.TryGetValue((int)CharacterStat.MonsterData, out int monsterData)
+                        && _gameData.TryGetMonsterFeatures(monsterData, out int features)
+                        && MonsterBodyFeatures.IsImmobile(features));
                 if (wander is { Radius: > 0f } && !immobile)
                 {
                     // Scattered over the walkable area around the point, so a district's NPCs are spread out from the
@@ -1212,6 +1253,8 @@ namespace ZoneEngine_New.Core.Playfield
         {
             point.AddMember(npc);
             _pointBySpawned.Add(npc, point);
+            if (RaidPlayfieldIds.TryGetResource(_playfield.Identity.Instance, out _))
+                npc.CombatDeathConfirmed += OnCombatDeathConfirmed;
             npc.Died += OnSpawnedDied;
             if (point.FollowUp != null)
                 TrackEncounterMember(point, npc);
@@ -1219,6 +1262,7 @@ namespace ZoneEngine_New.Core.Playfield
 
         private void StopTrackingMob(HashSpawnPoint point, NpcCharacter npc)
         {
+            npc.CombatDeathConfirmed -= OnCombatDeathConfirmed;
             npc.Died -= OnSpawnedDied;
             npc.CommitSpawnTermination = null;
             npc.SpawnCombatReset = null;
@@ -1305,6 +1349,14 @@ namespace ZoneEngine_New.Core.Playfield
             if (members.Length == 0)
                 return;
 
+            // A corpse swap can still be pending during sleep. Finish it before capturing the surviving group.
+            if (point.Source.SuppressRespawnAfterEncounterProgress
+                && members.Any(member => member is NpcCharacter { IsDead: true }))
+            {
+                point.SleepDeferred = true;
+                return;
+            }
+
             // The point sleeps with its own cell, wherever its members are. A member serving a player as a charmed pet
             // is out with its owner, not idle here: the point stays awake until the charm ends and it comes home.
             // Nor is a living scripted NPC: its script keeps running with no player near (its own cell stays Cold, see
@@ -1356,6 +1408,16 @@ namespace ZoneEngine_New.Core.Playfield
             }
         }
 
+        private void OnCombatDeathConfirmed(NpcCharacter npc)
+        {
+            if (npc.MobTemplate is not { } template
+                || _playfield.GetService<PlayfieldManager>() is not { } manager)
+                return;
+
+            if (manager.RecordRaidEncounterDeath(_playfield.Identity.Instance, template.Hash, npc.HasPlayerKillCredit))
+                DisableEncounterRespawns();
+        }
+
         private void OnSpawnedDied(Character character)
         {
             if (character is not NpcCharacter npc)
@@ -1380,6 +1442,8 @@ namespace ZoneEngine_New.Core.Playfield
             }
 
             MarkMemberDead(point, instance, name);
+            if (point.SleepDeferred)
+                CompleteDeferredSleep(point);
         }
 
         /// <summary>
@@ -1418,6 +1482,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (npc.IsDead
                 || !_pointBySpawned.TryGetValue(npc, out HashSpawnPoint? point)
                 || !point.RespawnsAfterDeath
+                || EncounterRespawnSuppressed(point)
                 || point.FollowUp != null
                 || point.Retired)
                 return false;
@@ -1453,8 +1518,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (point.MemberCount > 0)
                 return;
 
-            point.State = HashSpawnState.Dead;
-            point.NextSpawnTime = DateTime.UtcNow.AddSeconds(point.RespawnTimeSeconds);
+            ScheduleRespawn(point);
             if (!point.RespawnsAfterDeath)
                 point.Retired = true;
             LogSpawnDeath(point, instance, name);
@@ -1490,11 +1554,19 @@ namespace ZoneEngine_New.Core.Playfield
             if (point.FollowUp != null)
             {
                 if (!point.LifecycleWritePending && !point.LifecycleFaulted)
-                    CommitCooldown(point, DateTime.UtcNow, null);
+                    CommitCooldown(point, Now, null);
                 return;
             }
+            ScheduleRespawn(point);
+        }
+
+        private void ScheduleRespawn(HashSpawnPoint point)
+        {
             point.State = HashSpawnState.Dead;
-            point.NextSpawnTime = DateTime.UtcNow.AddSeconds(point.RespawnTimeSeconds);
+            if (EncounterRespawnSuppressed(point))
+                RetireEncounterPoint(point);
+            else
+                point.NextSpawnTime = Now.AddSeconds(point.RespawnTimeSeconds);
         }
 
         private void LogSpawn(

@@ -94,6 +94,13 @@ namespace ZoneEngine_New.Core.Ai
             if (_brain.Npc.FightingTarget != target.Identity)
                 _brain.Npc.StartFighting(target.Identity, 0);
 
+            // A fixed-position NPC can hold an in-range nano target without advancing to weapon range.
+            if (_brain.Npc.HasFixedSpawnPosition)
+            {
+                _brain.StopPathing();
+                return _nodeState = NodeState.Success;
+            }
+
             // In reach of some weapon: hold there while the NPC is still opening the fight, then close in until the
             // shortest weapon reaches too (NpcBrain.HoldsFightDistance). The weapons keep swinging on the way.
             if (_brain.CanAttackNow(target))

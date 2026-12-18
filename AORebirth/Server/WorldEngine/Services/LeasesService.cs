@@ -54,8 +54,8 @@ namespace WorldEngine.Services
     {
         public override Task<ResolveReply> Resolve(ResolveRequest request, ServerCallContext context)
         {
-            CallerSession.Require(state, context);
-            return Task.FromResult(state.Resolve(request));
+            ServiceInstance caller = CallerSession.Require(state, context);
+            return Task.FromResult(state.Resolve(request, caller));
         }
 
         public override Task<Ack> Release(PlayfieldReleaseRequest request, ServerCallContext context)

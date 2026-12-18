@@ -1089,6 +1089,14 @@ namespace ZoneEngine_New.Core.Playfield
                 return;
             }
 
+            if (!_playfieldManager.CanReconnectToRaid(_playfield, player))
+            {
+                // Save normally, then have fresh login apply the raid's authored exit if access is gone.
+                DespawnPlayer(player);
+                session.Close();
+                return;
+            }
+
             // Reject a damaged retained aggregate before stealing or publishing session ownership.
             PlayerSpawnPayloadValidator.RequireValid(player);
             PlayerSpawnPayloadValidator.RequireValidMessages(player.BuildSpawnMessage(), player.BuildFullCharacterMessage(), player.IsGm);

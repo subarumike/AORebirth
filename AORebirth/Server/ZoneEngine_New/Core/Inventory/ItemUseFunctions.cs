@@ -7,6 +7,7 @@ namespace ZoneEngine_New.Core.Inventory
     using System.Text;
 
     using AORebirth.Core.GameData;
+    using AORebirth.World.Contracts;
     using AORebirth.Enums;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
@@ -1066,7 +1067,9 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             Playfield source = player.Playfield;
-            bool samePlayfield = playfieldId == 0 || playfieldId == source.Identity.Instance;
+            bool inRaid = RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _);
+            bool samePlayfield = playfieldId == 0 || playfieldId == source.Identity.Instance
+                || (inRaid && playfieldId == source.ResourceId);
             if (!samePlayfield)
             {
                 if (playfieldId < 0
@@ -1087,7 +1090,8 @@ namespace ZoneEngine_New.Core.Inventory
             if (samePlayfield)
             {
                 Vector3 local = source.SnapFeetToFloor(new Vector3(x, y, z));
-                FinishSamePlayfieldMove(player, source, local, heading: null, source.Identity.Instance);
+                FinishSamePlayfieldMove(player, source, local, heading: null,
+                    inRaid ? source.ClientPlayfieldId : source.Identity.Instance);
                 return true;
             }
 
@@ -1283,6 +1287,8 @@ namespace ZoneEngine_New.Core.Inventory
 
             if (destPlayfield == source.Identity.Instance)
                 return false;
+            bool staysInRaid = RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out int raidResource)
+                && destPlayfield == raidResource;
 
             Vector3 landing;
             Quaternion heading;
@@ -1295,7 +1301,8 @@ namespace ZoneEngine_New.Core.Inventory
                         out landing,
                         out heading))
                     return false;
-                ClearProxyReturn(player);
+                if (!staysInRaid)
+                    ClearProxyReturn(player);
             }
             else
             {
@@ -1306,8 +1313,19 @@ namespace ZoneEngine_New.Core.Inventory
                         out landing,
                         out heading))
                     return false;
-                player.Stats.Set(CharacterStat.ExternalPlayfieldInstance, source.Identity.Instance, StatDetail.Base, dirty: true);
-                player.Stats.Set(CharacterStat.ExternalDoorInstance, sourceDoor, StatDetail.Base, dirty: true);
+                if (!staysInRaid)
+                {
+                    player.Stats.Set(CharacterStat.ExternalPlayfieldInstance, source.Identity.Instance, StatDetail.Base, dirty: true);
+                    player.Stats.Set(CharacterStat.ExternalDoorInstance, sourceDoor, StatDetail.Base, dirty: true);
+                }
+            }
+
+            if (staysInRaid)
+            {
+                source.GetService<WorldSimulationAccess>()?.Instance?.ForgetCharacterTriggers(player.Identity.Instance);
+                FinishSamePlayfieldMove(player, source, landing, heading, destination.DestinationKey);
+                player.SaveState.MarkDirty();
+                return true;
             }
 
             player.Rotation = heading;
@@ -1349,7 +1367,8 @@ namespace ZoneEngine_New.Core.Inventory
 
             Playfield source = player.Playfield;
             bool landsOnLine = destination.Kind == PortalLandingKind.DestinationMidpoint;
-            bool staysInPlayfield = landsOnLine && destination.PlayfieldId == source.ResourceId;
+            bool staysInPlayfield = destination.PlayfieldId == source.ResourceId
+                && (landsOnLine || RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _));
             if (!staysInPlayfield && destination.PlayfieldId == source.Identity.Instance)
                 return false;
 

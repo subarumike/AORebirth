@@ -12,6 +12,8 @@ internal static class SpawnContentValidation
             && entry.MinLevel > 0 && entry.MaxLevel >= entry.MinLevel
             && entry.RespawnChance >= 0 && entry.RespawnChance <= 100 && entry.RespawnTime >= 0
             && (!entry.StaticTemplateId.HasValue || entry.StaticTemplateId.Value > 0)
+            && (!entry.SuppressRespawnAfterEncounterProgress
+                || (!entry.StaticTemplateId.HasValue && entry.StandaloneShopKey == null))
             && (entry.NpcTemplateHash == null || (!entry.StaticTemplateId.HasValue && !string.IsNullOrWhiteSpace(entry.NpcTemplateHash)))
             && (entry.StandaloneShopKey == null || (!entry.StaticTemplateId.HasValue && entry.NpcTemplateHash == null
                 && !string.IsNullOrWhiteSpace(entry.StandaloneShopKey)))

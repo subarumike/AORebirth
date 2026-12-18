@@ -306,15 +306,20 @@ namespace ZoneEngine_New.Core.Movement
         int ResolveFeatures()
         {
             if (_character.Stats.TryGetValue(CharacterStat.Features, out int stored) && !StatCollection.IsUnset(stored))
-                return stored;
+                return EffectiveFeatures(stored);
 
             int monsterData = _character.Stats.GetOrZero(CharacterStat.MonsterData);
             if (_character.Playfield?.GetService<GameData.IGameData>() is { } gameData
                 && gameData.TryGetMonsterFeatures(monsterData, out int features))
-                return features;
+                return EffectiveFeatures(features);
 
-            return GameData.MonsterBodyFeatures.CanMove;
+            return EffectiveFeatures(GameData.MonsterBodyFeatures.CanMove);
         }
+
+        int EffectiveFeatures(int raw)
+            => _character is NpcCharacter { HasFixedSpawnPosition: true }
+                ? raw & ~GameData.MonsterBodyFeatures.CanMove
+                : raw;
 
         public void OnStatChanged(CharacterStat stat, int previous, int next, bool isInitialSet)
         {
@@ -356,6 +361,9 @@ namespace ZoneEngine_New.Core.Movement
         /// </summary>
         public void NavigateTo(Vector3 destination)
         {
+            if (_character is NpcCharacter { HasFixedSpawnPosition: true })
+                return;
+
             PlanIntoScratch(destination);
             if (HasPath)
                 ReplacePath(_navigateScratch);
@@ -516,7 +524,8 @@ namespace ZoneEngine_New.Core.Movement
         /// </summary>
         void FollowPath(IReadOnlyList<Vector3> waypoints)
         {
-            if (waypoints == null || waypoints.Count == 0)
+            if (waypoints == null || waypoints.Count == 0
+                || _character is NpcCharacter { HasFixedSpawnPosition: true })
                 return;
 
             _followScratch.Clear();
@@ -909,13 +918,23 @@ namespace ZoneEngine_New.Core.Movement
             if (dt <= 0f)
                 return;
 
-            ISurface? surface = BindSurface();
+            bool fixedSpawnPosition = _character is NpcCharacter { HasFixedSpawnPosition: true };
+            ISurface? surface = fixedSpawnPosition ? null : BindSurface();
             _sim.Position = ToVec3(_character.Position);
             // Flying, the body re-pitches itself along its velocity every step; the client's heading steers it, so it
             // goes back on every tick.
             if (_character.Rotation != null
                 && (IsPlayerFlying || !ReferenceEquals(_character.Rotation, _syncedRotation)))
                 ApplyHeadingToSim(_character.Rotation);
+
+            if (fixedSpawnPosition)
+            {
+                // Keep combat facing while omitting displacement, including any residual drive or fall.
+                ClearPath();
+                _sim.Halt();
+                _sim.LandNow(_sim.Position.Y);
+                return;
+            }
 
             if (_npc != null)
                 SettleNpcVehicle();

@@ -1167,6 +1167,9 @@ namespace ZoneEngine_New.Core.Ai
             ArgumentNullException.ThrowIfNull(target);
             if (CanAttackNow(target))
                 return true;
+            if (Npc.HasFixedSpawnPosition)
+                return _nanos.HasHostileNanoInRange(target);
+
             // No LOS is fine while the chase path still has travel left. That path is the chase of the current
             // target, so it says nothing about anyone else on the hate list.
             // Give up only with no path, or already on the last point.
@@ -1888,6 +1891,9 @@ namespace ZoneEngine_New.Core.Ai
         /// <summary>Places the NPC at <paramref name="position"/> on the floor and settles observers there.</summary>
         internal void WarpTo(Vector3 position)
         {
+            if (Npc.HasFixedSpawnPosition)
+                return;
+
             Vector3 at = HeightfieldOrSelf(position);
             Npc.Motor.ClearPath();
             Npc.Motor.Warp(at);

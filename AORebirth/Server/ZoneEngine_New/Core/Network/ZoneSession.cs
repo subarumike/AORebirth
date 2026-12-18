@@ -16,6 +16,7 @@ namespace ZoneEngine_New.Core.Network
 
     using AORebirth.Database.Dao;
     using AORebirth.Modules.Network;
+    using AORebirth.World.Contracts;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages;
@@ -382,6 +383,15 @@ namespace ZoneEngine_New.Core.Network
                         throw new InvalidOperationException("Session is not the current playable transfer owner.");
                     if (ReferenceEquals(source, destination))
                         throw new InvalidOperationException("Destination playfield matches current playfield.");
+                    if (RaidPlayfieldIds.TryGetResource(destination.Identity.Instance, out _))
+                    {
+                        PlayfieldManager? manager = source.GetService<PlayfieldManager>();
+                        if (manager == null || !manager.CanTransferToRaid(destination.Identity.Instance, player, source))
+                            return false;
+                        Func<bool>? authorization = stillAuthorized;
+                        stillAuthorized = () => manager.CanTransferToRaid(destination.Identity.Instance, player, source)
+                            && (authorization?.Invoke() ?? true);
+                    }
                     var transfer = new PlayfieldTransfer(this, player, source, destination, landing, heading,
                         destinationAdmission, stillAuthorized);
                     _transfer = transfer;

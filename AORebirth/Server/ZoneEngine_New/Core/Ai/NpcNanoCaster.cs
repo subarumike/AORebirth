@@ -100,6 +100,18 @@ namespace ZoneEngine_New.Core.Ai
         /// <summary>Fighting someone, or still holding hate for someone (chasing, or between swings).</summary>
         bool InCombat => Npc.FightingTarget.Instance != 0 || !_brain.Hate.IsEmpty;
 
+        internal bool HasHostileNanoInRange(Character target)
+        {
+            foreach (int nanoId in Npc.UploadedNanoIds)
+            {
+                if (Resolve(nanoId) is { IsHostile: true, IsSelfOnly: false } spell
+                    && InRange(spell, target, NpcAiRules.NearbyRange))
+                    return true;
+            }
+
+            return false;
+        }
+
         public void Tick(DateTime nowUtc)
         {
             // Damage can cross a threshold during an offensive cast. Keep that roll until a legal opportunity.

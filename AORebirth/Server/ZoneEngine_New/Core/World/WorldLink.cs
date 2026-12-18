@@ -213,12 +213,13 @@ namespace ZoneEngine_New.Core.World
 
         // ------------------------------------------------------------------------------------------ playfields
 
-        public async Task<ResolveReply> ResolveAsync(int playfieldId, CancellationToken cancellation = default)
+        public async Task<ResolveReply> ResolveAsync(int playfieldId, CancellationToken cancellation = default,
+            bool requireAffinity = false)
         {
             if (!IsServing) return new ResolveReply { Accepted = false, Reason = "world_unavailable" };
             long epoch = Epoch;
             ResolveReply reply = await _channel.Playfields.ResolveAsync(
-                new ResolveRequest { PlayfieldId = playfieldId, Affinity = Instance.Name },
+                new ResolveRequest { PlayfieldId = playfieldId, Affinity = Instance.Name, RequireAffinity = requireAffinity },
                 _channel.Call(CallTimeout, cancellation)).ResponseAsync.ConfigureAwait(false);
             if (reply.Accepted && string.Equals(reply.Instance, Instance.Name, StringComparison.OrdinalIgnoreCase))
             {
