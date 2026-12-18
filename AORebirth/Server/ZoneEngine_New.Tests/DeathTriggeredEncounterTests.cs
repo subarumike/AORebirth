@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -8,19 +9,23 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
+using AORebirth.World.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Utility.Config;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Characters;
+using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Logging;
 using ZoneEngine_New.Core.MessageHandlers;
 using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Mobs;
+using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Pets;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
@@ -37,10 +42,10 @@ public sealed class DeathTriggeredEncounterTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow("KGBP", "VNSI", "Vengeful Spirit", 260524, 267904)]
-    [DataRow("VAHO", "VOHR", "Vengeful Anima", 260513, 267735)]
+    [DataRow("KGBP", "VNSI", "Vengeful Spirit", 260524, 267904, 112)]
+    [DataRow("VAHO", "VOHR", "Vengeful Anima", 260513, 267735, 112)]
     public void AlbtraumDeathSpawnsOneVisibleAttackableSpiritWithItsOwnLoot(
-        string parent, string child, string name, int model, int lootId)
+        string parent, string child, string name, int model, int lootId, int scale)
     {
         using var encounter = new Encounter(4337, random: new Roll(0));
         NpcCharacter source = encounter.Spawn(parent);
@@ -59,7 +64,7 @@ public sealed class DeathTriggeredEncounterTests
         Assert.AreEqual(name, secondary.Name);
         Assert.AreEqual(260, secondary.Stats.GetOrZero(CharacterStat.Level));
         Assert.AreEqual(model, secondary.Stats.GetOrZero(CharacterStat.MonsterData));
-        Assert.AreEqual(11, secondary.Stats.GetOrZero(CharacterStat.Scale));
+        Assert.AreEqual(scale, secondary.Stats.GetOrZero(CharacterStat.Scale));
         AssertPosition(secondary, deathPosition.x, deathPosition.y, deathPosition.z);
         Assert.IsTrue(CombatRules.CanAttack(encounter.World.First, secondary));
         Assert.IsTrue(CombatRules.CanAttack(secondary, encounter.World.First));
@@ -67,10 +72,28 @@ public sealed class DeathTriggeredEncounterTests
         {
             Assert.IsTrue(encounter.World.Locality.IsVisibleTo(secondary, observer));
             var session = (RecordingZoneSession)observer.Session!;
-            Assert.IsTrue(session.Sent.OfType<SimpleCharFullUpdateMessage>().Any(p => p.Identity == secondary.Identity));
+            var spawn = session.Sent.OfType<SimpleCharFullUpdateMessage>().Single(p => p.Identity == secondary.Identity);
+            Assert.AreEqual(scale, DecodeSpawnScale(spawn, observer, model));
         }
 
-        KillAndTakeLoot(encounter, secondary, lootId);
+        encounter.World.OnTick(() =>
+        {
+            int health = secondary.Stats.GetOrZero(CharacterStat.Health);
+            Assert.IsFalse(secondary.ApplyDamage(encounter.World.First, 500, HitType.Normal));
+            Assert.AreEqual(health - 500, secondary.Stats.GetOrZero(CharacterStat.Health));
+            encounter.Advance(TimeSpan.FromSeconds(5));
+            Assert.AreEqual(scale, secondary.Stats.GetOrZero(CharacterStat.Scale));
+        });
+        KillAndTakeLoot(encounter, secondary, lootId, corpse =>
+        {
+            foreach (Player observer in new[] { encounter.World.First, encounter.World.Second })
+            {
+                var session = (RecordingZoneSession)observer.Session!;
+                var published = session.Sent.OfType<CorpseFullUpdateMessage>().Single(p => p.Identity == corpse.Identity);
+                Assert.AreEqual(scale, DecodeCorpseScale(published, observer, model));
+            }
+            TestContext.WriteLine($"{name}: first spawn and corpse packet scale {scale}, model {model}, loot {lootId}.");
+        });
         encounter.Spawns.DespawnNpc(secondary);
         encounter.Advance(TimeSpan.FromSeconds(30));
         Assert.HasCount(0, encounter.Children(child), "Death-spawned creatures cannot recursively start a death program.");
@@ -94,6 +117,80 @@ public sealed class DeathTriggeredEncounterTests
         Assert.IsTrue(successes is >= 24_300 and <= 25_700, $"{source}: {successes}/{draws}");
         Assert.IsTrue(SpawnService.RollEquipmentDeathAction(chance, new Roll(24)));
         Assert.IsFalse(SpawnService.RollEquipmentDeathAction(chance, new Roll(25)));
+    }
+
+    [TestMethod]
+    [DataRow("KGBP", "VNSI", 68105)]
+    [DataRow("VAHO", "VOHR", 79607)]
+    public void AlbtraumEligibleDeathsAccountForEveryScheduledAndPublishedSpirit(string parent, string child, int seed)
+    {
+        const int deaths = 10_000, batch = 25;
+        var random = new CountedRolls(seed);
+        var logger = new SpawnCensus(child);
+        using var encounter = new Encounter(4337, RaidPlayfieldIds.Create(4337, 0), random, logger: logger);
+        var placements = Data.GetPlayfieldSpawns(4337).Spawns.Where(p => p.HashText == parent).ToArray();
+        int eligible = 0, scheduled = 0, registered = 0, firstPublished = 0, secondPublished = 0, available = 0;
+
+        // Rotate through every authored location. Keep overlapping actors and their publications until each batch is checked.
+        for (int start = 0; start < deaths; start += batch)
+        {
+            var point = placements[start / batch % placements.Length];
+            encounter.World.OnTick(() =>
+            {
+                for (int i = 0; i < batch; i++)
+                {
+                    var source = encounter.Spawn(parent, placement: point);
+                    if (i == 0)
+                        encounter.PlaceObservers(source);
+                    encounter.Kill(source);
+                    eligible++;
+                    encounter.Spawns.DespawnCorpse(encounter.CorpsesOf(source).Single());
+                }
+            });
+            Assert.IsEmpty(encounter.Children(child));
+            scheduled += encounter.PendingEquipmentDeathSpawns;
+            encounter.Advance(TimeSpan.FromSeconds(8));
+            Assert.AreEqual(0, encounter.PendingEquipmentDeathSpawns);
+
+            var actors = encounter.Children(child).ToDictionary(actor => actor.Identity);
+            Assert.IsTrue(actors.Values.All(actor => ReferenceEquals(actor.Playfield, encounter.World.Playfield)));
+            registered += actors.Count;
+            firstPublished += CountPublished(encounter.World.FirstSession);
+            secondPublished += CountPublished(encounter.World.SecondSession);
+            encounter.Advance(TimeSpan.FromSeconds(5));
+            available += actors.Values.Count(actor => ReferenceEquals(actor.Playfield, encounter.World.Playfield)
+                && !actor.IsDead && actor.Stats.GetOrZero(CharacterStat.Health) > 0
+                && CombatRules.CanAttack(encounter.World.First, actor));
+
+            encounter.World.OnTick(() =>
+            {
+                foreach (var actor in actors.Values)
+                    encounter.Spawns.DespawnNpc(actor);
+                encounter.World.FirstSession.Sent.Clear();
+                encounter.World.SecondSession.Sent.Clear();
+            });
+
+            int CountPublished(RecordingZoneSession session)
+            {
+                var frames = session.Sent.OfType<SimpleCharFullUpdateMessage>().Where(p => actors.ContainsKey(p.Identity)).ToArray();
+                Assert.AreEqual(frames.Length, frames.Select(p => p.Identity).Distinct().Count());
+                return frames.Length;
+            }
+        }
+
+        int cancelled = scheduled - logger.Created;
+        TestContext.WriteLine($"{parent} → {child}: eligible={eligible}; evaluated={random.Calls}; passed={random.Successes}; "
+            + $"scheduled={scheduled}; cancelled/discarded={cancelled}; instantiated={logger.Created}; registered={registered}; "
+            + $"published player1/2={firstPublished}/{secondPublished}; available={available}; errors={logger.Errors}.");
+        Assert.AreEqual(deaths, eligible);
+        Assert.AreEqual(eligible, random.Calls);
+        Assert.AreEqual(random.Successes, scheduled);
+        Assert.AreEqual(0, cancelled);
+        Assert.AreEqual(0, logger.Errors);
+        Assert.AreEqual(logger.Created, registered);
+        Assert.AreEqual(registered, firstPublished);
+        Assert.AreEqual(registered, secondPublished);
+        Assert.AreEqual(registered, available);
     }
 
     [TestMethod]
@@ -174,7 +271,9 @@ public sealed class DeathTriggeredEncounterTests
         retiring.Kill(retiring.Spawn("KGBP"));
         survivor.Kill(survivor.Spawn("KGBP"));
 
+        Assert.AreEqual(1, retiring.PendingEquipmentDeathSpawns);
         retiring.Shutdown();
+        Assert.AreEqual(0, retiring.PendingEquipmentDeathSpawns);
         retiring.Advance(TimeSpan.FromSeconds(8), deathOnly: true);
         survivor.Advance(TimeSpan.FromSeconds(8));
         Assert.HasCount(0, retiring.Children("VNSI"));
@@ -225,7 +324,43 @@ public sealed class DeathTriggeredEncounterTests
         KillAndTakeLoot(encounter, reborn, 255552);
     }
 
-    static void KillAndTakeLoot(Encounter encounter, NpcCharacter secondary, int lootId)
+    static int DecodeSpawnScale(SimpleCharFullUpdateMessage spawn, Player receiver, int model)
+    {
+        byte[] frame = new ZoneMessageCodec().Serialize(spawn, 4337, receiver.Identity.Instance);
+        Assert.AreEqual(0x271b3a6b, Word(frame, 16));
+        Assert.AreEqual(spawn.Identity.Instance, Word(frame, 24));
+        // The NPC's MonsterData word is followed by signed 16-bit MonsterScale in the SCFU body.
+        Span<byte> marker = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(marker, model);
+        var body = frame.AsSpan(29);
+        int offset = body.IndexOf(marker);
+        Assert.IsTrue(offset >= 0 && offset == body.LastIndexOf(marker));
+        return BinaryPrimitives.ReadInt16BigEndian(body.Slice(offset + 4, 2));
+    }
+
+    static int DecodeCorpseScale(CorpseFullUpdateMessage corpse, Player receiver, int model)
+    {
+        byte[] frame = new ZoneMessageCodec().Serialize(corpse, 4337, receiver.Identity.Instance);
+        Assert.AreEqual(0x4f474e05, Word(frame, 16));
+        Assert.AreEqual(corpse.Identity.Instance, Word(frame, 24));
+        Assert.AreEqual(corpse.Owner.Instance, Word(frame, 41));
+        const int statsOffset = 87;
+        int encodedCount = Word(frame, statsOffset);
+        Assert.IsTrue(encodedCount >= 1009 && encodedCount % 1009 == 0);
+        int count = encodedCount / 1009 - 1;
+        Assert.IsTrue(count > 0 && count <= (frame.Length - statsOffset - 4) / 8);
+        var stats = new Dictionary<int, int>();
+        for (int i = 0, stat = statsOffset + 4; i < count; i++, stat += 8)
+            stats.Add(Word(frame, stat), Word(frame, stat + 4));
+        Assert.IsTrue(Data.TryGetCatMesh(model, out int mesh));
+        Assert.AreEqual(mesh, stats[(int)CharacterStat.CATMesh]);
+        Assert.AreEqual(corpse.UnknownIdentity.Instance, stats[(int)CharacterStat.CorpseInstance]);
+        return stats[(int)CharacterStat.Scale];
+    }
+
+    static int Word(byte[] packet, int offset) => BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(offset, 4));
+
+    static void KillAndTakeLoot(Encounter encounter, NpcCharacter secondary, int lootId, Action<Corpse>? checkWire = null)
     {
         using var inventory = new InventoryActionTests.World();
         Player winner = inventory.Player;
@@ -240,8 +375,27 @@ public sealed class DeathTriggeredEncounterTests
             Assert.AreEqual(secondary.Identity, corpse.Owner);
             Assert.AreEqual(winner.Identity, corpse.LootWinner);
             var loot = corpse.Loot.EnumerateSlots().First(slot => slot.Value.LowId == lootId);
-            Assert.IsFalse(corpse.TryUse(encounter.World.Second));
-            Assert.IsTrue(corpse.TryUse(winner));
+            checkWire?.Invoke(corpse);
+            var handler = new GenericCmdMessageHandler(encounter.World.Playfield.GetRequiredService<IInventoryRepository>(),
+                encounter.World.Playfield.GetRequiredService<IItemBuilder>(), (AuthoredQuestService)
+                RuntimeHelpers.GetUninitializedObject(typeof(AuthoredQuestService)));
+            var codec = new ZoneMessageCodec();
+            void Use(Player player, IZoneSession session)
+            {
+                var request = new GenericCmdMessage
+                {
+                    Identity = player.Identity, User = player.Identity, Count = 1, Action = GenericCmdAction.Use,
+                    Target = [corpse.Identity]
+                };
+                var packet = codec.Serialize(request, player.Identity.Instance, 4337);
+                encounter.World.OnTick(() => handler.Handle((GenericCmdMessage)codec.Deserialize(packet)!.Body, session));
+            }
+            Use(encounter.World.Second, encounter.World.SecondSession);
+            Assert.IsFalse(corpse.IsOpen);
+            Use(winner, inventory.Session);
+            Assert.IsTrue(corpse.IsOpen);
+            Assert.IsTrue(inventory.Session.Messages.OfType<GenericCmdMessage>()
+                .Any(reply => reply.Action == GenericCmdAction.Use && reply.Temp1 == 1 && reply.Target.Single() == corpse.Identity));
             Assert.IsTrue(inventory.Session.Messages.OfType<InventoryUpdateMessage>()
                 .Any(update => update.BagIdentity == corpse.Identity && update.Entries.Any(entry => entry.LowId == lootId)));
 
@@ -287,6 +441,37 @@ public sealed class DeathTriggeredEncounterTests
         public override int Next(int minValue, int maxValue) => Math.Min(minValue + value, maxValue - 1);
     }
 
+    sealed class CountedRolls(int seed) : Random(seed)
+    {
+        public int Calls { get; private set; }
+        public int Successes { get; private set; }
+        public override int Next(int maxValue)
+        {
+            Assert.AreEqual(100, maxValue);
+            int roll = base.Next(maxValue);
+            Calls++;
+            if (roll < 25)
+                Successes++;
+            return roll;
+        }
+    }
+
+    sealed class SpawnCensus(string child) : IZoneLogger
+    {
+        public int Created { get; private set; }
+        public int Errors { get; private set; }
+        public void Debug(string message) { }
+        public void Info(string message)
+        {
+            if (message.StartsWith("Spawned mob hash=" + child + " ", StringComparison.Ordinal))
+                Created++;
+        }
+        public void Warn(string message) { }
+        public void Error(string message) => Errors++;
+        public void Error(Exception error, string message) => Errors++;
+        public IZoneLogger CreateForPlayfield(int playfieldId) => this;
+    }
+
     sealed class EncounterClock : TimeProvider
     {
         DateTimeOffset _utc = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -301,10 +486,11 @@ public sealed class DeathTriggeredEncounterTests
         public TriggerTestWorld World { get; }
         public SpawnService Spawns { get; }
 
-        public Encounter(int resource, int? runtimeId = null, Random? random = null, bool withOutdoorCells = false)
+        public Encounter(int resource, int? runtimeId = null, Random? random = null, bool withOutdoorCells = false,
+            IZoneLogger? logger = null)
         {
             _resource = resource;
-            var logger = new StubLogger();
+            logger ??= new StubLogger();
             var items = new ItemBuilder(Templates, new StubInstanceIdAllocator(), logger);
             var manager = Unused<PlayfieldManager>();
             World = new TriggerTestWorld(items: items, data: Data, templates: Templates, playfieldId: resource,
@@ -333,9 +519,20 @@ public sealed class DeathTriggeredEncounterTests
             Spawns = World.Playfield.GetRequiredService<SpawnService>();
         }
 
-        public NpcCharacter Spawn(string hash, SpawnSource source = SpawnSource.HashSpawn)
+        public int PendingEquipmentDeathSpawns
         {
-            var point = Data.GetPlayfieldSpawns(_resource).Spawns.First(p => p.HashText == hash);
+            get
+            {
+                object queue = typeof(SpawnService).GetField("_equipmentDeathSpawns",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Spawns)!;
+                return (int)queue.GetType().GetProperty("Count")!.GetValue(queue)!;
+            }
+        }
+
+        public NpcCharacter Spawn(string hash, SpawnSource source = SpawnSource.HashSpawn,
+            AORebirth.Core.GameData.PlayfieldSpawnEntry? placement = null)
+        {
+            var point = placement ?? Data.GetPlayfieldSpawns(_resource).Spawns.First(p => p.HashText == hash);
             Assert.IsTrue(Data.TryResolveMobTemplate(hash, point.MinLevel, out var template));
             return Spawns.SpawnMob(template, new(point.Position[0], point.Position[1], point.Position[2]),
                 level: point.MinLevel, spawnSource: source, spawnHash: hash, attachDefaultBrain: false);

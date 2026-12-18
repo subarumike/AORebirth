@@ -149,6 +149,11 @@ public sealed class AlbtraumProgressionTests
             Stand(first, pendingDeath.Position, leader, partner);
             Assert.IsTrue(pendingDeath.ApplyDamage(leader, pendingDeath.Stats.GetOrZero(CharacterStat.Health), HitType.Normal));
             Stand(first, ordinarySurvivor.Position, partner);
+        });
+        Assert.IsEmpty(Npcs(first).Where(npc => npc.SpawnSource == SpawnSource.DeathEvent));
+        Travel(leader, exit, inferno);
+        fixture.Owner(first, () =>
+        {
             clock.Advance(TimeSpan.FromSeconds(9));
             first.GetRequiredService<SpawnService>().TickEquipmentDeathSpawns();
         });
@@ -156,7 +161,8 @@ public sealed class AlbtraumProgressionTests
         Assert.IsTrue(pendingRespawn.NextSpawnTime > clock.UtcDateTime);
         var children = Npcs(first).Where(npc => npc.SpawnHash is "VNSI" or "VOHR").ToArray();
         CollectionAssert.AreEquivalent(new[] { "VNSI", "VOHR" }, children.Select(npc => npc.SpawnHash).Distinct().ToArray());
-        Travel(leader, exit, inferno);
+        Assert.IsTrue(children.All(npc => npc.Stats.GetOrZero(CharacterStat.Scale) == 112));
+        Assert.IsEmpty(Npcs(second).Where(npc => npc.SpawnSource == SpawnSource.DeathEvent));
         Exchange(outside, "Hand in the four samples.", hunt.Select(objective => objective.Sample));
         CheckQuest(leader, "QJ6Q", QuestState.Completed);
         Travel(leader, entrance, first);
