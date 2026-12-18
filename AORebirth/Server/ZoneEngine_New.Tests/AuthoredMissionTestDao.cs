@@ -18,6 +18,8 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
     internal Dictionary<int, MissionItemInstanceData> Items = [];
     internal Dictionary<int, long> Stats = [];
     internal CharacterQuestCompletionSnapshotData? CharacterQuest;
+    internal Func<int, string, CharacterQuestCompletionSnapshotData?>? ReadTemplateQuest;
+    internal Action<CharacterQuestCompletionSnapshotData>? CommitTemplateQuest;
     internal int Calls;
     internal int CharacterReads;
     internal Exception? Failure;
@@ -29,11 +31,12 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
     public T Execute<T>(int characterId, Func<IMissionDaoTransaction, T> operation) => Execute(characterId, null!, operation);
     public T Execute<T>(int characterId, string accountKey, Func<IMissionDaoTransaction, T> operation)
     {
-        if (characterId != 111 || accountKey != null && accountKey != "account") throw new InvalidOperationException("Owner mismatch.");
+        if ((ReadTemplateQuest == null && characterId != 111) || accountKey != null && accountKey != "account") throw new InvalidOperationException("Owner mismatch.");
         Calls++;
         var working = new AuthoredMissionTestDao
         {
             CharacterId = characterId, AccountKey = accountKey!, CharacterQuest = CloneCharacterQuest(CharacterQuest),
+            ReadTemplateQuest = ReadTemplateQuest,
             Missions = Missions.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
             Objectives = Objectives.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
             Flags = Flags.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
@@ -47,6 +50,7 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
         Missions = working.Missions; Objectives = working.Objectives; Flags = working.Flags; AccountFlags = working.AccountFlags;
         CharacterQuest = working.CharacterQuest;
         Rewards = working.Rewards; Observations = working.Observations; Items = working.Items; Stats = working.Stats;
+        if (CharacterQuest != null) CommitTemplateQuest?.Invoke(CharacterQuest);
         if (UnknownCommit) throw new MissionCommitOutcomeUnknownException(new InvalidOperationException("Transport lost after database commit."));
         return result;
     }
@@ -58,7 +62,7 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
         CharacterReads++;
         return new(characterId, GetMissions(characterId), Objectives.Values, Flags.Values, Rewards.Values);
     }
-    public string ResolveCharacterAccountKey(int characterId) => characterId == 111 ? "account" : throw new InvalidOperationException();
+    public string ResolveCharacterAccountKey(int characterId) => characterId == 111 || ReadTemplateQuest != null ? "account" : throw new InvalidOperationException();
     public MissionAccountFlagData GetAccountFlag(string accountKey, string flagKey) => AccountFlags.GetValueOrDefault(accountKey + "|" + flagKey)?.Clone()!;
     public IList<MissionAccountFlagData> GetAccountFlags(string accountKey) => AccountFlags.Values.Where(value => value.AccountKey == accountKey).Select(value => value.Clone()).ToArray();
     public void SaveMission(MissionKeyData key, MissionStateData record)

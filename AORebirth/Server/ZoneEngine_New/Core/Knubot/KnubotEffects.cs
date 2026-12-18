@@ -23,6 +23,8 @@ using ZoneEngine_New.Core.World;
 using ZoneEngine_New.Core.WorldSimulation;
 
 using PlayfieldInstance = ZoneEngine_New.Core.Playfield.Playfield;
+using ZoneEngine_New.Core.Playfield;
+
 using PlayfieldManager = ZoneEngine_New.Core.Playfield.PlayfieldManager;
 using Vector3 = AORebirth.Core.Vector.Vector3;
 
@@ -138,6 +140,23 @@ public sealed record KnubotCompleteQuest(string Hash) : KnubotEffect
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
         => services.Quests.TryComplete(context.Player, Hash, out _);
+}
+
+/// <summary>Starts an authored encounter through the owning playfield's spawn service.</summary>
+public sealed record KnubotStartEncounter(int Resource, QuestEncounterDefinition Encounter) : KnubotEffect
+{
+    SpawnService? Spawns(KnubotContext context)
+        => context.Player.Playfield is { } world && world.ResourceId == Resource
+            ? world.GetService<SpawnService>() : null;
+
+    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
+        => Spawns(context)?.CanStartQuestEncounter(context.Player, context.Npc, Encounter) == true;
+
+    public override void Apply(KnubotContext context, KnubotEffectServices services)
+        => ApplyChecked(context, services);
+
+    protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
+        => Spawns(context)?.StartQuestEncounter(context.Player, context.Npc, Encounter) == true;
 }
 
 /// <summary><c>{spawn ITEMHASH QL [count]}</c>: mints the item into the player's inventory.</summary>
@@ -259,7 +278,7 @@ public sealed record KnubotGiveBuff(int NanoId) : KnubotEffect
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
     {
-        Playfield.Playfield playfield = context.Player.Playfield!;
+        PlayfieldInstance playfield = context.Player.Playfield!;
         Nanos.NanoRuntime.TryApplyImmediate(
             context.Npc,
             context.Player,
@@ -282,7 +301,7 @@ public sealed record KnubotUseItem(int ItemId) : KnubotEffect
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
     {
-        Playfield.Playfield playfield = context.Player.Playfield!;
+        PlayfieldInstance playfield = context.Player.Playfield!;
         IItemBuilder items = playfield.GetRequiredService<IItemBuilder>();
         Item item = items.Create(ItemId, ItemId, 1, ItemSource.Quest);
         item.Definition.ExecuteOnUseSpells(context.Player, playfield.GetRequiredService<Data.IInventoryRepository>(), items, source: context.Player);

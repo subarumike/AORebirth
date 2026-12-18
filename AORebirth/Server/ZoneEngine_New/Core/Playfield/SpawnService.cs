@@ -770,6 +770,7 @@ namespace ZoneEngine_New.Core.Playfield
             DespawnExpiredLinkDeadPlayers();
             PublishRecoveredWorldCorpses();
             TickEquipmentDeathSpawns();
+            TickQuestEncounters();
             _playfield.GetRequiredService<Pets.PetService>().DismissUnclaimed(DateTime.UtcNow);
             _registry.CopyDynels(_tickSnapshot);
             DespawnExpiredCorpses(_tickSnapshot);

@@ -166,6 +166,22 @@ public static class KnubotParser
                         : new KnubotAcceptQuest(words[1], SkipCompleted: tag == "givequestonce"));
                     break;
 
+                case "startencounter":
+                    if (words.Length != 3 || !KnubotCondition.TryPositive(words[1], out int encounterPlayfield)
+                        || load.GameData.GetPlayfieldNpcs(encounterPlayfield).QuestEncounters
+                            .FirstOrDefault(row => row.Key == words[2]) is not { } encounter
+                        || encounter.ActiveQuests.Any(hash => !load.Quests.TryGet(hash, out _))
+                        || encounter.Actors.Any(actor => !load.GameData.TryResolveMobTemplate(actor.Hash, actor.Level, out _)
+                            || actor.CombatNanos.Any(id => !load.Items.TryGet(id, out var nano) || !nano.IsNanoProgram)
+                            || actor.Reinforcements is { } adds && !load.GameData.TryResolveMobTemplate(adds.Hash, adds.Level, out _)))
+                    {
+                        errors.Add("expected {startencounter PLAYFIELD KEY} with a resolved quest encounter: {" + body + "}");
+                        break;
+                    }
+
+                    Effect(new KnubotStartEncounter(encounterPlayfield, encounter));
+                    break;
+
                 case "spawn":
                     int spawnCount = 1, quality = 0;
                     bool atLevel = words.Length >= 3 && words[2].Equals("level", StringComparison.OrdinalIgnoreCase);

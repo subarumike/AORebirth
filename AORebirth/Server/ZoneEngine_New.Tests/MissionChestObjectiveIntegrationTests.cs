@@ -883,8 +883,12 @@ public sealed class MissionChestObjectiveIntegrationTests
 internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletionTransaction, ICharacterQuestObjectiveCollectionTransaction
 {
     public CharacterQuestCompletionSnapshotData ReadCharacterQuest(string questId)
-        => CharacterQuest?.QuestId == questId ? CloneCharacterQuest(CharacterQuest)!
-            : throw new InvalidOperationException("No exact generated quest was seeded for this test.");
+    {
+        if (ReadTemplateQuest != null)
+            CharacterQuest = ReadTemplateQuest(CharacterId, questId);
+        return CharacterQuest?.QuestId == questId ? CloneCharacterQuest(CharacterQuest)!
+            : throw new InvalidOperationException("No exact quest state for " + questId);
+    }
 
     public CharacterQuestCompletionResult TryEarnCharacterQuest(CharacterQuestEarnRequest request)
     {

@@ -1,0 +1,147 @@
+namespace ZoneEngine_New.Core.Playfield;
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+using AORebirth.World.Contracts;
+using SmokeLounge.AOtomation.Messaging.GameData;
+using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Data;
+using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Mobs;
+using ZoneEngine_New.Core.Nanos;
+
+using Vector3 = AORebirth.Core.Vector.Vector3;
+
+public sealed partial class SpawnService
+{
+    private sealed record EncounterActor(NpcCharacter Npc, QuestEncounterActor Definition, MobTemplate? Reinforcements,
+        NanoSpell[] CombatNanos)
+    {
+        internal int NextWave;
+        internal DateTime NextCast;
+        internal int NextNano;
+    }
+
+    private Dictionary<string, EncounterActor[]>? _questEncounters;
+
+    internal bool CanStartQuestEncounter(Player player, NpcCharacter contact, QuestEncounterDefinition definition)
+        => !_playfield.IsDisposed && !player.IsDead && !contact.IsDead
+            && ReferenceEquals(player.Playfield, _playfield) && ReferenceEquals(contact.Playfield, _playfield)
+            && RaidPlayfieldIds.TryGetResource(_playfield.Identity.Instance, out _)
+            && _gameData.GetPlayfieldMetaData(_playfield.ResourceId)?.RaidInstance?.TeamOnly == true
+            && _playfieldManager.CanReconnectToRaid(_playfield, player)
+            && string.Equals(contact.SpawnHash, definition.Contact, StringComparison.Ordinal)
+            && player.QuestLog is { } journal
+            && definition.ActiveQuests.Any(hash => journal.Quests.TryGetValue(hash, out var quest) && quest.IsActive);
+
+    internal bool StartQuestEncounter(Player player, NpcCharacter contact, QuestEncounterDefinition definition)
+    {
+        _playfield.RequireTick();
+        if (!CanStartQuestEncounter(player, contact, definition))
+            return false;
+
+        var encounters = _questEncounters ??= new Dictionary<string, EncounterActor[]>(StringComparer.Ordinal);
+        if (encounters.TryGetValue(definition.Key, out EncounterActor[]? existing))
+            return definition.AllowContactAfterDefeat
+                || existing.Any(actor => ReferenceEquals(actor.Npc.Playfield, _playfield) && !actor.Npc.IsDead);
+
+        var spawned = new List<EncounterActor>(definition.Actors.Length);
+        try
+        {
+            foreach (QuestEncounterActor actor in definition.Actors)
+            {
+                if (!_gameData.TryResolveMobTemplate(actor.Hash, actor.Level, out MobTemplate template)
+                    || !NpcTemplateValidation.CanSpawn(template) || template.Has(NpcFeature.NoCombat))
+                    throw new InvalidOperationException("Encounter actor is unavailable: " + actor.Hash);
+
+                MobTemplate? reinforcement = null;
+                if (actor.Reinforcements is { } adds
+                    && (!_gameData.TryResolveMobTemplate(adds.Hash, adds.Level, out reinforcement)
+                        || !NpcTemplateValidation.CanSpawn(reinforcement) || reinforcement.Has(NpcFeature.NoCombat)))
+                    throw new InvalidOperationException("Encounter reinforcement is unavailable: " + adds.Hash);
+
+                var nanos = new NanoSpell[actor.CombatNanos.Length];
+                for (int i = 0; i < nanos.Length; i++)
+                {
+                    int id = actor.CombatNanos[i];
+                    ItemTemplate row = _items.CreateTemplate(id, id, 1);
+                    if (row.Id != id || !row.IsNanoProgram)
+                        throw new InvalidOperationException("Encounter combat nano is unavailable: " + id);
+                    nanos[i] = NanoSpell.From(row);
+                }
+
+                var position = new Vector3(actor.Position[0], actor.Position[1], actor.Position[2]);
+                NpcCharacter npc = SpawnMob(template, position, SpawnHeading.FromFacingDegrees(actor.FacingDegrees),
+                    actor.Level, SpawnSource.QuestEncounter, actor.Hash);
+                spawned.Add(new EncounterActor(npc, actor, reinforcement, nanos));
+            }
+
+            encounters.Add(definition.Key, spawned.ToArray());
+            return true;
+        }
+        catch (Exception exception)
+        {
+            foreach (EncounterActor actor in spawned)
+                DespawnNpc(actor.Npc);
+            _logger.Error(exception, "Quest encounter could not start: " + definition.Key);
+            return false;
+        }
+    }
+
+    internal void TickQuestEncounters()
+    {
+        if (_questEncounters == null || _playfield.IsDisposed)
+            return;
+
+        DateTime now = _deathEventClock.GetUtcNow().UtcDateTime;
+        foreach (EncounterActor[] encounter in _questEncounters.Values)
+        foreach (EncounterActor actor in encounter)
+        {
+            NpcCharacter npc = actor.Npc;
+            if (npc.IsDead || !ReferenceEquals(npc.Playfield, _playfield))
+                continue;
+
+            if (actor.Definition.Reinforcements is { } adds && actor.Reinforcements is { } reinforcement)
+            {
+                int maximum = npc.Stats.GetOrOne(CharacterStat.MaxHealth);
+                int health = npc.Stats.GetOrZero(CharacterStat.Health);
+                while (actor.NextWave < adds.HealthThresholds.Length
+                    && 100L * health <= (long)maximum * adds.HealthThresholds[actor.NextWave])
+                {
+                    // Reserve the wave before publishing it so a later tick cannot repeat a partial wave.
+                    actor.NextWave++;
+                    foreach (float[] offset in adds.Offsets)
+                    {
+                        Vector3 position = npc.Position;
+                        SpawnMob(reinforcement, new Vector3(position.x + offset[0], position.y + offset[1],
+                            position.z + offset[2]), npc.Rotation, adds.Level, SpawnSource.QuestEncounter, adds.Hash);
+                    }
+                }
+            }
+
+            if (actor.CombatNanos.Length == 0 || npc.IsStunned || npc.IsEvading)
+                continue;
+            if (npc.TryResolveFightingTarget() is not { IsDead: false } target)
+            {
+                actor.NextCast = default;
+                continue;
+            }
+
+            if (actor.NextCast == default)
+                actor.NextCast = now.AddSeconds(actor.Definition.CastIntervalSeconds);
+            if (now < actor.NextCast || !npc.HasLineOfSightTo(target))
+                continue;
+
+            actor.NextCast = now.AddSeconds(actor.Definition.CastIntervalSeconds);
+            NanoSpell nano = actor.CombatNanos[actor.NextNano];
+            actor.NextNano = (actor.NextNano + 1) % actor.CombatNanos.Length;
+            NanoRuntime.TryApplyImmediate(npc, target, nano.Id, _items,
+                _playfield.GetRequiredService<IInventoryRepository>(), now);
+        }
+    }
+
+    internal void ClearQuestEncounters() => _questEncounters?.Clear();
+}

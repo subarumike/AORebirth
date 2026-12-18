@@ -13,6 +13,39 @@
     },
     {
       "If": [
+        "quest B7KT done",
+        "quest NVMW none"
+      ],
+      "Say": "necklace_recover"
+    },
+    {
+      "If": [
+        "quest B7KT done",
+        "quest NVMW abandoned"
+      ],
+      "Say": "necklace_recover"
+    },
+    {
+      "If": [
+        "HasQuest B7BR",
+        "!has NVBM"
+      ],
+      "Say": "replacement_parts"
+    },
+    {
+      "If": [
+        "quest R0A7 done",
+        "!has NVBM"
+      ],
+      "Any": [
+        "HasQuest FPIA",
+        "HasQuest B7KT",
+        "quest B7KT abandoned"
+      ],
+      "Say": "replacement"
+    },
+    {
+      "If": [
         "HasQuest FPIA"
       ],
       "Say": "keeper"
@@ -115,6 +148,22 @@
       "If": [
         "HasQuest NVMW"
       ]
+    },
+    "replacement": {
+      "Text": "I need a replacement Novictum Bomb.",
+      "Goto": "replacement_accept",
+      "If": [
+        "quest R0A7 done",
+        "!has NVBM"
+      ]
+    },
+    "replacement_parts": {
+      "Text": "Hand in replacement bomb components.",
+      "Goto": "give_bomb_parts",
+      "If": [
+        "HasQuest B7BR",
+        "!has NVBM"
+      ]
     }
   },
   "Lines": {
@@ -180,6 +229,24 @@
     },
     "keeper_recover": {
       "Text": "{givequestonce FPIA}Take the Novictum Bomb to One Whose Courage Fails His Heart."
+    },
+    "necklace_recover": {
+      "Text": "{givequestonce NVMW}{goto necklace}"
+    },
+    "replacement": {
+      "Text": "Bring another set of the three bomb components to replace a spent bomb.",
+      "Replies": [
+        "replacement"
+      ]
+    },
+    "replacement_accept": {
+      "Text": "{givequest B7BR}{goto replacement_parts}"
+    },
+    "replacement_parts": {
+      "Text": "Return with the Perennium Casing, Novictum Fuel and Specialized Detonator.",
+      "Replies": [
+        "replacement_parts"
+      ]
     }
   },
   "Trades": {
@@ -238,6 +305,26 @@
       ],
       "CompletesQuest": "NVMW",
       "Goto": "necklace_done"
+    },
+    "replacement": {
+      "If": [
+        "HasQuest B7BR",
+        "quest R0A7 done",
+        "!has NVBM"
+      ],
+      "Items": [
+        {
+          "Hash": "PICG"
+        },
+        {
+          "Hash": "NOFU"
+        },
+        {
+          "Hash": "SPDE"
+        }
+      ],
+      "CompletesQuest": "B7BR",
+      "Goto": "bomb_done"
     }
   },
   "TradeRefused": "refused"

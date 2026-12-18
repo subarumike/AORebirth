@@ -738,6 +738,7 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 SpawnService spawn = _serviceProvider.GetRequiredService<SpawnService>();
                 spawn.ClearEquipmentDeathSpawns();
+                spawn.ClearQuestEncounters();
                 foreach (PlayfieldTransfer transfer in _incomingTransfers.Keys) transfer.RequestReturn();
                 foreach (PlayfieldTransfer transfer in _outgoingTransfers.Keys) transfer.SourceShutdown();
                 _playfieldManager.Knubot?.Shutdown(this);

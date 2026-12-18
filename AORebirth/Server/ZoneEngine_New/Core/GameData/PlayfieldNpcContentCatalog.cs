@@ -23,6 +23,7 @@ public sealed class PlayfieldNpcContentCatalog
     public WorldStandaloneShopDefinition[] StandaloneShops { get; set; } = [];
     public HashSpawnDeathSpawnDefinition[] DeathSpawns { get; set; } = [];
     public EquipmentDeathActionDefinition[] EquipmentDeathActions { get; set; } = [];
+    public QuestEncounterDefinition[] QuestEncounters { get; set; } = [];
 
     public static PlayfieldNpcContentCatalog Load(string root, int playfieldId)
     {
@@ -44,7 +45,7 @@ public sealed class PlayfieldNpcContentCatalog
     public void Validate(int expectedPlayfieldId)
     {
         if (SchemaVersion != 1 || PlayfieldId != expectedPlayfieldId || Npcs == null || StandaloneShops == null
-            || DeathSpawns == null || EquipmentDeathActions == null)
+            || DeathSpawns == null || EquipmentDeathActions == null || QuestEncounters == null)
             throw new InvalidDataException("Unsupported or incomplete playfield NPC content document.");
 
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -81,6 +82,13 @@ public sealed class PlayfieldNpcContentCatalog
             RequireVendor(shop.Vendor);
             if (!shopIdentities.Add(shop.Vendor.InstanceId))
                 throw new InvalidDataException("Duplicate playfield shop identity.");
+        }
+
+        var encounters = new HashSet<string>(StringComparer.Ordinal);
+        foreach (QuestEncounterDefinition encounter in QuestEncounters)
+        {
+            if (encounter == null || !encounter.IsValid() || !encounters.Add(encounter.Key))
+                throw new InvalidDataException($"Invalid or duplicate quest encounter in playfield {PlayfieldId}.");
         }
 
         var spawnPoints = new HashSet<string>(StringComparer.Ordinal);

@@ -953,16 +953,18 @@ public sealed class PlayfieldTransferTests
         readonly List<ZoneSession> _sessions = [];
         readonly ZoneRedirects _redirects = new();
         readonly bool _runPlayfieldShutdown;
-        internal Fixture(bool runPlayfieldShutdown = true)
+        internal Fixture(bool runPlayfieldShutdown = true, ICharacterCoalesceCommit? inventoryPersistence = null)
         {
             _runPlayfieldShutdown = runPlayfieldShutdown;
             Set(Manager, "_sync", new Lock()); Set(Manager, "_playersByCharacterId", new Dictionary<int, Player>());
             Set(Manager, "_pendingMoveByCharacter", new ConcurrentDictionary<int, int>());
             Set(Manager, "<Teams>k__BackingField", new TeamService(dispatchOnOwner: (player, action) =>
                 player.Playfield?.DispatchPlayerProjection(player, action)));
-            _flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => Manager), Persist, new StubLogger());
+            _flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => Manager), inventoryPersistence ?? Persist, new StubLogger());
             Set(_trades, "_gate", new object()); Set(_trades, "_byPlayer", new Dictionary<int, TradeSession>());
         }
+        internal InventoryFlushService Flush => _flush;
+
         internal void EnableRaidRouting(IGameData data, Func<DateTime> utcNow)
         {
             _routedPlayfields = [];
@@ -972,10 +974,13 @@ public sealed class PlayfieldTransferTests
             Set(Manager, "_raidPlayfields", new RaidPlayfieldRegistry(utcNow));
         }
         internal Playfield World(int id, IItemTemplateCatalog? itemCatalog = null, IItemBuilder? itemBuilder = null,
-            Func<long>? milliseconds = null, int resourceId = 0)
+            Func<long>? milliseconds = null, int resourceId = 0, IGameData? authoredData = null,
+            Action<IServiceCollection>? configure = null, TimeProvider? clock = null)
         {
             var world = Blank<Playfield>(); var registry = new DynelRegistry(); var logger = new StubLogger();
-            var locality = new PlayfieldLocality(id, null);
+            var metadata = authoredData?.GetPlayfieldMetaData(resourceId > 0 ? resourceId : id);
+            var locality = new PlayfieldLocality(id, metadata);
+            if (metadata != null) Set(world, "<MetaData>k__BackingField", metadata);
             Set(world, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = id });
             Set(world, "<ResourceId>k__BackingField", resourceId > 0 ? resourceId : id);
             Set(world, "_tickSync", new Lock()); Set(world, "_inbound", new PlayfieldInboundQueue());
@@ -987,7 +992,7 @@ public sealed class PlayfieldTransferTests
             Set(world, "<FightModes>k__BackingField", DistrictFightModes.None);
             itemCatalog ??= new StubCatalog(); itemBuilder ??= new StubItemBuilder();
             var accepted = new NpcContentActivationService(world, registry, locality, itemBuilder, itemCatalog);
-            var contentData = new StubGameData(HashItemCatalog.Parse("{}"))
+            var contentData = authoredData ?? new StubGameData(HashItemCatalog.Parse("{}"))
             {
                 RootPath = AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot(),
                 ConfiguredExitProxyDoorInstances = []
@@ -996,14 +1001,18 @@ public sealed class PlayfieldTransferTests
             var floor = new CollisionTriangleMesh(
                 [new NumVector3(0, -1000, 0), new NumVector3(32, -1000, 0), new NumVector3(0, -1000, 32)],
                 [new CollisionTriangle(0, 2, 1)]);
-            var geometry = new PlayfieldGeometryData { Collision = new PlayfieldCollisionSet(id, [floor], null) };
-            var simulation = PlayfieldWorldSimulation.Create(id, geometry, null, new DestinationsCatalog(), contentData, logger);
+            var geometry = authoredData?.GetPlayfieldGeometry(world.ResourceId)
+                ?? new PlayfieldGeometryData { Collision = new PlayfieldCollisionSet(id, [floor], null) };
+            var simulation = authoredData == null
+                ? PlayfieldWorldSimulation.Create(id, geometry, metadata, new DestinationsCatalog(), contentData, logger)
+                : PlayfieldWorldSimulation.Create(world.ResourceId, geometry, metadata, DestinationsCatalog.Instance,
+                    contentData, logger, itemCatalog);
             _simulations.Add(simulation);
             var minter = new HashItemMinter(contentData, itemCatalog, itemBuilder);
             var snapshot = new CharacterSnapshotService(Snapshots, Snapshots, logger);
-            var services = new ServiceCollection().AddSingleton(registry).AddSingleton(locality)
+            var collection = new ServiceCollection().AddSingleton(registry).AddSingleton(locality)
                 .AddSingleton(provider => new SpawnService(provider, registry, logger, world, Manager, contentData,
-                    itemBuilder, minter, _flush, _trades, snapshot))
+                    itemBuilder, minter, _flush, _trades, snapshot, deathEventClock: clock))
                 .AddSingleton<IGameData>(contentData)
                 .AddSingleton(Manager).AddSingleton(Manager.Teams).AddSingleton(new WorldSimulationAccess { Instance = simulation })
                 .AddSingleton(new AreaTriggerService(world, registry, StaticObjectStateMachineCatalog.Empty, logger))
@@ -1011,8 +1020,9 @@ public sealed class PlayfieldTransferTests
                 .AddSingleton(new InventoryMoveService(logger, _flush, Blank<InventoryActionService>()))
                 .AddSingleton(_trades)
                 .AddSingleton(new QuestPropService(world, registry, locality, new StubCatalog(), null!))
-                .AddSingleton(accepted)
-                .BuildServiceProvider();
+                .AddSingleton(accepted);
+            configure?.Invoke(collection);
+            var services = collection.BuildServiceProvider();
             Set(world, "_serviceProvider", services);
             _routedPlayfields?.Add(id, world);
             _worlds.Add(world); return world;

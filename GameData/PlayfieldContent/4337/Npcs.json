@@ -20,5 +20,110 @@
       "ChancePercent": 25,
       "Provenance": "Albtraum Voracious Horror. Both original equipped RDB templates have a single OnTerminate DelayedSpawnNpc row for Vengeful Anima (VOHR), with interpolated level, zero relative offset and an eight-second delay. The 25 percent chance is provisional AORebirth balance."
     }
+  ],
+  "QuestEncounters": [
+    {
+      "Key": "BombComponents",
+      "Contact": "TWOO",
+      "ActiveQuests": [
+        "4D58",
+        "R0A7",
+        "B7BR"
+      ],
+      "AllowContactAfterDefeat": true,
+      "Provenance": "AO Universe guide and screenshots establish three bosses after the inside contact, their relative landmarks, and four quest parts per boss. Coordinates, donor levels and timings, individual part assignments and optional rates are provisional AORebirth values.",
+      "Actors": [
+        {
+          "Hash": "ABME",
+          "Level": 280,
+          "Position": [
+            452,
+            37,
+            295
+          ],
+          "FacingDegrees": 270,
+          "CastIntervalSeconds": 18,
+          "CombatNanos": [
+            260509
+          ]
+        },
+        {
+          "Hash": "ABWD",
+          "Level": 285,
+          "Position": [
+            368,
+            37,
+            429
+          ],
+          "FacingDegrees": 180,
+          "CastIntervalSeconds": 18,
+          "CombatNanos": [
+            260511
+          ]
+        },
+        {
+          "Hash": "ABOH",
+          "Level": 290,
+          "Position": [
+            232,
+            33,
+            247
+          ],
+          "FacingDegrees": 90,
+          "CastIntervalSeconds": 14,
+          "CombatNanos": [
+            260518
+          ]
+        }
+      ]
+    },
+    {
+      "Key": "Keeper",
+      "Contact": "TWOO",
+      "ActiveQuests": [
+        "FPIA",
+        "B7KT",
+        "NVMW"
+      ],
+      "Provenance": "AO Universe guide and screenshots place the Keeper at the northern altar and document level-205 Soul Stealers. The original Keeper wearable has unresolved cast references. Donor stats, cast cadence, wave thresholds and optional drop probabilities are provisional. The bomb nano native NPCFamily requirement identifies the family assigned to the adds.",
+      "Actors": [
+        {
+          "Hash": "ABKT",
+          "Level": 300,
+          "Position": [
+            405.44,
+            30.84,
+            582
+          ],
+          "FacingDegrees": 180,
+          "CastIntervalSeconds": 14,
+          "Reinforcements": {
+            "Hash": "ABSS",
+            "Level": 205,
+            "HealthThresholds": [
+              75,
+              50,
+              25
+            ],
+            "Offsets": [
+              [
+                -4,
+                0,
+                -2
+              ],
+              [
+                4,
+                0,
+                2
+              ]
+            ]
+          },
+          "CombatNanos": [
+            260518,
+            260509
+          ]
+        }
+      ]
+    }
   ]
 }

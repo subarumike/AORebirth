@@ -1,6 +1,45 @@
 [
   {
     "Action": "KillOne",
+    "Flags": "NoXp, NoCash",
+    "Hash": "B7KT",
+    "MissionBit": null,
+    "Name": "Defeat the Keeper of Tortured Souls",
+    "NextStep": "NVMW",
+    "Objective": {
+      "Count": null,
+      "Npc": "ABKT",
+      "SpecItem": null,
+      "WorldItem": null
+    },
+    "Reward": null,
+    "Scope": "Solo",
+    "Summary": "Defeat the Keeper of Tortured Souls."
+  },
+  {
+    "Action": "FindItem2",
+    "Flags": "NoXp, NoCash",
+    "Hash": "B7BR",
+    "MissionBit": null,
+    "Name": "Replace the Novictum Bomb",
+    "NextStep": null,
+    "Objective": {
+      "Count": null,
+      "Npc": "THOH",
+      "SpecItem": "NOFU",
+      "WorldItem": null
+    },
+    "Reward": {
+      "Credits": 0,
+      "Hash": "A9AD",
+      "Records": null,
+      "Xp": 0
+    },
+    "Scope": "Solo",
+    "Summary": "Return with replacement components for the Novictum Bomb."
+  },
+  {
+    "Action": "KillOne",
     "Flags": "NoXp",
     "Hash": "00KD",
     "MissionBit": null,
@@ -29169,7 +29208,7 @@
     "Hash": "FPIA",
     "MissionBit": null,
     "Name": "Talk to NPC inside playfield",
-    "NextStep": null,
+    "NextStep": "B7KT",
     "Objective": {
       "Count": null,
       "Npc": "TWOO",

@@ -341,7 +341,8 @@ namespace ZoneEngine_New.Core.Nanos
             {
                 bool hostileRecipient = IsCaughtByHostileArea(source, candidate);
                 if (child.IsHostile)
-                    return hostileRecipient;
+                    return hostileRecipient && (!HasNativeFamilyTarget(child)
+                        || child.MeetsRecipientRequirements(source, candidate));
 
                 return !hostileRecipient && child.MeetsRecipientRequirements(source, candidate);
             }
@@ -366,6 +367,11 @@ namespace ZoneEngine_New.Core.Nanos
 
             return !child.IsHostile || (accepted && CombatRules.CanAttack(source, candidate));
         }
+
+        // A native single-family selector qualifies the caught actor. Other hostile area programs keep their existing routing.
+        static bool HasNativeFamilyTarget(NanoSpell child)
+            => child.Actions.Find(action => action.ActionType == (int)ActionType.ToUse)?.Requirements is
+                [{ StatNumber: (int)CharacterStat.NPCFamily, Operator: (int)Operator.EqualTo, Value: > 0 }];
 
         /// <summary>
         /// A hostile area effect catches only what its source could attack (<see cref="CombatRules.CanAttack"/>: never

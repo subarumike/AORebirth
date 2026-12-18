@@ -789,11 +789,12 @@ public sealed class AuthoredQuestTests
         Assert.HasCount(1, w.Dao.Rewards.Values.Where(value => value.QuestId == turnIn));
 
         SelectDurableRun("4D58");
-        Choose(next, "Continue preparing for the final battle.");
+        // This exchange fixture has no private playfield. The encounter acceptance test reaches this handoff through dialogue.
+        Assert.IsTrue(journal.TryComplete(w.Player, "4D58", out _));
         Assert.AreEqual(QuestState.Completed, Get("4D58").State, w.Logger.LastError);
         Assert.IsTrue(Get("R0A7").IsActive);
 
-        // Seed the native components here to exercise the exchange independently of missing boss actors.
+        // Seed the native components to exercise the exchange and reward capacity independently of combat.
         w.Add(260525, placement: 64, instanceId: 41);
         w.Add(260526, placement: 65, instanceId: 42);
         w.Add(260527, placement: 66, instanceId: 43);

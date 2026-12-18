@@ -533,6 +533,8 @@ public sealed class KnubotCatalog
 
         foreach (KnubotLine line in lines.Values)
         {
+            if (line.Effects.OfType<KnubotStartEncounter>().Any(effect => !npcs.Contains(effect.Encounter.Contact, StringComparer.Ordinal)))
+                errors.Add("line '" + line.Id + "' names an encounter owned by another NPC");
             if (trades.Count == 0 && Array.Exists(line.Effects, x => x is KnubotOpenTrade))
                 errors.Add("line '" + line.Id + "': {opentrade} needs a Trades section");
             if (line.Fail != null && !lines.ContainsKey(line.Fail))
