@@ -535,6 +535,66 @@ public sealed class MissionDestinationIntegrationTests
         Assert.IsFalse(fixture.Player.IsPersistenceQuarantined);
     }
 
+    // #201 characterization only. Synthetic incoming bodies use the verified terminal OriginatorType
+    // values for these placements. A captured Omni response is not evidence of an incoming selector.
+    [TestMethod]
+    [TestCategory("Characterization")]
+    [DataRow(710, (int)Side.Omni, "C00402C6", 3)]
+    [DataRow(710, (int)Side.Omni, "C00502C6", 4)]
+    [DataRow(545, (int)Side.Clan, "C0000221", 5)]
+    [DataRow(545, (int)Side.Clan, "C0010221", 6)]
+    public void MissionTerminalSelectorBaselineReproducesReportedRejection(int playfield, int side, string terminal, int originator)
+    {
+        var request = DecodeTerminalRequest(terminal, originator);
+        using var fixture = new RollFixture(25, playfieldId: playfield, side: side,
+            terminalIdentity: request.MissionTerminalIdentity, originator: originator);
+        fixture.Handle(request);
+
+        Assert.AreEqual("The mission terminal rejected an unsupported mission mode. No credits were deducted.",
+            fixture.Session.Sent.OfType<ChatTextMessage>().Single().Text);
+        Assert.AreEqual(0, fixture.Dao.PublishCalls);
+        Assert.AreEqual(5000, fixture.Player.Stats.Get(CharacterStat.Cash, StatDetail.Base));
+        Assert.AreEqual(0, fixture.Session.Sent.OfType<QuestAlternativeMessage>().Count());
+    }
+
+    [TestMethod]
+    [DataRow(710, (int)Side.Omni, "C00402C6", 3)]
+    [DataRow(545, (int)Side.Clan, "C0000221", 5)]
+    [DataRow(800, (int)Side.Neutral, "C0020320", 1)]
+    public void MissionTerminalSelectorSoloAndFrozenResponseAreDistinct(int playfield, int side, string terminal, int originator)
+    {
+        var request = DecodeTerminalRequest(terminal, 1);
+        using var fixture = new RollFixture(25, playfieldId: playfield, side: side,
+            terminalIdentity: request.MissionTerminalIdentity, originator: originator);
+        fixture.Handle(request);
+
+        Assert.AreEqual(1, fixture.Dao.PublishCalls);
+        Assert.IsNotNull(fixture.Dao.Batch);
+        Assert.AreEqual(5000 - fixture.Dao.Batch.Fee, fixture.Player.Stats.Get(CharacterStat.Cash, StatDetail.Base));
+        var response = fixture.Session.Sent.OfType<QuestAlternativeMessage>().Single();
+        Assert.AreEqual(request.MissionTerminalIdentity, response.MissionTerminalIdentity);
+        Assert.AreEqual((byte)3, response.Unknown5);
+        Assert.AreEqual(5, response.QuestInfos.Length);
+        Assert.IsTrue(response.QuestInfos.All(offer => offer.Quality == 25));
+        foreach (var offer in fixture.Dao.Batch.Offers)
+        {
+            Assert.IsTrue(GeneratedMissionWire.TryReadOfferMode(offer, out var mode));
+            Assert.AreEqual(GeneratedMissionMode.Solo, mode);
+        }
+    }
+
+    static QuestAlternativeMessage DecodeTerminalRequest(string terminal, int selector)
+    {
+        // N3 body with player 990101, version 4, difficulty 6, centered sliders, no client offers.
+        // AoMember(9) is byte 25 in the body and byte 41 with the transport header.
+        var wire = Convert.FromHexString($"5C4366090000C350000F1B9500040600000000000000000000{selector:X2}0000DAC1{terminal}00");
+        var request = GeneratedMissionWire.Read(wire);
+        Assert.AreEqual(Owner, request.Identity);
+        Assert.AreEqual((byte)selector, request.Unknown5);
+        Assert.AreEqual(0, request.QuestInfos.Length);
+        return request;
+    }
+
     [TestMethod]
     public void UnsupportedQualityHandlerDoesNotPublishChargeOrSendOffers()
     {
@@ -641,19 +701,23 @@ public sealed class MissionDestinationIntegrationTests
         readonly ServiceProvider _services;
         readonly IMessageHandler _handler;
 
-        internal RollFixture(int level, MissionDestinationCatalog? destinationCatalog = null)
+        internal RollFixture(int level, MissionDestinationCatalog? destinationCatalog = null,
+            int playfieldId = 800, int side = 0, Identity? terminalIdentity = null, int? originator = null)
         {
             // The existing test convention avoids loading unrelated NPCs or starting a heartbeat.
             var playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             typeof(Playfield).GetField("<Identity>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(playfield, new Identity { Type = IdentityType.Playfield, Instance = 800 });
+                .SetValue(playfield, new Identity { Type = IdentityType.Playfield, Instance = playfieldId });
             var registry = new DynelRegistry();
-            var terminal = new MissionTerminal(LiveShadeRequest().MissionTerminalIdentity, new ItemTemplate());
+            var template = new ItemTemplate();
+            if (originator.HasValue)
+                template.Stats[CharacterStat.OriginatorType] = originator.Value;
+            var terminal = new MissionTerminal(terminalIdentity ?? LiveShadeRequest().MissionTerminalIdentity, template);
             terminal.Playfield = playfield;
             registry.Register(terminal);
             _services = new ServiceCollection()
                 .AddSingleton(registry)
-                .AddSingleton(new PlayfieldLocality(800, null))
+                .AddSingleton(new PlayfieldLocality(playfieldId, null))
                 .AddSingleton<IGeneratedMissionDao>(Dao)
                 .AddSingleton(new GeneratedMissionService(Dao, new StubLogger()))
                 .AddSingleton(destinationCatalog ?? catalog)
@@ -666,7 +730,7 @@ public sealed class MissionDestinationIntegrationTests
             Player.Playfield = playfield;
             Player.Position = terminal.Position;
             Player.Stats.Set(CharacterStat.Level, level);
-            Player.Stats.Set(CharacterStat.Side, 0);
+            Player.Stats.Set(CharacterStat.Side, side);
             Player.Stats.Set(CharacterStat.Breed, 2);
             Player.Stats.Set(CharacterStat.Profession, 15);
             Player.Stats.Set(CharacterStat.Cash, 5000, StatDetail.Base);
@@ -674,7 +738,7 @@ public sealed class MissionDestinationIntegrationTests
             Session.BindPlayer(Player);
             _handler = _services.GetRequiredService<IMessageHandler>();
         }
-        internal void Handle() => _handler.Handle(LiveShadeRequest(), Session);
+        internal void Handle(QuestAlternativeMessage? request = null) => _handler.Handle(request ?? LiveShadeRequest(), Session);
         public void Dispose() => _services.Dispose();
     }
 
