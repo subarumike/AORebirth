@@ -512,12 +512,24 @@ public sealed class KnubotCatalog
                 tradeErrors.Add("Goto names unknown line '" + target + "'");
 
             KnubotCondition[] conditions = Conditions(source.If, source.Requirements, load, tradeErrors);
+            if (source.CompletesQuest is string questHash
+                && (source.TimedTurnIn != null || source.InspectItems || source.Credits != 0 || items.Count == 0
+                    || items.Any(item => item.Count != 1) || items.Count > Trade.TradeOffer.Capacity
+                    || !load.Quests.TryGet(questHash, out var quest) || !quest.IsReturnItem
+                    || quest.Objective.Npc is not { } turnInNpc || !npcs.Contains(turnInNpc, StringComparer.Ordinal)
+                    || !items.Any(item => item.Hash == quest.Objective.SpecItem)))
+                tradeErrors.Add("CompletesQuest requires an exact return-item quest for this NPC and unstacked items including its objective item");
+
             foreach (string error in tradeErrors)
                 errors.Add("trade '" + pair.Key + "': " + error);
 
             trades.Add(new KnubotTrade(pair.Key, conditions, items.ToArray(), source.Credits, target, source.InspectItems,
-                timed, source.Prompt));
+                timed, source.Prompt, source.CompletesQuest));
         }
+
+        if (trades.Any(trade => trade.CompletesQuest != null)
+            && trades.Any(trade => trade.CompletesQuest == null))
+            errors.Add("CompletesQuest cannot share a script with other trade modes");
 
         foreach (KnubotLine line in lines.Values)
         {

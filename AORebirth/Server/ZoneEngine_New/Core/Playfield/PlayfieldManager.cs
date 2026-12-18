@@ -27,6 +27,7 @@ namespace ZoneEngine_New.Core.Playfield
     using ZoneEngine_New.Core.Trade;
     using ZoneEngine_New.Core.Teams;
     using ZoneEngine_New.Core.Missions;
+    using ZoneEngine_New.Core.Quests;
     using ZoneEngine_New.Core.Quests.Dungeons;
     using ZoneEngine_New.Core.World;
     using ZoneEngine_New.Core.WorldSimulation;
@@ -328,11 +329,16 @@ namespace ZoneEngine_New.Core.Playfield
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(then);
 
+            int requestedPlayfield = playfieldId;
             if (!TryAuthorizeRaidMove(playfieldId, player, out playfieldId))
             {
                 player.Session?.Send(new ChatTextMessage
                 {
-                    Identity = player.Identity, Text = "Your raid cannot enter that instance."
+                    Identity = player.Identity,
+                    Text = RaidPolicy(RaidPlayfieldIds.TryGetResource(requestedPlayfield, out int resource)
+                        ? resource : requestedPlayfield)?.TeamOnly == true
+                        ? "A team and an eligible mission are required to enter this instance."
+                        : "Your raid cannot enter that instance."
                 });
                 return false;
             }
@@ -672,7 +678,7 @@ namespace ZoneEngine_New.Core.Playfield
 
         private void RequireRegisteredRaidInstance(int destination)
         {
-            if (_raidPlayfields.TryGet(destination, out _))
+            if (_raidPlayfields.TryGet(destination, out var instance) && instance?.Vacated == false)
                 return;
 
             if (TryResolveExpiredRaidLogin(destination, 0, out int exterior, out var landing))
@@ -694,8 +700,13 @@ namespace ZoneEngine_New.Core.Playfield
                 && (RaidPolicy(source.ResourceId) == null
                     || RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _))
                 && _raidPlayfields.TryEnter(source.Identity.Instance, source.ResourceId, destination,
-                    policy, player.Identity.Instance, Teams.GetTeam(player), out target);
+                    policy, player.Identity.Instance, Teams.GetTeam(player), out target,
+                    canCreate: !policy.TeamOnly || HasInstanceEntryQuest(policy, player));
         }
+
+        private static bool HasInstanceEntryQuest(RaidInstancePolicy policy, Player player)
+            => player.QuestLog is { } journal && policy.EntryQuests.Any(hash =>
+                journal.Quests.TryGetValue(hash, out PlayerQuest? quest) && quest.IsActive);
 
         internal bool CanTransferToRaid(int destination, Player player, Playfield source)
             => !RaidPlayfieldIds.TryGetResource(destination, out _)
@@ -703,6 +714,8 @@ namespace ZoneEngine_New.Core.Playfield
                 : (RaidPolicy(source.ResourceId) == null || RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _))
                     && _raidPlayfields.CanTransfer(destination, source.Identity.Instance, source.ResourceId,
                         player.Identity.Instance, Teams.GetTeam(player));
+
+        internal void ReleaseVacantTeamPlayfield(int instanceId) => _raidPlayfields?.ReleaseVacantTeam(instanceId);
 
         internal void RecordRaidArrival(int instanceId, Player player)
         {
@@ -793,7 +806,9 @@ namespace ZoneEngine_New.Core.Playfield
                 foreach (Playfield playfield in candidates)
                 {
                     // A tick may acquire _sync. Do not take its tick lock while holding _sync.
-                    if (!playfield.TryBeginIdleRetirement(nowUtc, EmptyPlayfieldLifetime,
+                    TimeSpan lifetime = _raidPlayfields?.ResetsWhenVacant(playfield.Identity.Instance) == true
+                        ? TimeSpan.Zero : EmptyPlayfieldLifetime;
+                    if (!playfield.TryBeginIdleRetirement(nowUtc, lifetime,
                         () => _raidPlayfields?.RequiresLoadedWorld(playfield.Identity.Instance) == true))
                         continue;
 
@@ -822,7 +837,7 @@ namespace ZoneEngine_New.Core.Playfield
                             CultureInfo.InvariantCulture,
                             "Empty playfield unloaded playfield={0} emptyLifetimeSeconds={1}",
                             playfield.Identity.Instance,
-                            (int)EmptyPlayfieldLifetime.TotalSeconds));
+                            (int)lifetime.TotalSeconds));
                     }
                     catch (Exception exception)
                     {

@@ -316,6 +316,176 @@ public sealed class PlayfieldTransferTests
     }
 
     [TestMethod]
+    public void Albtraum_public_portal_refuses_a_solo_player()
+    {
+        var data = new GameDataStore(new StubLogger());
+        using var f = new Fixture();
+        f.EnableRaidRouting(data, () => DateTime.UtcNow);
+        Playfield inferno = f.World(4005);
+        f.World(4337);
+        Player solo = f.Player(inferno, 1);
+
+        f.Owner(inferno, () => Assert.IsFalse(f.Manager.WithPlayfield(4337, solo,
+            _ => Assert.Fail("The Albtraum portal routed a solo player into the shared playfield."))));
+    }
+
+    [TestMethod]
+    [DataRow("THOH", 200)]
+    [DataRow("TWOO", 200)]
+    public void Albtraum_yutto_resolves_a_production_dialogue(string hash, int level)
+    {
+        var data = RequirementMaskTests.Data;
+        var logger = new StubLogger();
+        var scripts = new ZoneEngine_New.Core.Knubot.KnubotCatalog(data,
+            new ZoneEngine_New.Core.Quests.QuestCatalog(data, logger), RequirementMaskTests.Catalog, logger);
+        scripts.Reload();
+        Assert.IsTrue(data.TryResolveMobTemplate(hash, level, out _));
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 2 }, new StubItemBuilder())
+        {
+            SpawnHash = hash
+        };
+        Assert.IsTrue(scripts.TryResolve(npc, out _), $"Existing Albtraum Yutto {hash} has no dialogue.");
+    }
+
+    [TestMethod]
+    public void Albtraum_native_portals_isolate_teams_and_release_the_vacant_instance()
+    {
+        const int resource = 4337, infernoId = 4005;
+        var data = new GameDataStore(new StubLogger());
+        DestinationsCatalog.Instance.ConfigureRoot(data.RootPath);
+        using var f = new Fixture();
+        f.EnableRaidRouting(data, () => DateTime.UnixEpoch);
+        Playfield inferno = f.World(infernoId);
+        Playfield first = f.World(RaidPlayfieldIds.Create(resource, 0), resourceId: resource);
+        Playfield second = f.World(RaidPlayfieldIds.Create(resource, 1), resourceId: resource);
+        Playfield fresh = f.World(RaidPlayfieldIds.Create(resource, 2), resourceId: resource);
+        Player a = f.Player(inferno, 1), b = f.Player(inferno, 2);
+        Player c = f.Player(inferno, 3), d = f.Player(inferno, 4);
+        Player late = f.Player(inferno, 5);
+        TeamService teams = f.Manager.Teams;
+        foreach (Player actor in new[] { a, b, c, d, late })
+        {
+            actor.Name = "Tester " + actor.Identity.Instance;
+            foreach (CharacterStat stat in CharacterHydrationValidator.RequiredSpawnStats)
+                actor.Stats.Set(stat, 1, StatDetail.Base);
+            actor.Stats.Set(CharacterStat.Flags, 0x00081241);
+            actor.Stats.Set(CharacterStat.Expansion, 171);
+            actor.Stats.Set(CharacterStat.HeadMesh, 40683);
+            actor.Stats.Set(CharacterStat.Level, 220);
+            actor.Stats.Set(CharacterStat.Scale, 100);
+            actor.Stats.Set(CharacterStat.Health, 100);
+            actor.Stats.Set(CharacterStat.MaxHealth, 100);
+            teams.AttachPlayer(actor);
+        }
+
+        var enter = Portal(infernoId, AORebirth.Enums.FunctionType.TeleportProxy2);
+        var leave = Portal(resource, AORebirth.Enums.FunctionType.LineTeleport);
+        Assert.IsFalse(Use(a, enter));
+        Invite(a, b);
+        Invite(c, d);
+        Assert.IsFalse(Use(a, enter), "A team without an active entry mission cannot open an instance.");
+        SetQuest(a);
+        SetQuest(c);
+        Move(a, enter, first);
+        Move(d, enter, second, opener: c);
+        Move(b, enter, first);
+        Action(a, CharacterActionType.TransferLeader, b);
+        Assert.AreEqual(b.Identity.Instance, teams.GetTeam(a)?.LeaderId);
+        Invite(b, late);
+        Move(late, enter, first);
+        Assert.IsFalse(f.Manager.CanTransferToRaid(first.Identity.Instance, d, inferno));
+        Assert.IsFalse(f.Manager.RecordRaidEncounterDeath(first.Identity.Instance, "KGBP", () => true));
+
+        ZoneSession deathSession = (ZoneSession)a.Session!;
+        f.Owner(first, () =>
+        {
+            a.StoreSavePoint(infernoId, new Vector3(8, 0, 8));
+            a.OnDeath();
+            Assert.IsTrue(a.IsDead);
+            a.Tick(3.0);
+            Assert.IsFalse(a.IsDead);
+        });
+        FinishMove(a, deathSession, first, inferno);
+        Move(b, leave, inferno);
+        Assert.IsTrue(f.Manager.CanReconnectToRaid(first, late), "A resident teammate holds the existing instance.");
+        Move(late, leave, inferno);
+        Assert.IsTrue(f.Manager.TryResolveExpiredRaidLogin(first.Identity.Instance, a.Identity.Instance,
+            out int fallback, out var position));
+        Assert.AreEqual(infernoId, fallback);
+        Assert.IsTrue(PortalDoorLandingResolver.TryResolveLineLanding(DestinationsCatalog.Instance, infernoId, 7,
+            out var landing, out _));
+        Assert.AreEqual(landing.x, position.x, 0.001);
+        Assert.AreEqual(landing.y, position.y, 0.001);
+        Assert.AreEqual(landing.z, position.z, 0.001);
+        Move(a, enter, fresh);
+        Assert.AreSame(second, c.Playfield);
+        Assert.AreSame(second, d.Playfield);
+        Assert.IsTrue(a.QuestLog!.Quests["VRXD"].IsActive);
+
+        void SetQuest(Player actor)
+        {
+            var catalog = new ZoneEngine_New.Core.Quests.QuestCatalog(data, new StubLogger());
+            Assert.IsTrue(catalog.TryGet("VRXD", out var template));
+            actor.QuestLog = new ZoneEngine_New.Core.Quests.QuestLog();
+            actor.QuestLog.Quests[template.Hash] = new ZoneEngine_New.Core.Quests.PlayerQuest
+            {
+                QuestId = template.Hash, Template = template, State = ZoneEngine_New.Core.Quests.QuestState.Active,
+                Source = ZoneEngine_New.Core.Quests.QuestSource.Template
+            };
+        }
+
+        ItemSpell Portal(int pf, AORebirth.Enums.FunctionType type) =>
+            data.GetPlayfieldGeometry(pf).Dynels!.Dynels
+                .SelectMany(dynel => DynelEventSpells.WithOnUseFromDynel(new ItemTemplate(), dynel).SpellList
+                    .GetValueOrDefault(AORebirth.Enums.EventType.OnTargetInVicinity) ?? [])
+                .Single(spell => spell.Is(type) && (pf != infernoId
+                    || (PortalDoorLandingResolver.TryParseProxyDestination(spell.Arguments, 0f, false, out var route)
+                        && route.PlayfieldId == resource)));
+
+        bool Use(Player actor, ItemSpell spell)
+        {
+            bool result = false;
+            f.Owner(actor.Playfield!, () => result = ItemUseFunctions.TryExecute(95351, actor, null, spell, new StubInventoryRepository(), new StubItemBuilder()));
+            return result;
+        }
+
+        void Invite(Player leader, Player join)
+        {
+            Action(leader, CharacterActionType.TeamRequestInvite, join, 1);
+            Action(join, CharacterActionType.TeamRequestReply, leader, 1);
+        }
+
+        void Action(Player actor, CharacterActionType action, Player target, int parameter = 0)
+            => f.Owner(actor.Playfield!, () => Assert.IsTrue(teams.TryHandle(actor, new CharacterActionMessage
+            { Identity = actor.Identity, Action = action, Target = target.Identity, Parameter2 = parameter })));
+
+        void Move(Player actor, ItemSpell spell, Playfield destination, Player? opener = null)
+        {
+            if (opener != null)
+                Move(opener, spell, destination);
+            Playfield source = actor.Playfield!;
+            ZoneSession session = (ZoneSession)actor.Session!;
+            Assert.IsTrue(Use(actor, spell));
+            FinishMove(actor, session, source, destination);
+        }
+
+        void FinishMove(Player actor, ZoneSession session, Playfield source, Playfield destination)
+        {
+            f.Drain(source);
+            f.Drain(destination);
+            Assert.AreSame(destination, actor.Playfield);
+            var codec = new ZoneMessageCodec();
+            var frames = f.Packets(session).Where(packet => packet.Length >= 20 &&
+                (BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == (uint)N3MessageType.N3Teleport
+                    || BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == (uint)SystemMessageType.ZoneRedirection))
+                .Select(packet => codec.Deserialize(packet)?.Body).ToArray();
+            Assert.AreEqual(destination.ResourceId, frames.OfType<N3TeleportMessage>().Single().ChangePlayfield.Instance);
+            Assert.IsTrue(f.ClaimRedirect(actor.Identity.Instance, frames.OfType<ZoneRedirectionMessage>().Single()));
+            Assert.AreEqual(SessionState.InPlay, f.ReconnectFromInbound(destination, actor).State);
+        }
+    }
+
+    [TestMethod]
     public void Pandemonium_raids_zone_separately_and_a_member_cannot_bypass_their_lock()
     {
         const int exteriorId = 4328;

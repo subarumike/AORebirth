@@ -179,6 +179,16 @@ public abstract record KnubotCondition(bool Negated)
                 condition = new KnubotHasCondition(negated, templates, count);
                 return true;
 
+            case "inteam":
+                if (words.Length != 1)
+                {
+                    error = "'InTeam' takes no arguments";
+                    return false;
+                }
+
+                condition = new KnubotTeamCondition(negated);
+                return true;
+
             case "met":
                 if (words.Length != 1)
                 {
@@ -327,6 +337,13 @@ public sealed record KnubotAnyQuestCondition(bool Negated, string[] Hashes) : Kn
 }
 
 /// <summary>The quest's mission bit is set: it was completed at some point, even if held again since.</summary>
+public sealed record KnubotTeamCondition(bool Negated) : KnubotCondition(Negated)
+{
+    protected override bool Test(KnubotContext context)
+        => context.Player.Playfield?.GetService<ZoneEngine_New.Core.Teams.TeamService>()
+            ?.GetMissionTeam(context.Player) != null;
+}
+
 public sealed record KnubotMissionBitCondition(bool Negated, int Bit) : KnubotCondition(Negated)
 {
     protected override bool Test(KnubotContext context) => MissionBits.Has(context.Player.Stats, Bit);

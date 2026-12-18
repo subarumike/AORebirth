@@ -154,6 +154,7 @@ public static class KnubotParser
                     break;
 
                 case "givequest":
+                case "givequestonce":
                 case "completequest":
                     if (words.Length != 2 || !load.Quests.TryGet(words[1], out _))
                     {
@@ -161,7 +162,8 @@ public static class KnubotParser
                         break;
                     }
 
-                    Effect(tag == "givequest" ? new KnubotAcceptQuest(words[1]) : new KnubotCompleteQuest(words[1]));
+                    Effect(tag == "completequest" ? new KnubotCompleteQuest(words[1])
+                        : new KnubotAcceptQuest(words[1], SkipCompleted: tag == "givequestonce"));
                     break;
 
                 case "spawn":

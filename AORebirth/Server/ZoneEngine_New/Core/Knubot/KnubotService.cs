@@ -273,7 +273,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
             conversation.LastActivityAt = _milliseconds();
             effects.Trades.TryOpenKnubot(player, npc, script.TimedTrade?.Prompt ?? TradeText(npc), script.TradeSlots,
-                usesAuthoredTurnIn: script.TimedTrade != null);
+                usesAuthoredTurnIn: script.UsesAuthoredTurnIn, allowMultipleItems: script.HasQuestTurnIn);
             return true;
         }
     }
@@ -385,7 +385,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                 }
 
                 effects.Trades.EndKnubot(player, npc, refund, trade == null ? "no matching trade" : "commit failed");
-                if (trade == null || trade.TimedTurnIn != null)
+                if (trade == null || trade.TimedTurnIn != null || trade.CompletesQuest != null)
                     ResumeAfterTrade(conversation, conversation.Script.TradeRefused);
 
                 return true;
@@ -421,6 +421,9 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
     {
         Player player = conversation.Player;
         NpcCharacter npc = conversation.Npc;
+        if (trade.CompletesQuest is { } hash)
+            return effects.Trades.TryCommitAuthoredKnubotItems(player, npc, (items, acknowledge) =>
+                effects.Quests.TryTurnInTemplateItems(player, npc, hash, items, acknowledge));
         if (trade.TimedTurnIn == null)
             return effects.Trades.TryCommitKnubot(player, npc, credits);
 

@@ -922,11 +922,12 @@ internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletion
     CharacterQuestCompletionSnapshotData RequireObjectiveRequest(CharacterQuestEarnRequest request)
     {
         var row = CharacterQuest ?? throw new InvalidOperationException("No generated quest was seeded.");
-        if (row.CharacterId != CharacterId || row.OwnerId != CharacterId || row.OwnerType != (int)QuestOwnerType.Character
-            || row.Source != (int)QuestSource.Generated || row.State != (int)QuestState.Active
+        bool generated = row.Source == (int)QuestSource.Generated;
+        if (row.CharacterId != CharacterId || generated && (row.OwnerId != CharacterId || row.OwnerType != (int)QuestOwnerType.Character)
+            || row.Source != (int)QuestSource.Template && !generated || row.State != (int)QuestState.Active
             || row.QuestId != request.QuestId || row.AssignedAtUtcTicks != request.AssignedAtUtcTicks
             || row.DefinitionJson != request.ExpectedDefinitionJson || row.AcgBuildingGeneratorJson != request.ExpectedAcgBuildingGeneratorJson
-            || row.ExpiresAtUtcTicks <= request.NowUtcTicks)
+            || generated && row.ExpiresAtUtcTicks <= request.NowUtcTicks)
             throw new InvalidOperationException("Objective transaction did not retain the accepted owner/run/definition.");
         return row;
     }

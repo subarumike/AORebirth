@@ -103,17 +103,19 @@ public abstract record KnubotEffect
 /// <c>{givequest HASH}</c>: gives a Quests.json quest. A quest the player already holds active is skipped,
 /// so the rest of the line still plays.
 /// </summary>
-public sealed record KnubotAcceptQuest(string Hash) : KnubotEffect
+public sealed record KnubotAcceptQuest(string Hash, bool SkipCompleted = false) : KnubotEffect
 {
     public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
     {
-        plan.Quests[Hash] = QuestState.Active;
+        if (!SkipCompleted || plan.QuestState(context, Hash) != QuestState.Completed)
+            plan.Quests[Hash] = QuestState.Active;
         return true;
     }
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
     {
-        if (context.Quests.GetLog(context.Player).Quests.TryGetValue(Hash, out PlayerQuest? quest) && quest.State == QuestState.Active)
+        if (context.Quests.GetLog(context.Player).Quests.TryGetValue(Hash, out PlayerQuest? quest)
+            && (quest.IsActive || SkipCompleted && quest.State == QuestState.Completed))
             return;
 
         services.Quests.TryAssignTemplate(context.Player, Hash, out _);
@@ -243,7 +245,7 @@ public sealed record KnubotOpenTrade : KnubotEffect
     public override void Apply(KnubotContext context, KnubotEffectServices services)
         => services.Trades.TryOpenKnubot(context.Player, context.Npc,
             context.Script.TimedTrade?.Prompt ?? KnubotService.TradeText(context.Npc), context.Script.TradeSlots,
-            usesAuthoredTurnIn: context.Script.TimedTrade != null);
+            usesAuthoredTurnIn: context.Script.UsesAuthoredTurnIn, allowMultipleItems: context.Script.HasQuestTurnIn);
 }
 
 /// <summary>

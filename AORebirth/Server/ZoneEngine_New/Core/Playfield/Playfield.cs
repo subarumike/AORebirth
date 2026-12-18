@@ -451,7 +451,23 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 _admissions--;
                 _emptySinceUtc = null;
+                ReleaseVacantTeamOwnershipLocked();
             }
+        }
+
+        internal void ReleaseVacantTeamOwnership()
+        {
+            if (!AORebirth.World.Contracts.RaidPlayfieldIds.TryGetResource(Identity.Instance, out _))
+                return;
+            lock (_lifecycleSync)
+                ReleaseVacantTeamOwnershipLocked();
+        }
+
+        private void ReleaseVacantTeamOwnershipLocked()
+        {
+            if (AORebirth.World.Contracts.RaidPlayfieldIds.TryGetResource(Identity.Instance, out _)
+                && _admissions == 0 && _incomingTransfers.IsEmpty && _outgoingTransfers.IsEmpty && !_dynelRegistry.HasPlayers())
+                _playfieldManager.ReleaseVacantTeamPlayfield(Identity.Instance);
         }
 
         internal bool TryBeginIdleRetirement(DateTime nowUtc, TimeSpan emptyLifetime, Func<bool>? retain = null)
@@ -472,8 +488,8 @@ namespace ZoneEngine_New.Core.Playfield
 
                 if (_emptySinceUtc is not DateTime since || nowUtc < since)
                 {
-                    _emptySinceUtc = nowUtc;
-                    return false;
+                    since = nowUtc;
+                    _emptySinceUtc = since;
                 }
 
                 // NPC work may defer a release, but only player activity restarts the empty grace.
@@ -624,6 +640,7 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 _outgoingTransfers.TryRemove(transfer, out _);
                 _emptySinceUtc = null;
+                ReleaseVacantTeamOwnershipLocked();
             }
         }
 

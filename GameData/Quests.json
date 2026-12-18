@@ -5775,7 +5775,7 @@
     "NextStep": "R0A7",
     "Objective": {
       "Count": null,
-      "Npc": null,
+      "Npc": "TWOO",
       "SpecItem": null,
       "WorldItem": null
     },
@@ -14507,7 +14507,7 @@
     "Hash": "ACSQ",
     "MissionBit": null,
     "Name": "TEAM - Kill 20 Voracious Horror",
-    "NextStep": "Z5VZ",
+    "NextStep": null,
     "Objective": {
       "Count": 20,
       "Npc": "VAHO",
@@ -17294,7 +17294,7 @@
     "Hash": "AQSN",
     "MissionBit": null,
     "Name": "TEAM - Kill 12 Soul Stealers",
-    "NextStep": "8Y4Z",
+    "NextStep": null,
     "Objective": {
       "Count": 12,
       "Npc": "KGBP",
@@ -29172,7 +29172,7 @@
     "NextStep": null,
     "Objective": {
       "Count": null,
-      "Npc": null,
+      "Npc": "TWOO",
       "SpecItem": null,
       "WorldItem": null
     },
@@ -51942,7 +51942,7 @@
     "Hash": "QJ6Q",
     "MissionBit": 146,
     "Name": "Return to The One Who Sees Dead People",
-    "NextStep": null,
+    "NextStep": "4D58",
     "Objective": {
       "Count": null,
       "Npc": "THOH",
@@ -52857,7 +52857,7 @@
     "Hash": "R0A7",
     "MissionBit": null,
     "Name": "Return to The One Who Sees Dead People",
-    "NextStep": null,
+    "NextStep": "FPIA",
     "Objective": {
       "Count": null,
       "Npc": "THOH",
@@ -63836,7 +63836,7 @@
     "Hash": "VRXD",
     "MissionBit": null,
     "Name": "TEAM - Kill 4 Shadow Eremites",
-    "NextStep": "RSA5",
+    "NextStep": null,
     "Objective": {
       "Count": 4,
       "Npc": "SKEE",

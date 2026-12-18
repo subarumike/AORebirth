@@ -1672,6 +1672,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             _playfield.GetRequiredService<PlayfieldLocality>().UnregisterDynel(player);
             _registry.Unregister(player.Identity);
+            _playfield.ReleaseVacantTeamOwnership();
             _playfieldManager.UnregisterPlayer(player);
             player.Playfield = null;
             player.ConnectionPhase = PlayerConnectionPhase.LinkDead;
@@ -1743,6 +1744,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             _playfield.GetRequiredService<PlayfieldLocality>().UnregisterDynel(player);
             _registry.Unregister(player.Identity);
+            _playfield.ReleaseVacantTeamOwnership();
             _playfieldManager.UnregisterPlayer(player);
             player.Playfield = null;
             player.ConnectionPhase = PlayerConnectionPhase.LinkDead;

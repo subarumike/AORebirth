@@ -208,6 +208,10 @@ namespace AORebirth.Core.GameData
 
     public sealed class RaidInstancePolicy
     {
+        /// <summary>Use a single ordinary team as the owner, with no personal raid locks.</summary>
+        public bool TeamOnly { get; set; }
+        /// <summary>A team member must hold one of these assignments to open a fresh instance.</summary>
+        public string[] EntryQuests { get; set; } = Array.Empty<string>();
         public int[] EntryPlayfields { get; set; } = Array.Empty<int>();
         /// <summary>An unpopulated transit resource shares the owning raid and lockout of its parent.</summary>
         public int? ParentPlayfield { get; set; }
@@ -222,7 +226,14 @@ namespace AORebirth.Core.GameData
                 || EntryPlayfields.Distinct().Count() != EntryPlayfields.Length
                 || ReturnPlayfield <= 0 || ReturnPlayfield == resource
                 || ReturnPosition == null || ReturnPosition.Length != 3 || ReturnPosition.Any(value => float.IsNaN(value) || float.IsInfinity(value))
-                || Progression == null)
+                || Progression == null || EntryQuests == null)
+                return false;
+
+            if (TeamOnly)
+                return !ParentPlayfield.HasValue && Progression.Count == 0 && EntryQuests.Length > 0
+                    && EntryQuests.All(hash => hash != null && hash.Length == 4 && hash.All(IsHashCharacter))
+                    && EntryQuests.Distinct(StringComparer.Ordinal).Count() == EntryQuests.Length;
+            if (EntryQuests.Length != 0)
                 return false;
 
             if (ParentPlayfield.HasValue)

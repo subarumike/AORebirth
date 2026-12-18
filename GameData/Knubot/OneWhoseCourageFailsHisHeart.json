@@ -1,0 +1,75 @@
+{
+  "Notes": "AORebirth navigation prompts. QAS 101289 is the first inside contact. This binding does not claim to activate an encounter whose actor definitions are unavailable. QAS 101295 remains active until the Keeper activation can be verified.",
+  "Npcs": [
+    "TWOO"
+  ],
+  "Openers": [
+    {
+      "If": [
+        "HasQuest 4D58"
+      ],
+      "Say": "preparing"
+    },
+    {
+      "If": [
+        "HasQuest FPIA"
+      ],
+      "Say": "keeper"
+    },
+    {
+      "If": [
+        "HasQuest R0A7"
+      ],
+      "Say": "parts"
+    },
+    {
+      "If": [
+        "quest R0A7 abandoned",
+        "quest 4D58 done"
+      ],
+      "Say": "parts_resume"
+    },
+    {
+      "If": [
+        "quest R0A7 none",
+        "quest 4D58 done"
+      ],
+      "Say": "parts_resume"
+    },
+    {
+      "Say": "first"
+    }
+  ],
+  "Replies": {
+    "continue": {
+      "Text": "Continue preparing for the final battle.",
+      "Goto": "continue",
+      "If": [
+        "HasQuest 4D58"
+      ]
+    }
+  },
+  "Lines": {
+    "first": {
+      "Text": "Complete Finding answers with The One Who Sees Dead People."
+    },
+    "preparing": {
+      "Text": "Preparing for the final battle.",
+      "Replies": [
+        "continue"
+      ]
+    },
+    "continue": {
+      "Text": "{completequest 4D58}Collect the three Novictum Bomb components."
+    },
+    "parts": {
+      "Text": "The three objectives are the Mutant Shadow Eremite, Wings of Despair and Overwhelming Horror."
+    },
+    "parts_resume": {
+      "Text": "{givequestonce R0A7}Collect the three Novictum Bomb components."
+    },
+    "keeper": {
+      "Text": "The Keeper of Tortured Souls encounter cannot be started here yet."
+    }
+  }
+}
