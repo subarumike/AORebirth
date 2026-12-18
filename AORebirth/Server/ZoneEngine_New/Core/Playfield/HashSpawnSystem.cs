@@ -20,6 +20,7 @@ namespace ZoneEngine_New.Core.Playfield
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Mobs;
+    using ZoneEngine_New.Core.Nanos;
     using ZoneEngine_New.Core.Playfield.Locality;
 
     using CharacterStat = SmokeLounge.AOtomation.Messaging.GameData.CharacterStat;
@@ -228,7 +229,9 @@ namespace ZoneEngine_New.Core.Playfield
         /// </summary>
         internal bool HoldsRoll { get; set; }
 
-        internal MobTemplate[]? HeldTemplates { get; set; }
+        internal readonly record struct HeldMob(MobTemplate Template, IReadOnlyDictionary<int, Buff?>? WearRestrictions);
+
+        internal HeldMob[]? HeldMobs { get; set; }
 
         internal int MemberCount => _members.Count;
 
@@ -999,7 +1002,7 @@ namespace ZoneEngine_New.Core.Playfield
                 int spawned = point.Phase == WorldSpawnPhase.ActiveSuccessor ? SpawnFollowUp(point)
                     : point.IsStatic ? SpawnStaticBranches(point, level) : SpawnMobBranches(point, level);
                 point.HoldsRoll = false;
-                point.HeldTemplates = null;
+                point.HeldMobs = null;
                 if (spawned == 0)
                     return false;
 
@@ -1128,13 +1131,14 @@ namespace ZoneEngine_New.Core.Playfield
         {
             using Metrics.TickStallWatch.StageScope stageScope = Metrics.TickStallWatch.Enter("spawn.templates", point.CellId);
             IReadOnlyList<MobTemplate> templates;
+            HashSpawnPoint.HeldMob[]? held = point.HoldsRoll ? point.HeldMobs : null;
             if (point.FrozenTemplates != null)
             {
                 templates = point.FrozenTemplates;
             }
-            else if (point.HoldsRoll && point.HeldTemplates != null)
+            else if (held != null)
             {
-                templates = point.HeldTemplates;
+                templates = held.Select(mob => mob.Template).ToArray();
             }
             else
             {
@@ -1178,7 +1182,8 @@ namespace ZoneEngine_New.Core.Playfield
                     SpawnSource.HashSpawn,
                     spawnHash: point.HashText,
                     configure: configure,
-                    spawnPointKey: point.Key);
+                    spawnPointKey: point.Key,
+                    heldWearRestrictions: held?[i].WearRestrictions);
                 TrackMob(point, character);
                 point.OnBranchSpawned?.Invoke(character, i);
                 LogSpawn("spawn", point, character.Identity.Instance, character.Name, position);
@@ -1316,10 +1321,12 @@ namespace ZoneEngine_New.Core.Playfield
                 point.State = HashSpawnState.Alive;
             if (point.FrozenTemplates == null && point.State == HashSpawnState.Alive)
             {
-                MobTemplate[] survivors = members.OfType<NpcCharacter>().Select(npc => npc.MobTemplate)
-                    .OfType<MobTemplate>().ToArray();
-                point.HeldTemplates = survivors.Length > 0 ? survivors : null;
-                point.HoldsRoll = point.IsStatic ? point.RolledStatics != null : point.HeldTemplates != null;
+                HashSpawnPoint.HeldMob[] survivors = members.OfType<NpcCharacter>()
+                    .Where(npc => npc.MobTemplate != null)
+                    .Select(npc => new HashSpawnPoint.HeldMob(npc.MobTemplate!, npc.HoldSpawnWearRestrictions()))
+                    .ToArray();
+                point.HeldMobs = survivors.Length > 0 ? survivors : null;
+                point.HoldsRoll = point.IsStatic ? point.RolledStatics != null : point.HeldMobs != null;
             }
 
             for (int i = 0; i < members.Length; i++)

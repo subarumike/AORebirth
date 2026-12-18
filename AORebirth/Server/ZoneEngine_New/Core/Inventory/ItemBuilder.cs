@@ -139,14 +139,18 @@ namespace ZoneEngine_New.Core.Inventory
                     ? new Identity { Type = (IdentityType)row.ItemType, Instance = row.InstanceId }
                     : Identity.None;
 
+                bool repairLootPair = row.Source == ItemSource.Loot
+                    && _catalog.IsTradableLootEndpointRepair(row.LowId, row.HighId, row.Quality);
                 item = Create(
                     row.LowId,
-                    row.HighId,
+                    repairLootPair ? row.LowId : row.HighId,
                     row.Quality,
                     row.Source,
                     row.StackCount,
                     row.InstanceId,
                     identity);
+                if (repairLootPair)
+                    item.StoredTemplatePair = (row.LowId, row.HighId);
                 // Template MultipleCount controls minting defaults, never an already persisted stack.
                 if (row.StackCount <= 0) throw new InvalidOperationException("Persisted item has an invalid stack count.");
                 item.StackCount = item.Definition.IsClipWeapon ? 1 : row.StackCount;

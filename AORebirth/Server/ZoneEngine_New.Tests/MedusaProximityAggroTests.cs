@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -203,6 +204,115 @@ public sealed class MedusaProximityAggroTests
         Assert.IsTrue(brain.Hate.IsEmpty);
     }
 
+    [TestMethod]
+    [DataRow("AADE", 1, 6, false)]
+    [DataRow("RR02", 2, 6, true)]
+    [DataRow("SW04", 148, 200, false)]
+    [DataRow("ARXGUG", 149, 200, true)]
+    [DataRow("ACWD", 160, 201, false)]
+    [DataRow("GRUC", 161, 201, true)]
+    [DataRow("CY17", 194, 220, false)]
+    [DataRow("AACS", 195, 220, true)]
+    public void ProximityScanUsesThePublishedDifficultyOfCanonicalNpcs(
+        string hash, int npcLevel, int playerLevel, bool expectHate)
+    {
+        using var world = new AggroWorld();
+        NpcBrain brain = world.AddCatalogNpc(hash, npcLevel);
+        Player player = world.AddPlayer(Breed.Solitus, Gender.Male, playerLevel, PublishedRange(playerLevel));
+
+        brain.ScanProximity();
+
+        Assert.AreEqual(expectHate, brain.Hate.Contains(player.Identity), brain.Npc.MobTemplate!.Name);
+    }
+
+    [TestMethod]
+    public void OneNpcChecksDifficultySeparatelyForNearbyPlayersAndRetaliatesAgainstEither()
+    {
+        using var world = new AggroWorld();
+        NpcBrain brain = world.AddCatalogNpc("CY17", 194);
+        Player seesGray = world.AddPlayer(Breed.Solitus, Gender.Male, 220, PublishedRange(220));
+        Player seesGreen = world.AddPlayer(Breed.Solitus, Gender.Male, 214, PublishedRange(214));
+
+        brain.ScanProximity();
+
+        Assert.IsFalse(brain.Hate.Contains(seesGray.Identity));
+        Assert.IsTrue(brain.Hate.Contains(seesGreen.Identity));
+
+        Assert.IsTrue(CombatRules.CanAttack(seesGray, brain.Npc));
+        brain.Npc.ApplyDamage(seesGray, 12, HitType.Normal);
+
+        Assert.AreEqual(88, brain.Npc.Stats.GetOrZero(CharacterStat.Health));
+        Assert.AreEqual(12f, brain.Hate.ThreatOf(seesGray.Identity));
+    }
+
+    [TestMethod]
+    public void AProximityCallDoesNotRecruitGrayMobsButAnAttackDoes()
+    {
+        using var world = new AggroWorld(chain: true);
+        NpcBrain caller = world.AddNpc("EV01");
+        NpcBrain helper = world.AddNpc("EV01", 10);
+        NpcBrain gray = world.AddNpc("EV01", 20);
+        caller.Npc.Stats.Set(CharacterStat.Level, 195);
+        helper.Npc.Stats.Set(CharacterStat.Level, 195);
+        gray.Npc.Stats.Set(CharacterStat.Level, 194);
+        Player player = world.AddPlayer(Breed.Solitus, Gender.Male, 220, PublishedRange(220));
+
+        caller.ScanProximity();
+
+        Assert.IsTrue(caller.Hate.Contains(player.Identity));
+        Assert.IsTrue(helper.Hate.Contains(player.Identity));
+        Assert.IsFalse(gray.Hate.Contains(player.Identity), "Chaining must preserve the unprovoked origin.");
+
+        helper.Npc.ApplyDamage(player, 12, HitType.Normal);
+
+        Assert.AreEqual(88, helper.Npc.Stats.GetOrZero(CharacterStat.Health));
+        Assert.AreEqual(NpcAiRules.ProximityHate, gray.Hate.ThreatOf(player.Identity));
+    }
+
+    [TestMethod]
+    public void AbsentRangeAndExplicitZeroHaveDifferentNativeDifficultyBoundaries()
+    {
+        using var world = new AggroWorld();
+        NpcBrain brain = world.AddCatalogNpc("RR02", 2);
+        Player player = world.AddPlayer(Breed.Solitus, Gender.Male, 2, (int)CharacterStat.Unset);
+
+        brain.TryProximityAggro(player);
+        Assert.IsTrue(brain.Hate.IsEmpty);
+
+        player.Stats.Set(CharacterStat.XPKillRange, 0);
+        brain.TryProximityAggro(player);
+        Assert.AreEqual(NpcAiRules.ProximityHate, brain.Hate.ThreatOf(player.Identity));
+    }
+
+    [TestMethod]
+    public void AllSupportedPlayerLevelsMatchTheNativeColorAcrossThePositiveNpcWireRange()
+    {
+        using JsonDocument xp = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(CanonicalGameData, "Xp.json")));
+        for (int playerLevel = 1; playerLevel <= 220; playerLevel++)
+        {
+            int range = PublishedRange(xp, playerLevel);
+            Assert.IsTrue(range > 0, $"Player level {playerLevel}");
+            for (int npcLevel = 1; npcLevel <= short.MaxValue; npcLevel++)
+            {
+                float nativeScore = (range - playerLevel + npcLevel) / (2f * range);
+                if (NpcAiRules.IsGrayForProximity(playerLevel, range, npcLevel) != (nativeScore < 0f))
+                    Assert.Fail($"Player {playerLevel}, NPC {npcLevel}, XPKillRange {range}");
+            }
+        }
+    }
+
+    static string CanonicalGameData => AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot();
+
+    static int PublishedRange(int level)
+    {
+        using JsonDocument xp = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(CanonicalGameData, "Xp.json")));
+        return PublishedRange(xp, level);
+    }
+
+    static int PublishedRange(JsonDocument xp, int level)
+        => xp.RootElement.GetProperty(level.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .GetProperty("XPKillRange").GetInt32();
+
     sealed class AggroWorld : IDisposable
     {
         readonly ServiceProvider _services;
@@ -212,9 +322,9 @@ public sealed class MedusaProximityAggroTests
 
         public Playfield Playfield { get; } = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
 
-        public AggroWorld()
+        public AggroWorld(bool chain = false)
         {
-            var settings = new GameplaySettings { SocialAggro = new GameplaySocialAggro { DefaultRadius = 12f } };
+            var settings = new GameplaySettings { SocialAggro = new GameplaySocialAggro { DefaultRadius = 12f, Chain = chain } };
             var data = new GameDataStore(new StubLogger(), null, Path.Combine(AppContext.BaseDirectory, "Fixtures"));
             _services = new ServiceCollection()
                 .AddSingleton(_registry)
@@ -252,11 +362,33 @@ public sealed class MedusaProximityAggroTests
             return NpcBrain.Create(npc, npc.Position);
         }
 
-        public Player AddPlayer(Breed breed, Gender sex)
+        public NpcBrain AddCatalogNpc(string hash, int level)
+        {
+            Assert.IsTrue(Catalog.Value.TryResolve(hash, level, out MobTemplate template), hash);
+            Assert.AreEqual(level, template.Stats[(int)CharacterStat.Level], template.Name);
+
+            NpcBrain brain = AddNpc(hash);
+            brain.Npc.MobTemplate = template;
+            foreach (CharacterStat stat in new[]
+                     {
+                         CharacterStat.Level, CharacterStat.BreedHostility, CharacterStat.Side,
+                         CharacterStat.ProximityRangeOutdoors, CharacterStat.ProximityRangeIndoors
+                     })
+                if (template.Stats.TryGetValue((int)stat, out int value))
+                    brain.Npc.Stats.Set(stat, value);
+            return brain;
+        }
+
+        static readonly Lazy<NpcTemplateCatalog> Catalog = new(() =>
+            NpcTemplateCatalog.Parse(File.ReadAllText(Path.Combine(CanonicalGameData, "NpcTemplates.json"))));
+
+        public Player AddPlayer(Breed breed, Gender sex, int level = 175, int range = 51)
         {
             Player player = TestWorld.CreatePlayer(++_nextInstance);
             player.Position = new Vector3(2, 0, 0);
-            player.Stats.Set(CharacterStat.Level, 175);
+            player.Stats.Set(CharacterStat.Level, level);
+            if (!StatCollection.IsUnset(range))
+                player.Stats.Set(CharacterStat.XPKillRange, range);
             player.Stats.Set(CharacterStat.Breed, (int)breed);
             player.Stats.Set(CharacterStat.Sex, (int)sex);
             player.Stats.Set(CharacterStat.MaxHealth, 100);

@@ -105,10 +105,11 @@ namespace ZoneEngine_New.Core.Nanos
                 long intervalTicks = spell.TickInterval * 10L * TimeSpan.TicksPerMillisecond;
                 int nextIndex = 1;
                 DateTime nextUtc = nowUtc.AddTicks(intervalTicks);
-                if (restoring && IsPositivePeriodicVitalHit(spell))
+                if (restoring && (IsPositivePeriodicVitalHit(spell) || spell.Is(FunctionType.TeamCastNano)))
                 {
-                    // Tick zero was the original cast. Skip pulses elapsed before rehydration and keep
-                    // the native tick count, including heals that run out before their parent buff expires.
+                    // A teammate's child still has its original expiry. Resume from the parent's
+                    // original cadence so a zone transfer cannot postpone its next refresh.
+                    // Skip elapsed attempts and retain the authored count for both kinds of pulse.
                     long elapsedTicks = Math.Max(0, (nowUtc - landedUtc).Ticks);
                     nextIndex = (int)Math.Min(spell.TickCount, elapsedTicks / intervalTicks + 1);
                     if (nextIndex >= spell.TickCount)
@@ -439,8 +440,8 @@ namespace ZoneEngine_New.Core.Nanos
         {
             ArgumentNullException.ThrowIfNull(spell);
             var buff = new Buff(spell, source, nanoInstance, expiresAtUtc);
-            // Infer the cast time from the persisted expiry. Positive vital ticks keep their original
-            // phase and budget. Delayed one-shot procs keep their existing expiry-relative behavior.
+            // Infer the cast time from the persisted expiry. Positive vital and team cast ticks keep
+            // their original phase and budget. Delayed one-shot procs remain expiry-relative.
             DateTime landedUtc = expiresAtUtc.AddMilliseconds(-ClampedDuration(spell) * 10L);
             buff.SchedulePeriodic(DateTime.UtcNow, landedUtc, restoring: true);
             return buff;

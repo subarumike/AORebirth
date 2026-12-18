@@ -358550,7 +358550,32 @@
           ]
         ],
         "Level": 240,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 38,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 15,
+            "Hash": "UNFL",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BRIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 7,
+            "Hash": "AACH",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Asase's Child",
         "Stats": {
           "0": 0,
@@ -360880,7 +360905,32 @@
           ]
         ],
         "Level": 222,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 38,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 15,
+            "Hash": "UNFL",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BRIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 7,
+            "Hash": "AACH",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Asase's Guardian",
         "Stats": {
           "0": 0,
@@ -537936,7 +537986,32 @@
           ]
         ],
         "Level": 195,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 25,
+            "Hash": "ARYSKM",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 15,
+            "Hash": "UNFL",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IERC",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 7,
+            "Hash": "AHBL",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Blazing Spirit",
         "Stats": {
           "0": 0,
@@ -1036330,10 +1036405,6 @@
             240381
           ],
           [
-            242892,
-            242892
-          ],
-          [
             234644,
             234645
           ],
@@ -1083983,7 +1084054,7 @@
           {
             "Chance": 100,
             "Hash": "BJMG",
-            "LevelMod": 25,
+            "LevelMod": 75,
             "Repeats": 1
           },
           {
@@ -3024088,7 +3024159,38 @@
           ]
         ],
         "Level": 230,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 38,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 25,
+            "Hash": "ARFLWV",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BRIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 7,
+            "Hash": "FWFN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 3,
+            "Hash": "BNML",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Heckler of Harmony",
         "Stats": {
           "0": 0,
@@ -3308470,10 +3308572,6 @@
             234416
           ],
           [
-            242892,
-            242892
-          ],
-          [
             234644,
             234645
           ],
@@ -3309501,10 +3309599,6 @@
           [
             234416,
             234416
-          ],
-          [
-            242892,
-            242892
           ],
           [
             234644,
@@ -4006058,7 +4006152,13 @@
         "LootTable": [
           {
             "Chance": 100,
-            "Hash": "ARSWYY",
+            "Hash": "RAFA",
+            "LevelMod": 100,
+            "Repeats": 3
+          },
+          {
+            "Chance": 100,
+            "Hash": "BAOX",
             "LevelMod": 100,
             "Repeats": 1
           },
@@ -4008455,9 +4008555,33 @@
         "Level": 250,
         "LootTable": [
           {
-            "Chance": 27,
-            "Hash": "ARNOCQ",
-            "LevelMod": 15,
+            "Chance": 15,
+            "Hash": "GXLV",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 50,
+            "Hash": "ARFLWV",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BRIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 100,
+            "Hash": "FWFN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 20,
+            "Hash": "ECSC",
+            "LevelMod": 25,
             "Repeats": 1
           }
         ],
@@ -4579771,7 +4579895,7 @@
           },
           {
             "Chance": 60,
-            "Hash": "CFPI",
+            "Hash": "SLPBPT",
             "LevelMod": 5,
             "Repeats": 1
           },
@@ -4580594,9 +4580718,33 @@
         "Level": 250,
         "LootTable": [
           {
-            "Chance": 27,
-            "Hash": "UTJK",
-            "LevelMod": 15,
+            "Chance": 38,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 40,
+            "Hash": "ARFLWV",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BRIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 100,
+            "Hash": "FWFN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 20,
+            "Hash": "RMXH",
+            "LevelMod": 25,
             "Repeats": 1
           }
         ],
@@ -4762700,7 +4762848,13 @@
         "LootTable": [
           {
             "Chance": 100,
-            "Hash": "AREDHU",
+            "Hash": "XAWH",
+            "LevelMod": 100,
+            "Repeats": 3
+          },
+          {
+            "Chance": 100,
+            "Hash": "IICH",
             "LevelMod": 100,
             "Repeats": 1
           },
@@ -4806336,10 +4806490,6 @@
           [
             234416,
             234416
-          ],
-          [
-            242892,
-            242892
           ],
           [
             234644,

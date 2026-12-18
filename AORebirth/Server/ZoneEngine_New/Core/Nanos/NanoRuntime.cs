@@ -106,7 +106,7 @@ namespace ZoneEngine_New.Core.Nanos
                 Character? source = registry.TryGet(buff.Source, out Dynel? dynel) && dynel is Character caster
                     ? caster
                     : null;
-                buff.ExecutePeriodicSpell(character, source, spell, inventory, items);
+                buff.ExecutePeriodicSpell(character, source, spell, inventory, items, nowUtc);
             }
         }
 
@@ -850,7 +850,6 @@ namespace ZoneEngine_New.Core.Nanos
             if (persistAdmission == null)
             {
                 AnnounceImmediateLand(source, target, spell.Id);
-                AnnounceCastFinished(source, spell.Id, landed: true);
             }
 
             if (!spell.IsBuff)
@@ -1570,31 +1569,39 @@ namespace ZoneEngine_New.Core.Nanos
                 });
 
         /// <summary>
-        /// The effect of a nano an item or perk function lands with no cast (CastNano / AreaCastNano...): live sends
-        /// CastNanoSpell addressed to the recipient, Target = recipient, Unknown1 = 1, Caster = the user, then
-        /// SetNanoDuration for a buff (captures 2026-10-02T03:54:58Z Impale on a mob, 15:12:44Z Dance of Fools on
-        /// self). FinishNanoCasting(1, nano) follows (live 2026-10-02T15:28:59Z): client case 0x1d (Gamecode.dll
-        /// 0x1004f322) closes the pending cast entry CastNanoSpell opened and records the success result.
+        /// An immediate effect uses Unknown1 = 1. Preserve the recipient subject captured for Impale on a mob
+        /// (2026-10-02T03:54:58Z) and Dance of Fools on self (15:12:44Z). For another player the cast must
+        /// belong to the source that sends FinishNanoCasting. Gamecode +51c98 queues on the subject, +4f542
+        /// releases only that actor's matching cast, and +1675d blocks nano readiness while a cast is queued.
+        /// The effect target and the running nano's duration still belong to the recipient.
         /// </summary>
         static void AnnounceImmediateLand(Character source, Character target, int nanoId)
-            => Announce(
-                target,
+        {
+            Character subject = target is Player ? source : target;
+            // A grant or team child is not a new cast by the performer. Even a paired local start and
+            // finish can trigger recharge (+5060e) or release a pending cast of the same nano.
+            bool excludeOwner = source is Player && target is Player && !ReferenceEquals(source, target);
+            Announce(
+                subject,
                 new CastNanoSpellMessage
                 {
-                    Identity = target.Identity,
+                    Identity = subject.Identity,
                     NanoId = nanoId,
                     Target = target.Identity,
                     Unknown = 0,
                     Unknown1 = 1,
                     Caster = source.Identity
-                });
+                },
+                excludeOwner);
+            AnnounceCastFinished(source, nanoId, landed: true, excludeOwner: excludeOwner);
+        }
 
         /// <summary>
         /// FinishNanoCasting(landed, nano). Parameter1 is the client's "landed" flag (cast record +0x20, stored by
         /// Gamecode 0x1004f542): the client starts the recharge either way, but pushes the nano's own lock (stat 254)
         /// and its school locks only when it is 1 (0x1005060e).
         /// </summary>
-        static void AnnounceCastFinished(Character caster, int nanoId, bool landed)
+        static void AnnounceCastFinished(Character caster, int nanoId, bool landed, bool excludeOwner = false)
             => Announce(
                 caster,
                 new CharacterActionMessage
@@ -1607,7 +1614,8 @@ namespace ZoneEngine_New.Core.Nanos
                     Parameter1 = landed ? 1 : 0,
                     Parameter2 = nanoId,
                     Unknown2 = 0
-                });
+                },
+                excludeOwner);
 
         // Live IN InterruptNanoCasting: Parameter1=nanoId, Parameter2=reason (observed 7 / 4).
         // FinishNanoCasting uses Parameter1=landed (1/0), Parameter2=nanoId — do not reuse that layout here.
@@ -1904,16 +1912,17 @@ namespace ZoneEngine_New.Core.Nanos
         static IZoneSession? SessionOf(Character character)
             => character is Player player ? player.Session : null;
 
-        static void Announce(Character character, MessageBody body)
+        static void Announce(Character character, MessageBody body, bool excludeOwner = false)
         {
             Cell? cell = character.Cell;
             if (cell != null)
             {
-                cell.Announce(body);
+                cell.Announce(body, exclude: excludeOwner ? character : null);
                 return;
             }
 
-            SessionOf(character)?.Send(body);
+            if (!excludeOwner)
+                SessionOf(character)?.Send(body);
         }
     }
 }

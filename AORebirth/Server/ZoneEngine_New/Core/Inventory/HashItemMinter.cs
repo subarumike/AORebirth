@@ -300,7 +300,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// (the mob's level ± the table row's LevelMod), rolled at <paramref name="rolledQuality"/>. An ordinary family drops
         /// only when its QL range overlaps the window, at the roll clamped into its range. A Special family
         /// (<see cref="ItemFlags.Special"/>) ignores the window: below its range it drops at its lowest QL, above at its
-        /// highest. A QL ladder (spirits, symbiants: see <see cref="GetLadderTiers"/>) does not: it picks only its tiers
+        /// highest. Families with any missing endpoint are ineligible. A QL ladder (spirits, symbiants: see <see cref="GetLadderTiers"/>) does not: it picks only its tiers
         /// in the window, or the tier just below it. Appends to <paramref name="into"/>.
         /// </summary>
         public void RollSpawnIds(
@@ -309,6 +309,15 @@ namespace ZoneEngine_New.Core.Inventory
             int maxQuality,
             int rolledQuality,
             List<(int LowId, int HighId, int Quality)> into)
+            => RollSpawnIds(hash, minQuality, maxQuality, rolledQuality, into, corpseRandom: null);
+
+        internal void RollSpawnIds(
+            string hash,
+            int minQuality,
+            int maxQuality,
+            int rolledQuality,
+            List<(int LowId, int HighId, int Quality)> into,
+            Random? corpseRandom)
         {
             ArgumentNullException.ThrowIfNull(into);
             if (string.IsNullOrEmpty(hash))
@@ -324,11 +333,29 @@ namespace ZoneEngine_New.Core.Inventory
             for (int i = 0; i < instances.Count; i++)
             {
                 // A leaf listed directly is not filtered by the pick above.
-                FamilySpan span = GetFamilySpan(instances[i]);
-                if (span.Min > span.Max || (!span.Special && (span.Max < min || span.Min > max)))
+                HashInstance family = instances[i];
+                FamilySpan span = GetFamilySpan(family);
+                if (!span.AllTemplatesPresent || span.Min > span.Max || (!span.Special && (span.Max < min || span.Min > max)))
                     continue;
 
-                if (TryRollIdsFor(instances[i], Math.Clamp(roll, span.Min, span.Max), out int lowId, out int highId, out int quality))
+                int requestedQuality = Math.Clamp(roll, span.Min, span.Max);
+                if (corpseRandom != null)
+                {
+                    // An unaccepted ticket produces no item. The other categories keep their original chances.
+                    if (family.CorpseAcceptanceBasisPoints < HashInstance.FullAcceptanceBasisPoints
+                        && corpseRandom.Next(HashInstance.FullAcceptanceBasisPoints) >= family.CorpseAcceptanceBasisPoints)
+                        continue;
+
+                    if (family.RollCorpseQualityWithinRange)
+                    {
+                        int low = Math.Max(min, span.Min);
+                        int high = Math.Min(max, span.Max);
+                        if (low < high)
+                            requestedQuality = corpseRandom.Next(low, high + 1);
+                    }
+                }
+
+                if (TryRollIdsFor(family, requestedQuality, out int lowId, out int highId, out int quality))
                     into.Add((lowId, highId, quality));
             }
         }
@@ -374,7 +401,7 @@ namespace ZoneEngine_New.Core.Inventory
                     return Array.Empty<int>();
 
                 FamilySpan span = GetFamilySpan(leaf);
-                if (!span.Special || span.Min != span.Max)
+                if (!span.AllTemplatesPresent || !span.Special || span.Min != span.Max)
                     return Array.Empty<int>();
                 tiers.Add(span.Min);
             }
@@ -466,7 +493,7 @@ namespace ZoneEngine_New.Core.Inventory
             if (_gameData.TryGetHashInstance(hash, out HashInstance instance))
             {
                 FamilySpan family = GetFamilySpan(instance);
-                spans = family.Min > family.Max
+                spans = !family.AllTemplatesPresent || family.Min > family.Max
                     ? Array.Empty<QualitySpan>()
                     : new[] { family.Special ? new QualitySpan(int.MinValue, int.MaxValue) : new QualitySpan(family.Min, family.Max) };
             }

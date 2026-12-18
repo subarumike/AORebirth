@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.Inventory
 
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Entities;
+    using ZoneEngine_New.Core.GameData;
 
     /// <summary>
     /// Shared item definition shape (catalog entry or builder-baked effective def).
@@ -652,6 +653,10 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             criteria ??= new SpellCriteria();
+            if (eventType == EventType.OnUse && ReferenceEquals(criteria.Subject?.Definition, this)
+                && TryExecuteInventoryExchange(spells, target, source, criteria) is { } exchanged)
+                return exchanged;
+
             bool executed = false;
             // An item used on a target is used up before anything it pays out: a reward or teleport that ran first could
             // otherwise land while the DestroyItem after it found the item gone or moved, keeping both. The caller has
@@ -677,6 +682,61 @@ namespace ZoneEngine_New.Core.Inventory
             }
 
             return executed;
+        }
+
+        // A self-use reward with the same gate on SpawnItem and DestroyItem is one inventory exchange
+        // when it resolves to one fixed template. Keep other event programs on their existing dispatch path.
+        static bool? TryExecuteInventoryExchange(List<ItemSpell> spells, Character target, Character? source, SpellCriteria criteria)
+        {
+            if (source is not Player player || !ReferenceEquals(target, player) || criteria.Subject is not { } item
+                || criteria.SubjectSlot is not { Type: IdentityType.Inventory or IdentityType.Backpack } slot
+                || item.Can(CanFlags.Consume) || spells.Count != 2)
+                return null;
+
+            ItemSpell reward = spells[0];
+            ItemSpell consume = spells[1];
+            if (!reward.Is(FunctionType.SpawnItem) || !consume.Is(FunctionType.DestroyItem)
+                || reward.Target != (int)ItemTarget.Wearer || consume.Target != reward.Target
+                || reward.TickCount != 1 || consume.TickCount != 1 || reward.TickInterval != 0 || consume.TickInterval != 0
+                || consume.ArgumentCount != 0 || !SameExchangeRequirements(reward, consume)
+                || !ItemUseFunctions.TryReadInventoryExchangeReward(reward, out string hash, out int quality))
+                return null;
+
+            var playfield = player.Playfield;
+            if (playfield == null || playfield.GetService<IGameData>() is not { } data)
+                return false;
+            if (data.IsSpawnAllItemHash(hash))
+                return null;
+
+            var leaves = new List<HashInstance>();
+            data.CollectHashLeafInstances(hash, leaves);
+            if (leaves.Count == 0)
+                return false;
+            if (leaves.Count != 1 || leaves[0].TemplateIds.Length != 1)
+                return null;
+            if (EvaluateProgram(reward.Requirements, EffectContext(player, player, target, criteria, reward.Requirements)) != true)
+                return false;
+
+            var results = new List<Item>(1);
+            playfield.GetRequiredService<HashItemMinter>().MintHighestUpToSpawns(hash, quality, ItemSource.Other, results);
+            return results.Count == 1 && playfield.GetRequiredService<InventoryActionService>()
+                .TryExchangeUsedItem(player, slot, item, results[0]);
+        }
+
+        static bool SameExchangeRequirements(ItemSpell reward, ItemSpell consume)
+        {
+            if (reward.Requirements.Count == 0 || reward.Requirements.Count != consume.Requirements.Count)
+                return false;
+            for (int index = 0; index < reward.Requirements.Count; index++)
+            {
+                var first = reward.Requirements[index];
+                var second = consume.Requirements[index];
+                if (first.StatNumber is (int)CharacterStat.Rnd or (int)CharacterStat.LastRnd
+                    || first.Operator != second.Operator || first.ChildOperator != second.ChildOperator
+                    || first.Target != second.Target || first.StatNumber != second.StatNumber || first.Value != second.Value)
+                    return false;
+            }
+            return true;
         }
 
         /// <summary>
@@ -765,7 +825,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool isTick = false,
             bool skipRequirements = false,
             bool weaponHit = false,
-            Predicate<ItemRequirement>? omitRequirement = null)
+            Predicate<ItemRequirement>? omitRequirement = null,
+            DateTime? effectUtc = null)
         {
             // Each function names who it applies to (User / Wearer / Self: whoever used the item or cast the
             // nano; Target: the event target). A nano cast on someone else can still act on its caster, e.g. a
@@ -808,7 +869,8 @@ namespace ZoneEngine_New.Core.Inventory
                 isTick: isTick,
                 templateDamageType: Stats.TryGetValue(CharacterStat.DamageType, out int damageType) ? damageType : 0,
                 sourceTemplate: this,
-                weaponHit: weaponHit);
+                weaponHit: weaponHit,
+                effectUtc: effectUtc);
         }
 
         static bool IsStatBuffEffect(ItemSpell spell)
@@ -823,9 +885,9 @@ namespace ZoneEngine_New.Core.Inventory
                 || spell.Is(FunctionType.ChangeVariable) || spell.Is(FunctionType.HeadMesh) || Nanos.Buff.IsDelayedOnce(spell);
 
         internal bool ExecutePeriodicSpell(Character target, Character? source, ItemSpell spell,
-            IInventoryRepository inventoryRepository, IItemBuilder items)
+            IInventoryRepository inventoryRepository, IItemBuilder items, DateTime? effectUtc = null)
             => ExecuteSpell(target, source, spell, inventoryRepository, items,
-                skipPassiveModifiers: false, new SpellCriteria(), isTick: true);
+                skipPassiveModifiers: false, new SpellCriteria(), isTick: true, effectUtc: effectUtc);
 
         /// <summary>
         /// A context-free leaf retains the real-profession retry. Nano admission and effect

@@ -85,6 +85,7 @@ namespace ZoneEngine_New.Tests
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
 
             Player player = TestWorld.CreatePlayer(11);
+            player.Stats.Set(CharacterStat.XPKillRange, 4);
             player.Position = new Vector3(5, 0, 0);
 
             brain.TryProximityAggro(player);
@@ -99,8 +100,10 @@ namespace ZoneEngine_New.Tests
             npc.Position = new Vector3(0, 0, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             Player near = TestWorld.CreatePlayer(12);
+            near.Stats.Set(CharacterStat.XPKillRange, 4);
             near.Position = new Vector3(4, 0, 0);
             Player far = TestWorld.CreatePlayer(13);
+            far.Stats.Set(CharacterStat.XPKillRange, 4);
             far.Position = new Vector3(NpcAiRules.ProximityAggroRange + 5f, 0, 0);
 
             brain.TryProximityAggro(near);

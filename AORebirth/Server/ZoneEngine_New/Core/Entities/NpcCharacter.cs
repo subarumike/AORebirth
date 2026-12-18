@@ -17,6 +17,7 @@ namespace ZoneEngine_New.Core.Entities
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Metrics;
     using ZoneEngine_New.Core.Mobs;
+    using ZoneEngine_New.Core.Nanos;
     using ZoneEngine_New.Core.Playfield;
     using ZoneEngine_New.Core.Trade;
 
@@ -47,6 +48,25 @@ namespace ZoneEngine_New.Core.Entities
         public virtual bool AcceptsPlayerCombatNanos => false;
         /// <summary>Interpolated worn items and expanded monster weapons. Capacity 50.</summary>
         public Container Equipment { get; }
+
+        IReadOnlyDictionary<int, Buff?>? _spawnWearRestrictions;
+
+        internal void TrackSpawnWearRestrictions(IReadOnlyDictionary<int, Buff?>? held)
+        {
+            Dictionary<int, Buff?>? restrictions = held?.Keys.ToDictionary(id => id, _ => (Buff?)null);
+            foreach (Buff buff in Buffs)
+            {
+                if (buff.Source == Identity && buff.ModifierSpells.Any(
+                        spell => spell.Is(FunctionType.RestrictAction) && RestrictsFighting(spell)))
+                    (restrictions ??= new())[buff.Id] = buff;
+            }
+            _spawnWearRestrictions = restrictions;
+        }
+
+        // A null entry represents a restriction already removed from this living spawn.
+        internal IReadOnlyDictionary<int, Buff?>? HoldSpawnWearRestrictions()
+            => _spawnWearRestrictions?.ToDictionary(entry => entry.Key, entry =>
+                TryGetBuff(entry.Key, out Buff? live) && ReferenceEquals(live, entry.Value) ? live : null);
 
         // The RK dyna captures correlate shared scaling QL to bosses wearing the generated modifier equipment.
         internal bool SharesEquipmentLootQuality

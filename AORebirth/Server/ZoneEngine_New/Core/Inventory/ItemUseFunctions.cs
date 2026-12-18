@@ -55,7 +55,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool isTick = false,
             int templateDamageType = 0,
             ItemTemplate? sourceTemplate = null,
-            bool weaponHit = false)
+            bool weaponHit = false,
+            DateTime? effectUtc = null)
         {
             ArgumentNullException.ThrowIfNull(target);
             ArgumentNullException.ThrowIfNull(spell);
@@ -121,7 +122,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.TeamCastNano:
                 case FunctionType.PlayfieldNano:
                 case FunctionType.CastOnPets:
-                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository);
+                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository, effectUtc);
                 case FunctionType.Teleport:
                     return target is Player teleportPlayer && Teleport(teleportPlayer, spell);
                 case FunctionType.LineTeleport:
@@ -142,7 +143,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.NpcCastNanoIfPossible:
                 case FunctionType.CastNanoIfPossibleOnFightTarget:
                 case FunctionType.NpcCastNanoIfPossibleOnFightTarget:
-                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository);
+                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository, effectUtc);
                 case FunctionType.CastChance:
                     return CastChance(target, source, spell, items, inventoryRepository, criteria, weaponHit);
                 case FunctionType.AddOffProc:
@@ -754,6 +755,20 @@ namespace ZoneEngine_New.Core.Inventory
 
         /// <summary>SpawnItem Flags: RelX/Y/Z is a playfield position, not an offset from the user.</summary>
         const int SpawnItemAbsolutePosition = 4;
+
+        internal static bool TryReadInventoryExchangeReward(ItemSpell spell, out string hash, out int quality)
+        {
+            hash = string.Empty;
+            quality = 0;
+            return spell.ArgumentCount == 8 && spell.TryReadString(0, out hash) && hash.Length != 0
+                && spell.TryReadInt(1, out quality) && quality > 0
+                && spell.TryReadInt(2, out int minimumQuality) && minimumQuality == 0
+                && spell.TryReadInt(3, out int lifetime) && lifetime == 0
+                && spell.TryReadInt(4, out int flags) && (flags & SpawnItemIntoInventory) != 0
+                && spell.TryReadInt(5, out int x) && x == 0
+                && spell.TryReadInt(6, out int y) && y == 0
+                && spell.TryReadInt(7, out int z) && z == 0;
+        }
 
         static bool SpawnItem(Character target, ItemSpell spell)
         {

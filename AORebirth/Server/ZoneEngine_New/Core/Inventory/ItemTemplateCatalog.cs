@@ -14,6 +14,7 @@ namespace ZoneEngine_New.Core.Inventory
     public sealed class ItemTemplateCatalog : IItemTemplateCatalog
     {
         private readonly Dictionary<int, ItemTemplate> _templates;
+        private readonly Dictionary<(int LowId, int HighId), int> _tradableLootEndpointRepairQualities;
 
         /// <summary>Loads item templates from GameData items.dat and validates optional nano metadata.</summary>
         public ItemTemplateCatalog(IGameData gameData, IZoneLogger logger)
@@ -22,7 +23,9 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(logger);
             string path = Path.Combine(gameData.RootPath, GameDataPaths.ItemsFileName);
             _templates = LoadItemsDat(path, out int loadedCount);
-            ItemBehaviorContent.ApplyNanoOverrides(gameData.RootPath, _templates);
+            ItemBehaviorContent behavior = ItemBehaviorContent.LoadForItemTemplates(gameData.RootPath);
+            behavior.ApplyNanoOverrides(_templates);
+            _tradableLootEndpointRepairQualities = behavior.ResolveTradableLootEndpointRepairs(_templates);
 
             logger.Info(string.Format(CultureInfo.InvariantCulture,
                 "Loaded {0} item templates from {1}", loadedCount, path));
@@ -31,6 +34,9 @@ namespace ZoneEngine_New.Core.Inventory
         }
 
         public IReadOnlyCollection<ItemTemplate> Templates => _templates.Values;
+
+        public bool IsTradableLootEndpointRepair(int lowId, int highId, int quality)
+            => _tradableLootEndpointRepairQualities.TryGetValue((lowId, highId), out int expected) && expected == quality;
 
         public bool TryGet(int aoid, out ItemTemplate template)
             => _templates.TryGetValue(aoid, out template!);

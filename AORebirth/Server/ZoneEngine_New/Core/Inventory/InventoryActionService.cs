@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.Inventory
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Entities;
+    using ZoneEngine_New.Core.Helpers;
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Modules;
     using ZoneEngine_New.Core.Network;
@@ -113,6 +114,94 @@ namespace ZoneEngine_New.Core.Inventory
                 player.OnEquipmentChanged(new EquipSlot(page.Identity.Type, slot.Instance));
             }
             return result;
+        }
+
+        /// <summary>Commits a one-item reward and its consumed source together before publishing either.</summary>
+        internal bool TryExchangeUsedItem(Player player, Identity slot, Item source, Item reward)
+        {
+            if (player.IsDead || !TryResolveStackSlot(player, slot, out Container sourcePage, out int sourceSlot, out Item current)
+                || !ReferenceEquals(current, source) || source.StackCount != 1 || InventoryMoveService.IsBagItem(source))
+                return false;
+
+            Container main = player.Inventory.Inventory;
+            Container destination = main;
+            int rewardSlot = FindExchangeRewardSlot(main, sourcePage, sourceSlot);
+            bool useOverflow = rewardSlot < 0;
+            if (useOverflow)
+            {
+                destination = player.Inventory.Overflow;
+                // Accept existing overflow capacity, but opening a package cannot evict another item.
+                rewardSlot = FindRetainedOverflowSlot(player);
+                if (rewardSlot < 0)
+                {
+                    ClientFeedback.Send(player, "Feedback_InventoryFull");
+                    return false;
+                }
+            }
+
+            bool isUnique = Trade.TradeRules.IsUnique(reward);
+            if (isUnique && Trade.TradeRules.WouldDuplicateUnique(player, reward.LowId, reward.HighId))
+            {
+                ClientFeedback.SendFormatted(player, ClientFeedback.AlreadyHaveUniqueItem, reward.Name);
+                return false;
+            }
+
+            var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
+            ItemInstanceRecord[] expectedSources = source.IsPersisted ? [source.ToRecord(sourcePage.Identity, sourceSlot, 1)] : [];
+            return TryCommit(player,
+                [new InventoryRowChange(source, graveyard, source.InstanceId, 1, Retired: true),
+                 new InventoryRowChange(reward, destination.Identity, rewardSlot, reward.StackCount)],
+                () => !player.IsDead && source.StackCount == 1
+                    && TryResolveStackSlot(player, slot, out Container stillOwned, out int stillAt, out Item occupant)
+                    && ReferenceEquals(stillOwned, sourcePage) && stillAt == sourceSlot && ReferenceEquals(occupant, source)
+                    && (useOverflow ? FindRetainedOverflowSlot(player) : FindExchangeRewardSlot(main, sourcePage, sourceSlot)) == rewardSlot
+                    && (!isUnique || !Trade.TradeRules.WouldDuplicateUnique(player, reward.LowId, reward.HighId)),
+                () =>
+                {
+                    if (!ReferenceEquals(sourcePage.Remove(sourceSlot), source) || !destination.Add(rewardSlot, reward))
+                        throw new InvalidOperationException("Validated item exchange slots changed.");
+                    source.StackCount = 0;
+                    player.Session?.Send(new CharacterActionMessage
+                    {
+                        Identity = player.Identity,
+                        Action = CharacterActionType.DeleteItem,
+                        Target = slot
+                    });
+                    if (useOverflow)
+                    {
+                        player.Inventory.NoteOverflowArrival(reward);
+                        OverflowGrants.Send(player, reward);
+                        OverflowGrants.SendWindow(player);
+                    }
+                    else
+                    {
+                        player.Session?.Send(new AddTemplateMessage
+                        {
+                            Identity = player.Identity,
+                            LowId = reward.LowId,
+                            HighId = reward.HighId,
+                            Quality = reward.Quality,
+                            Count = reward.StackCount
+                        });
+                    }
+                    ModuleHooks.ItemMoved(player, source, ItemPlaces.Of(sourcePage), ModuleHooks.Place(ItemPlaceKind.Destroyed), 1);
+                    ModuleHooks.ItemMoved(player, reward, ModuleHooks.Place(ItemPlaceKind.None), ItemPlaces.Of(destination));
+                }, expectedSources: expectedSources);
+        }
+
+        static int FindRetainedOverflowSlot(Player player)
+            => player.Inventory.Overflow.Content.Count < OverflowGrants.Capacity(player)
+                ? player.Inventory.Overflow.FindFreeSlot() : -1;
+
+        static int FindExchangeRewardSlot(Container main, Container source, int sourceSlot)
+        {
+            // AddTemplate lands in the client's first free main slot. Removing the source can free that slot.
+            for (int slot = main.Offset; slot < main.Offset + main.Capacity; slot++)
+            {
+                if ((ReferenceEquals(main, source) && slot == sourceSlot) || !main.Content.ContainsKey(slot))
+                    return main.IsReserved(slot) ? -1 : slot;
+            }
+            return -1;
         }
 
         public bool TrySplit(Player player, Identity slot, int expectedInstanceId, int amount)
