@@ -756,6 +756,20 @@ namespace ZoneEngine_New.Core.Inventory
         /// <summary>SpawnItem Flags: RelX/Y/Z is a playfield position, not an offset from the user.</summary>
         const int SpawnItemAbsolutePosition = 4;
 
+        internal static bool TryReadInventoryExchangeReward(ItemSpell spell, out string hash, out int quality)
+        {
+            hash = string.Empty;
+            quality = 0;
+            return spell.ArgumentCount == 8 && spell.TryReadString(0, out hash) && hash.Length != 0
+                && spell.TryReadInt(1, out quality) && quality > 0
+                && spell.TryReadInt(2, out int minimumQuality) && minimumQuality == 0
+                && spell.TryReadInt(3, out int lifetime) && lifetime == 0
+                && spell.TryReadInt(4, out int flags) && (flags & SpawnItemIntoInventory) != 0
+                && spell.TryReadInt(5, out int x) && x == 0
+                && spell.TryReadInt(6, out int y) && y == 0
+                && spell.TryReadInt(7, out int z) && z == 0;
+        }
+
         static bool SpawnItem(Character target, ItemSpell spell)
         {
             if (!spell.TryReadString(0, out string hash) || hash.Length == 0)

@@ -121501,7 +121501,10 @@
     "Templates": [
       214976,
       229949
-    ]
+    ],
+    "CorpseLoot": {
+      "RollQualityWithinRange": true
+    }
   },
   "CTBJ": {
     "Templates": [
@@ -137112,7 +137115,10 @@
     "Templates": [
       214940,
       229944
-    ]
+    ],
+    "CorpseLoot": {
+      "RollQualityWithinRange": true
+    }
   },
   "DISF": {
     "Templates": [
@@ -167715,7 +167721,10 @@
     "Templates": [
       214942,
       229946
-    ]
+    ],
+    "CorpseLoot": {
+      "RollQualityWithinRange": true
+    }
   },
   "ENPM": {
     "Templates": [
@@ -199932,7 +199941,10 @@
     "Templates": [
       214975,
       229948
-    ]
+    ],
+    "CorpseLoot": {
+      "RollQualityWithinRange": true
+    }
   },
   "FUOC": {
     "Templates": [
@@ -320824,6 +320836,28 @@
       245213
     ]
   },
+  "LGPBOX": {
+    "Children": [
+      "LGPESH",
+      "LGPEDP",
+      "LGPEBP"
+    ]
+  },
+  "LGPESH": {
+    "Templates": [
+      245594
+    ]
+  },
+  "LGPEDP": {
+    "Templates": [
+      245596
+    ]
+  },
+  "LGPEBP": {
+    "Templates": [
+      245658
+    ]
+  },
   "LGPE": {
     "Templates": [
       245594,
@@ -380678,7 +380712,10 @@
   "NIJH": {
     "Templates": [
       245607
-    ]
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 875
+    }
   },
   "NIJJ": {
     "Templates": [
@@ -382026,7 +382063,10 @@
     "Templates": [
       245605,
       245606
-    ]
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 875
+    }
   },
   "NJJR": {
     "Templates": [
@@ -421971,8 +422011,7 @@
   },
   "OVOF": {
     "Templates": [
-      245860,
-      260684
+      245860
     ]
   },
   "OVOI": {
@@ -431897,7 +431936,7 @@
       "A7MJ",
       "V4ID",
       "4SR8",
-      "SDSH"
+      "LGPBOX"
     ]
   },
   "PEAD": {
@@ -445309,7 +445348,10 @@
     "Templates": [
       214941,
       229945
-    ]
+    ],
+    "CorpseLoot": {
+      "RollQualityWithinRange": true
+    }
   },
   "POBI": {
     "Templates": [
@@ -539167,8 +539209,7 @@
   },
   "SUOS": {
     "Templates": [
-      245858,
-      260685
+      245858
     ]
   },
   "SUOT": {
@@ -603353,7 +603394,10 @@
     "Templates": [
       214974,
       229947
-    ]
+    ],
+    "CorpseLoot": {
+      "RollQualityWithinRange": true
+    }
   },
   "VINS": {
     "Children": [

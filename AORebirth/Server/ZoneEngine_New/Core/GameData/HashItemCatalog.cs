@@ -82,6 +82,13 @@ namespace ZoneEngine_New.Core.GameData
                 if (string.IsNullOrEmpty(hash) || pair.Value == null)
                     continue;
 
+                CorpseLootSettings? corpseLoot = pair.Value.CorpseLoot;
+                if (corpseLoot != null && (pair.Value.Children is { Length: > 0 } || pair.Value.SpawnAll
+                    || pair.Value.EquipmentLoot != null || pair.Value.EquipmentLootOnly
+                    || pair.Value.Templates is not { Length: > 0 } || Array.Exists(pair.Value.Templates, id => id <= 0)
+                    || corpseLoot.AcceptanceBasisPoints is < 0 or > HashInstance.FullAcceptanceBasisPoints))
+                    throw new FormatException("Invalid corpse loot family: " + hash);
+
                 if (pair.Value.EquipmentLoot != null)
                     continue;
 
@@ -112,7 +119,12 @@ namespace ZoneEngine_New.Core.GameData
                 if (ids.Count == 0)
                     continue;
 
-                (pair.Value.EquipmentLootOnly ? equipmentOnly : instances).Add(hash, new HashInstance(hash, ids.ToArray()));
+                var family = new HashInstance(hash, ids.ToArray())
+                {
+                    CorpseAcceptanceBasisPoints = corpseLoot?.AcceptanceBasisPoints ?? HashInstance.FullAcceptanceBasisPoints,
+                    RollCorpseQualityWithinRange = corpseLoot?.RollQualityWithinRange ?? false
+                };
+                (pair.Value.EquipmentLootOnly ? equipmentOnly : instances).Add(hash, family);
             }
 
             var catalog = new HashItemCatalog(categories, instances, random, spawnAll) { _equipmentOnly = equipmentOnly };
@@ -588,6 +600,15 @@ namespace ZoneEngine_New.Core.GameData
             public bool EquipmentLootOnly { get; set; }
 
             public Dictionary<string, EquipmentLootSettings>? EquipmentLoot { get; set; }
+
+            public CorpseLootSettings? CorpseLoot { get; set; }
+        }
+
+        sealed class CorpseLootSettings
+        {
+            public int AcceptanceBasisPoints { get; set; } = HashInstance.FullAcceptanceBasisPoints;
+
+            public bool RollQualityWithinRange { get; set; }
         }
 
         sealed class EquipmentLootSettings

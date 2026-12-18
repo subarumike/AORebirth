@@ -63,6 +63,8 @@ namespace ZoneEngine_New.Core.Inventory
 
         public int HighId { get; init; }
 
+        // Legacy loot keeps its original database endpoints for exact-row transaction guards.
+        internal (int LowId, int HighId)? StoredTemplatePair { get; set; }
         public int Quality { get; init; }
 
         public int StackCount { get; set; } = 1;
@@ -157,7 +159,9 @@ namespace ZoneEngine_New.Core.Inventory
                 InstanceId = InstanceId, ContainerType = (int)container.Type,
                 ContainerInstance = container.Instance, ContainerPlacement = placement,
                 ItemType = ResolvedItemType,
-                LowId = LowId, HighId = HighId, Quality = Quality, StackCount = count, Source = Source
+                LowId = StoredTemplatePair?.LowId ?? LowId,
+                HighId = StoredTemplatePair?.HighId ?? HighId,
+                Quality = Quality, StackCount = count, Source = Source
             };
 
         /// <summary>True when the item's Can stat includes all of <paramref name="flags"/>.</summary>

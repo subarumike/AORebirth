@@ -162,7 +162,7 @@ namespace ZoneEngine_New.Core.Entities
                     (int minQuality, int maxQuality) = QualityWindow(
                         level, entry.LevelMod > 0 ? entry.LevelMod : qualityVariancePercent);
                     minter.RollSpawnIds(
-                        entry.Hash, minQuality, maxQuality, random.Next(minQuality, maxQuality + 1), spawned);
+                        entry.Hash, minQuality, maxQuality, random.Next(minQuality, maxQuality + 1), spawned, random);
                     for (int i = 0; i < spawned.Count; i++)
                     {
                         if (into.Count - start >= capacity)

@@ -221,7 +221,18 @@
       "OverrideTextureId": 302715
     }
   ],
+  "TradableLootEndpointRepairs": [
+    {
+      "LowId": 245858,
+      "HighId": 260685
+    },
+    {
+      "LowId": 245860,
+      "HighId": 260684
+    }
+  ],
   "Provenance": [
+    "Merlin corpse loot historically paired two entries at the same QL. The longer-standing tradable template is the single intended endpoint for the exact mixed pair. Original NoDrop variants retain their own flags and identities.",
     "Permanent passage-item bindings preserved from the former InventoryActionService compiled bridge.",
     "Package content preserved from capture 20260806-rabbit and existing durable transactional grant behavior.",
     "Vital item bindings and restoration curves preserved from the former explicit Legacy specialization; item Hit/LockSkill records remain authoritative when present.",

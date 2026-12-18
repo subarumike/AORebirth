@@ -32,6 +32,7 @@ public sealed class ItemBehaviorContent
     public WornMeshOverrideContent[] WornMeshOverrides { get; set; } = [];
     public NanoStackingOverrideContent[] NanoStackingOverrides { get; set; } = [];
     public HolderProcContent[] HolderProcs { get; set; } = [];
+    public TradableLootEndpointRepair[] TradableLootEndpointRepairs { get; set; } = [];
     public string[] Provenance { get; set; } = [];
 
     public static ItemBehaviorContent Load(string? gameDataRoot = null)
@@ -80,16 +81,34 @@ public sealed class ItemBehaviorContent
             || result.HolderProcs.Any(row => row == null || row.BuffId <= 0 || row.ProcId <= 0)
             || result.HolderProcs.DistinctBy(row => (row.BuffId, row.ProcId)).Count() != result.HolderProcs.Length)
             throw new InvalidDataException("Invalid or ambiguous holder proc registration.");
+        if (result.TradableLootEndpointRepairs == null
+            || result.TradableLootEndpointRepairs.Any(row => row == null || row.LowId <= 0 || row.HighId <= 0 || row.LowId == row.HighId)
+            || result.TradableLootEndpointRepairs.DistinctBy(row => (row.LowId, row.HighId)).Count()
+                != result.TradableLootEndpointRepairs.Length)
+            throw new InvalidDataException("Invalid or ambiguous tradable loot endpoint repair.");
         return result;
     }
 
-    internal static void ApplyNanoOverrides(string gameDataRoot, IReadOnlyDictionary<int, ItemTemplate> templates)
+    internal static ItemBehaviorContent LoadForItemTemplates(string gameDataRoot)
+        => File.Exists(Path.Combine(gameDataRoot, FileName)) ? Load(gameDataRoot) : new();
+
+    internal Dictionary<(int LowId, int HighId), int> ResolveTradableLootEndpointRepairs(
+        IReadOnlyDictionary<int, ItemTemplate> templates)
     {
-        if (File.Exists(Path.Combine(gameDataRoot, FileName)))
-            Load(gameDataRoot).ApplyNanoOverrides(templates);
+        var qualities = new Dictionary<(int LowId, int HighId), int>();
+        foreach (TradableLootEndpointRepair repair in TradableLootEndpointRepairs)
+        {
+            if (!templates.TryGetValue(repair.LowId, out ItemTemplate? low)
+                || !templates.TryGetValue(repair.HighId, out ItemTemplate? high)
+                || low.Quality <= 0 || low.Quality != high.Quality || low.Name != high.Name || low.ItemType != high.ItemType
+                || (low.Flags & (int)ItemFlags.NoDrop) != 0 || high.Flags != (low.Flags | (int)ItemFlags.NoDrop))
+                throw new InvalidDataException($"Tradable loot endpoint repair {repair.LowId}/{repair.HighId} expects matching tradable and NoDrop templates.");
+            qualities.Add((repair.LowId, repair.HighId), low.Quality);
+        }
+        return qualities;
     }
 
-    void ApplyNanoOverrides(IReadOnlyDictionary<int, ItemTemplate> templates)
+    internal void ApplyNanoOverrides(IReadOnlyDictionary<int, ItemTemplate> templates)
     {
         foreach (NanoStackingOverrideContent value in NanoStackingOverrides)
         {
@@ -141,6 +160,8 @@ public sealed class ItemBehaviorContent
         return true;
     }
 }
+
+public sealed record TradableLootEndpointRepair(int LowId, int HighId);
 
 public sealed class FistWeaponContent
 {

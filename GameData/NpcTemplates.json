@@ -4006152,7 +4006152,13 @@
         "LootTable": [
           {
             "Chance": 100,
-            "Hash": "ARSWYY",
+            "Hash": "RAFA",
+            "LevelMod": 100,
+            "Repeats": 3
+          },
+          {
+            "Chance": 100,
+            "Hash": "BAOX",
             "LevelMod": 100,
             "Repeats": 1
           },
@@ -4762842,7 +4762848,13 @@
         "LootTable": [
           {
             "Chance": 100,
-            "Hash": "AREDHU",
+            "Hash": "XAWH",
+            "LevelMod": 100,
+            "Repeats": 3
+          },
+          {
+            "Chance": 100,
+            "Hash": "IICH",
             "LevelMod": 100,
             "Repeats": 1
           },

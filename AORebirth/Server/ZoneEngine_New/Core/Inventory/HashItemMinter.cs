@@ -309,6 +309,15 @@ namespace ZoneEngine_New.Core.Inventory
             int maxQuality,
             int rolledQuality,
             List<(int LowId, int HighId, int Quality)> into)
+            => RollSpawnIds(hash, minQuality, maxQuality, rolledQuality, into, corpseRandom: null);
+
+        internal void RollSpawnIds(
+            string hash,
+            int minQuality,
+            int maxQuality,
+            int rolledQuality,
+            List<(int LowId, int HighId, int Quality)> into,
+            Random? corpseRandom)
         {
             ArgumentNullException.ThrowIfNull(into);
             if (string.IsNullOrEmpty(hash))
@@ -324,11 +333,29 @@ namespace ZoneEngine_New.Core.Inventory
             for (int i = 0; i < instances.Count; i++)
             {
                 // A leaf listed directly is not filtered by the pick above.
-                FamilySpan span = GetFamilySpan(instances[i]);
+                HashInstance family = instances[i];
+                FamilySpan span = GetFamilySpan(family);
                 if (!span.AllTemplatesPresent || span.Min > span.Max || (!span.Special && (span.Max < min || span.Min > max)))
                     continue;
 
-                if (TryRollIdsFor(instances[i], Math.Clamp(roll, span.Min, span.Max), out int lowId, out int highId, out int quality))
+                int requestedQuality = Math.Clamp(roll, span.Min, span.Max);
+                if (corpseRandom != null)
+                {
+                    // An unaccepted ticket produces no item. The other categories keep their original chances.
+                    if (family.CorpseAcceptanceBasisPoints < HashInstance.FullAcceptanceBasisPoints
+                        && corpseRandom.Next(HashInstance.FullAcceptanceBasisPoints) >= family.CorpseAcceptanceBasisPoints)
+                        continue;
+
+                    if (family.RollCorpseQualityWithinRange)
+                    {
+                        int low = Math.Max(min, span.Min);
+                        int high = Math.Min(max, span.Max);
+                        if (low < high)
+                            requestedQuality = corpseRandom.Next(low, high + 1);
+                    }
+                }
+
+                if (TryRollIdsFor(family, requestedQuality, out int lowId, out int highId, out int quality))
                     into.Add((lowId, highId, quality));
             }
         }
