@@ -945,7 +945,7 @@ internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletion
         Assert.AreEqual(row.AssignedAtUtcTicks, request.AssignedAtUtcTicks);
         Assert.AreEqual(row.DefinitionJson, request.ExpectedDefinitionJson);
         Assert.AreEqual(row.AcgBuildingGeneratorJson, request.ExpectedAcgBuildingGeneratorJson);
-        var stage = Rewards.Values.Single(reward => reward.QuestId == row.QuestId);
+        var stage = Rewards.Values.Single(reward => reward.CharacterId == CharacterId && reward.QuestId == row.QuestId);
         if (stage.Status == MissionRewardStatus.Applied)
             return ObjectiveResult(CharacterQuestCompletionStatus.AlreadyApplied);
 

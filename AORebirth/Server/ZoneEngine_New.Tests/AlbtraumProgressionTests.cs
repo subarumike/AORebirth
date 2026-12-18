@@ -4,6 +4,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 using AORebirth.Enums;
 using AORebirth.Interfaces.Persistence.Missions;
@@ -18,6 +19,7 @@ using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Knubot;
 using ZoneEngine_New.Core.MessageHandlers;
@@ -38,7 +40,11 @@ using Vector3 = AORebirth.Core.Vector.Vector3;
 public sealed class AlbtraumProgressionTests
 {
     [TestMethod]
-    public void Eligible_team_earns_the_bomb_and_profession_reward_in_isolated_Albtraum()
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(3)]
+    public void Eligible_team_earns_the_bomb_and_profession_reward_in_isolated_Albtraum(int previousKills)
     {
         const int infernoId = 4005, albtraumId = 4337;
         var gameData = RequirementMaskTests.Data;
@@ -100,6 +106,8 @@ public sealed class AlbtraumProgressionTests
         NpcCharacter outside = PlaceContact(inferno, "THOH");
         Choose(leader, outside, "Start or resume Finding answers.");
         Choose(other, outside, "Start or resume Finding answers.");
+        if (previousKills == 0)
+            Choose(partner, outside, "Start or resume Finding answers.");
         ItemSpell entrance = Portal(infernoId, FunctionType.TeleportProxy2);
         ItemSpell exit = Portal(albtraumId, FunctionType.LineTeleport);
         Travel(leader, entrance, first);
@@ -116,34 +124,178 @@ public sealed class AlbtraumProgressionTests
             ("VRXD", "SKEE", 4, 260654), ("AQSN", "KGBP", 12, 260653),
             ("6WZE", "SHWN", 15, 260652), ("ACSQ", "VAHO", 20, 260655)
         ];
+        Corpse? ordinaryCorpse = null;
+        HashSpawnPoint? pendingRespawn = null;
         foreach (var objective in hunt)
         {
             foreach (var point in ordinary.Where(row => row.HashText == objective.Hash).Take(objective.Count))
-                Defeat(Warm(first, leader, point), leader, partner);
+            {
+                var actor = Warm(first, leader, point);
+                Assert.IsTrue(first.GetRequiredService<HashSpawnSystem>().TryGetSpawnPoint(actor, out pendingRespawn));
+                ordinaryCorpse = Defeat(actor, leader, partner);
+            }
             CheckQuest(leader, objective.Quest, QuestState.Completed);
             Assert.HasCount(1, Slots(objective.Sample));
             Assert.AreEqual(0, quests.GetLog(other).Quests[objective.Quest].Progress);
         }
 
+        var survivingPoint = ordinary.Last(row => row.HashText == "VAHO");
+        var ordinarySurvivor = Warm(first, partner, survivingPoint);
+        var otherSurvivor = Warm(second, other, survivingPoint);
+        var pendingDeath = Warm(first, partner, ordinary.Last(row => row.HashText == "SKEE"));
+        Assert.IsTrue(first.GetRequiredService<HashSpawnSystem>().TryGetSpawnPoint(pendingDeath, out var dyingPoint));
+        fixture.Owner(first, () =>
+        {
+            Stand(first, pendingDeath.Position, leader, partner);
+            Assert.IsTrue(pendingDeath.ApplyDamage(leader, pendingDeath.Stats.GetOrZero(CharacterStat.Health), HitType.Normal));
+            Stand(first, ordinarySurvivor.Position, partner);
+            clock.Advance(TimeSpan.FromSeconds(9));
+            first.GetRequiredService<SpawnService>().TickEquipmentDeathSpawns();
+        });
+        Assert.IsFalse(pendingRespawn!.Retired);
+        Assert.IsTrue(pendingRespawn.NextSpawnTime > clock.UtcDateTime);
+        var children = Npcs(first).Where(npc => npc.SpawnHash is "VNSI" or "VOHR").ToArray();
+        CollectionAssert.AreEquivalent(new[] { "VNSI", "VOHR" }, children.Select(npc => npc.SpawnHash).Distinct().ToArray());
         Travel(leader, exit, inferno);
         Exchange(outside, "Hand in the four samples.", hunt.Select(objective => objective.Sample));
         CheckQuest(leader, "QJ6Q", QuestState.Completed);
         Travel(leader, entrance, first);
         Choose(leader, contact, "Continue preparing for the final battle.");
         CheckQuest(leader, "R0A7", QuestState.Active);
-        Choose(leader, contact, "Locate the component bosses.");
-        Assert.HasCount(3, Npcs(first).Where(npc => npc.SpawnSource == SpawnSource.QuestEncounter));
-        Assert.IsEmpty(Npcs(second).Where(npc => npc.SpawnSource == SpawnSource.QuestEncounter));
 
         (string Hash, int Item)[] components = [("ABME", 260525), ("ABWD", 260526), ("ABOH", 260527)];
+        NpcCharacter[] LivingBosses(Playfield field) => Npcs(field)
+            .Where(npc => !npc.IsDead && components.Any(component => component.Hash == npc.SpawnHash)).ToArray();
+        NpcCharacter[] original = LivingBosses(first);
+        Assert.HasCount(3, original);
+        var wings = original.Single(npc => npc.SpawnHash == "ABWD");
+        var horror = original.Single(npc => npc.SpawnHash == "ABOH");
+        var eremite = original.Single(npc => npc.SpawnHash == "ABME");
+        var wingsSpawn = (wings.Position.x, wings.Position.y, wings.Position.z);
+        var horrorSpawn = (horror.Position.x, horror.Position.y, horror.Position.z);
+        var eremiteSpawn = (eremite.Position.x, eremite.Position.y, eremite.Position.z);
+        short wingsScale = wings.BuildSpawnMessage().MonsterScale;
+        bool ordinaryCleared = ordinarySurvivor.Playfield == null
+            && !Npcs(first).Any(npc => !npc.IsDead && hunt.Any(objective => objective.Hash == npc.SpawnHash));
+        var corpses = new List<(string Hash, Corpse Corpse)>();
+        foreach (var boss in original.Take(previousKills))
+            corpses.Add((boss.SpawnHash, Defeat(boss, leader, partner)));
+        var survivor = previousKills == 1 ? original[1] : null;
+        int injuredHealth = 0;
+        if (survivor != null)
+        {
+            fixture.Owner(first, () =>
+            {
+                Stand(first, survivor.Position, leader, partner);
+                int initialHealth = survivor.Stats.GetOrZero(CharacterStat.Health);
+                Assert.IsFalse(survivor.ApplyDamage(leader, 1_000, HitType.Normal));
+                injuredHealth = survivor.Stats.GetOrZero(CharacterStat.Health);
+                Assert.AreEqual(initialHealth - 1_000, injuredHealth);
+            });
+            Assert.IsFalse(survivor.IsDead);
+        }
+        Choose(leader, contact, "Locate the component bosses.", replayAnswer: true);
+        NpcCharacter[] renewed = LivingBosses(first);
+        if (survivor != null)
+            Assert.AreEqual(injuredHealth, survivor.Stats.GetOrZero(CharacterStat.Health));
+        Console.WriteLine($"Ordinary cleared={ordinaryCleared}; minibosses 3 -> {3 - previousKills} -> {renewed.Length}; "
+            + $"Wings {wingsSpawn} scale={wingsScale}; Horror {horrorSpawn}; Eremite {eremiteSpawn}");
+        Assert.IsTrue(ordinaryCleared && renewed.Length == 6 - previousKills
+            && Math.Abs(wingsSpawn.x - 335.6) < 0.01 && Math.Abs(wingsSpawn.z - 434.2) < 0.01
+            && Math.Abs(horrorSpawn.x - 204.6) < 0.01 && Math.Abs(horrorSpawn.z - 286) < 0.01
+            && wingsScale == 230, "Albtraum transition, repeat, placement and scale evidence above.");
+        Assert.AreEqual(452d, eremiteSpawn.x, 0.01);
+        Assert.AreEqual(295d, eremiteSpawn.z, 0.01);
+        var encounter = gameData.GetPlayfieldNpcs(albtraumId).QuestEncounters.Single(row => row.Key == "BombComponents");
+        CollectionAssert.AreEqual(new[] { 335.6f, 30f, 434.2f }, encounter.Actors.Single(actor => actor.Hash == "ABWD").Position);
+        CollectionAssert.AreEqual(new[] { 204.6f, 37.7f, 286f }, encounter.Actors.Single(actor => actor.Hash == "ABOH").Position);
+        foreach (var boss in original.Concat(renewed).Distinct())
+            if (!boss.IsDead)
+                AssertCombatPlacement(boss);
+        Assert.IsTrue(original.Skip(previousKills).All(renewed.Contains));
+        Assert.AreEqual(renewed.Length, renewed.Select(boss => boss.Identity).Distinct().Count());
+        Assert.AreSame(second, otherSurvivor.Playfield);
+        Assert.AreSame(first, contact.Playfield);
+        var registry = first.GetRequiredService<DynelRegistry>();
+        Assert.IsTrue(registry.Dynels().Contains(ordinaryCorpse!));
+        Assert.IsTrue(children.All(npc => ReferenceEquals(npc.Playfield, first)));
+        Assert.AreEqual(DateTime.MaxValue, pendingRespawn.NextSpawnTime);
+        Assert.IsTrue(pendingRespawn.Retired);
+        fixture.Owner(first, () => pendingDeath.Tick(Character.CorpseSwapDelayMilliseconds / 1000d));
+        Assert.IsTrue(registry.Dynels().OfType<Corpse>().Any(corpse => corpse.Owner == pendingDeath.Identity));
+        Assert.IsTrue(dyingPoint.Retired);
+        Assert.AreEqual(DateTime.MaxValue, dyingPoint.NextSpawnTime);
+        Assert.IsEmpty(LivingBosses(second));
+
+        if (previousKills == 1)
+        {
+            Travel(leader, exit, inferno);
+            Travel(leader, entrance, first);
+            var prior = (ZoneSession)leader.Session!;
+            fixture.Owner(first, () =>
+            {
+                leader.EnterLinkDead(TimeSpan.FromMinutes(2));
+                leader.QuestLog = null;
+            });
+            Assert.AreEqual(SessionState.InPlay, fixture.ReconnectFromInbound(first, leader).State);
+            Assert.AreNotSame(prior, leader.Session);
+            fixture.Owner(first, () => quests.Restore(leader));
+            CheckQuest(leader, "R0A7", QuestState.Active);
+            Assert.IsNull(WarmIfAvailable(first, leader, survivingPoint));
+            CollectionAssert.AreEquivalent(renewed, LivingBosses(first));
+        }
+
+        foreach (var boss in renewed)
+            corpses.Add((boss.SpawnHash, Defeat(boss, leader, partner)));
         foreach (var component in components)
         {
-            var boss = Npcs(first).Single(npc => npc.SpawnHash == component.Hash);
-            var corpse = Defeat(boss, leader, partner);
-            Assert.IsFalse(corpse.TryUse(other));
-            Assert.HasCount(4, corpse.Loot.EnumerateSlots().Where(slot => slot.Value.LowId == component.Item));
-            Take(corpse, leader, component.Item);
+            var matching = corpses.Where(pair => pair.Hash == component.Hash).Select(pair => pair.Corpse).ToArray();
+            Assert.HasCount(2, matching);
+            foreach (var corpse in matching)
+            {
+                Assert.IsFalse(corpse.TryUse(other));
+                Assert.HasCount(4, corpse.Loot.EnumerateSlots().Where(slot => slot.Value.LowId == component.Item));
+                if (component.Hash == "ABWD")
+                {
+                    var published = (CorpseFullUpdateMessage)corpse.BuildSpawnMessage();
+                    Assert.AreEqual(230u, published.Stats.Single(stat => stat.Value1 == CharacterStat.Scale).Value2);
+                }
+            }
+            if (previousKills == 1)
+                Take(matching[0], leader, component.Item);
         }
+
+        if (previousKills == 0)
+        {
+            foreach (var objective in hunt)
+                CheckQuest(partner, objective.Quest, QuestState.Completed);
+            Travel(partner, exit, inferno);
+            Exchange(outside, "Hand in the four samples.", hunt.Select(objective => objective.Sample), player: partner);
+            Travel(partner, entrance, first);
+            Choose(partner, contact, "Continue preparing for the final battle.");
+            CheckQuest(partner, "R0A7", QuestState.Active);
+            var partnerWave = LivingBosses(first);
+            Assert.HasCount(3, partnerWave);
+            foreach (var boss in partnerWave)
+                Defeat(boss, leader, partner);
+
+            Action leaderAnswer = null!, partnerAnswer = null!;
+            fixture.Owner(first, () =>
+            {
+                leaderAnswer = OpenAnswer(first, leader, contact, "Locate the component bosses.");
+                partnerAnswer = OpenAnswer(first, partner, contact, "Locate the component bosses.");
+            });
+            SubmitConcurrently(first, leaderAnswer, partnerAnswer);
+            var concurrentWaves = LivingBosses(first);
+            Assert.HasCount(6, concurrentWaves);
+            Assert.AreEqual(6, concurrentWaves.Select(boss => boss.Identity).Distinct().Count());
+            Assert.IsTrue(components.All(component => concurrentWaves.Count(boss => boss.SpawnHash == component.Hash) == 2));
+            Assert.IsEmpty(LivingBosses(second));
+            Console.WriteLine("Two eligible players requested concurrently after a full clear and received six distinct bosses.");
+        }
+
+        if (previousKills != 1)
+            return;
 
         Travel(leader, exit, inferno);
         int credits = leader.Stats.GetOrZero(CharacterStat.Cash);
@@ -157,6 +309,10 @@ public sealed class AlbtraumProgressionTests
         Assert.AreEqual(3, leader.Inventory.Inventory.Content[outsideBomb].StackCount);
 
         Travel(leader, entrance, first);
+        Assert.IsFalse(Offers(leader, contact).Contains("Locate the component bosses."));
+        Assert.IsNull(WarmIfAvailable(first, leader, survivingPoint));
+        Assert.IsNull(WarmIfAvailable(first, leader, ordinary.First(row => row.HashText == "KGBP")));
+        Assert.IsEmpty(LivingBosses(first));
         Choose(leader, contact, "I have the Novictum Bomb.");
         CheckQuest(leader, "B7KT", QuestState.Active);
         Choose(leader, contact, "I am ready to confront the Keeper.");
@@ -187,6 +343,7 @@ public sealed class AlbtraumProgressionTests
         Assert.AreNotSame(allowReconnect, leader.Session);
         fixture.Owner(first, () => quests.Restore(leader));
         CheckQuest(leader, "B7KT", QuestState.Active);
+        Assert.IsNull(WarmIfAvailable(first, leader, survivingPoint));
 
         fixture.Owner(first, () =>
         {
@@ -230,6 +387,21 @@ public sealed class AlbtraumProgressionTests
         }
 
         Assert.IsEmpty(Slots(260523));
+        // Earn a replacement from a second set of actually looted parts after the first bomb is spent.
+        foreach (var component in components)
+            Take(corpses.Last(pair => pair.Hash == component.Hash).Corpse, leader, component.Item);
+        Travel(leader, exit, inferno);
+        Choose(leader, outside, "I need a replacement Novictum Bomb.");
+        CheckQuest(leader, "B7BR", QuestState.Active);
+        int replacementCredits = leader.Stats.GetOrZero(CharacterStat.Cash);
+        Exchange(outside, "Hand in replacement bomb components.", components.Select(component => component.Item));
+        CheckQuest(leader, "B7BR", QuestState.Completed);
+        Assert.AreEqual(replacementCredits, leader.Stats.GetOrZero(CharacterStat.Cash));
+        Assert.HasCount(1, Slots(260523));
+        Assert.AreEqual(3, leader.Inventory.Inventory.Content[Slots(260523).Single()].StackCount);
+        Travel(leader, entrance, first);
+        CheckQuest(leader, "B7KT", QuestState.Active);
+        Assert.IsEmpty(LivingBosses(first));
         Corpse keeperCorpse = Defeat(keeper, leader, partner);
         CheckQuest(leader, "B7KT", QuestState.Completed);
         CheckQuest(leader, "NVMW", QuestState.Active);
@@ -241,10 +413,12 @@ public sealed class AlbtraumProgressionTests
         // The team can recover from a missed corpse without a new journal or bomb reward.
         Travel(leader, exit, inferno);
         Travel(partner, exit, inferno);
+        Assert.IsFalse(fixture.Manager.CanTransferToRaid(first.Identity.Instance, leader, inferno));
         Travel(leader, entrance, fresh);
         Travel(partner, entrance, fresh);
         CheckQuest(leader, "NVMW", QuestState.Active);
         NpcCharacter freshContact = Warm(fresh, leader, ordinary.Single(row => row.HashText == "TWOO"));
+        Assert.AreSame(fresh, Warm(fresh, partner, survivingPoint).Playfield);
         Choose(leader, freshContact, "I need more Phobia Beads.");
         NpcCharacter freshKeeper = Npcs(fresh).Single(npc => npc.SpawnHash == "ABKT");
         Corpse freshCorpse = Defeat(freshKeeper, leader, partner);
@@ -299,10 +473,10 @@ public sealed class AlbtraumProgressionTests
             Playfield result = fixture.World(id, templates, items, resourceId: resource, authoredData: gameData,
                 configure: services => services.AddSingleton(quests).AddSingleton<IItemBuilder>(items)
                     .AddSingleton<IItemTemplateCatalog>(templates).AddSingleton<IInventoryRepository>(inventoryRepository)
-                    .AddSingleton(fixture.Flush), clock: clock);
+                    .AddSingleton(fixture.Flush), clock: clock, deathEventRandom: new Random(43));
             if (resource == albtraumId)
             {
-                var spawns = new HashSpawnSystem(result, result.GetRequiredService<SpawnService>(), gameData, logger, clock: clock);
+                var spawns = result.GetRequiredService<HashSpawnSystem>();
                 fixture.Owner(result, () => spawns.Initialize(result.GetRequiredService<PlayfieldLocality>()));
             }
             return result;
@@ -357,6 +531,10 @@ public sealed class AlbtraumProgressionTests
         }
 
         NpcCharacter Warm(Playfield field, Player player, AORebirth.Core.GameData.PlayfieldSpawnEntry point)
+            => WarmIfAvailable(field, player, point)
+                ?? throw new AssertFailedException("Canonical placement " + point.HashText + " " + logger.LastError);
+
+        NpcCharacter? WarmIfAvailable(Playfield field, Player player, AORebirth.Core.GameData.PlayfieldSpawnEntry point)
         {
             var at = new Vector3(point.Position[0], point.Position[1], point.Position[2]);
             // A real spawn can occupy another point in the placement radius or settle on the collision surface.
@@ -372,8 +550,23 @@ public sealed class AlbtraumProgressionTests
                     picked = Npcs(field).FirstOrDefault(npc => !npc.IsDead && npc.SpawnPointKey == placement);
                 }
             });
-            Assert.IsNotNull(picked, "Canonical placement " + placement + " " + logger.LastError);
-            return picked!;
+            return picked;
+        }
+
+        void AssertCombatPlacement(NpcCharacter actor)
+        {
+            fixture.Owner(first, () =>
+            {
+                Assert.IsTrue(first.HasCollision);
+                Assert.IsTrue(first.TrySnapFeetToFloor(actor.Position, out var floor));
+                Assert.AreEqual(actor.Position.y, floor.y, 0.1);
+                var position = new Vector3(actor.Position.x + 1d, actor.Position.y, actor.Position.z);
+                Assert.IsTrue(first.TrySnapFeetToFloor(position, out var feet));
+                Stand(first, feet, leader, partner);
+                Assert.IsTrue(first.GetRequiredService<PlayfieldLocality>().IsVisibleTo(actor, leader));
+                Assert.IsTrue(actor.HasLineOfSightTo(leader));
+                Assert.IsTrue(CombatRules.CanAttack(leader, actor));
+            });
         }
 
         Corpse Defeat(NpcCharacter npc, Player attacker, Player teammate)
@@ -394,6 +587,7 @@ public sealed class AlbtraumProgressionTests
         {
             fixture.Owner(player.Playfield!, () =>
             {
+                Stand(player.Playfield!, corpse.Position, player);
                 Assert.IsTrue(corpse.TryUse(player));
                 var loot = corpse.Loot.EnumerateSlots().First(entry => entry.Value.LowId == template);
                 int free = player.Inventory.Inventory.FindFreeSlot();
@@ -434,44 +628,90 @@ public sealed class AlbtraumProgressionTests
             Assert.AreEqual(SessionState.InPlay, fixture.ReconnectFromInbound(destination, player).State);
         }
 
-        void Choose(Player player, NpcCharacter npc, string answer)
+        void Choose(Player player, NpcCharacter npc, string answer, bool replayAnswer = false)
         {
             Playfield field = player.Playfield!;
-            var session = (ZoneSession)player.Session!;
+            Action? submit = null;
             fixture.Owner(field, () =>
             {
-                knubot.TryClose(session, npc.Identity);
-                Stand(field, npc.Position, player);
-                fixture.Packets(session);
-                new KnuBotOpenChatWindowMessageHandler(knubot).Handle(new() { Target = npc.Identity }, session);
-                DialogueTick(field);
-                var options = Read<KnuBotAnswerListMessage>(session, (uint)N3MessageType.KnuBotAnswerList).Last().DialogOptions.ToArray();
-                int index = Array.FindIndex(options, option => option.Text == answer);
-                Assert.IsTrue(index >= 0, answer + " offered alternatives " + string.Join(", ", options.Select(option => option.Text)));
-                new KnuBotAnswerMessageHandler(knubot).Handle(new() { Target = npc.Identity, Answer = index }, session);
-                DialogueTick(field);
+                submit = OpenAnswer(field, player, npc, answer);
+                if (!replayAnswer)
+                {
+                    submit();
+                    DialogueTick(field);
+                }
             });
+            if (!replayAnswer)
+                return;
+
+            SubmitConcurrently(field, submit!, submit!);
+            fixture.Owner(field, submit!);
         }
 
-        void Exchange(NpcCharacter npc, string answer, IEnumerable<int> turnIn, Action? beforeFinish = null)
+        Action OpenAnswer(Playfield field, Player player, NpcCharacter npc, string answer)
         {
-            Choose(leader, npc, answer);
+            var session = (ZoneSession)player.Session!;
+            string[] options = OpenOffers(field, player, npc, session);
+            int index = Array.IndexOf(options, answer);
+            Assert.IsTrue(index >= 0, answer + " offered alternatives " + string.Join(", ", options));
+            var handler = new KnuBotAnswerMessageHandler(knubot);
+            var message = new KnuBotAnswerMessage { Target = npc.Identity, Answer = index };
+            return () => handler.Handle(message, session);
+        }
+
+        void SubmitConcurrently(Playfield field, Action firstAnswer, Action secondAnswer)
+        {
+            Assert.IsTrue(Task.WaitAll(
+                [Task.Run(() => Assert.IsTrue(field.PostAction(firstAnswer))),
+                 Task.Run(() => Assert.IsTrue(field.PostAction(secondAnswer)))], TimeSpan.FromSeconds(5)));
+            fixture.Drain(field);
+            fixture.Owner(field, () => DialogueTick(field));
+        }
+
+        string[] Offers(Player player, NpcCharacter npc)
+        {
+            var session = (ZoneSession)player.Session!;
+            Playfield field = player.Playfield!;
+            string[] options = [];
+            fixture.Owner(field, () => options = OpenOffers(field, player, npc, session));
+            return options;
+        }
+
+        string[] OpenOffers(Playfield field, Player player, NpcCharacter npc, ZoneSession session)
+        {
+            knubot.TryClose(session, npc.Identity);
+            Stand(field, npc.Position, player);
+            fixture.Packets(session);
+            new KnuBotOpenChatWindowMessageHandler(knubot).Handle(new() { Target = npc.Identity }, session);
+            DialogueTick(field);
+            return Read<KnuBotAnswerListMessage>(session, (uint)N3MessageType.KnuBotAnswerList)
+                .LastOrDefault()?.DialogOptions.Select(option => option.Text).ToArray() ?? [];
+        }
+
+        void Exchange(NpcCharacter npc, string answer, IEnumerable<int> turnIn, Action? beforeFinish = null, Player? player = null)
+        {
+            player ??= leader;
+            Choose(player, npc, answer);
             var offer = new KnuBotTradeMessageHandler(knubot);
-            fixture.Owner(leader.Playfield!, () =>
+            fixture.Owner(player.Playfield!, () =>
             {
                 foreach (int id in turnIn)
                     offer.Handle(new KnuBotTradeMessage
-                    { Target = npc.Identity, Action = KnuBotTradeAction.Add, Container = Slot(Slots(id).Single()) }, leader.Session!);
+                    { Target = npc.Identity, Action = KnuBotTradeAction.Add, Container = Slot(Slots(id, player).Single()) }, player.Session!);
                 beforeFinish?.Invoke();
             });
-            Finish(npc);
+            Finish(npc, player);
         }
 
-        void Finish(NpcCharacter npc) => fixture.Owner(leader.Playfield!, () =>
+        void Finish(NpcCharacter npc, Player? player = null)
         {
-            new KnuBotFinishTradeMessageHandler(knubot).Handle(new() { Target = npc.Identity }, leader.Session!);
-            DialogueTick(leader.Playfield!);
-        });
+            player ??= leader;
+            fixture.Owner(player.Playfield!, () =>
+            {
+                new KnuBotFinishTradeMessageHandler(knubot).Handle(new() { Target = npc.Identity }, player.Session!);
+                DialogueTick(player.Playfield!);
+            });
+        }
 
         void DialogueTick(Playfield field)
         {
@@ -490,12 +730,12 @@ public sealed class AlbtraumProgressionTests
                 .Select(packet => codec.Deserialize(packet)?.Body).OfType<T>().ToArray();
         }
 
-        int[] Slots(int template) => leader.Inventory.Inventory.Content
+        int[] Slots(int template, Player? player = null) => (player ?? leader).Inventory.Inventory.Content
             .Where(item => item.Value.LowId == template).Select(item => item.Key).ToArray();
         void CheckQuest(Player player, string hash, QuestState expected)
         {
             Assert.IsTrue(quests.GetLog(player).Quests.TryGetValue(hash, out var quest), hash + " missing");
-            Assert.AreEqual(expected, quest!.State, hash);
+            Assert.AreEqual(expected, quest!.State, $"{player.Name} {hash}, progress {quest.Progress}/{quest.RequiredCount}. {logger.LastError}");
         }
     }
 

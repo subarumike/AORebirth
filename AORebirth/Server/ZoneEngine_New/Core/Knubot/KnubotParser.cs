@@ -171,6 +171,7 @@ public static class KnubotParser
                         || load.GameData.GetPlayfieldNpcs(encounterPlayfield).QuestEncounters
                             .FirstOrDefault(row => row.Key == words[2]) is not { } encounter
                         || encounter.ActiveQuests.Any(hash => !load.Quests.TryGet(hash, out _))
+                        || !encounter.HasValidRetirementReferences(load.GameData, encounterPlayfield)
                         || encounter.Actors.Any(actor => !load.GameData.TryResolveMobTemplate(actor.Hash, actor.Level, out _)
                             || actor.CombatNanos.Any(id => !load.Items.TryGet(id, out var nano) || !nano.IsNanoProgram)
                             || actor.Reinforcements is { } adds && !load.GameData.TryResolveMobTemplate(adds.Hash, adds.Level, out _)))

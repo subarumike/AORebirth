@@ -26,12 +26,20 @@
       "Key": "BombComponents",
       "Contact": "TWOO",
       "ActiveQuests": [
-        "4D58",
         "R0A7",
         "B7BR"
       ],
+      "RepeatableQuests": [
+        "R0A7"
+      ],
+      "RetireSpawnHashes": [
+        "SKEE",
+        "KGBP",
+        "SHWN",
+        "VAHO"
+      ],
       "AllowContactAfterDefeat": true,
-      "Provenance": "AO Universe guide and screenshots establish three bosses after the inside contact, their relative landmarks, and four quest parts per boss. Coordinates, donor levels and timings, individual part assignments and optional rates are provisional AORebirth values.",
+      "Provenance": "Tester observations of original AO establish that the first activation clears the ordinary hunt population, repeated component requests add three bosses alongside any survivors, and the exact Wings and Horror placements. The original Eremite placement, donor levels and timings, part assignments and optional rates retain the AORebirth values.",
       "Actors": [
         {
           "Hash": "ABME",
@@ -51,9 +59,9 @@
           "Hash": "ABWD",
           "Level": 285,
           "Position": [
-            368,
-            37,
-            429
+            335.6,
+            30,
+            434.2
           ],
           "FacingDegrees": 180,
           "CastIntervalSeconds": 18,
@@ -65,9 +73,9 @@
           "Hash": "ABOH",
           "Level": 290,
           "Position": [
-            232,
-            33,
-            247
+            204.6,
+            37.7,
+            286
           ],
           "FacingDegrees": 90,
           "CastIntervalSeconds": 14,

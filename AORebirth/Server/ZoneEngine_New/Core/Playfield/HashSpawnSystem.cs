@@ -314,6 +314,39 @@ namespace ZoneEngine_New.Core.Playfield
             }
         }
 
+        /// <summary>Retires ordinary placements in this playfield without completing defeat or corpse callbacks.</summary>
+        internal void RetireQuestPopulation(IReadOnlyList<string> hashes)
+        {
+            _playfield.RequireTick();
+            foreach (string hash in hashes)
+            {
+                if (!_pointsByHash.TryGetValue(hash, out List<HashSpawnPoint>? points))
+                    continue;
+
+                foreach (HashSpawnPoint point in points)
+                {
+                    if (point.Retired || point.IsStatic || point.FollowUp != null || point.Source.StandaloneShopKey != null)
+                        continue;
+
+                    RetireEncounterPoint(point);
+                    point.HeldMobs = null;
+                    point.HoldsRoll = false;
+                    point.SleepDeferred = false;
+                    foreach (Dynel member in point.MembersSnapshot())
+                    {
+                        // A confirmed death can still be waiting to publish its corpse.
+                        if (member is not NpcCharacter { IsDead: false } npc)
+                            continue;
+
+                        StopTrackingMob(point, npc);
+                        _pointBySpawned.Remove(npc);
+                        point.RemoveMember(npc);
+                        _spawnService.DespawnNpc(npc);
+                    }
+                }
+            }
+        }
+
         private bool EncounterRespawnSuppressed(HashSpawnPoint point)
             => _encounterRespawnsDisabled && point.Source.SuppressRespawnAfterEncounterProgress;
 
@@ -1333,6 +1366,9 @@ namespace ZoneEngine_New.Core.Playfield
 
         private void DespawnForSleep(HashSpawnPoint point)
         {
+            if (point.Retired)
+                return;
+
             if (point.LifecycleWritePending || point.ProgressQueued)
             {
                 point.SleepDeferred = true;
@@ -1563,7 +1599,7 @@ namespace ZoneEngine_New.Core.Playfield
         private void ScheduleRespawn(HashSpawnPoint point)
         {
             point.State = HashSpawnState.Dead;
-            if (EncounterRespawnSuppressed(point))
+            if (point.Retired || EncounterRespawnSuppressed(point))
                 RetireEncounterPoint(point);
             else
                 point.NextSpawnTime = Now.AddSeconds(point.RespawnTimeSeconds);

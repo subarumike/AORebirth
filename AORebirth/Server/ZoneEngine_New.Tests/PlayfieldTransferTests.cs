@@ -975,7 +975,7 @@ public sealed class PlayfieldTransferTests
         }
         internal Playfield World(int id, IItemTemplateCatalog? itemCatalog = null, IItemBuilder? itemBuilder = null,
             Func<long>? milliseconds = null, int resourceId = 0, IGameData? authoredData = null,
-            Action<IServiceCollection>? configure = null, TimeProvider? clock = null)
+            Action<IServiceCollection>? configure = null, TimeProvider? clock = null, Random? deathEventRandom = null)
         {
             var world = Blank<Playfield>(); var registry = new DynelRegistry(); var logger = new StubLogger();
             var metadata = authoredData?.GetPlayfieldMetaData(resourceId > 0 ? resourceId : id);
@@ -1012,7 +1012,9 @@ public sealed class PlayfieldTransferTests
             var snapshot = new CharacterSnapshotService(Snapshots, Snapshots, logger);
             var collection = new ServiceCollection().AddSingleton(registry).AddSingleton(locality)
                 .AddSingleton(provider => new SpawnService(provider, registry, logger, world, Manager, contentData,
-                    itemBuilder, minter, _flush, _trades, snapshot, deathEventClock: clock))
+                    itemBuilder, minter, _flush, _trades, snapshot, deathEventClock: clock, deathEventRandom: deathEventRandom))
+                .AddSingleton(provider => new HashSpawnSystem(world, provider.GetRequiredService<SpawnService>(),
+                    contentData, logger, clock: clock))
                 .AddSingleton<IGameData>(contentData)
                 .AddSingleton(Manager).AddSingleton(Manager.Teams).AddSingleton(new WorldSimulationAccess { Instance = simulation })
                 .AddSingleton(new AreaTriggerService(world, registry, StaticObjectStateMachineCatalog.Empty, logger))
