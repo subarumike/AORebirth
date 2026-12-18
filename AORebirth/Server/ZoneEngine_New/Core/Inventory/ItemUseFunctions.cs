@@ -771,7 +771,17 @@ namespace ZoneEngine_New.Core.Inventory
                 && spell.TryReadInt(7, out int z) && z == 0;
         }
 
-        static bool SpawnItem(Character target, ItemSpell spell)
+        internal static bool IsWorldItemSpawn(ItemSpell spell)
+            => spell.Is(FunctionType.SpawnItem) && spell.ArgumentCount == 8
+                && spell.TryReadString(0, out string hash) && !string.IsNullOrWhiteSpace(hash)
+                && spell.TryReadInt(1, out int quality) && quality > 0
+                && spell.TryReadInt(2, out int minimumQuality) && minimumQuality is 0 or 1
+                && spell.TryReadInt(3, out int lifetime) && lifetime > 0
+                && spell.TryReadInt(4, out int flags) && flags is 0 or SpawnItemAbsolutePosition
+                && TryReadSpawnOffset(spell, 5, out _) && TryReadSpawnOffset(spell, 6, out _)
+                && TryReadSpawnOffset(spell, 7, out _);
+
+        internal static bool SpawnItem(Character target, ItemSpell spell)
         {
             if (!spell.TryReadString(0, out string hash) || hash.Length == 0)
                 return false;
@@ -878,9 +888,9 @@ namespace ZoneEngine_New.Core.Inventory
         static void SpawnItemIntoWorld(Character user, Item item, ItemSpell spell, int spawnFlags)
         {
             spell.TryReadInt(3, out int timeExist);
-            spell.TryReadInt(5, out int relX);
-            spell.TryReadInt(6, out int relY);
-            spell.TryReadInt(7, out int relZ);
+            TryReadSpawnOffset(spell, 5, out int relX);
+            TryReadSpawnOffset(spell, 6, out int relY);
+            TryReadSpawnOffset(spell, 7, out int relZ);
             AORebirth.Core.Vector.Vector3 at = user.Position;
             var position = (spawnFlags & SpawnItemAbsolutePosition) != 0
                 ? new AORebirth.Core.Vector.Vector3(relX, relY, relZ)
@@ -891,6 +901,30 @@ namespace ZoneEngine_New.Core.Inventory
                 user.Rotation,
                 user.Identity,
                 timeExist > 0 ? TimeSpan.FromSeconds(timeExist) : WorldItemTransfers.DroppedItemLifetime);
+        }
+
+        /// <summary>Spawn coordinates are signed words, including those stored unsigned in the item table.</summary>
+        internal static bool TryReadSpawnOffset(ItemSpell spell, int index, out int value)
+        {
+            if (spell.TryReadInt(index, out value))
+                return true;
+            if (index < 0 || index >= spell.ArgumentCount)
+                return false;
+
+            switch (spell.Arguments[index])
+            {
+                case uint word:
+                    value = unchecked((int)word);
+                    return true;
+                case long wideWord when wideWord is >= 0 and <= uint.MaxValue:
+                    value = unchecked((int)wideWord);
+                    return true;
+                case ulong wideUnsignedWord when wideUnsignedWord <= uint.MaxValue:
+                    value = unchecked((int)wideUnsignedWord);
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         /// <summary>

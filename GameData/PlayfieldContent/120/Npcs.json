@@ -1,0 +1,15 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 120,
+  "EquipmentDeathActions": [
+    {
+      "SourceHash": "LRGS",
+      "TerminationItemIds": [
+        255557,
+        255558
+      ],
+      "ChancePercent": 100,
+      "Provenance": "Camelot Lord Ghasap. Both original equipped RDB templates have five relative OnTerminate DelayedSpawnNpc rows. Four level-150 Lord Ghasap's Elite spawn after ten seconds, then level-200 Reborn Lord Ghasap after fifteen seconds. The Camelot encounter guide corroborates the four elites and the reborn boss."
+    }
+  ]
+}

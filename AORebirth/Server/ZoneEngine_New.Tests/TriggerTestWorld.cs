@@ -42,10 +42,10 @@ namespace ZoneEngine_New.Tests
         public TriggerTestWorld(StaticObjectStateMachineCatalog? catalog = null, TeamService? teams = null,
             IItemBuilder? items = null, bool trackPlayers = false,
             int playfieldId = 1, IGameData? data = null, IItemTemplateCatalog? templates = null,
-            Action<IServiceCollection>? configure = null)
+            Action<IServiceCollection>? configure = null, int? runtimeInstanceId = null, PlayfieldMetaData? localityMetadata = null)
         {
             Playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
-            Locality = new PlayfieldLocality(playfieldId, null);
+            Locality = new PlayfieldLocality(runtimeInstanceId ?? playfieldId, localityMetadata);
             // The real constructor initializes door ownership/LOS. No geometry, database or native collision is needed.
             var gameData = data ?? new StubGameData(HashItemCatalog.Parse(null), mobs: new Dictionary<string, MobTemplate>());
             World = (PlayfieldWorldSimulation)Activator.CreateInstance(typeof(PlayfieldWorldSimulation),
@@ -74,7 +74,7 @@ namespace ZoneEngine_New.Tests
                     .SetValue(flush, true);
                 services.AddSingleton(templates).AddSingleton(new HashItemMinter(gameData, templates, items)).AddSingleton(flush);
                 SetField("<ResourceId>k__BackingField", playfieldId);
-                SetField("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield, Instance = playfieldId });
+                SetField("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield, Instance = runtimeInstanceId ?? playfieldId });
             }
             if (trackPlayers)
             {
@@ -146,6 +146,12 @@ namespace ZoneEngine_New.Tests
             Locality.RegisterDynel(item);
             Triggers.Register(item);
             return item;
+        }
+
+        public void OnTick(Action action)
+        {
+            lock (_tick)
+                action();
         }
 
         public void Tick(double seconds) => Triggers.Tick(seconds);

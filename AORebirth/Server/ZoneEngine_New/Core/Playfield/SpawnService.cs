@@ -64,7 +64,9 @@ namespace ZoneEngine_New.Core.Playfield
             HashItemMinter hashItems,
             InventoryFlushService flush,
             TradeService trades,
-            CharacterSnapshotService snapshot)
+            CharacterSnapshotService snapshot,
+            TimeProvider? deathEventClock = null,
+            Random? deathEventRandom = null)
         {
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(registry);
@@ -89,6 +91,8 @@ namespace ZoneEngine_New.Core.Playfield
             _flush = flush;
             _trades = trades;
             _snapshot = snapshot;
+            _deathEventClock = deathEventClock ?? TimeProvider.System;
+            _deathEventRandom = deathEventRandom ?? Random.Shared;
         }
 
         /// <summary>Spawns one randomly resolved NPC from a mob template hash and registers it on this playfield.</summary>
@@ -262,6 +266,7 @@ namespace ZoneEngine_New.Core.Playfield
                 throw new InvalidOperationException("The accepted NPC identity is already registered.");
             if (npcContent != null && shopBinding != null)
                 npcContent.Bind(npc, shopBinding);
+            BindEquipmentDeathAction(npc);
             _playfield.GetRequiredService<PlayfieldLocality>().RegisterDynel(npc);
 
             Metrics.TickStallWatch.Stage("spawn.log", identity.Instance);
@@ -399,7 +404,7 @@ namespace ZoneEngine_New.Core.Playfield
                     Position = position,
                     Rotation = heading ?? new Quaternion(),
                     SpawnSource = spawnSource,
-                    ExpiresAtUtc = lifetime is TimeSpan life ? DateTime.UtcNow + life : null
+                    ExpiresAtUtc = lifetime is TimeSpan life ? WorldItemUtcNow + life : null
                 };
             }
 
@@ -446,7 +451,7 @@ namespace ZoneEngine_New.Core.Playfield
                 SpawnSource = SpawnSource.None,
                 Owner = owner,
                 StackCount = Math.Max(1, item.StackCount),
-                ExpiresAtUtc = DateTime.UtcNow + lifetime
+                ExpiresAtUtc = WorldItemUtcNow + lifetime
             };
 
             _registry.Register(dynel);
@@ -764,6 +769,7 @@ namespace ZoneEngine_New.Core.Playfield
         {
             DespawnExpiredLinkDeadPlayers();
             PublishRecoveredWorldCorpses();
+            TickEquipmentDeathSpawns();
             _playfield.GetRequiredService<Pets.PetService>().DismissUnclaimed(DateTime.UtcNow);
             _registry.CopyDynels(_tickSnapshot);
             DespawnExpiredCorpses(_tickSnapshot);
@@ -778,7 +784,7 @@ namespace ZoneEngine_New.Core.Playfield
         /// <summary>Temporary world items (player drops) leave once their lifetime is up.</summary>
         void DespawnExpiredWorldItems(List<Dynel> snapshot)
         {
-            DateTime now = DateTime.UtcNow;
+            DateTime now = WorldItemUtcNow;
             List<WorldItem>? expired = null;
             for (int i = 0; i < snapshot.Count; i++)
             {

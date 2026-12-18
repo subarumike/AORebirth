@@ -1,0 +1,24 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 4337,
+  "EquipmentDeathActions": [
+    {
+      "SourceHash": "KGBP",
+      "TerminationItemIds": [
+        260529,
+        260528
+      ],
+      "ChancePercent": 25,
+      "Provenance": "Albtraum Soul Stealer. Both original equipped RDB templates have a single OnTerminate DelayedSpawnNpc row for Vengeful Spirit (VNSI), with interpolated level, zero relative offset and an eight-second delay. The 25 percent chance is provisional AORebirth balance."
+    },
+    {
+      "SourceHash": "VAHO",
+      "TerminationItemIds": [
+        260520,
+        260519
+      ],
+      "ChancePercent": 25,
+      "Provenance": "Albtraum Voracious Horror. Both original equipped RDB templates have a single OnTerminate DelayedSpawnNpc row for Vengeful Anima (VOHR), with interpolated level, zero relative offset and an eight-second delay. The 25 percent chance is provisional AORebirth balance."
+    }
+  ]
+}
