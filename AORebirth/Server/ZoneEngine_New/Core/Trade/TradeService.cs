@@ -163,7 +163,14 @@ namespace ZoneEngine_New.Core.Trade
             {
                 // The shop's own stock list (items.dat ShopInventory): the primary source. A database vendor row
                 // overrides it only while Gameplay.json shops.preferDatabaseStock holds (NpcContentActivationService).
-                machine.Stock.EnsureFreshFromShopInventory(machine.Template.ShopInventory, _minter, Random.Shared, HasTemplate);
+                if (!TryResolveNativeStockSupplement(machine, out ShopStockSlot[]? supplement))
+                {
+                    Tell(player, "This shop has unresolved stock data.");
+                    return false;
+                }
+
+                machine.Stock.EnsureFreshFromShopInventory(machine.Template.ShopInventory, _minter, Random.Shared,
+                    HasTemplate, supplement);
             }
             else
             {
@@ -218,6 +225,32 @@ namespace ZoneEngine_New.Core.Trade
 
         /// <summary>Stock generation skips items the server has no template for: they could be neither priced nor delivered.</summary>
         bool HasTemplate(int lowId, int highId) => _catalog.TryGet(lowId, out _) && _catalog.TryGet(highId, out _);
+
+        bool TryResolveNativeStockSupplement(VendingMachine machine, out ShopStockSlot[]? slots)
+        {
+            slots = null;
+            if (machine.OwnerNpc?.Playfield is not { } field
+                || !_gameData.TryGetVendingMachine(machine.Template.Id, out VendingMachineDefinition definition)
+                || definition.NativeStockSupplement is not { } supplement
+                || !supplement.Playfields.Contains(field.ResourceId))
+                return true;
+
+            var resolved = new ShopStockSlot[supplement.Items.Length];
+            for (int i = 0; i < resolved.Length; i++)
+            {
+                NativeShopStockItem row = supplement.Items[i];
+                if (!_catalog.TryGet(row.TemplateId, out ItemTemplate item) || item.Quality != row.Quality)
+                {
+                    _logger.Warn($"Invalid native stock supplement item {row.TemplateId} QL {row.Quality} for shop {machine.Template.Id}.");
+                    return false;
+                }
+
+                resolved[i] = new ShopStockSlot(row.TemplateId, row.TemplateId, row.Quality);
+            }
+
+            slots = resolved;
+            return true;
+        }
 
         bool CanUseFixedShop(Player player, VendingMachine machine, FixedShopDefinition rule, out int accessItem)
         {
