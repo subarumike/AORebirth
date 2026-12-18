@@ -26,6 +26,7 @@ namespace ZoneEngine_New.Core.Playfield
     using ZoneEngine_New.Core.Metrics;
     using ZoneEngine_New.Core.Mobs;
     using ZoneEngine_New.Core.Movement;
+    using ZoneEngine_New.Core.Nanos;
     using ZoneEngine_New.Core.Network;
     using ZoneEngine_New.Core.Playfield.Locality;
     using ZoneEngine_New.Core.Trade;
@@ -152,7 +153,8 @@ namespace ZoneEngine_New.Core.Playfield
             Action<NpcCharacter>? configure = null,
             bool attachDefaultBrain = true,
             Identity? fixedIdentity = null,
-            string? spawnPointKey = null)
+            string? spawnPointKey = null,
+            IReadOnlyDictionary<int, Buff?>? heldWearRestrictions = null)
         {
             ArgumentNullException.ThrowIfNull(template);
             ArgumentNullException.ThrowIfNull(position);
@@ -222,7 +224,10 @@ namespace ZoneEngine_New.Core.Playfield
                 npc.Equipment,
                 includeWield: true,
                 _items,
-                _playfield.GetRequiredService<IInventoryRepository>());
+                _playfield.GetRequiredService<IInventoryRepository>(),
+                heldWearRestrictions);
+            if (spawnPointKey != null)
+                npc.TrackSpawnWearRestrictions(heldWearRestrictions);
             Metrics.TickStallWatch.Stage("spawn.rebase", identity.Instance);
             npc.Rebase();
 

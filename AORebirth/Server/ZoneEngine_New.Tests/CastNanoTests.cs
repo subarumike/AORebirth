@@ -316,6 +316,34 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void MongoSlamTauntsGrayNpcsInRange()
+        {
+            Assert.IsTrue(RequirementMaskTests.Catalog.TryGet(100198, out ItemTemplate mongo));
+            Assert.IsTrue(RequirementMaskTests.Catalog.TryGet(100194, out ItemTemplate taunt));
+            var items = new StubItemBuilder().Add(mongo).Add(taunt);
+            using var world = new FanoutWorld(items);
+            Player caster = world.Player(1, 0, 0, 0);
+            caster.Stats.Set(CharacterStat.Level, 220);
+            caster.Stats.Set(CharacterStat.XPKillRange, 25);
+            caster.Stats.Set(CharacterStat.PsychologicalModification, 500);
+            NpcCharacter near = world.Npc(2, 5, 0, 0, attackable: true);
+            NpcCharacter far = world.Npc(3, 300, 0, 0, attackable: true);
+            foreach (NpcCharacter npc in new[] { near, far })
+            {
+                npc.Stats.Set(CharacterStat.Level, 194);
+                npc.Stats.Set(CharacterStat.BreedHostility, 60);
+                npc.Stats.Set(CharacterStat.Side, (int)Side.Monster);
+                NpcBrain.Create(npc).TryProximityAggro(caster);
+                Assert.IsTrue(npc.Brain!.Hate.IsEmpty);
+            }
+
+            Assert.IsTrue(mongo.ExecuteOnUseSpells(caster, new SilentInventory(), items));
+
+            Assert.IsTrue(near.Brain!.Hate.ThreatOf(caster.Identity) > 0f);
+            Assert.IsTrue(far.Brain!.Hate.IsEmpty);
+        }
+
+        [TestMethod]
         public void AreaTauntWithoutDefenseReachesAnNpcWithHighNanoResist()
         {
             var items = new StubItemBuilder().Add(TestNanos.Create(

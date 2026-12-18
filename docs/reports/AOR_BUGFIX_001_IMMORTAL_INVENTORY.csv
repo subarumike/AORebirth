@@ -1,0 +1,274 @@
+Role,Hash,Name,Bands,Levels,NpcFamily455,Flags0,NpcTemplatesLine_5fc04a867,OnWearItem,Nano,SpawnRows,DistrictCount,TotalPoints,SpawnRowsByPF,DistrictCountByPF,BaselineStatus,QuestObjectives,Evidence
+Blue name,ACEN,Acolyte Enel Wei,1,70,201,0x00802000,31244,242892,242890,2,0,2,4504=1 4541=1,,BLOCKED_NO_COMBAT,FindItem2=JGLP,HasBlueName / NoCombat
+Blue name,ADPI,Ardent Pi Shere,1,70,202,0x00800000,46454,242892,242890,2,0,2,4504=1 4541=1,,BLOCKED_NO_COMBAT,FindItem2=R73L,HasBlueName / NoCombat
+Blue name,DECA,Devoted Cama Gil-Lux,3,170 175 180,201,0x00800000,844334,242892,242890,1,0,1,4627=1,,BLOCKED_NO_COMBAT,,HasBlueName / NoCombat
+Blue name,DEEE,Devoted Enel Thar-Ilad,1,70,201,0x00800000,846733,242892,242890,2,0,2,4542=1 4621=1,,BLOCKED_NO_COMBAT,FindItem2=5OOD FindItem2=GTDB FindItem2=IHOH FindItem2=WFDN KillOne=ICYX KillOne=IIII TargetNpc=ORCZ TargetNpc=QQG4,HasBlueName / NoCombat
+Blue name,DIEN,Diviner Enel Thar-Thar,1,70,201,0x00800000,883971,242892,242890,2,0,2,4505=1 4540=1,,BLOCKED_NO_COMBAT,KillOne=8T5T TargetNpc=RIIL,HasBlueName / NoCombat
+Blue name,DOEL,Devoted Enel Cama-Lux,1,70,201,0x00800000,932966,242892,242890,2,0,2,4505=1 4540=1,,BLOCKED_NO_COMBAT,FindItem2=2VY0 KillOne=Z453 TargetNpc=EL5S,HasBlueName / NoCombat
+Blue name,DVCM,Devoted Cama Zean-Mara,1,170,201,0x00800000,980829,242892,242890,2,0,2,4320=2,,BLOCKED_NO_COMBAT,FindItem2=KOH0 TalkTo=3W9B TalkTo=JDOG,HasBlueName / NoCombat
+Blue name,ECGI,Ecclesiast Gil Jha,1,160,201,0x00800000,1001412,242892,242890,1,0,1,4625=1,,BLOCKED_NO_COMBAT,FindItem2=HAWK,HasBlueName / NoCombat
+Blue name,EWWN,Diviner Enel Wei-Nuir,1,70,201,0x00802000,1082601,242892,242890,2,0,2,4542=1 4621=1,,BLOCKED_NO_COMBAT,FindItem2=E5NN,HasBlueName / NoCombat
+Blue name,FL1M,Follower Man-Wox Shere,1,70,202,0x00800000,1136947,242892,242890,2,0,2,4544=1 4622=1,,BLOCKED_NO_COMBAT,FindItem2=0FDW FindItem2=2ZUV FindItem2=DL3V FindItem2=HCHQ FindItem2=Q9ZF FindItem2=S2GW FindItem2=W21E KillOne=LCD5 KillOne=XE23 TargetNpc=FQ1G TargetNpc=TMFN,HasBlueName / NoCombat
+Blue name,FLYI,Follower Yutt-Ixi Shere,1,70,202,0x00800000,1146130,242892,242890,1,0,1,4543=1,,BLOCKED_NO_COMBAT,FindItem2=ASYL FindItem2=PZ1P KillOne=C4KN KillOne=FBFF TargetNpc=T6X5 TargetNpc=X511,HasBlueName / NoCombat
+Blue name,FOJO,Fortuitous Jorr-Fes Shere,1,70,202,0x00800000,1163868,242892,242890,1,0,1,4544=1,,BLOCKED_NO_COMBAT,FindItem2=5ID0 FindItem2=5PIA KillOne=1RXE KillOne=6N1R KillOne=C6FD KillOne=MMB0 TargetNpc=2SCG TargetNpc=625A TargetNpc=IR5J TargetNpc=VYZB,HasBlueName / NoCombat
+Blue name,HYUA,Hypnagogic Urga-Xum Roch,1,100,202,0x00800000,3069934,242892,242890,1,0,1,4683=1,,BLOCKED_NO_COMBAT,FindItem2=FV1S FindItem2=GLFA FindItem2=GUUU FindItem2=LJ2Q FindItem2=QZR0,HasBlueName / NoCombat
+Blue name,HYUG,Hypnagogic Urga-Lum Thrak,1,40,202,0x00800000,3070179,242892,242890,1,0,1,4677=1,,BLOCKED_NO_COMBAT,FindItem2=ABCX FindItem2=DRK1 FindItem2=EJOP FindItem2=TCSW,HasBlueName / NoCombat
+Blue name,VIBT,Visionist Bhotaar-Hes Dal,1,140,202,0x00800000,4625705,242892,242890,1,0,1,4686=1,,BLOCKED_NO_COMBAT,FindItem2=6K4N FindItem2=AWNN FindItem2=HZVG FindItem2=OO8O FindItem2=SWIJ FindItem2=TCWT,HasBlueName / NoCombat
+Blue name,VICI,Visionist Chi-Lum Roch,1,100,202,0x00800000,4625934,242892,242890,1,0,1,4624=1,,BLOCKED_NO_COMBAT,,HasBlueName / NoCombat
+Blue name,VIDO,Visionist Dom-Xum Shere,1,70,202,0x00802000,4627008,242892,242890,3,0,3,4543=1 4622=1 4630=1,,BLOCKED_NO_COMBAT,FindItem2=BI92 KillOne=3YSC KillOne=FSEU TargetNpc=GYMR TargetNpc=HXMQ,HasBlueName / NoCombat
+Blue name,VIJO,Visionist Jorr-Dom Shere,1,70,202,0x00800000,4628802,242892,242890,1,0,1,4544=1,,BLOCKED_NO_COMBAT,FindItem2=N0RM,HasBlueName / NoCombat
+Blue name,WTEL,Watcher Enel Ulma-Thar,1,70,201,0x00800000,4750173,242892,242890,1,0,1,4543=1,,BLOCKED_NO_COMBAT,FindItem2=LX9T KillOne=8DCQ KillOne=ALA6 KillOne=F723 KillOne=NHCD TargetNpc=3UGW TargetNpc=59YU TargetNpc=9CWJ TargetNpc=TS8R,HasBlueName / NoCombat
+Blue name,XUSH,Hypnagogic Xum-Ixi Shere,1,70,202,0x00800000,4793084,242892,242890,1,0,1,4544=1,,BLOCKED_NO_COMBAT,FindItem2=604Q FindItem2=DDGW,HasBlueName / NoCombat
+Shop,CAOA,Craig-Or of Gear & Ammo,3,130 132 135,202,0x00200000,549667,242892,242890,3,0,3,4686=1 4687=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223563
+Shop,CAOR,Craig-Or of Protection,3,21 25 30,202,0x00200000,551596,242892,242890,2,0,2,4311=1 4677=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223557
+Shop,CAOS,Craig-Or of Preservation,3,60 62 65,202,0x00200000,552332,242892,242890,4,0,4,4543=1 4544=1 4680=1 4681=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220329
+Shop,CAOU,Craig-Or of the Furious Fists,3,100 102 105,202,0x00200000,553031,242892,242890,3,0,3,4683=1 4699=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223545
+Shop,CEOA,Craig-Or of Gear & Ammo,1,200,202,0x00200000,582361,242892,242890,3,0,3,4005=1 4694=1 4695=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,CEOT,Craig-Or of Protection,3,230 232 235,202,0x00200000,585262,242892,242890,1,0,1,4697=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223560
+Shop,CFOE,Craig-Or of Preservation,1,170,202,0x00200000,590839,242892,242890,4,0,4,4321=2 4690=1 4691=1,,INTERACTION_ROLE,TargetNpc=QPXV TargetNpc=TAL0,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,CFOI,Craig-Or of Flaming Barrels,3,60 62 65,202,0x00200000,591062,242892,242890,3,0,3,4544=1 4680=1 4681=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223551
+Shop,CFOR,Craig-Or of Preservation,3,100 102 105,202,0x00200000,591761,242892,242890,3,0,3,4683=1 4699=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,CFOS,Craig-Or of Preservation,3,21 25 30,202,0x00200000,592460,242892,242890,2,0,2,4311=1 4677=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220329
+Shop,CFOT,Craig-Or of Protection,3,130 132 135,202,0x00200000,593196,242892,242890,3,0,3,4686=1 4687=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223558
+Shop,CFOU,Craig-Or of the Furious Fists,3,130 132 135,202,0x00200000,593914,242892,242890,3,0,3,4686=1 4687=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223545
+Shop,CGOA,Craig-Or of Flaming Barrels,3,130 132 135,202,0x00200000,597496,242892,242890,3,0,3,4686=1 4687=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223552
+Shop,CGOE,Craig-Or of Preservation,3,230 232 235,202,0x00200000,598195,242892,242890,1,0,1,4697=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,CGOF,Craig-Or of Gear & Ammo,3,21 25 30,202,0x00200000,598895,242892,242890,2,0,2,4311=1 4677=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223562
+Shop,CGOG,Craig-Or of Gear & Ammo,3,230 232 235,202,0x00200000,599606,242892,242890,1,0,1,4697=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,CGOM,Craig-Or of Gear & Ammo,3,100 102 105,202,0x00200000,600306,242892,242890,3,0,3,4683=1 4699=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223563
+Shop,CGOP,Craig-Or of Protection,3,100 102 105,202,0x00200000,601024,242892,242890,3,0,3,4683=1 4699=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223558
+Shop,CIOA,Craig-Or of Flaming Barrels,3,21 25 30,202,0x00200000,629503,242892,242890,2,0,2,4311=1 4677=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223551
+Shop,CIOC,Craig-Or of Protection,3,60 62 65,202,0x00200000,630214,242892,242890,3,0,3,4543=1 4680=1 4681=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223557
+Shop,CIOM,Craig-Or of Flaming Barrels,3,160 165 170,202,0x00200000,632245,242892,242890,4,0,4,4321=2 4690=1 4691=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223553
+Shop,CIOO,Craig-Or of Protection,3,160 165 170,202,0x00200000,632956,242892,242890,4,0,4,4321=2 4690=1 4691=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223560
+Shop,CIOP,Craig-Or of the Furious Fists,3,60 62 65,202,0x00200000,633692,242892,242890,3,0,3,4544=1 4680=1 4681=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223544
+Shop,CIOR,Craig-Or of Gear & Ammo,3,60 62 65,202,0x00200000,634391,242892,242890,3,0,3,4543=1 4680=1 4681=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223562
+Shop,CIOU,Craig-Or of the Furious Fists,3,160 165 170,202,0x00200000,635109,242892,242890,4,0,4,4321=2 4690=1 4691=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223546
+Shop,CMON,Craig-Or of Flaming Barrels,3,230 232 235,202,0x00200000,674987,242892,242890,1,0,1,4697=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223553
+Shop,COOI,Craig-Or of Flaming Barrels,1,200,202,0x00200000,698451,242892,242890,3,0,3,4605=1 4694=1 4695=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223553
+Shop,CPOE,Craig-Or of Preservation,3,130 132 135,202,0x00200000,703135,242892,242890,4,0,4,4686=1 4687=1 4872=2,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,CPOS,Craig-Or of Preservation,1,200,202,0x00200000,705701,242892,242890,4,0,4,4005=1 4605=1 4694=1 4695=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,CROA,Craig-Or of Flaming Barrels,3,100 102 105,202,0x00200000,721031,242892,242890,3,0,3,4683=1 4699=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223552
+Shop,CROC,Craig-Or of Protection,1,200,202,0x00200000,721730,242892,242890,3,0,3,4605=1 4694=1 4695=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223560
+Shop,CROM,Craig-Or of Gear & Ammo,1,170,202,0x00200000,722594,242892,242890,4,0,4,4321=2 4690=1 4691=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,CROS,Craig-Or of the Furious Fists,1,200,202,0x00200000,725237,242892,242890,3,0,3,4005=1 4694=1 4695=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223546
+Shop,CROU,Craig-Or of the Furious Fists,3,21 25 30,202,0x00200000,725479,242892,242890,2,0,2,4311=1 4677=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223544
+Shop,CSOP,Craig-Or of the Furious Fists,3,230 232 235,202,0x00200000,731130,242892,242890,1,0,1,4697=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223546
+Shop,OAOA,Or-Mada of Flaming Barrels,3,100 102 105,201,0x00200000,3646958,242892,242890,3,0,3,4682=1 4698=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223552
+Shop,OAOE,Or-Mada of Preservation,3,60 62 65,201,0x00200000,3647640,242892,242890,5,0,5,4505=1 4540=1 4543=1 4678=1 4679=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220329
+Shop,OAOF,Or-Mada of Gear & Ammo,1,200,201,0x00200000,3648303,242892,242890,3,0,3,4605=1 4692=1 4693=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,OAOG,Or-Mada of Gear & Ammo,3,100 102 105,201,0x00200000,3648533,242892,242890,3,0,3,4682=1 4698=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223563
+Shop,OAOL,Or-Mada of Flaming Barrels,1,200,201,0x00200000,3649196,242892,242890,3,0,3,4005=1 4692=1 4693=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223553
+Shop,OAOP,Or-Mada of Preservation,1,200,201,0x00200000,3649426,242892,242890,4,0,4,4005=1 4605=1 4692=1 4693=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,OAOR,Or-Mada of Protection,1,200,201,0x00200000,3649656,242892,242890,3,0,3,4605=1 4692=1 4693=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,OAOU,Or-Mada of the Furious Fists,3,60 62 65,201,0x00200000,3649886,242892,242890,3,0,3,4543=1 4678=1 4679=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223544
+Shop,ODOF,Or-Mada of Flaming Barrels,1,170,201,0x00200000,3662758,242892,242890,4,0,4,4320=2 4688=1 4689=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223553
+Shop,ODOL,Or-Mada of Flaming Barrels,3,130 132 135,201,0x00200000,3662994,242892,242890,3,0,3,4684=1 4685=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223552
+Shop,ODOP,Or-Mada of Protection,1,170,201,0x00200000,3663676,242892,242890,4,0,4,4320=2 4688=1 4689=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,ODOR,Or-Mada of Preservation,3,100 102 105,201,0x00200000,3663912,242892,242890,3,0,3,4682=1 4698=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,ODOS,Or-Mada of the Furious Fists,1,200,201,0x00200000,3664594,242892,242890,3,0,3,4005=1 4692=1 4693=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223546
+Shop,OMOE,Or-Mada of Gear & Ammo,3,60 62 65,201,0x00200000,3696454,242892,242890,4,0,4,4505=1 4540=1 4678=1 4679=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223562
+Shop,OMOF,Or-Mada of the Furious Fists,3,230 232 235,201,0x00200000,3697136,242892,242890,1,0,1,4696=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223546
+Shop,OMOG,Or-Mada of Gear & Ammo,1,170,201,0x00200000,3697800,242892,242890,4,0,4,4320=2 4688=1 4689=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,OMOI,Or-Mada of Flaming Barrels,3,60 62 65,201,0x00200000,3698036,242892,242890,3,0,3,4543=1 4678=1 4679=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223551
+Shop,OMOO,Or-Mada of Protection,3,230 232 235,201,0x00200000,3698718,242892,242890,1,0,1,4696=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223560
+Shop,OMOP,Or-Mada of Protection,3,130 132 135,201,0x00200000,3699382,242892,242890,3,0,3,4684=1 4685=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223558
+Shop,OMOR,Or-Mada of Preservation,1,170,201,0x00200000,3700045,242892,242890,4,0,4,4320=2 4688=1 4689=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,OMOU,Or-Mada of the Furious Fists,1,170,201,0x00200000,3701005,242892,242890,4,0,4,4320=2 4688=1 4689=1,,INTERACTION_ROLE,TargetNpc=3O75 TargetNpc=YYWT,HasItemsForSale / BuyModifier+SellModifier at 223546
+Shop,OOOE,Or-Mada of Protection,3,100 102 105,201,0x00200000,3716835,242892,242890,3,0,3,4682=1 4698=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223558
+Shop,OOOP,Or-Mada of the Furious Fists,3,130 132 135,201,0x00200000,3718778,242892,242890,3,0,3,4684=1 4685=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223545
+Shop,OPOO,Or-Mada of Protection,3,60 62 65,201,0x00200000,3724179,242892,242890,4,0,4,4505=1 4540=1 4678=1 4679=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223557
+Shop,OROE,Or-Mada of Gear & Ammo,3,130 132 135,201,0x00200000,3729552,242892,242890,3,0,3,4684=1 4685=1 4872=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223563
+Shop,OROG,Or-Mada of Gear & Ammo,3,230 232 235,201,0x00200000,3730933,242892,242890,1,0,1,4696=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223564
+Shop,OROL,Or-Mada of Flaming Barrels,3,230 232 235,201,0x00200000,3731584,242892,242890,1,0,1,4696=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223553
+Shop,OROP,Or-Mada of Preservation,3,130 132 135,201,0x00200000,3732959,242892,242890,4,0,4,4684=1 4685=1 4872=2,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 220330
+Shop,OROU,Or-Mada of the Furious Fists,3,100 102 105,201,0x00200000,3733603,242892,242890,3,0,3,4682=1 4698=1 4880=1,,INTERACTION_ROLE,,HasItemsForSale / BuyModifier+SellModifier at 223545
+Dialogue,CTTC,"Celeth-El, the Crystal Guardian",1,10,202,0x00000002,741693,242892,242890,1,0,1,4313=1,,INTERACTION_ROLE,TalkTo=AI5W,TalkTo AI5W
+Boss,APAG,Papageno,3,10 15 20,296,0x00000002,128249,242892,242890,1,0,1,4310=1,,KILL_OBJECTIVE,KillOne=HHDG,Boss bit 0x2
+Boss,ARAD,Barad-Or,1,45,202,0x00000002,139911,242892,242890,18,0,18,4311=18,,KILL_OBJECTIVE,KillMultiple=BA2F,Boss bit 0x2
+Boss,CHPJ,"Kuir-Maleth, The Custodian",1,170,201,0x00000002,617071,242892,242890,1,0,1,4872=1,,INTENT_UNVERIFIED,,Boss bit 0x2
+Boss,ELLF,"Kuir-Afat, The Custodian",1,205,201,0x00000002,1036300,242892,242890,1,0,1,4605=1,,REPORTED_COMBAT,KillOne=UYRI,Boss bit 0x2
+Boss,JDCY,"Celeth-El, The Custodian",1,175,202,0x00000002,3142968,242892,242890,1,0,1,4321=1,,INTENT_UNVERIFIED,,Boss bit 0x2
+Boss,LGCI,"Kuir-Kaleth, The Custodian",1,180,201,0x00000002,3265828,242892,242890,1,0,1,4320=1,,INTENT_UNVERIFIED,,Boss bit 0x2
+Boss,MORE,"Yor-El, The Custodian",1,160,202,0x00000002,3482581,242892,242890,1,0,1,4872=1,,INTENT_UNVERIFIED,,Boss bit 0x2
+Boss,ORAD,Orad-Or,1,50,202,0x00000002,3728467,242892,242890,13,0,13,4311=13,,INTENT_UNVERIFIED,,Boss bit 0x2
+Boss,XBCU,"Kuir-Kaleth, The Custodian",1,246,201,0x00000002,4762891,242892,242890,2,0,2,4320=2,,INTENT_UNVERIFIED,,Boss bit 0x2
+Other,AILE,Aile-Len,3,134 136 138,202,0x00000000,76271,242892,242890,1,0,1,4872=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,AVOF,Coma-El,3,98 103 108,202,0x00000000,388636,242892,242890,5,0,5,4880=5,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,BCHS,Sun-Len,3,50 57 65,202,0x00000000,409416,242892,242890,26,6,32,4505=2 4540=2 4543=22,4505=2 4540=2 4543=2,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,BVMG,Orad-Or,1,230,202,0x00000000,528237,242892,242890,2,0,2,4697=2,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,BWJU,Eile-Len - Coordinator - Coordinator,1,160,202,0x00000000,529819,242892,242890,7,0,7,4321=7,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CELE,Son-Len,1,95,202,0x00000000,580826,242892,242890,4,0,4,4544=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CHYC,Cama-El,3,144 146 148,202,0x00000000,619880,242892,242890,45,0,45,4626=41 4872=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CJYX,Or-Mada,3,130 131 133,201,0x00000000,638500,242892,242890,9,0,9,4872=9,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CLKM,Celeth-Len,1,240,202,0x00000000,652350,242892,242890,4,0,4,4697=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CMWE,Coma-Eltah Wen,3,1 150 300,202,0x00000000,677983,242892,242890,5,0,5,4880=5,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CNAB,Conserver Aban Mara-Shan,1,40,201,0x00000000,683072,242892,242890,1,0,1,4676=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CNCA,Conserver Cama Jha-Kald,1,170,201,0x00000000,683974,242892,242890,1,0,1,4689=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CNEN,Conserver Enel Yeol-Nuir,1,70,201,0x00000000,687892,242892,242890,1,0,1,4679=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,COCM,Conserver Cama Jha-Lux,1,170,201,0x00000000,692981,242892,242890,1,0,1,4688=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,COEE,Conserver Enel Gil-Cama,1,70,201,0x00000000,694292,242892,242890,1,0,1,4678=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CRON,Cron-Or,3,60 67 75,202,0x00000000,722842,242892,242890,19,4,23,4504=5 4541=5 4542=1 4543=8,4504=1 4541=1 4542=2,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,CULU,Culuth-Len,1,100,202,0x00000000,749614,242892,242890,3,0,3,4544=3,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DE2C,Devoted Cama Thar-Yeol,3,170 175 180,201,0x00000000,840097,242892,242890,1,0,1,4627=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DECM,Diviner Cama Gil-Ilad,1,170,201,0x00000000,845237,242892,242890,1,0,1,4688=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DIAA,Diviner Aban Gil-Yeol,1,40,201,0x00000000,879634,242892,242890,1,0,1,4676=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DIAB,Diviner Aban Hume-Ocra,1,40,201,0x00000000,880283,242892,242890,1,0,1,4312=1,,KILL_OBJECTIVE,KillOne=C834 KillOne=YW8T,"No shop, blue name, boss flag or TalkTo"
+Other,DIDL,Diviner Dan Ulma-Yeol,3,220 230 240,201,0x00000000,882936,242892,242890,1,0,1,4696=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DIEE,Diviner Enel Ilad-Hume,1,70,201,0x00000000,883742,242892,242890,1,0,1,4678=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DIGA,Diviner Gal Yeol-Gil,3,200 205 210,201,0x00000000,884206,242892,242890,1,0,1,4629=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DNGA,Diviner Gal Yeol-Path,3,195 197 200,201,0x00000000,907540,242892,242890,1,0,1,4005=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DOCM,Devoted Cama Mea-Mara,1,170,201,0x00000000,929301,242892,242890,1,0,1,4320=1,,KILL_OBJECTIVE,KillOne=UHLA KillOne=YACW,"No shop, blue name, boss flag or TalkTo"
+Other,DOTH,Lodoth-Len,3,80 85 90,202,0x00000000,939945,242892,242890,85,2,87,4543=7 4544=78,4544=2,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DTZU,Rawa-El,1,192,202,0x00000000,977277,242892,242890,1,0,1,4005=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,DVCA,Devoted Cama Hume-Zean,1,170,201,0x00000000,980598,242892,242890,1,0,1,4320=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,ECCA,Ecclesiast Cama Thar,1,185,201,0x00000000,1000389,242892,242890,1,0,1,4627=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,EDDJ,Cama-El,1,192,202,0x00000000,1004784,242892,242890,63,0,63,4005=10 4605=15 4630=38,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,EDKU,Son-Len,3,92 97 102,202,0x00000000,1007176,242892,242890,24,0,24,4624=23 4880=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,EILE,Eile-Len,3,97 102 107,202,0x00000000,1024054,242892,242890,1,0,1,4880=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,EKIP,Son-Len,3,225 227 230,202,0x00000000,1033928,242892,242890,1,0,1,4697=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,ESGO,Calan-El,3,50 57 65,202,0x00000000,1068594,242892,242890,0,6,6,,4505=1 4540=1 4543=4,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FEGI,Forrester Gil Mara,3,140 145 150,201,0x00000000,1111626,242892,242890,1,0,1,4685=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FICL,Son-Len - Blessed by Cama,1,160,202,0x00000000,1127609,242892,242890,35,0,35,4321=12 4628=23,,INTENT_UNVERIFIED,TargetNpc=HBRI TargetNpc=KWVW,"No shop, blue name, boss flag or TalkTo"
+Other,FLNR,Follower Nar-Urga Dal,1,140,202,0x00000000,1142606,242892,242890,2,0,2,4872=2,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FO2B,Follower Bhotaar-Wox Shere,1,70,202,0x00000000,1154197,242892,242890,2,0,2,4544=1 4622=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOCH,Follower Chi-Nar Shere,1,70,202,0x00000000,1156298,242892,242890,1,0,1,4544=1,,KILL_OBJECTIVE,KillOne=SLKO KillOne=Y2R2 TargetNpc=O9Z5 TargetNpc=ROMJ,"No shop, blue name, boss flag or TalkTo"
+Other,FOCI,Fortuitous Chi-Chi Thrak,1,40,202,0x00000000,1156542,242892,242890,1,0,1,4311=1,,KILL_OBJECTIVE,KillOne=PS04 KillOne=XP5L,"No shop, blue name, boss flag or TalkTo"
+Other,FODM,Fortuitous Dom-Fes Roch,1,100,202,0x00000000,1158440,242892,242890,1,0,1,4880=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOGI,Forrester Gil Ruth,3,140 145 150,201,0x00000000,1160717,242892,242890,1,0,1,4684=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOGL,Follower Gulu-Man Thrak,1,40,202,0x00000000,1161378,242892,242890,1,0,1,4311=1,,KILL_OBJECTIVE,KillOne=K5VN KillOne=NRQT,"No shop, blue name, boss flag or TalkTo"
+Other,FOHE,Fortuitous Hes-Roch Shere,3,21 25 30,202,0x00000000,1162567,242892,242890,1,0,1,4544=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOMN,Follower Man-Hes Dal,1,140,202,0x00000000,1165637,242892,242890,1,0,1,4872=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOMR,Fortuitous Man-Roch Van,3,170 175 180,202,0x00000000,1165871,242892,242890,1,0,1,4628=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FONA,Fortuitous Nar-Bhotaar Shere,1,70,202,0x00000000,1168989,242892,242890,2,0,2,4544=1 4622=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FONR,Fortuitous Nar-Eckel Roch,3,120 125 130,202,0x00000000,1169235,242892,242890,1,0,1,4624=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOOM,Fortuitous Orma-Yutt Thrak,1,40,202,0x00000000,1170655,242892,242890,1,0,1,4311=1,,KILL_OBJECTIVE,KillOne=9TKD KillOne=PNYR KillOne=YNO4,"No shop, blue name, boss flag or TalkTo"
+Other,FOOR,Follower Orma-Urga Thrak,1,40,202,0x00000000,1171315,242892,242890,1,0,1,4311=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOPI,Fortuitous Pi-Zul Shere,1,70,202,0x00000000,1171912,242892,242890,2,0,2,4544=1 4622=1,,KILL_OBJECTIVE,KillOne=31D0 KillOne=61N5 KillOne=9Y65 KillOne=HN7K TargetNpc=GC2J TargetNpc=W8MS TargetNpc=XSMZ TargetNpc=YPF7,"No shop, blue name, boss flag or TalkTo"
+Other,FOSH,Fortuitous Shere-Abad Roch,3,120 125 130,202,0x00000000,1173811,242892,242890,1,0,1,4624=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOWO,Follower Wox-Hes Dal,3,150 155 160,202,0x00000000,1176021,242892,242890,1,0,1,4626=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FOXU,Fortuitous Xum-Gulu Van,3,170 175 180,202,0x00000000,1177232,242892,242890,1,0,1,4628=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FRAB,Fortuitous Abad-Fes Van,3,170 175 180,202,0x00000000,1186851,242892,242890,1,0,1,4628=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FRDM,Fortuitous Dom-Nar Roch,1,100,202,0x00000000,1191398,242892,242890,1,0,1,4880=1,,INTENT_UNVERIFIED,UseItemOnCharacter=8E6Q UseItemOnCharacter=TMDI,"No shop, blue name, boss flag or TalkTo"
+Other,FRHE,Fortuitous Hes-Man Shere,1,70,202,0x00000000,1194524,242892,242890,2,0,2,4543=1 4622=1,,KILL_OBJECTIVE,KillOne=73HX KillOne=7BLV KillOne=E8HZ KillOne=GMKE KillOne=OQAK KillOne=R49S TargetNpc=4T3K TargetNpc=6KN3 TargetNpc=8HJR TargetNpc=K5DZ TargetNpc=LSWT TargetNpc=XKWY,"No shop, blue name, boss flag or TalkTo"
+Other,FRWO,Fortuitous Wox-Pi Dal,1,140,202,0x00000000,1200046,242892,242890,1,0,1,4872=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FTGU,Fortuitous Gulu-Nar Roch,3,120 125 130,202,0x00000000,1203940,242892,242890,1,0,1,4624=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FWNP,Follower Nar-Pi Dal,3,150 155 160,202,0x00000000,1211434,242892,242890,1,0,1,4626=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,FWQX,Cama-El - Marked by Vanya,1,165,202,0x00000000,1212103,242892,242890,60,0,60,4321=19 4628=41,,INTENT_UNVERIFIED,TargetNpc=XAEK TargetNpc=ZQJO,"No shop, blue name, boss flag or TalkTo"
+Other,FYGQ,Cor-El,1,248,202,0x00000000,1214418,242892,242890,2,0,2,4697=2,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,GABH,Garboil Bhotaar Dal,1,140,202,0x00000000,1216323,242892,242890,1,0,1,4687=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,GAEC,Garboil Eckel Dal,1,140,202,0x00000000,1216938,242892,242890,1,0,1,4686=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,GROF,Guardian of Crystals,3,5 6 8,202,0x00000000,1261009,242892,242890,1,0,1,4313=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HCES,Venerable Ecclesiast Gil Bela,1,160,201,0x00000000,2998789,242892,242890,1,0,1,4625=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HHEL,Venerable Ecclesiast Cama Bela,1,185,201,0x00000000,3010170,242892,242890,1,0,1,4627=1,,KILL_OBJECTIVE,KillOne=GJMW KillOne=GZAP,"No shop, blue name, boss flag or TalkTo"
+Other,HPHE,Hypnagogic Hes-Xum Dal,1,140,202,0x00000000,3043744,242892,242890,1,0,1,4687=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HPIX,Hypnagogic Ixi-Lum Van,3,170 175 180,202,0x00000000,3044147,242892,242890,1,0,1,4628=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HPMA,Hypnagogic Man-Dom Thrak,1,40,202,0x00000000,3047243,242892,242890,1,0,1,4311=1,,KILL_OBJECTIVE,KillOne=KTVB KillOne=TOEP,"No shop, blue name, boss flag or TalkTo"
+Other,HYAB,Hypnagogic Abad-Urga Dal,1,140,202,0x00000000,3063634,242892,242890,1,0,1,4686=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HYCH,Hypnagogic Chi-Orma Shere,1,70,202,0x00000000,3063862,242892,242890,1,0,1,4681=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HYEC,Hypnagogic Eckel-Gulu Roch,1,100,202,0x00000000,3064884,242892,242890,1,0,1,4880=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HYIX,Hypnagogic Ixi-Bhotaar Shere,1,70,202,0x00000000,3066749,242892,242890,2,0,2,4543=1 4622=1,,KILL_OBJECTIVE,KillOne=HO90 KillOne=NDJK TargetNpc=PSVV TargetNpc=ROXW,"No shop, blue name, boss flag or TalkTo"
+Other,HYMA,Hypnagogic Man-Thrak Shere,1,70,202,0x00000000,3067901,242892,242890,1,0,1,4680=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HYMN,Hypnagogic Man-Eckel Roch,1,100,202,0x00000000,3068141,242892,242890,1,0,1,4699=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HYNA,Hypnagogic Nar-Wox Roch,1,100,202,0x00000000,3068385,242892,242890,1,0,1,4880=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HYUR,Hypnagogic Urga-Pi Thrak,1,40,202,0x00000000,3070840,242892,242890,1,0,1,4311=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,HYWO,Hypnagogic Wox-Xum Shere,1,70,202,0x00000000,3071500,242892,242890,1,0,1,4544=1,,KILL_OBJECTIVE,KillOne=7FEJ KillOne=XSQG TargetNpc=95I6 TargetNpc=E43I,"No shop, blue name, boss flag or TalkTo"
+Other,HYZU,Hypnagogic Zul-Lum Roch,3,120 125 130,202,0x00000000,3072337,242892,242890,1,0,1,4624=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,IGLH,Operator Pi-Nar Dal,1,140,202,0x00000000,3093588,242892,242890,1,0,1,4687=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,INDM,Infernal Demon,1,160,174,0x00000000,3102636,242892,242890,0,0,0,,,NO_AUTHORED_POINT,KillOne=8YFZ,"No shop, blue name, boss flag or TalkTo"
+Other,IUIR,Craig-Or,3,90 95 100,202,0x00000000,3119029,242892,242890,16,0,16,4880=16,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,JBYV,Or-Moda,3,60 67 75,201,0x00000000,3138927,242892,242890,48,6,54,4504=2 4505=5 4540=7 4541=5 4542=8 4543=4 4621=17,4504=1 4541=1 4542=4,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,JGLG,Rawa-El,1,244,202,0x00000000,3146285,242892,242890,2,0,2,4697=2,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,JIAS,Kuir-Mare,1,195,201,0x00000000,3149013,242892,242890,5,0,5,4005=5,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,KLSK,Or-Moda,3,100 105 110,201,0x00000000,3204123,242892,242890,30,0,30,4623=17 4880=13,,KILL_OBJECTIVE,KillMultiple=6E4P KillMultiple=RGEL,"No shop, blue name, boss flag or TalkTo"
+Other,KQPN,Or-Iga,3,130 131 133,201,0x00000000,3213319,242892,242890,3,0,3,4872=3,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,KTEN,Rawa-El - Marked!,1,165,202,0x00000000,3221170,242892,242890,20,0,20,4321=20,,KILL_OBJECTIVE,KillOne=ENPR KillOne=ZJDP TargetNpc=HAYG TargetNpc=ZF73,"No shop, blue name, boss flag or TalkTo"
+Other,KUIR,Kuir-Mare,3,147 148 150,201,0x00000000,3222804,242892,242890,5,0,5,4872=5,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,KVDT,Or-Nodor,3,80 85 90,201,0x00000000,3225728,242892,242890,18,1,19,4505=1 4540=1 4543=1 4544=15,4543=1,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,LDOT,Corrupted Xan-Len,3,220 230 240,174,0x00000000,3252854,242892,242890,134,0,134,4328=46 4329=21 4330=7 4389=60,,REPORTED_COMBAT,,"No shop, blue name, boss flag or TalkTo"
+Other,LDQA,Craz-El,3,70 77 85,202,0x00000000,3253596,242892,242890,4,0,4,4542=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,LGEJ,Aile-Len,1,232,202,0x00000000,3266358,242892,242890,4,0,4,4697=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,LYOD,Kuir-Aman,2,196 197,201,0x00000000,3308444,242892,242890,6,0,6,4605=6,,REPORTED_COMBAT,,"No shop, blue name, boss flag or TalkTo"
+Other,MCCG,Or-Iga,1,226,201,0x00000000,3344419,242892,242890,1,0,1,4696=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,MJKJ,Rawa-El,3,147 148 150,202,0x00000000,3435564,242892,242890,1,0,1,4872=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,NFQF,Or-Karat,3,70 77 85,201,0x00000000,3588294,242892,242890,93,0,93,4504=1 4505=45 4540=45 4541=1 4542=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,NRYN,Or-Moda,3,130 131 133,201,0x00000000,3615217,242892,242890,20,0,20,4625=17 4872=3,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OEUR,Operator Urga-Chi Roch,1,100,202,0x00000000,3666617,242892,242890,1,0,1,4699=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OLML,Kuir-Mare,1,168,201,0x00000000,3687853,242892,242890,35,0,35,4320=18 4627=17,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OLOS,Coloss-Or,3,80 85 90,202,0x00000000,3688608,242892,242890,89,5,94,4542=6 4543=7 4544=76,4544=5,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OMTK,Or-Moda Torka,3,1 150 300,201,0x00000000,3705429,242892,242890,5,0,5,4880=5,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OPBH,Operator Bhotaar-Bhotaar Roch,1,100,202,0x00000000,3721289,242892,242890,1,0,1,4683=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OPLM,Operator Lum-Man Shere,1,70,202,0x00000000,3723013,242892,242890,1,0,1,4680=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OPPI,Operator Pi-Ixi Thrak,1,40,202,0x00000000,3724861,242892,242890,1,0,1,4677=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,OPWO,Operator Wox-Jorr Shere,1,70,202,0x00000000,3726837,242892,242890,1,0,1,4681=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,ORUG,Operator Urga-Ixi Dal,1,140,202,0x00000000,3738177,242892,242890,1,0,1,4686=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,PGUS,Craig-Or,3,50 57 65,202,0x00000000,3845626,242892,242890,95,6,101,4505=20 4540=20 4543=33 4622=22,4505=2 4540=2 4543=2,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,PKOF,Kuir-Afat,1,260,201,0x00000000,3875217,242892,242890,1,0,1,4696=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,PLNZ,Sun-Len,3,31 33 35,202,0x00000000,3877707,242892,242890,19,0,19,4311=19,,KILL_OBJECTIVE,KillMultiple=17G0,"No shop, blue name, boss flag or TalkTo"
+Other,PXMA,Coma-El,1,242,202,0x00000000,3950720,242892,242890,1,0,1,4697=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,PYEQ,Kuir-Maleth,1,254,201,0x00000000,3951807,242892,242890,8,0,8,4696=8,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,QBSU,Cama-El,3,60 67 75,202,0x00000000,3963931,242892,242890,67,0,67,4504=1 4505=2 4540=2 4541=1 4542=2 4543=15 4622=41 4630=3,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,QVFN,Kuir-Oman,1,252,201,0x00000000,3993451,242892,242890,3,0,3,4696=3,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,QWXP,Nen-Or,3,105 110 115,202,0x00000000,3995485,242892,242890,38,0,38,4624=22 4880=16,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,RAIG,Craig-Or,3,21 25 30,202,0x00000000,4000734,242892,242890,37,0,37,4311=37,,KILL_OBJECTIVE,KillMultiple=YFKS,"No shop, blue name, boss flag or TalkTo"
+Other,RCTX,Aile-Len,3,160 161 163,202,0x00000000,4012834,242892,242890,24,0,24,4321=24,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,RDLK,Sun-Len,3,120 125 130,202,0x00000000,4014812,242892,242890,8,0,8,4880=8,,KILL_OBJECTIVE,KillMultiple=Q0P1,"No shop, blue name, boss flag or TalkTo"
+Other,ROWA,Rowa-El,2,166 167,202,0x00000000,4056287,242892,242890,28,0,28,4321=28,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,RQDL,Celeth-El,1,255,202,0x00000000,4060836,242892,242890,1,0,1,4697=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,RTXY,Craig-Or,1,220,202,0x00000000,4082754,242892,242890,4,0,4,4697=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SCCD,Sipius Cama Path-Kald,1,170,201,0x00000000,4106553,242892,242890,1,0,1,4689=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SFIC,Kuir-Moor,2,169 170,201,0x00000000,4147649,242892,242890,24,0,24,4320=24,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SIAN,Sipius Aban Lux-Nuir,1,40,201,0x00000000,4186991,242892,242890,1,0,1,4312=1,,KILL_OBJECTIVE,KillOne=ICI3 KillOne=PPUR,"No shop, blue name, boss flag or TalkTo"
+Other,SIAU,Sipius Aban Ulma-Kald,1,40,201,0x00000000,4187640,242892,242890,1,0,1,4312=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SIED,Sipius Enel Duna-Path,1,70,201,0x00000000,4191198,242892,242890,1,0,1,4678=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SIEE,Sipius Enel Gil-Gil,1,70,201,0x00000000,4191427,242892,242890,2,0,2,4505=1 4540=1,,KILL_OBJECTIVE,KillOne=JHQ7 TargetNpc=M92X,"No shop, blue name, boss flag or TalkTo"
+Other,SIET,Sipius Enel Thar-Path,1,70,201,0x00000000,4192094,242892,242890,1,0,1,4679=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SPDA,Sipius Dan Ilad-Enel,3,220 230 240,201,0x00000000,4299581,242892,242890,1,0,1,4696=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SPGA,Sipius Gal Wei-Zean,3,200 205 210,201,0x00000000,4300800,242892,242890,2,0,2,4627=1 4629=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SROL,Sun-Len,1,226,202,0x00000000,4316589,242892,242890,1,0,1,4697=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SSCZ,Sipius Cama Shan-Zean,1,170,201,0x00000000,4327897,242892,242890,1,0,1,4688=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SSGL,Sipius Gal Jha-Hume,3,195 197 200,201,0x00000000,4328128,242892,242890,2,0,2,4605=2,,KILL_OBJECTIVE,KillOne=TZET KillOne=YMXZ,"No shop, blue name, boss flag or TalkTo"
+Other,SUAA,Sipius Aban Lux-Wei,1,40,201,0x00000000,4343816,242892,242890,1,0,1,4676=1,,INTENT_UNVERIFIED,FindItem2=8NXM FindItem2=GW3P FindItem2=ID3D FindItem2=N0ES,"No shop, blue name, boss flag or TalkTo"
+Other,SUDT,Sipius Dan Thar-Zean,3,220 230 240,201,0x00000000,4344686,242892,242890,1,0,1,4696=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,SUEL,Sipius Enel Lux-Mara,1,70,201,0x00000000,4345885,242892,242890,1,0,1,4543=1,,KILL_OBJECTIVE,KillOne=IQ43 KillOne=K41I TargetNpc=BV76 TargetNpc=NA1D TargetNpc=US7R,"No shop, blue name, boss flag or TalkTo"
+Other,SUGD,Sipius Gal Kald-Ruth,3,195 197 200,201,0x00000000,4346643,242892,242890,1,0,1,4005=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,TERZ,Terz-El,3,80 85 90,202,0x00000000,4405065,242892,242890,32,1,33,4542=7 4544=25,4544=1,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,TEYJ,Sun-Len,1,160,202,0x00000000,4411758,242892,242890,32,0,32,4321=32,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,TFTO,Son-Len,3,134 136 138,202,0x00000000,4413411,242892,242890,32,0,32,4626=23 4872=9,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,TTIB,Or-Mada,1,220,201,0x00000000,4479107,242892,242890,8,0,8,4696=8,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,TWKE,Nen-Or,3,130 131 133,202,0x00000000,4487726,242892,242890,4,0,4,4872=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,TYHT,Coma-El,1,192,202,0x00000000,4494995,242892,242890,14,0,14,4605=14,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,USRR,Cama-El,3,115 120 125,202,0x00000000,4596633,242892,242890,56,0,56,4624=41 4880=15,,KILL_OBJECTIVE,KillMultiple=JPSY,"No shop, blue name, boss flag or TalkTo"
+Other,UWXO,Craz-Or,3,70 77 85,202,0x00000000,4603772,242892,242890,60,7,67,4542=34 4543=26,4542=7,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VIBH,Visionist Bhotaar-Eckel Roch,1,100,202,0x00000000,4625461,242892,242890,1,0,1,4683=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VIDM,Visionist Dom-Eckel Shere,1,70,202,0x00000000,4626768,242892,242890,1,0,1,4680=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VIEC,Visionist Eckel-Man Thrak,1,40,202,0x00000000,4627255,242892,242890,1,0,1,4311=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VIUG,Visionist Urga-Hes Van - Marked by Vanya,3,170 175 180,202,0x00000000,4630015,242892,242890,1,0,1,4628=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VOPQ,Coma-El,3,144 146 148,202,0x00000000,4646753,242892,242890,21,0,21,4872=21,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VSEC,Visionist Eckel-Lum Thrak,1,40,202,0x00000000,4660697,242892,242890,1,0,1,4677=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VSMA,Visionist Man-Bhotaar Van,1,170,202,0x00000000,4661357,242892,242890,1,0,1,4321=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VSNA,Visionist Nar-Hes Roch,3,120 125 130,202,0x00000000,4662374,242892,242890,1,0,1,4880=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,VXRF,Or-Igo,3,130 131 133,201,0x00000000,4675767,242892,242890,6,0,6,4872=6,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WAAA,Watcher Aban Wei-Nuir,1,40,201,0x00000000,4680054,242892,242890,1,0,1,4312=1,,KILL_OBJECTIVE,KillOne=EWDP KillOne=H9P8,"No shop, blue name, boss flag or TalkTo"
+Other,WAAB,Watcher Aban Kald-Wei,1,40,201,0x00000000,4680703,242892,242890,1,0,1,4312=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WAEE,Watcher Enel Fala-Path,1,70,201,0x00000000,4682974,242892,242890,2,0,2,4542=1 4621=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WAEL,Watcher Enel Hume-Yeol,1,70,201,0x00000000,4683209,242892,242890,2,0,2,4505=1 4540=1,,KILL_OBJECTIVE,KillOne=34G3 KillOne=4P0G KillOne=7LNH KillOne=CHFU KillOne=XFID TargetNpc=1BN2 TargetNpc=6KUI TargetNpc=8S67 TargetNpc=SZQZ TargetNpc=TLLX,"No shop, blue name, boss flag or TalkTo"
+Other,WAEN,Watcher Enel Gil-Wei,1,70,201,0x00000000,4683438,242892,242890,2,0,2,4542=1 4621=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WAGA,Watcher Gal Path-Mara,3,200 205 210,201,0x00000000,4683673,242892,242890,1,0,1,4629=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WBJE,Sun-Len,3,134 136 138,202,0x00000000,4694970,242892,242890,3,0,3,4872=3,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WCDA,Watcher Dan Jha-Aban,3,220 230 240,201,0x00000000,4698670,242892,242890,1,0,1,4696=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WCDN,Watcher Dan Cama-Thar,3,220 230 240,201,0x00000000,4699318,242892,242890,1,0,1,4696=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WCGA,Watcher Gal Zean-Path,3,200 205 210,201,0x00000000,4699966,242892,242890,1,0,1,4629=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WCGL,Watcher Gal Nuir-Jha,3,195 197 200,201,0x00000000,4700633,242892,242890,1,0,1,4605=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WSTN,Dach-Len,3,70 77 85,202,0x00000000,4745804,242892,242890,13,5,18,4542=7 4544=6,4542=5,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WTEE,Watcher Enel Mara-Cama,1,70,201,0x00000000,4749938,242892,242890,2,0,2,4542=1 4621=1,,KILL_OBJECTIVE,KillOne=2FDS KillOne=F6KO KillOne=NFIR KillOne=RIWF TargetNpc=1Y9N TargetNpc=4QT4 TargetNpc=NUSS TargetNpc=R74V,"No shop, blue name, boss flag or TalkTo"
+Other,WTGA,Watcher Gal Hume-Ruth,3,200 205 210,201,0x00000000,4750402,242892,242890,1,0,1,4629=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WTGL,Watcher Gal Gil-Mara,3,195 197 200,201,0x00000000,4751710,242892,242890,1,0,1,4005=1,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,WTHD,Rowa-El,1,246,202,0x00000000,4752395,242892,242890,4,0,4,4697=4,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,XJNO,Coma-El - Marked by Vanya,1,165,202,0x00000000,4777992,242892,242890,23,0,23,4321=23,,INTENT_UNVERIFIED,TargetNpc=D7Y2 TargetNpc=VQPH,"No shop, blue name, boss flag or TalkTo"
+Other,XVDY,Cron-Or,3,130 131 133,202,0x00000000,4793335,242892,242890,2,0,2,4872=2,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,YJEM,Kuir-Moor,1,195,201,0x00000000,4806312,242892,242890,11,0,11,4005=4 4605=7,,REPORTED_COMBAT,,"No shop, blue name, boss flag or TalkTo"
+Other,YKNS,Eile-Len,3,134 136 138,202,0x00000000,4806837,242892,242890,3,0,3,4872=3,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,YUVV,Craig-Or,3,130 131 133,202,0x00000000,4830961,242892,242890,68,0,68,4626=22 4872=46,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,ZDGY,Son-Len,3,60 67 75,202,0x00000000,4837145,242892,242890,42,23,65,4543=2 4622=23 4630=17,4504=22 4543=1,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"
+Other,ZVGM,Or-Afat,1,235,201,0x00000000,4850838,242892,242890,2,0,2,4696=2,,INTENT_UNVERIFIED,,"No shop, blue name, boss flag or TalkTo"

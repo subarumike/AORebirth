@@ -131,6 +131,13 @@ namespace ZoneEngine_New.Core.Ai
         public static bool IsProximityHostile(int breedHostility) => breedHostility > 0;
 
         /// <summary>
+        /// The client considers NPCs below level minus the player's published XPKillRange gray.
+        /// The exact cutoff is green. The unset range makes every resolved target gray.
+        /// </summary>
+        public static bool IsGrayForProximity(int playerLevel, int range, int npcLevel)
+            => range == (int)CharacterStat.Unset || npcLevel < (long)playerLevel - range;
+
+        /// <summary>
         /// Unprovoked aggro range from the NPC's own stats: ProximityRangeOutdoors (454) on outdoor playfields,
         /// ProximityRangeIndoors (484) indoors. <see cref="ProximityAggroRange"/> when the NPC has none.
         /// </summary>

@@ -19,7 +19,8 @@ namespace ZoneEngine_New.Core.Inventory
             Container page,
             bool includeWield,
             IItemBuilder items,
-            IInventoryRepository inventory)
+            IInventoryRepository inventory,
+            IReadOnlyDictionary<int, Buff?>? heldWearRestrictions = null)
         {
             ArgumentNullException.ThrowIfNull(wearer);
             ArgumentNullException.ThrowIfNull(page);
@@ -27,7 +28,7 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(inventory);
 
             foreach (KeyValuePair<int, Item> slot in page.EnumerateSlots())
-                ApplyItem(wearer, slot.Value, includeWield, items, inventory);
+                ApplyItem(wearer, slot.Value, includeWield, items, inventory, heldWearRestrictions);
         }
 
         public static void ApplyItem(
@@ -35,16 +36,17 @@ namespace ZoneEngine_New.Core.Inventory
             Item item,
             bool includeWield,
             IItemBuilder items,
-            IInventoryRepository inventory)
+            IInventoryRepository inventory,
+            IReadOnlyDictionary<int, Buff?>? heldWearRestrictions = null)
         {
             ArgumentNullException.ThrowIfNull(wearer);
             ArgumentNullException.ThrowIfNull(item);
             ArgumentNullException.ThrowIfNull(items);
             ArgumentNullException.ThrowIfNull(inventory);
 
-            ApplyEvent(wearer, item, EventType.OnWear, items, inventory);
+            ApplyEvent(wearer, item, EventType.OnWear, items, inventory, heldWearRestrictions);
             if (includeWield)
-                ApplyEvent(wearer, item, EventType.OnWield, items, inventory);
+                ApplyEvent(wearer, item, EventType.OnWield, items, inventory, heldWearRestrictions);
         }
 
         static void ApplyEvent(
@@ -52,7 +54,8 @@ namespace ZoneEngine_New.Core.Inventory
             Item item,
             EventType eventType,
             IItemBuilder items,
-            IInventoryRepository inventory)
+            IInventoryRepository inventory,
+            IReadOnlyDictionary<int, Buff?>? heldWearRestrictions)
         {
             if (!item.SpellList.TryGetValue(eventType, out List<ItemSpell>? spells) || spells == null)
                 return;
@@ -63,6 +66,19 @@ namespace ZoneEngine_New.Core.Inventory
                 if (!IsCastFunction(spell) || !ItemTemplate.MeetsRequirements(spell.Requirements,
                         stat => wearer.Stats.Get(stat), wearer.ResolveNanoLineRequirement))
                     continue;
+
+                // A living NPC can be rematerialized after its cell sleeps. Keep the original deadline for
+                // a direct self cast that restricted combat, including a restriction that already left NCU.
+                if (heldWearRestrictions != null
+                    && (FunctionType)spell.FunctionType is FunctionType.CastNano
+                        or FunctionType.CastNanoIfPossible or FunctionType.NpcCastNanoIfPossible
+                    && spell.TryReadInt(0, out int nanoId)
+                    && heldWearRestrictions.TryGetValue(nanoId, out Buff? held))
+                {
+                    if (held != null && !held.IsExpired(DateTime.UtcNow))
+                        wearer.TryRestoreBuff(held, wearer.Identity, held.NanoInstance, held.ExpiresAtUtc);
+                    continue;
+                }
 
                 using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("equip.cast", item.LowId))
                     NanoCastFunctions.TryExecute(wearer, wearer, spell, items, inventory);

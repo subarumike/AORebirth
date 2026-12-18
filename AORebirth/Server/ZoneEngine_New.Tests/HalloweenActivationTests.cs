@@ -297,7 +297,9 @@ public sealed class HalloweenActivationTests
             Field(Playfield, "_pendingStatRebases", new ConcurrentDictionary<Character, byte>());
             Field(Playfield, "_lifecycleSync", new Lock());
             Data = new GameDataStore(new StubLogger(), null, root);
-            Locality = new PlayfieldLocality(id, Data.GetPlayfieldMetaData(id));
+            Field(Playfield, "<MetaData>k__BackingField", Data.GetPlayfieldMetaData(id)!);
+            Field(Playfield, "<FightModes>k__BackingField", DistrictFightModes.Load(root, id, new StubLogger()));
+            Locality = new PlayfieldLocality(id, Playfield.MetaData);
             IItemBuilder items = itemBuilder ?? new StubItemBuilder();
             IItemTemplateCatalog catalog = itemCatalog ?? new StubCatalog();
             var minter = new HashItemMinter(Data, catalog, items);
@@ -308,10 +310,12 @@ public sealed class HalloweenActivationTests
                 .AddSingleton<IInventoryRepository>(new StubInventoryRepository())
                 .AddSingleton<IItemBuilder>(items).AddSingleton<IItemTemplateCatalog>(catalog).AddSingleton(new WorldSimulationAccess())
                 .AddSingleton(moves).AddSingleton(activation).AddSingleton(settings)
+                .AddSingleton(provider => new SpawnService(provider, Registry, new StubLogger(), Playfield,
+                    Blank<PlayfieldManager>(), Data, items, minter, Blank<InventoryFlushService>(),
+                    Blank<TradeService>(), Blank<CharacterSnapshotService>()))
                 .BuildServiceProvider();
             Field(Playfield, "_serviceProvider", _services);
-            Spawns = new SpawnService(_services, Registry, new StubLogger(), Playfield, Blank<PlayfieldManager>(),
-                Data, items, minter, Blank<InventoryFlushService>(), Blank<TradeService>(), Blank<CharacterSnapshotService>());
+            Spawns = _services.GetRequiredService<SpawnService>();
             System = new HashSpawnSystem(Playfield, Spawns, Data, new StubLogger(), settings);
             System.Initialize(Locality);
         }

@@ -666,7 +666,7 @@ namespace ZoneEngine_New.Core.Ai
         /// the fight against <paramref name="attacker"/>, nearest first. Runs once per new attacker; <paramref name="threatOnly"/>
         /// scales the radius by socialAggro.threatOnlyRadiusPercent.
         /// </summary>
-        void CallForHelp(Identity attacker, bool threatOnly = false)
+        void CallForHelp(Identity attacker, bool threatOnly = false, bool proximity = false)
         {
             if (Pet != null || !Npc.Attackable || Npc.Playfield is not ZoneEngine_New.Core.Playfield.Playfield playfield)
                 return;
@@ -693,6 +693,9 @@ namespace ZoneEngine_New.Core.Ai
                 if (ReferenceEquals(other, Npc) || other.IsDead || !other.Attackable || other.Brain is not NpcBrain brain
                     || brain.Pet != null || brain._evading || other.IsPacified || brain.Hate.Contains(attacker))
                     continue;
+                if (proximity && enemy is Player player && IsGrayTo(player, other))
+                    continue;
+
                 bool guards = guardCall && other.MobTemplate?.Has(Mobs.NpcFeature.Guard) == true;
                 // A mob with no aggressiveness (BreedHostility 0) only fights what attacks it, unless it is Social; a
                 // guard still answers a fellow guard's call.
@@ -716,7 +719,7 @@ namespace ZoneEngine_New.Core.Ai
             _helpers.Sort((a, b) => a.Distance.CompareTo(b.Distance));
             int count = rules.MaxHelpers > 0 ? Math.Min(rules.MaxHelpers, _helpers.Count) : _helpers.Count;
             for (int i = 0; i < count; i++)
-                _helpers[i].Brain.JoinFight(attacker, rules.Chain);
+                _helpers[i].Brain.JoinFight(attacker, rules.Chain, proximity);
             _helpers.Clear();
         }
 
@@ -740,14 +743,17 @@ namespace ZoneEngine_New.Core.Ai
         int? _spawnAssistanceRadius;
 
         /// <summary>Answers a call for help: <paramref name="attacker"/> goes on the hate list with the proximity threat.</summary>
-        void JoinFight(Identity attacker, bool chain)
+        void JoinFight(Identity attacker, bool chain, bool proximity)
         {
             if (_evading || Npc.IsPacified || Hate.Contains(attacker))
                 return;
 
             AddHate(attacker, NpcAiRules.ProximityHate);
+            // A helper that joined without provocation can still call for help when the player first damages it.
+            if (proximity)
+                _threatOnlyCalls.Add(attacker);
             if (chain)
-                CallForHelp(attacker);
+                CallForHelp(attacker, proximity: proximity);
         }
 
         readonly List<NpcCharacter> _nearbyNpcs = new();
@@ -772,6 +778,12 @@ namespace ZoneEngine_New.Core.Ai
             StopPathing();
             ClearHate();
         }
+
+        static bool IsGrayTo(Character player, NpcCharacter npc)
+            => NpcAiRules.IsGrayForProximity(
+                player.Stats.GetOrOne(CharacterStat.Level),
+                player.Stats.Get(CharacterStat.XPKillRange, StatDetail.Base),
+                npc.Stats.GetOrOne(CharacterStat.Level));
 
         public void ScanProximity()
         {
@@ -908,11 +920,7 @@ namespace ZoneEngine_New.Core.Ai
             // A sneaker whose Concealment beats this NPC's Perception goes unnoticed.
             if (player.Motor.State == Movement.MovementState.Sneak && !ZoneEngine_New.Core.Helpers.SpecialAttacks.CanSee(Npc, player))
                 return;
-            // A "gray" NPC (below the player's LevelEligibility.json range, the same rule that makes its kill worth
-            // 1 XP) never starts a fight. It still fights back when attacked.
-            if (Teams.TeamLevelEligibility.Current.IsTooLowForMember(
-                    player.Stats.GetOrOne(CharacterStat.Level),
-                    Npc.Stats.GetOrOne(CharacterStat.Level)))
+            if (IsGrayTo(player, Npc))
                 return;
             bool outdoor = Npc.Playfield?.GetRequiredService<ZoneEngine_New.Core.Playfield.Locality.PlayfieldLocality>().Grid.IsOutdoor ?? true;
             float range = NpcAiRules.ProximityAggroRangeFor(Npc.Stats, outdoor);
@@ -930,7 +938,7 @@ namespace ZoneEngine_New.Core.Ai
             // and the player's first damage on this NPC calls again at the full radius.
             AddHate(player.Identity, NpcAiRules.ProximityHate);
             _threatOnlyCalls.Add(player.Identity);
-            CallForHelp(player.Identity, threatOnly: true);
+            CallForHelp(player.Identity, threatOnly: true, proximity: true);
         }
 
         /// <summary>

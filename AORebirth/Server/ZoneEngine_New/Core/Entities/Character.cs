@@ -3109,7 +3109,7 @@ namespace ZoneEngine_New.Core.Entities
             => HasBuffFunction(FunctionType.RestrictAction, RestrictsFighting)
                 || HasWornFunction(FunctionType.RestrictAction, RestrictsFighting);
 
-        static bool RestrictsFighting(ItemSpell spell)
+        internal static bool RestrictsFighting(ItemSpell spell)
             => spell.TryReadInt(0, out int restricted) && (restricted & RestrictFightingBit) != 0;
 
         /// <summary>
