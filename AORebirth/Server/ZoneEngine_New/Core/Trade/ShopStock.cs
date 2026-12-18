@@ -188,7 +188,8 @@ namespace ZoneEngine_New.Core.Trade
             IReadOnlyList<Inventory.ShopInventoryEntry> lines,
             HashItemMinter minter,
             Random random,
-            Func<int, int, bool>? hasTemplate = null)
+            Func<int, int, bool>? hasTemplate = null,
+            IReadOnlyList<ShopStockSlot>? supplement = null)
         {
             ArgumentNullException.ThrowIfNull(lines);
             ArgumentNullException.ThrowIfNull(minter);
@@ -245,6 +246,16 @@ namespace ZoneEngine_New.Core.Trade
                             && stocked.Add((lowId, highId, rolledQuality)))
                             _slots.Add(new ShopStockSlot(lowId, highId, rolledQuality));
                     }
+                }
+            }
+
+            // A bounded supplement does not consume stock rolls or displace their results.
+            if (supplement != null)
+            {
+                foreach (ShopStockSlot slot in supplement)
+                {
+                    if (stocked.Add((slot.LowId, slot.HighId, slot.Quality)))
+                        _slots.Add(slot);
                 }
             }
 

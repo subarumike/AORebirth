@@ -1413,6 +1413,7 @@ public sealed class QuestDungeonDestinationTests
         internal GeneratedMissionOffer Offer = null!;
         internal GeneratedQuestRow? Generated;
         internal CharacterQuestRow? Character;
+        internal Dictionary<(int Character, string Quest), CharacterQuestRow>? TemplateAssignments;
         internal readonly Dictionary<int, string> Links = [];
         internal readonly List<QuestDungeonKeyItemRow> Keys = [];
         internal Action? BeforeAccept;
@@ -1502,6 +1503,8 @@ public sealed class QuestDungeonDestinationTests
         public IList<CharacterQuestRow> Load(int characterId)
         {
             QuestReads++;
+            if (TemplateAssignments != null)
+                return TemplateAssignments.Values.Where(row => row.CharacterId == characterId).ToArray();
             return TeamAssignments.Count > 0
                 ? TeamAssignments.Where(row => row.CharacterQuest.CharacterId == characterId)
                     .Select(row => row.CharacterQuest).ToArray()
@@ -1534,7 +1537,13 @@ public sealed class QuestDungeonDestinationTests
         public IList<string> LoadExpiredQuestsWithKeys(long nowUtcTicks, int limit) => [];
         public int PurgeEndedGeneratedQuests(long cutoffUtcTicks, int limit) => 0;
         public int RetireDeadKeysForCharacter(int characterId, int keyLowId, IReadOnlyCollection<int> ownedContainerTypes, int bagContainerType) => 0;
-        public void Save(CharacterQuestRow row) => Character = row;
+        public void Save(CharacterQuestRow row)
+        {
+            if (TemplateAssignments != null)
+                TemplateAssignments[(row.CharacterId, row.QuestId)] = row;
+            else
+                Character = row;
+        }
         public void SaveGenerated(GeneratedQuestRow row) => Generated = row;
         public IList<RetiredDungeonKey> EndQuestKeys(string questId)
         {

@@ -83,13 +83,18 @@ namespace ZoneEngine_New.Core.Entities
         public bool Attackable { get; set; } = true;
 
         /// <summary>
-        /// The NPC's body cannot move: its MonsterData Features (stat 224, copied on at spawn) lack
-        /// <see cref="GameData.MonsterBodyFeatures.CanMove"/>. It never paths, wanders or chases, and fights from where it
-        /// stands. Unknown Features count as mobile.
+        /// The NPC is authored at a fixed position, or its MonsterData lacks
+        /// <see cref="GameData.MonsterBodyFeatures.CanMove"/>. An immobile NPC fights from where it stands.
         /// </summary>
         public bool IsImmobile
-            => Stats.TryGetValue(CharacterStat.Features, out int features) && !StatCollection.IsUnset(features)
-                && GameData.MonsterBodyFeatures.IsImmobile(features);
+            => HasFixedSpawnPosition
+                || (Stats.TryGetValue(CharacterStat.Features, out int features) && !StatCollection.IsUnset(features)
+                    && GameData.MonsterBodyFeatures.IsImmobile(features));
+
+        internal bool HasFixedSpawnPosition => MobTemplate?.Has(NpcFeature.NoMove) == true;
+
+        /// <summary>Raised when combat death is accepted, before the deferred corpse swap clears kill attribution.</summary>
+        internal event Action<NpcCharacter>? CombatDeathConfirmed;
 
         /// <summary>
         /// Shop backing this NPC when its equipment includes a vending machine item. The machine is
@@ -281,6 +286,7 @@ namespace ZoneEngine_New.Core.Entities
             Scripts?.Raise(NpcScripts.NpcScriptTrigger.Death);
             if (IsDead)
                 return;
+            CombatDeathConfirmed?.Invoke(this);
             base.OnDeath(killer);
         }
 

@@ -1,0 +1,331 @@
+{
+  "Notes": "AORebirth navigation prompts for documented Albtraum objectives. Original NPC wording is unavailable. The four kill targets, thresholds and item rewards are native quest records. The four-part return uses the shared QAS 101305 step and mission bit 146. The second hand-in uses the original bomb parts.",
+  "Npcs": [
+    "THOH"
+  ],
+  "DialogueTradeOnly": true,
+  "Openers": [
+    {
+      "If": [
+        "HasQuest NVMW"
+      ],
+      "Say": "necklace"
+    },
+    {
+      "If": [
+        "quest B7KT done",
+        "quest NVMW none"
+      ],
+      "Say": "necklace_recover"
+    },
+    {
+      "If": [
+        "quest B7KT done",
+        "quest NVMW abandoned"
+      ],
+      "Say": "necklace_recover"
+    },
+    {
+      "If": [
+        "HasQuest B7BR",
+        "!has NVBM"
+      ],
+      "Say": "replacement_parts"
+    },
+    {
+      "If": [
+        "quest R0A7 done",
+        "!has NVBM"
+      ],
+      "Any": [
+        "HasQuest FPIA",
+        "HasQuest B7KT",
+        "quest B7KT abandoned"
+      ],
+      "Say": "replacement"
+    },
+    {
+      "If": [
+        "HasQuest FPIA"
+      ],
+      "Say": "keeper"
+    },
+    {
+      "If": [
+        "quest R0A7 done",
+        "quest FPIA none"
+      ],
+      "Say": "keeper_recover"
+    },
+    {
+      "If": [
+        "quest R0A7 done",
+        "quest FPIA abandoned"
+      ],
+      "Say": "keeper_recover"
+    },
+    {
+      "If": [
+        "HasQuest R0A7"
+      ],
+      "Say": "bomb_parts"
+    },
+    {
+      "If": [
+        "HasQuest 4D58"
+      ],
+      "Say": "inside"
+    },
+    {
+      "If": [
+        "HasCompletedQuest QJ6Q",
+        "quest 4D58 none"
+      ],
+      "Say": "inside_recover"
+    },
+    {
+      "If": [
+        "HasCompletedQuest QJ6Q",
+        "quest 4D58 abandoned"
+      ],
+      "Say": "inside_recover"
+    },
+    {
+      "If": [
+        "HasCompletedQuest QJ6Q"
+      ],
+      "Say": "inside"
+    },
+    {
+      "If": [
+        "quest VRXD done",
+        "quest AQSN done",
+        "quest 6WZE done",
+        "quest ACSQ done"
+      ],
+      "Say": "turn_in"
+    },
+    {
+      "If": [
+        "!InTeam"
+      ],
+      "Say": "team_required"
+    },
+    {
+      "Say": "finding_answers"
+    }
+  ],
+  "Replies": {
+    "accept": {
+      "Text": "Start or resume Finding answers.",
+      "Goto": "accept",
+      "If": [
+        "InTeam",
+        "!HasCompletedQuest QJ6Q"
+      ]
+    },
+    "turn_in": {
+      "Text": "Hand in the four samples.",
+      "Goto": "give_samples",
+      "If": [
+        "quest VRXD done",
+        "quest AQSN done",
+        "quest 6WZE done",
+        "quest ACSQ done",
+        "!HasCompletedQuest QJ6Q"
+      ]
+    },
+    "bomb": {
+      "Text": "Hand in the bomb components.",
+      "Goto": "give_bomb_parts",
+      "If": [
+        "HasQuest R0A7"
+      ]
+    },
+    "necklace": {
+      "Text": "Hand in the Necklace of Phobia.",
+      "Goto": "give_necklace",
+      "If": [
+        "HasQuest NVMW"
+      ]
+    },
+    "replacement": {
+      "Text": "I need a replacement Novictum Bomb.",
+      "Goto": "replacement_accept",
+      "If": [
+        "quest R0A7 done",
+        "!has NVBM"
+      ]
+    },
+    "replacement_parts": {
+      "Text": "Hand in replacement bomb components.",
+      "Goto": "give_bomb_parts",
+      "If": [
+        "HasQuest B7BR",
+        "!has NVBM"
+      ]
+    }
+  },
+  "Lines": {
+    "finding_answers": {
+      "Text": "Finding answers. Defeat 4 Shadow Eremites, 12 Soul Stealers, 15 Shadowy Wings and 20 Voracious Horrors in Albtraum.",
+      "Replies": [
+        "accept"
+      ]
+    },
+    "team_required": {
+      "Text": "Form a team to start Finding answers."
+    },
+    "accept": {
+      "Text": "{givequestonce VRXD}{givequestonce AQSN}{givequestonce 6WZE}{givequestonce ACSQ}Check your mission journal before entering Albtraum."
+    },
+    "turn_in": {
+      "Text": "Return with the Morphing Eremite Spinal Section, Crystallized Residue, Dark Tooth and Transparent Muscle Strands.",
+      "Replies": [
+        "turn_in"
+      ]
+    },
+    "give_samples": {
+      "Text": "{givequestonce QJ6Q}{opentrade}"
+    },
+    "samples_done": {
+      "Text": "Speak with One Whose Courage Fails His Heart inside Albtraum."
+    },
+    "inside": {
+      "Text": "Speak with One Whose Courage Fails His Heart inside Albtraum."
+    },
+    "inside_recover": {
+      "Text": "{givequestonce 4D58}Speak with One Whose Courage Fails His Heart inside Albtraum."
+    },
+    "bomb_parts": {
+      "Text": "Return with the Perennium Casing, Novictum Fuel and Specialized Detonator.",
+      "Replies": [
+        "bomb"
+      ]
+    },
+    "give_bomb_parts": {
+      "Text": "{opentrade}"
+    },
+    "bomb_done": {
+      "Text": "Check your mission journal for the Novictum Bomb and the next stage."
+    },
+    "keeper": {
+      "Text": "Take the Novictum Bomb to One Whose Courage Fails His Heart."
+    },
+    "necklace": {
+      "Text": "Return the complete Necklace of Phobia.",
+      "Replies": [
+        "necklace"
+      ]
+    },
+    "give_necklace": {
+      "Text": "{opentrade}"
+    },
+    "necklace_done": {
+      "Text": "Check your mission journal for the reward."
+    },
+    "refused": {
+      "Text": "The offered items do not match the active mission."
+    },
+    "keeper_recover": {
+      "Text": "{givequestonce FPIA}Take the Novictum Bomb to One Whose Courage Fails His Heart."
+    },
+    "necklace_recover": {
+      "Text": "{givequestonce NVMW}{goto necklace}"
+    },
+    "replacement": {
+      "Text": "Bring another set of the three bomb components to replace a spent bomb.",
+      "Replies": [
+        "replacement"
+      ]
+    },
+    "replacement_accept": {
+      "Text": "{givequest B7BR}{goto replacement_parts}"
+    },
+    "replacement_parts": {
+      "Text": "Return with the Perennium Casing, Novictum Fuel and Specialized Detonator.",
+      "Replies": [
+        "replacement_parts"
+      ]
+    }
+  },
+  "Trades": {
+    "samples": {
+      "If": [
+        "HasQuest QJ6Q",
+        "!HasCompletedQuest QJ6Q",
+        "quest VRXD done",
+        "quest AQSN done",
+        "quest 6WZE done",
+        "quest ACSQ done"
+      ],
+      "Items": [
+        {
+          "Hash": "MPER"
+        },
+        {
+          "Hash": "CLRD"
+        },
+        {
+          "Hash": "DATO"
+        },
+        {
+          "Hash": "TRMS"
+        }
+      ],
+      "CompletesQuest": "QJ6Q",
+      "Goto": "samples_done"
+    },
+    "bomb": {
+      "If": [
+        "HasQuest R0A7"
+      ],
+      "Items": [
+        {
+          "Hash": "PICG"
+        },
+        {
+          "Hash": "NOFU"
+        },
+        {
+          "Hash": "SPDE"
+        }
+      ],
+      "CompletesQuest": "R0A7",
+      "Goto": "bomb_done"
+    },
+    "necklace": {
+      "If": [
+        "HasQuest NVMW"
+      ],
+      "Items": [
+        {
+          "Hash": "NEON"
+        }
+      ],
+      "CompletesQuest": "NVMW",
+      "Goto": "necklace_done"
+    },
+    "replacement": {
+      "If": [
+        "HasQuest B7BR",
+        "quest R0A7 done",
+        "!has NVBM"
+      ],
+      "Items": [
+        {
+          "Hash": "PICG"
+        },
+        {
+          "Hash": "NOFU"
+        },
+        {
+          "Hash": "SPDE"
+        }
+      ],
+      "CompletesQuest": "B7BR",
+      "Goto": "bomb_done"
+    }
+  },
+  "TradeRefused": "refused"
+}

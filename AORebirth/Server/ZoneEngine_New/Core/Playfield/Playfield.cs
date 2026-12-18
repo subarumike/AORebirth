@@ -11,6 +11,7 @@ namespace ZoneEngine_New.Core.Playfield
 
     using AORebirth.Core.GameData;
     using AORebirth.World.Collision;
+    using AORebirth.World.Contracts;
     using AORebirth.World.Pathfinding;
 
     using Microsoft.Extensions.DependencyInjection;
@@ -230,7 +231,8 @@ namespace ZoneEngine_New.Core.Playfield
         /// shown as the interior it copies, so the client loads that interior's own data and never sees the instance:
         /// only the server knows the instance apart. Every other playfield is shown as itself.
         /// </summary>
-        public int ClientPlayfieldId => ProxyPlayfieldIds.IsProxy(Identity.Instance) ? ResourceId : Identity.Instance;
+        public int ClientPlayfieldId => ProxyPlayfieldIds.IsProxy(Identity.Instance)
+            || RaidPlayfieldIds.TryGetResource(Identity.Instance, out _) ? ResourceId : Identity.Instance;
 
         /// <summary>The walk-in door a proxy instance was entered through (full dynel instance); 0 for an ordinary playfield.</summary>
         public int ProxySourceDoorInstance { get; }
@@ -449,10 +451,26 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 _admissions--;
                 _emptySinceUtc = null;
+                ReleaseVacantTeamOwnershipLocked();
             }
         }
 
-        internal bool TryBeginIdleRetirement(DateTime nowUtc, TimeSpan emptyLifetime)
+        internal void ReleaseVacantTeamOwnership()
+        {
+            if (!AORebirth.World.Contracts.RaidPlayfieldIds.TryGetResource(Identity.Instance, out _))
+                return;
+            lock (_lifecycleSync)
+                ReleaseVacantTeamOwnershipLocked();
+        }
+
+        private void ReleaseVacantTeamOwnershipLocked()
+        {
+            if (AORebirth.World.Contracts.RaidPlayfieldIds.TryGetResource(Identity.Instance, out _)
+                && _admissions == 0 && _incomingTransfers.IsEmpty && _outgoingTransfers.IsEmpty && !_dynelRegistry.HasPlayers())
+                _playfieldManager.ReleaseVacantTeamPlayfield(Identity.Instance);
+        }
+
+        internal bool TryBeginIdleRetirement(DateTime nowUtc, TimeSpan emptyLifetime, Func<bool>? retain = null)
         {
             // Ticks may acquire the manager lock. The sweeper must reach this method without it.
             lock (_tickSync)
@@ -470,12 +488,13 @@ namespace ZoneEngine_New.Core.Playfield
 
                 if (_emptySinceUtc is not DateTime since || nowUtc < since)
                 {
-                    _emptySinceUtc = nowUtc;
-                    return false;
+                    since = nowUtc;
+                    _emptySinceUtc = since;
                 }
 
                 // NPC work may defer a release, but only player activity restarts the empty grace.
-                if (nowUtc - since < emptyLifetime || _inbound.HasPendingItems || !_pendingStatRebases.IsEmpty
+                if (nowUtc - since < emptyLifetime || retain?.Invoke() == true
+                    || _inbound.HasPendingItems || !_pendingStatRebases.IsEmpty
                     || GetRequiredService<HashSpawnSystem>().HasPendingLifecycleWrites)
                     return false;
 
@@ -621,6 +640,7 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 _outgoingTransfers.TryRemove(transfer, out _);
                 _emptySinceUtc = null;
+                ReleaseVacantTeamOwnershipLocked();
             }
         }
 
@@ -644,6 +664,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (!_dynelRegistry.TryRegister(player))
                 throw new InvalidOperationException("Transfer destination identity is already occupied.");
             GetRequiredService<SpawnService>().ArriveFromTransfer(player, position);
+            _playfieldManager.RecordRaidArrival(Identity.Instance, player);
         }
 
         /// <summary>Soft-leave for playfield transfer. Must run on this playfield's tick thread.</summary>
@@ -716,6 +737,8 @@ namespace ZoneEngine_New.Core.Playfield
             lock (_tickSync)
             {
                 SpawnService spawn = _serviceProvider.GetRequiredService<SpawnService>();
+                spawn.ClearEquipmentDeathSpawns();
+                spawn.ClearQuestEncounters();
                 foreach (PlayfieldTransfer transfer in _incomingTransfers.Keys) transfer.RequestReturn();
                 foreach (PlayfieldTransfer transfer in _outgoingTransfers.Keys) transfer.SourceShutdown();
                 _playfieldManager.Knubot?.Shutdown(this);

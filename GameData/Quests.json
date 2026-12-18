@@ -1,6 +1,45 @@
 [
   {
     "Action": "KillOne",
+    "Flags": "NoXp, NoCash",
+    "Hash": "B7KT",
+    "MissionBit": null,
+    "Name": "Defeat the Keeper of Tortured Souls",
+    "NextStep": "NVMW",
+    "Objective": {
+      "Count": null,
+      "Npc": "ABKT",
+      "SpecItem": null,
+      "WorldItem": null
+    },
+    "Reward": null,
+    "Scope": "Solo",
+    "Summary": "Defeat the Keeper of Tortured Souls."
+  },
+  {
+    "Action": "FindItem2",
+    "Flags": "NoXp, NoCash",
+    "Hash": "B7BR",
+    "MissionBit": null,
+    "Name": "Replace the Novictum Bomb",
+    "NextStep": null,
+    "Objective": {
+      "Count": null,
+      "Npc": "THOH",
+      "SpecItem": "NOFU",
+      "WorldItem": null
+    },
+    "Reward": {
+      "Credits": 0,
+      "Hash": "A9AD",
+      "Records": null,
+      "Xp": 0
+    },
+    "Scope": "Solo",
+    "Summary": "Return with replacement components for the Novictum Bomb."
+  },
+  {
+    "Action": "KillOne",
     "Flags": "NoXp",
     "Hash": "00KD",
     "MissionBit": null,
@@ -5775,7 +5814,7 @@
     "NextStep": "R0A7",
     "Objective": {
       "Count": null,
-      "Npc": null,
+      "Npc": "TWOO",
       "SpecItem": null,
       "WorldItem": null
     },
@@ -14507,7 +14546,7 @@
     "Hash": "ACSQ",
     "MissionBit": null,
     "Name": "TEAM - Kill 20 Voracious Horror",
-    "NextStep": "Z5VZ",
+    "NextStep": null,
     "Objective": {
       "Count": 20,
       "Npc": "VAHO",
@@ -17294,7 +17333,7 @@
     "Hash": "AQSN",
     "MissionBit": null,
     "Name": "TEAM - Kill 12 Soul Stealers",
-    "NextStep": "8Y4Z",
+    "NextStep": null,
     "Objective": {
       "Count": 12,
       "Npc": "KGBP",
@@ -29169,10 +29208,10 @@
     "Hash": "FPIA",
     "MissionBit": null,
     "Name": "Talk to NPC inside playfield",
-    "NextStep": null,
+    "NextStep": "B7KT",
     "Objective": {
       "Count": null,
-      "Npc": null,
+      "Npc": "TWOO",
       "SpecItem": null,
       "WorldItem": null
     },
@@ -51942,7 +51981,7 @@
     "Hash": "QJ6Q",
     "MissionBit": 146,
     "Name": "Return to The One Who Sees Dead People",
-    "NextStep": null,
+    "NextStep": "4D58",
     "Objective": {
       "Count": null,
       "Npc": "THOH",
@@ -52857,7 +52896,7 @@
     "Hash": "R0A7",
     "MissionBit": null,
     "Name": "Return to The One Who Sees Dead People",
-    "NextStep": null,
+    "NextStep": "FPIA",
     "Objective": {
       "Count": null,
       "Npc": "THOH",
@@ -63836,7 +63875,7 @@
     "Hash": "VRXD",
     "MissionBit": null,
     "Name": "TEAM - Kill 4 Shadow Eremites",
-    "NextStep": "RSA5",
+    "NextStep": null,
     "Objective": {
       "Count": 4,
       "Npc": "SKEE",

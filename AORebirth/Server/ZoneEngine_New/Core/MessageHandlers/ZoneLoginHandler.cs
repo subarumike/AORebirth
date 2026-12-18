@@ -154,6 +154,12 @@ namespace ZoneEngine_New.Core.MessageHandlers
                 Playfield playfield;
                 int storedPlayfield = hydration.Character.Playfield;
                 var savedPosition = new AORebirth.Core.Vector.Vector3(hydration.Character.X, hydration.Character.Y, hydration.Character.Z);
+                if (_playfieldManager.TryResolveExpiredRaidLogin(storedPlayfield, characterId, out int exterior, out var safeLanding))
+                {
+                    storedPlayfield = exterior;
+                    savedPosition = safeLanding;
+                    hydration = WithLoginPosition(hydration, exterior, safeLanding);
+                }
                 if (_missions.ResolveLogin(characterId, storedPlayfield, savedPosition) is { } missionDestination)
                 {
                     playfieldAdmission = missionDestination.Admission;
@@ -184,6 +190,9 @@ namespace ZoneEngine_New.Core.MessageHandlers
                     var ordinaryAdmission = _playfieldManager.AcquirePlayfield(storedPlayfield);
                     playfieldAdmission = ordinaryAdmission;
                     playfield = ordinaryAdmission.Playfield;
+                    if (_playfieldManager.TryResolveExpiredRaidLogin(storedPlayfield, characterId,
+                        out int expiredExit, out var expiredLanding))
+                        throw new ZoneEngine_New.Core.World.LoginRelocationException(expiredExit, expiredLanding);
                 }
 
                 session.SendInitiateCompression();

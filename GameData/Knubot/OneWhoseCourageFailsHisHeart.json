@@ -1,0 +1,194 @@
+{
+  "Notes": "AORebirth navigation prompts. The first inside contact opens the three component encounters. A character with the bomb can start the Keeper. The same accepted stage can reopen an encounter after the team receives a fresh instance.",
+  "Npcs": [
+    "TWOO"
+  ],
+  "Openers": [
+    {
+      "If": [
+        "HasQuest 4D58"
+      ],
+      "Say": "preparing"
+    },
+    {
+      "If": [
+        "HasQuest FPIA",
+        "has NVBM"
+      ],
+      "Say": "keeper"
+    },
+    {
+      "If": [
+        "HasQuest FPIA"
+      ],
+      "Say": "need_bomb"
+    },
+    {
+      "If": [
+        "HasQuest B7KT"
+      ],
+      "Say": "retry_keeper"
+    },
+    {
+      "If": [
+        "quest FPIA done",
+        "quest B7KT abandoned"
+      ],
+      "Say": "recover_keeper"
+    },
+    {
+      "If": [
+        "quest FPIA done",
+        "quest B7KT none"
+      ],
+      "Say": "recover_keeper"
+    },
+    {
+      "If": [
+        "HasAnyQuest R0A7,B7BR"
+      ],
+      "Say": "parts"
+    },
+    {
+      "If": [
+        "quest R0A7 abandoned",
+        "quest 4D58 done"
+      ],
+      "Say": "parts_resume"
+    },
+    {
+      "If": [
+        "quest R0A7 none",
+        "quest 4D58 done"
+      ],
+      "Say": "parts_resume"
+    },
+    {
+      "If": [
+        "HasQuest NVMW",
+        "quest B7KT done"
+      ],
+      "Say": "beads"
+    },
+    {
+      "Say": "first"
+    }
+  ],
+  "Replies": {
+    "continue": {
+      "Text": "Continue preparing for the final battle.",
+      "Goto": "continue",
+      "If": [
+        "HasQuest 4D58"
+      ]
+    },
+    "locate_parts": {
+      "Text": "Locate the component bosses.",
+      "Goto": "locate_parts",
+      "If": [
+        "HasAnyQuest R0A7,B7BR"
+      ]
+    },
+    "keeper": {
+      "Text": "I have the Novictum Bomb.",
+      "Goto": "start_keeper",
+      "If": [
+        "HasQuest FPIA",
+        "has NVBM"
+      ]
+    },
+    "retry_keeper": {
+      "Text": "I am ready to confront the Keeper.",
+      "Goto": "resume_keeper",
+      "If": [
+        "HasQuest B7KT"
+      ]
+    },
+    "keeper_beads": {
+      "Text": "I need more Phobia Beads.",
+      "Goto": "resume_keeper",
+      "If": [
+        "HasQuest NVMW",
+        "quest B7KT done",
+        "!has NEON"
+      ]
+    },
+    "recover_keeper": {
+      "Text": "Resume the Keeper mission.",
+      "Goto": "restore_keeper",
+      "If": [
+        "quest FPIA done",
+        "!quest B7KT done"
+      ]
+    }
+  },
+  "Lines": {
+    "first": {
+      "Text": "Complete Finding answers with The One Who Sees Dead People."
+    },
+    "preparing": {
+      "Text": "Preparing for the final battle.",
+      "Replies": [
+        "continue"
+      ]
+    },
+    "continue": {
+      "Text": "{startencounter 4337 BombComponents}{completequest 4D58}Collect the three Novictum Bomb components.",
+      "Fail": "unavailable"
+    },
+    "parts": {
+      "Text": "The three objectives are the Mutant Shadow Eremite, Wings of Despair and Overwhelming Horror.",
+      "Replies": [
+        "locate_parts"
+      ]
+    },
+    "parts_resume": {
+      "Text": "{givequestonce R0A7}{goto parts}"
+    },
+    "keeper": {
+      "Text": "The Keeper is near the northern altar. Use the bomb near the spirits.",
+      "Replies": [
+        "keeper"
+      ]
+    },
+    "locate_parts": {
+      "Text": "{startencounter 4337 BombComponents}Search the eastern opening, the passage north of it, and the western hollow.",
+      "Fail": "unavailable"
+    },
+    "need_bomb": {
+      "Text": "Return with the Novictum Bomb. The One Who Sees Dead People can replace a spent bomb."
+    },
+    "start_keeper": {
+      "Text": "{startencounter 4337 Keeper}{completequest FPIA}Defeat the Keeper of Tortured Souls.",
+      "Fail": "unavailable"
+    },
+    "retry_keeper": {
+      "Text": "The Keeper is near the northern altar.",
+      "Replies": [
+        "retry_keeper"
+      ]
+    },
+    "resume_keeper": {
+      "Text": "{startencounter 4337 Keeper}Defeat the Keeper of Tortured Souls.",
+      "Fail": "unavailable"
+    },
+    "recover_keeper": {
+      "Text": "The Keeper mission is required to collect your final reward.",
+      "Replies": [
+        "recover_keeper"
+      ]
+    },
+    "restore_keeper": {
+      "Text": "{givequestonce B7KT}{goto retry_keeper}"
+    },
+    "beads": {
+      "Text": "Collect the Phobia Beads and combine five into a Necklace of Phobia.",
+      "Replies": [
+        "keeper_beads"
+      ]
+    },
+    "unavailable": {
+      "Text": "This encounter is unavailable in the current instance. Return with an eligible mission or reopen the encounter in a fresh instance."
+    }
+  }
+}

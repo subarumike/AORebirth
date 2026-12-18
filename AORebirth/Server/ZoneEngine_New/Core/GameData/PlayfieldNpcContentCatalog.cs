@@ -22,6 +22,8 @@ public sealed class PlayfieldNpcContentCatalog
 
     public WorldStandaloneShopDefinition[] StandaloneShops { get; set; } = [];
     public HashSpawnDeathSpawnDefinition[] DeathSpawns { get; set; } = [];
+    public EquipmentDeathActionDefinition[] EquipmentDeathActions { get; set; } = [];
+    public QuestEncounterDefinition[] QuestEncounters { get; set; } = [];
 
     public static PlayfieldNpcContentCatalog Load(string root, int playfieldId)
     {
@@ -42,7 +44,8 @@ public sealed class PlayfieldNpcContentCatalog
 
     public void Validate(int expectedPlayfieldId)
     {
-        if (SchemaVersion != 1 || PlayfieldId != expectedPlayfieldId || Npcs == null || StandaloneShops == null || DeathSpawns == null)
+        if (SchemaVersion != 1 || PlayfieldId != expectedPlayfieldId || Npcs == null || StandaloneShops == null
+            || DeathSpawns == null || EquipmentDeathActions == null || QuestEncounters == null)
             throw new InvalidDataException("Unsupported or incomplete playfield NPC content document.");
 
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -81,6 +84,13 @@ public sealed class PlayfieldNpcContentCatalog
                 throw new InvalidDataException("Duplicate playfield shop identity.");
         }
 
+        var encounters = new HashSet<string>(StringComparer.Ordinal);
+        foreach (QuestEncounterDefinition encounter in QuestEncounters)
+        {
+            if (encounter == null || !encounter.IsValid() || !encounters.Add(encounter.Key))
+                throw new InvalidDataException($"Invalid or duplicate quest encounter in playfield {PlayfieldId}.");
+        }
+
         var spawnPoints = new HashSet<string>(StringComparer.Ordinal);
         foreach (HashSpawnDeathSpawnDefinition deathSpawn in DeathSpawns)
         {
@@ -96,6 +106,17 @@ public sealed class PlayfieldNpcContentCatalog
                 || deathSpawn.TerminationItemIds[0] <= 0 || deathSpawn.TerminationItemIds[1] < deathSpawn.TerminationItemIds[0]
                 || string.IsNullOrWhiteSpace(deathSpawn.Provenance))
                 throw new InvalidDataException($"Invalid or duplicate death spawn binding in playfield {PlayfieldId}.");
+        }
+        var deathActionSources = new HashSet<string>(StringComparer.Ordinal);
+        foreach (EquipmentDeathActionDefinition action in EquipmentDeathActions)
+        {
+            if (action == null || string.IsNullOrWhiteSpace(action.SourceHash)
+                || action.SourceHash.Length > 8 || !action.SourceHash.All(char.IsAsciiLetterOrDigit)
+                || !deathActionSources.Add(action.SourceHash)
+                || action.TerminationItemIds is not { Length: 2 }
+                || action.TerminationItemIds[0] <= 0 || action.TerminationItemIds[1] <= 0
+                || action.ChancePercent is < 1 or > 100 || string.IsNullOrWhiteSpace(action.Provenance))
+                throw new InvalidDataException($"Invalid or duplicate equipment death action in playfield {PlayfieldId}.");
         }
     }
 
@@ -119,6 +140,15 @@ public sealed class PlayfieldNpcContentCatalog
             || row.LowId <= 0 || row.HighId <= 0 || row.Quality <= 0 || row.ServiceNanoId < 0
             || row.CrystalNanoId is <= 0 || row.MinimumRecipientLevel is <= 0
             || (row.ServiceNanoId == 0 && (row.CrystalNanoId.HasValue || row.MinimumRecipientLevel.HasValue))).Any();
+}
+
+/// <summary>Enables the equipped termination program for one placed NPC leaf in this playfield.</summary>
+public sealed record EquipmentDeathActionDefinition
+{
+    public required string SourceHash { get; init; }
+    public required int[] TerminationItemIds { get; init; }
+    public required int ChancePercent { get; init; }
+    public required string Provenance { get; init; }
 }
 
 /// <summary>One authored successor for a specific world spawn point and its equipped termination effect.</summary>

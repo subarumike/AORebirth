@@ -755,13 +755,16 @@ namespace WorldEngine.State
 
         // ------------------------------------------------------------------------------------------ playfields
 
-        public ResolveReply Resolve(ResolveRequest request)
+        public ResolveReply Resolve(ResolveRequest request, ServiceInstance? caller = null)
         {
             long now = Now;
             lock (_sync)
             {
                 if (Recovering(now)) return new ResolveReply { Accepted = false, Reason = "world_recovering" };
-                ServiceInstance? target = ResolveCore(request.PlayfieldId, request.Affinity, now);
+                if (request.RequireAffinity && (caller?.Role != ServiceRole.RoleZone
+                    || !string.Equals(caller.Name, request.Affinity, StringComparison.OrdinalIgnoreCase)))
+                    return new ResolveReply { Accepted = false, Reason = "invalid_affinity" };
+                ServiceInstance? target = ResolveCore(request.PlayfieldId, request.Affinity, now, request.RequireAffinity);
                 if (target == null) return new ResolveReply { Accepted = false, Reason = "no_zone_available" };
                 return new ResolveReply
                 {
@@ -774,13 +777,15 @@ namespace WorldEngine.State
         }
 
         /// <summary>The instance running <paramref name="playfieldId"/>, assigning the least-loaded live zone if none does.</summary>
-        ServiceInstance? ResolveCore(int playfieldId, string? affinity, long now)
+        ServiceInstance? ResolveCore(int playfieldId, string? affinity, long now, bool requireAffinity = false)
         {
             if (_playfields.TryGetValue(playfieldId, out PlayfieldAssignment? assignment))
             {
                 ServiceInstance? owner = Instance(assignment.Instance);
                 if (owner != null && IsRoutable(owner, now))
                 {
+                    if (requireAffinity && !string.Equals(owner.Name, affinity, StringComparison.OrdinalIgnoreCase))
+                        return null;
                     assignment.LastRoutedMs = now;
                     return owner;
                 }
@@ -792,6 +797,16 @@ namespace WorldEngine.State
 
             List<ServiceInstance> candidates = _instances.Values.Where(i => IsRoutable(i, now)).ToList();
             if (candidates.Count == 0) return null;
+            if (requireAffinity)
+            {
+                ServiceInstance? pinned = candidates.FirstOrDefault(i =>
+                    string.Equals(i.Name, affinity, StringComparison.OrdinalIgnoreCase));
+                if (pinned == null)
+                    return null;
+
+                _playfields[playfieldId] = new PlayfieldAssignment(playfieldId, pinned.Name, ++_assignment, now);
+                return pinned;
+            }
             var playfieldCounts = _playfields.Values.GroupBy(p => p.Instance, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
             double Score(ServiceInstance instance)

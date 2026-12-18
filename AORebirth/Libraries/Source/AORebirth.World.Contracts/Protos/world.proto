@@ -434,6 +434,8 @@ message ResolveRequest {
   int32 playfield_id = 1;
   // Prefer this instance when it is not much busier than the least-loaded one.
   string affinity = 2;
+  // The requesting zone owns live instance state. Fail rather than route it to another process.
+  bool require_affinity = 3;
 }
 
 message ResolveReply {

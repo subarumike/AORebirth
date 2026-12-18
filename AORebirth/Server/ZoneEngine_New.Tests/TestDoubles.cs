@@ -506,6 +506,11 @@ namespace ZoneEngine_New.Tests
         public void SendSamePlayfieldRespawnTeleport(Vector3 landing)
             => throw new NotSupportedException();
 
+        public void SendIntrazoneTeleport(Vector3 landing, AORebirth.Core.Vector.Quaternion heading, int destinationKey)
+            => Send(ZoneSession.BuildIntrazoneTeleport(
+                Player ?? throw new InvalidOperationException("Test session has no bound player."),
+                landing, heading, destinationKey));
+
         public void Send(byte[] packet)
         {
         }

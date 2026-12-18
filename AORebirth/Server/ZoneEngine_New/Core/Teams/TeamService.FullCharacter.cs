@@ -13,7 +13,7 @@ namespace ZoneEngine_New.Core.Teams
     {
         const int FullCharacterInTeam = 1;
         const int FullCharacterInRaid = 2;
-        const int TeamMemberLimit = 6;
+        internal const int TeamMemberLimit = 6;
         const int RaidTeamLists = 6;
 
         /// <summary>

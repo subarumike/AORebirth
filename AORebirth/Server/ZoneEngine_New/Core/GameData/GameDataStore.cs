@@ -755,6 +755,7 @@ namespace ZoneEngine_New.Core.GameData
                         continue;
                     }
 
+                    pair.Value.NativeStockSupplement?.Validate(templateId);
                     if (!_vendingMachines.TryAdd(templateId, pair.Value))
                         skipped++;
                 }

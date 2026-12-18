@@ -1549,6 +1549,9 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>Players did enough of the damage for this death to leave spoils (<see cref="KillRewardResolver.PlayersEarnedSpoils"/>).</summary>
         public bool PlayersEarnedSpoils() => _killRewards.PlayersEarnedSpoils();
 
+        /// <summary>True when actual player damage qualifies for kill credit, independently of quest eligibility.</summary>
+        internal bool HasPlayerKillCredit() => _killRewards.GetQualifyingPlayerInstances().Count != 0;
+
         protected void ClearKillRewards()
             => _killRewards.Clear();
 

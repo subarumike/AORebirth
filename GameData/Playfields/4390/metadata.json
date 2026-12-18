@@ -43,5 +43,18 @@
   "unknownV9D": 0,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "raidInstance": {
+    "entryPlayfields": [
+      4389
+    ],
+    "returnPlayfield": 4328,
+    "returnPosition": [
+      180.27971,
+      25.825533,
+      54.24077
+    ],
+    "parentPlayfield": 4389,
+    "progression": {}
+  }
 }

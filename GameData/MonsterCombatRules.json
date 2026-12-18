@@ -4,6 +4,26 @@
       "NoCombat"
     ]
   },
+  "ABKT": {
+    "Features": [
+      "Boss"
+    ]
+  },
+  "ABME": {
+    "Features": [
+      "Boss"
+    ]
+  },
+  "ABOH": {
+    "Features": [
+      "Boss"
+    ]
+  },
+  "ABWD": {
+    "Features": [
+      "Boss"
+    ]
+  },
   "ACFJ": {
     "Hates": [
       0
@@ -237,6 +257,61 @@
   "PF6553_HX1V_7f2a1a2266c4e4e1": {
     "Hates": [
       0
+    ]
+  },
+  "AGIT": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "BLKJ": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "CHHJ": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "JDDI": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "MBSB": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "PSYO": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "RTRF": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "TRWK": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "VBDQ": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "VGTX": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "WQYF": {
+    "Features": [
+      "NoMove"
     ]
   }
 }

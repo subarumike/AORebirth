@@ -1,7 +1,10 @@
 namespace AORebirth.Core.GameData
 {
     using System;
+    using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
+    using System.Text.Json.Serialization;
 
     /// <summary>
     /// Contract for GameData\Playfields\{id}\metadata.json, written by the RDB tilemap
@@ -90,6 +93,9 @@ namespace AORebirth.Core.GameData
 
         public int Unknown4 { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RaidInstancePolicy RaidInstance { get; set; }
+
         /// <summary>
         /// Checks the invariants the zone runtime depends on. Does not require chunk grid
         /// fields: a document without a usable grid is valid and resolves to an indoor layout.
@@ -146,6 +152,12 @@ namespace AORebirth.Core.GameData
                 return false;
             }
 
+            if (RaidInstance != null && !RaidInstance.IsValid(PlayfieldId))
+            {
+                error = "Raid instance entry, return or progression policy is invalid.";
+                return false;
+            }
+
             error = string.Empty;
             return true;
         }
@@ -192,5 +204,59 @@ namespace AORebirth.Core.GameData
             worldSizeZ = this.Height * GroundTileWorldSize;
             return worldSizeX > 0f && worldSizeZ > 0f;
         }
+    }
+
+    public sealed class RaidInstancePolicy
+    {
+        /// <summary>Use a single ordinary team as the owner, with no personal raid locks.</summary>
+        public bool TeamOnly { get; set; }
+        /// <summary>A team member must hold one of these assignments to open a fresh instance.</summary>
+        public string[] EntryQuests { get; set; } = Array.Empty<string>();
+        public int[] EntryPlayfields { get; set; } = Array.Empty<int>();
+        /// <summary>An unpopulated transit resource shares the owning raid and lockout of its parent.</summary>
+        public int? ParentPlayfield { get; set; }
+        public int ReturnPlayfield { get; set; }
+        public float[] ReturnPosition { get; set; } = Array.Empty<float>();
+        public Dictionary<string, RaidProgressionRule> Progression { get; set; } = new Dictionary<string, RaidProgressionRule>(StringComparer.Ordinal);
+
+        public bool IsValid(int resource)
+        {
+            if (resource <= 0 || resource > 8192 || EntryPlayfields == null || EntryPlayfields.Length == 0
+                || EntryPlayfields.Any(entry => entry <= 0 || entry == resource)
+                || EntryPlayfields.Distinct().Count() != EntryPlayfields.Length
+                || ReturnPlayfield <= 0 || ReturnPlayfield == resource
+                || ReturnPosition == null || ReturnPosition.Length != 3 || ReturnPosition.Any(value => float.IsNaN(value) || float.IsInfinity(value))
+                || Progression == null || EntryQuests == null)
+                return false;
+
+            if (TeamOnly)
+                return !ParentPlayfield.HasValue && Progression.Count == 0 && EntryQuests.Length > 0
+                    && EntryQuests.All(hash => hash != null && hash.Length == 4 && hash.All(IsHashCharacter))
+                    && EntryQuests.Distinct(StringComparer.Ordinal).Count() == EntryQuests.Length;
+            if (EntryQuests.Length != 0)
+                return false;
+
+            if (ParentPlayfield.HasValue)
+                return EntryPlayfields.Length == 1 && EntryPlayfields[0] == ParentPlayfield.Value && Progression.Count == 0;
+
+            return Progression.Count > 0 && Progression.All(entry =>
+                entry.Key.Length > 0 && entry.Key.Length <= 8 && entry.Key.All(IsHashCharacter)
+                && entry.Value != null && entry.Value.LockSeconds > 0);
+        }
+
+        private static bool IsHashCharacter(char c)
+            => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+    }
+
+    public sealed class RaidProgressionRule
+    {
+        public RaidProgressionRule(int lockSeconds, bool suppressRespawns)
+        {
+            LockSeconds = lockSeconds;
+            SuppressRespawns = suppressRespawns;
+        }
+
+        public int LockSeconds { get; }
+        public bool SuppressRespawns { get; }
     }
 }

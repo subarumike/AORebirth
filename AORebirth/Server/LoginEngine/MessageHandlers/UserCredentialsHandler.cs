@@ -45,6 +45,7 @@ namespace LoginEngine.MessageHandlers
 
     using AORebirth.Core.Components;
     using AORebirth.Database.Dao;
+    using AORebirth.World.Contracts;
 
     using LoginEngine.CoreClient;
     using LoginEngine.Packets;
@@ -152,7 +153,7 @@ namespace LoginEngine.MessageHandlers
                             new Identity
                             {
                                 Type = IdentityType.Playfield,
-                                Instance = c.Playfield
+                                Instance = RaidPlayfieldIds.ToClientId(c.Playfield)
                             },
 
                         PlayfieldAttribute = 1,

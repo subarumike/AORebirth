@@ -28,5 +28,83 @@
                 "Chance": 100
             }
         ]
+    },
+    "223551": {
+        "NativeStockSupplement": {
+            "Playfields": [4676, 4677, 4678, 4679, 4680, 4681],
+            "Items": [
+                {"TemplateId": 21605, "Quality": 1},
+                {"TemplateId": 21609, "Quality": 1},
+                {"TemplateId": 21613, "Quality": 1},
+                {"TemplateId": 125219, "Quality": 1},
+                {"TemplateId": 126757, "Quality": 1},
+                {"TemplateId": 21601, "Quality": 1}
+            ]
+        }
+    },
+    "223552": {
+        "NativeStockSupplement": {
+            "Playfields": [4682, 4683, 4684, 4685, 4686, 4687, 4698, 4699],
+            "Items": [
+                {"TemplateId": 21605, "Quality": 1},
+                {"TemplateId": 21609, "Quality": 1},
+                {"TemplateId": 21613, "Quality": 1},
+                {"TemplateId": 125219, "Quality": 1},
+                {"TemplateId": 126757, "Quality": 1},
+                {"TemplateId": 21601, "Quality": 1}
+            ]
+        }
+    },
+    "223553": {
+        "NativeStockSupplement": {
+            "Playfields": [4688, 4689, 4690, 4691, 4692, 4693, 4694, 4695, 4696, 4697],
+            "Items": [
+                {"TemplateId": 21605, "Quality": 1},
+                {"TemplateId": 21609, "Quality": 1},
+                {"TemplateId": 21613, "Quality": 1},
+                {"TemplateId": 125219, "Quality": 1},
+                {"TemplateId": 126757, "Quality": 1},
+                {"TemplateId": 21601, "Quality": 1}
+            ]
+        }
+    },
+    "223562": {
+        "NativeStockSupplement": {
+            "Playfields": [4676, 4677, 4678, 4679, 4680, 4681],
+            "Items": [
+                {"TemplateId": 21605, "Quality": 1},
+                {"TemplateId": 21609, "Quality": 1},
+                {"TemplateId": 21613, "Quality": 1},
+                {"TemplateId": 125219, "Quality": 1},
+                {"TemplateId": 126757, "Quality": 1},
+                {"TemplateId": 21601, "Quality": 1}
+            ]
+        }
+    },
+    "223563": {
+        "NativeStockSupplement": {
+            "Playfields": [4682, 4683, 4684, 4685, 4686, 4687, 4698, 4699],
+            "Items": [
+                {"TemplateId": 21605, "Quality": 1},
+                {"TemplateId": 21609, "Quality": 1},
+                {"TemplateId": 21613, "Quality": 1},
+                {"TemplateId": 125219, "Quality": 1},
+                {"TemplateId": 126757, "Quality": 1},
+                {"TemplateId": 21601, "Quality": 1}
+            ]
+        }
+    },
+    "223564": {
+        "NativeStockSupplement": {
+            "Playfields": [4688, 4689, 4690, 4691, 4692, 4693, 4694, 4695, 4696, 4697],
+            "Items": [
+                {"TemplateId": 21605, "Quality": 1},
+                {"TemplateId": 21609, "Quality": 1},
+                {"TemplateId": 21613, "Quality": 1},
+                {"TemplateId": 125219, "Quality": 1},
+                {"TemplateId": 126757, "Quality": 1},
+                {"TemplateId": 21601, "Quality": 1}
+            ]
+        }
     }
 }

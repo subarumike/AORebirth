@@ -8,6 +8,7 @@ namespace ZoneEngine_New.Core.Mobs
         /// <summary>Cannot be attacked and gets no combat brain (never aggroes or fights back).</summary>
         NoCombat,
 
+        /// <summary>Stays at the authored spawn position and can still face and fight its targets.</summary>
         NoMove,
 
         Wander,

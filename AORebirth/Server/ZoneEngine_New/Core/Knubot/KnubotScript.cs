@@ -73,6 +73,7 @@ public sealed class KnubotTradeFile
     public bool InspectItems { get; set; }
 
     public string? TimedTurnIn { get; set; }
+    public string? CompletesQuest { get; set; }
     public string? Prompt { get; set; }
 
     /// <summary>A line id, <c>close</c>, or <c>opener</c>, as on a reply.</summary>
@@ -193,6 +194,8 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     public string? TradeRefused { get; } = tradeRefused;
     public string? TradeDeclined { get; } = tradeDeclined;
     public bool DialogueTradeOnly { get; } = dialogueTradeOnly;
+    public bool HasQuestTurnIn { get; } = Array.Exists(trades, trade => trade.CompletesQuest != null);
+    public bool UsesAuthoredTurnIn => TimedTrade != null || HasQuestTurnIn;
 
     /// <summary>
     /// The Give Item window's slots: enough for the largest trade, counting every wanted item as its own slot (an
@@ -224,7 +227,7 @@ public sealed record KnubotReply(string Id, KnubotTextPiece[] Text, KnubotCondit
 /// nothing and hands everything back (<see cref="KnubotTradeFile.InspectItems"/>).
 /// </summary>
 public sealed record KnubotTrade(string Id, KnubotCondition[] If, KnubotTradeItem[] Items, int Credits, string Goto,
-    bool InspectItems, TimedTurnInDefinition? TimedTurnIn = null, string? Prompt = null)
+    bool InspectItems, TimedTurnInDefinition? TimedTurnIn = null, string? Prompt = null, string? CompletesQuest = null)
 {
     /// <summary>
     /// True when <paramref name="offered"/> is exactly this trade: every item counts toward one wanted hash, every

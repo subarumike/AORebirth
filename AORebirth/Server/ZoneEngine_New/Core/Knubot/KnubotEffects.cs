@@ -23,6 +23,8 @@ using ZoneEngine_New.Core.World;
 using ZoneEngine_New.Core.WorldSimulation;
 
 using PlayfieldInstance = ZoneEngine_New.Core.Playfield.Playfield;
+using ZoneEngine_New.Core.Playfield;
+
 using PlayfieldManager = ZoneEngine_New.Core.Playfield.PlayfieldManager;
 using Vector3 = AORebirth.Core.Vector.Vector3;
 
@@ -103,17 +105,19 @@ public abstract record KnubotEffect
 /// <c>{givequest HASH}</c>: gives a Quests.json quest. A quest the player already holds active is skipped,
 /// so the rest of the line still plays.
 /// </summary>
-public sealed record KnubotAcceptQuest(string Hash) : KnubotEffect
+public sealed record KnubotAcceptQuest(string Hash, bool SkipCompleted = false) : KnubotEffect
 {
     public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
     {
-        plan.Quests[Hash] = QuestState.Active;
+        if (!SkipCompleted || plan.QuestState(context, Hash) != QuestState.Completed)
+            plan.Quests[Hash] = QuestState.Active;
         return true;
     }
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
     {
-        if (context.Quests.GetLog(context.Player).Quests.TryGetValue(Hash, out PlayerQuest? quest) && quest.State == QuestState.Active)
+        if (context.Quests.GetLog(context.Player).Quests.TryGetValue(Hash, out PlayerQuest? quest)
+            && (quest.IsActive || SkipCompleted && quest.State == QuestState.Completed))
             return;
 
         services.Quests.TryAssignTemplate(context.Player, Hash, out _);
@@ -136,6 +140,23 @@ public sealed record KnubotCompleteQuest(string Hash) : KnubotEffect
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
         => services.Quests.TryComplete(context.Player, Hash, out _);
+}
+
+/// <summary>Starts an authored encounter through the owning playfield's spawn service.</summary>
+public sealed record KnubotStartEncounter(int Resource, QuestEncounterDefinition Encounter) : KnubotEffect
+{
+    SpawnService? Spawns(KnubotContext context)
+        => context.Player.Playfield is { } world && world.ResourceId == Resource
+            ? world.GetService<SpawnService>() : null;
+
+    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
+        => Spawns(context)?.CanStartQuestEncounter(context.Player, context.Npc, Encounter) == true;
+
+    public override void Apply(KnubotContext context, KnubotEffectServices services)
+        => ApplyChecked(context, services);
+
+    protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
+        => Spawns(context)?.StartQuestEncounter(context.Player, context.Npc, Encounter) == true;
 }
 
 /// <summary><c>{spawn ITEMHASH QL [count]}</c>: mints the item into the player's inventory.</summary>
@@ -243,7 +264,7 @@ public sealed record KnubotOpenTrade : KnubotEffect
     public override void Apply(KnubotContext context, KnubotEffectServices services)
         => services.Trades.TryOpenKnubot(context.Player, context.Npc,
             context.Script.TimedTrade?.Prompt ?? KnubotService.TradeText(context.Npc), context.Script.TradeSlots,
-            usesAuthoredTurnIn: context.Script.TimedTrade != null);
+            usesAuthoredTurnIn: context.Script.UsesAuthoredTurnIn, allowMultipleItems: context.Script.HasQuestTurnIn);
 }
 
 /// <summary>
@@ -257,7 +278,7 @@ public sealed record KnubotGiveBuff(int NanoId) : KnubotEffect
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
     {
-        Playfield.Playfield playfield = context.Player.Playfield!;
+        PlayfieldInstance playfield = context.Player.Playfield!;
         Nanos.NanoRuntime.TryApplyImmediate(
             context.Npc,
             context.Player,
@@ -280,7 +301,7 @@ public sealed record KnubotUseItem(int ItemId) : KnubotEffect
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
     {
-        Playfield.Playfield playfield = context.Player.Playfield!;
+        PlayfieldInstance playfield = context.Player.Playfield!;
         IItemBuilder items = playfield.GetRequiredService<IItemBuilder>();
         Item item = items.Create(ItemId, ItemId, 1, ItemSource.Quest);
         item.Definition.ExecuteOnUseSpells(context.Player, playfield.GetRequiredService<Data.IInventoryRepository>(), items, source: context.Player);

@@ -30,6 +30,8 @@ using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Quests;
 using ZoneEngine_New.Core.Trade;
+using ZoneEngine_New.Core.Teams;
+using ZoneEngine_New.Core.Characters;
 using DaoState = AORebirth.Interfaces.Persistence.Missions.MissionLifecycleState;
 
 [TestClass]
@@ -675,6 +677,220 @@ public sealed class AuthoredQuestTests
     }
 
     [TestMethod]
+    public void Albtraum_yutto_accepts_the_hunt_and_turns_in_only_the_complete_earned_set()
+    {
+        using var w = new World(4005, allowOfferParking: true);
+        var data = RequirementMaskTests.Data;
+        var catalog = RequirementMaskTests.Catalog;
+        var items = new StubItemBuilder();
+        var minter = new HashItemMinter(data, catalog, items);
+        var quests = new QuestCatalog(data, w.Logger, minter);
+        var store = new QuestDungeonDestinationTests.QuestStore { TemplateAssignments = [] };
+        var snapshotStore = new PlayfieldTransferTests.SnapshotStore();
+        using var snapshot = new CharacterSnapshotService(snapshotStore, snapshotStore, w.Logger);
+        var rewards = new QuestRewardTable(data, minter, w.Logger);
+        var journal = new QuestService(quests, store, items, w.Flush, w.Logger, () => w.Now, w.Dao, snapshot, rewards);
+        var ids = new Ids();
+        var persistence = new NoIndependentTrade();
+        var trades = new TradeService(w.Logger, data, catalog, minter, ids, w.Flush, persistence);
+        var scripts = new KnubotCatalog(data, quests, catalog, w.Logger);
+        long time = 100;
+        var service = new KnubotService(scripts,
+            new KnubotEffectServices(journal, minter, w.Flush, trades, new InventoryActionService(persistence, w.Flush, ids, w.Logger)),
+            w.Logger, () => time);
+        const string outside = "THOH", inside = "TWOO";
+        NpcCharacter npc = w.AddNpc(outside, accepted: false, spawnHash: outside);
+        NpcCharacter next = w.AddNpc(inside, accepted: false, instance: 223, spawnHash: inside);
+        var open = new KnuBotOpenChatWindowMessageHandler(service);
+        var answer = new KnuBotAnswerMessageHandler(service);
+        var offer = new KnuBotTradeMessageHandler(service);
+        var finish = new KnuBotFinishTradeMessageHandler(service);
+        const string turnIn = "QJ6Q";
+        (string Quest, string Target, int Kills, int Reward)[] objectives =
+        [
+            ("VRXD", "SKEE", 4, 260654), ("AQSN", "KGBP", 12, 260653),
+            ("6WZE", "SHWN", 15, 260652), ("ACSQ", "VAHO", 20, 260655)
+        ];
+
+        TickOpen(npc);
+        Assert.HasCount(0, w.Session.Messages.OfType<KnuBotAnswerListMessage>().SelectMany(p => p.DialogOptions));
+        Assert.HasCount(0, journal.GetLog(w.Player).Quests);
+        service.TryClose(w.Session, npc.Identity);
+        var teammate = TestWorld.CreatePlayer(112);
+        teammate.Name = "Teammate";
+        teammate.Stats.Set(CharacterStat.Level, 200);
+        w.Player.Stats.Set(CharacterStat.Level, 200);
+        teammate.Playfield = w.Player.Playfield;
+        teammate.Position = w.Player.Position;
+        teammate.Session = new Session();
+        teammate.Session.BindPlayer(teammate);
+        w.Player.Name = "Tester";
+        w.Teams.AttachPlayer(w.Player);
+        w.Teams.AttachPlayer(teammate);
+        TeamAction(w.Player, teammate, CharacterActionType.TeamRequestInvite);
+        TeamAction(teammate, w.Player, CharacterActionType.TeamRequestReply);
+        Assert.IsNotNull(w.Teams.GetMissionTeam(w.Player));
+        Choose(npc, "Start or resume Finding answers.");
+        Assert.HasCount(4, journal.GetLog(w.Player).Quests);
+        Assert.HasCount(4, w.Session.Messages.OfType<QuestFullUpdateMessage>().SelectMany(p => p.Quests));
+        long firstAssigned = Get(objectives[0].Quest).AssignedAtUtc.Ticks;
+        Assert.IsTrue(journal.TryAbandon(w.Player, QuestJournal.JournalInstance(objectives[1].Quest)));
+        w.Now = w.Now.AddSeconds(1);
+        Choose(npc, "Start or resume Finding answers.");
+        Assert.AreEqual(firstAssigned, Get(objectives[0].Quest).AssignedAtUtc.Ticks);
+        Assert.AreEqual(w.Now, Get(objectives[1].Quest).AssignedAtUtc);
+
+        for (int i = 0; i < objectives.Length; i++)
+        {
+            var objective = objectives[i];
+            NpcCharacter target = w.AddNpc(objective.Target, accepted: false, instance: 230 + i, spawnHash: objective.Target);
+            for (int kill = 1; kill < objective.Kills; kill++)
+                journal.OnNpcKilled(target, [w.Player]);
+            Assert.AreEqual(objective.Kills - 1, Get(objective.Quest).Progress);
+            Assert.IsFalse(Has(objective.Reward));
+            SelectDurableRun(objective.Quest);
+            journal.OnNpcKilled(target, [w.Player]);
+            Assert.AreEqual(QuestState.Completed, Get(objective.Quest).State, w.Logger.LastError);
+            Assert.IsTrue(Has(objective.Reward));
+            MirrorDurableRow(objective.Quest);
+        }
+
+        w.Player.QuestLog = null;
+        journal.Restore(w.Player);
+        Assert.IsTrue(objectives.All(obj => Get(obj.Quest).State == QuestState.Completed));
+        Choose(npc, "Hand in the four samples.");
+        Assert.AreEqual(4, w.Session.Messages.OfType<KnuBotStartTradeMessage>().Single().NumberOfItemSlotsInTradeWindow);
+        Offer(objectives[2].Reward);
+        Finish();
+        Assert.IsTrue(Has(objectives[2].Reward));
+        Assert.IsTrue(Get(turnIn).IsActive);
+        Assert.IsFalse(w.Dao.Rewards.Values.Any(value => value.QuestId == turnIn));
+        Choose(npc, "Hand in the four samples.");
+        foreach (var objective in objectives)
+            Offer(objective.Reward);
+        SelectDurableRun(turnIn);
+        w.Dao.Failure = new InvalidOperationException("Fixture rejects the whole hand-in transaction.");
+        Finish();
+        w.Dao.Failure = null;
+        Assert.IsTrue(objectives.All(obj => Has(obj.Reward)));
+        Assert.IsTrue(Get(turnIn).IsActive);
+        Assert.IsFalse(w.Dao.Rewards.Values.Any(value => value.QuestId == turnIn));
+
+        Choose(npc, "Hand in the four samples.");
+        foreach (var objective in objectives)
+            Offer(objective.Reward);
+        Finish();
+        Assert.AreEqual(QuestState.Completed, Get(turnIn).State, w.Logger.LastError);
+        Assert.IsTrue(MissionBits.Has(w.Player.Stats, 146));
+        Assert.IsTrue(objectives.All(obj => !Has(obj.Reward)));
+        Assert.HasCount(1, w.Dao.Rewards.Values.Where(value => value.QuestId == turnIn));
+        Assert.IsTrue(Get("4D58").IsActive);
+        Finish();
+        Assert.HasCount(1, w.Dao.Rewards.Values.Where(value => value.QuestId == turnIn));
+
+        SelectDurableRun("4D58");
+        // This exchange fixture has no private playfield. The encounter acceptance test reaches this handoff through dialogue.
+        Assert.IsTrue(journal.TryComplete(w.Player, "4D58", out _));
+        Assert.AreEqual(QuestState.Completed, Get("4D58").State, w.Logger.LastError);
+        Assert.IsTrue(Get("R0A7").IsActive);
+
+        // Seed the native components to exercise the exchange and reward capacity independently of combat.
+        w.Add(260525, placement: 64, instanceId: 41);
+        w.Add(260526, placement: 65, instanceId: 42);
+        w.Add(260527, placement: 66, instanceId: 43);
+        Choose(npc, "Hand in the bomb components.");
+        foreach (int component in new[] { 260525, 260526, 260527 })
+            Offer(component);
+        SelectDurableRun("R0A7");
+        foreach (var page in new[] { w.Player.Inventory.Inventory, w.Player.Inventory.Overflow })
+            for (int slot = page.Offset; slot < page.Offset + page.Capacity; slot++)
+                Assert.IsTrue(page.Add(slot, TestWorld.CreateItem()));
+        Assert.IsFalse(w.Player.Inventory.HasRoomFor(1));
+        int cash = w.Player.Stats.GetOrZero(CharacterStat.Cash);
+        Finish();
+        Assert.IsTrue(Get("R0A7").IsRewardPending, w.Logger.LastError);
+        Assert.IsFalse(Has(260523));
+        Assert.AreEqual(cash, w.Player.Stats.GetOrZero(CharacterStat.Cash));
+        Assert.AreEqual(0, w.Dao.Items[41].ContainerType);
+        Assert.AreEqual(0, w.Dao.Items[42].ContainerType);
+        Assert.AreEqual(0, w.Dao.Items[43].ContainerType);
+        Finish();
+        Assert.HasCount(1, w.Dao.Rewards.Values.Where(value => value.QuestId == "R0A7"));
+
+        MirrorDurableRow("R0A7");
+        w.Player.QuestLog = null;
+        w.Player.Inventory.Inventory.Remove(w.Player.Inventory.Inventory.Offset);
+        journal.Restore(w.Player);
+        Assert.AreEqual(QuestState.Completed, Get("R0A7").State, w.Logger.LastError);
+        Assert.AreEqual(cash + 400_000, w.Player.Stats.GetOrZero(CharacterStat.Cash));
+        Assert.HasCount(1, w.Player.Inventory.Inventory.Content.Values.Where(item => item.LowId == 260523 && item.Quality == 1));
+        Assert.IsTrue(Get("FPIA").IsActive);
+
+        PlayerQuest Get(string hash) => journal.GetLog(w.Player).Quests[hash];
+        bool Has(int id) => w.Player.Inventory.Inventory.Content.Values.Any(item => item.LowId == id);
+        void TeamAction(Player actor, Player target, CharacterActionType action) =>
+            Assert.IsTrue(w.Teams.TryHandle(actor, new CharacterActionMessage
+            { Identity = actor.Identity, Action = action, Target = target.Identity, Parameter2 = 1 }));
+        void SelectDurableRun(string hash)
+        {
+            var row = store.TemplateAssignments![(w.Player.Identity.Instance, hash)];
+            w.Dao.CharacterQuest = new CharacterQuestCompletionSnapshotData
+            {
+                CharacterId = row.CharacterId, QuestId = hash, Source = row.Source, State = row.State,
+                AssignedAtUtcTicks = row.AssignedAtUtcTicks, UpdatedAtUtcTicks = row.UpdatedAtUtcTicks,
+                RequiredCount = row.RequiredCount, Progress = row.Progress
+            };
+        }
+        void MirrorDurableRow(string hash)
+        {
+            var stored = store.TemplateAssignments![(w.Player.Identity.Instance, hash)];
+            stored.Progress = w.Dao.CharacterQuest!.Progress;
+            stored.State = w.Dao.CharacterQuest.State;
+            stored.UpdatedAtUtcTicks = w.Dao.CharacterQuest.UpdatedAtUtcTicks;
+        }
+        void Tick()
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                time += 25;
+                service.Tick(w.Player.Playfield!);
+            }
+        }
+        void TickOpen(NpcCharacter actor)
+        {
+            service.TryClose(w.Session, npc.Identity);
+            service.TryClose(w.Session, next.Identity);
+            w.Session.Messages.Clear();
+            open.Handle(new KnuBotOpenChatWindowMessage { Target = actor.Identity }, w.Session);
+            Tick();
+        }
+        void Choose(NpcCharacter actor, string text)
+        {
+            TickOpen(actor);
+            var frame = w.Session.Messages.OfType<KnuBotAnswerListMessage>().Single();
+            int index = Array.FindIndex(frame.DialogOptions.ToArray(), reply => reply.Text == text);
+            Assert.IsTrue(index >= 0, text);
+            w.Session.Messages.Clear();
+            answer.Handle(new KnuBotAnswerMessage { Target = actor.Identity, Answer = index }, w.Session);
+            Tick();
+        }
+        void Offer(int itemId)
+        {
+            int slot = w.Player.Inventory.Inventory.Content.Single(pair => pair.Value.LowId == itemId).Key;
+            offer.Handle(new KnuBotTradeMessage
+            {
+                Target = npc.Identity, Action = KnuBotTradeAction.Add,
+                Container = new Identity { Type = IdentityType.Inventory, Instance = slot }
+            }, w.Session);
+        }
+        void Finish()
+        {
+            finish.Handle(new KnuBotFinishTradeMessage { Target = npc.Identity }, w.Session);
+            Tick();
+        }
+    }
+
+    [TestMethod]
     public void SarahRestoreUsesExistingExactJournalBuildersForOnlyActiveMissions()
     {
         using var w = new World(); w.Activate(AuthoredQuestFixture.DeliverArmor);
@@ -721,6 +937,7 @@ public sealed class AuthoredQuestTests
         internal readonly ErrorLogger Logger = new();
         internal readonly DynelRegistry Registry = new();
         internal readonly NpcContentActivationService Npcs;
+        internal readonly TeamService Teams = new(dispatchOnOwner: (_, action) => action());
         internal DateTime Now = new(2026, 9, 8, 12, 0, 0, DateTimeKind.Utc);
         readonly InventoryFlushService _flush;
         internal InventoryFlushService Flush => _flush;
@@ -738,7 +955,7 @@ public sealed class AuthoredQuestTests
             typeof(Playfield).GetField("_tickSync", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Player.Playfield, new Lock());
             typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Player.Playfield,
                 new System.Collections.Concurrent.ConcurrentDictionary<Character, byte>());
-            _services = new ServiceCollection().AddSingleton<IGameData>(_ => RuntimeData.Value).AddSingleton(locality).AddSingleton(Registry).AddSingleton(Npcs).BuildServiceProvider();
+            _services = new ServiceCollection().AddSingleton<IGameData>(_ => RuntimeData.Value).AddSingleton(locality).AddSingleton(Registry).AddSingleton(Npcs).AddSingleton(Teams).BuildServiceProvider();
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Player.Playfield, _services);
             Registry.Register(Player);
             var manager = (PlayfieldManager)RuntimeHelpers.GetUninitializedObject(typeof(PlayfieldManager));
@@ -763,10 +980,10 @@ public sealed class AuthoredQuestTests
                 LowId = template, HighId = template, Quality = 1, StackCount = 1, Source = (byte)item.Source });
             return item;
         }
-        internal NpcCharacter AddNpc(string contentIdentity, bool accepted = true, bool vendor = false, int instance = 222)
+        internal NpcCharacter AddNpc(string contentIdentity, bool accepted = true, bool vendor = false, int instance = 222, string? spawnHash = null)
         {
             var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = instance }, new StubItemBuilder())
-            { Playfield = Player.Playfield, Position = Player.Position, Name = "Fixture accepted actor" };
+            { Playfield = Player.Playfield, Position = Player.Position, Name = "Fixture accepted actor", SpawnHash = spawnHash };
             Registry.Register(npc);
             if (accepted) Npcs.Bind(npc, new("fixture:" + instance, "accepted-test-contract", contentIdentity,
                 Player.Playfield!.Identity.Instance, vendor));

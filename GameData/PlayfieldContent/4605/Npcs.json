@@ -1,0 +1,24 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 4605,
+  "EquipmentDeathActions": [
+    {
+      "SourceHash": "RATE",
+      "TerminationItemIds": [
+        262160,
+        262160
+      ],
+      "ChancePercent": 100,
+      "Provenance": "Original RDB 1000020:262160 at global offset 275153478, Event 20 SpawnItem at byte 148. Exact canonical level-255 equipment binds both endpoints. JIBK resolves to Vortex 262159."
+    },
+    {
+      "SourceHash": "XATH",
+      "TerminationItemIds": [
+        256637,
+        256637
+      ],
+      "ChancePercent": 100,
+      "Provenance": "Original RDB 1000020:256637 at global offset 274156968, Event 20 SpawnItem at byte 148. Exact canonical level-255 equipment binds both endpoints. DTJV resolves to Vortex 256636."
+    }
+  ]
+}

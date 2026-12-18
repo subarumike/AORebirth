@@ -163,7 +163,14 @@ namespace ZoneEngine_New.Core.Trade
             {
                 // The shop's own stock list (items.dat ShopInventory): the primary source. A database vendor row
                 // overrides it only while Gameplay.json shops.preferDatabaseStock holds (NpcContentActivationService).
-                machine.Stock.EnsureFreshFromShopInventory(machine.Template.ShopInventory, _minter, Random.Shared, HasTemplate);
+                if (!TryResolveNativeStockSupplement(machine, out ShopStockSlot[]? supplement))
+                {
+                    Tell(player, "This shop has unresolved stock data.");
+                    return false;
+                }
+
+                machine.Stock.EnsureFreshFromShopInventory(machine.Template.ShopInventory, _minter, Random.Shared,
+                    HasTemplate, supplement);
             }
             else
             {
@@ -218,6 +225,32 @@ namespace ZoneEngine_New.Core.Trade
 
         /// <summary>Stock generation skips items the server has no template for: they could be neither priced nor delivered.</summary>
         bool HasTemplate(int lowId, int highId) => _catalog.TryGet(lowId, out _) && _catalog.TryGet(highId, out _);
+
+        bool TryResolveNativeStockSupplement(VendingMachine machine, out ShopStockSlot[]? slots)
+        {
+            slots = null;
+            if (machine.OwnerNpc?.Playfield is not { } field
+                || !_gameData.TryGetVendingMachine(machine.Template.Id, out VendingMachineDefinition definition)
+                || definition.NativeStockSupplement is not { } supplement
+                || !supplement.Playfields.Contains(field.ResourceId))
+                return true;
+
+            var resolved = new ShopStockSlot[supplement.Items.Length];
+            for (int i = 0; i < resolved.Length; i++)
+            {
+                NativeShopStockItem row = supplement.Items[i];
+                if (!_catalog.TryGet(row.TemplateId, out ItemTemplate item) || item.Quality != row.Quality)
+                {
+                    _logger.Warn($"Invalid native stock supplement item {row.TemplateId} QL {row.Quality} for shop {machine.Template.Id}.");
+                    return false;
+                }
+
+                resolved[i] = new ShopStockSlot(row.TemplateId, row.TemplateId, row.Quality);
+            }
+
+            slots = resolved;
+            return true;
+        }
 
         bool CanUseFixedShop(Player player, VendingMachine machine, FixedShopDefinition rule, out int accessItem)
         {
@@ -1542,13 +1575,14 @@ namespace ZoneEngine_New.Core.Trade
         /// </summary>
         /// <param name="slots">The window's item slots: the script's largest trade (<see cref="Knubot.KnubotScript.TradeSlots"/>).</param>
         public bool TryOpenKnubot(Player player, NpcCharacter npc, string message, int slots = TradeOffer.Capacity,
-            bool usesAuthoredTurnIn = false)
+            bool usesAuthoredTurnIn = false, bool allowMultipleItems = false)
         {
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(npc);
 
             if (player.Session == null || player.Playfield == null || !player.Inventory.IsHydrated || player.IsDead
-                || npc.IsDead || !ReferenceEquals(npc.Playfield, player.Playfield) || (usesAuthoredTurnIn && slots != 1))
+                || npc.IsDead || !ReferenceEquals(npc.Playfield, player.Playfield)
+                || usesAuthoredTurnIn && (slots < 1 || slots > TradeOffer.Capacity || !allowMultipleItems && slots != 1))
                 return false;
 
             if (player.GetEdgeDistanceTo(npc) > RangeCancelDistance)
@@ -1751,18 +1785,28 @@ namespace ZoneEngine_New.Core.Trade
 
         internal bool TryCommitAuthoredKnubot(Player player, NpcCharacter npc, Func<Item, Action, bool> commit)
         {
-            if (!TryGetKnubot(player, npc, out TradeSession session) || !session.UsesAuthoredTurnIn
-                || !session.InitiatorOffer.Items.TryGetValue(0, out Item? item) || !item.Locked)
+            return TryCommitAuthoredKnubotItems(player, npc, (items, acknowledge) =>
+                items.Count == 1 && commit(items[0], acknowledge));
+        }
+
+        internal bool TryCommitAuthoredKnubotItems(Player player, NpcCharacter npc,
+            Func<IReadOnlyList<Item>, Action, bool> commit)
+        {
+            if (!TryGetKnubot(player, npc, out TradeSession session) || !session.UsesAuthoredTurnIn)
+                return false;
+            Item[] items = session.InitiatorOffer.Items.OrderBy(entry => entry.Key).Select(entry => entry.Value).ToArray();
+            if (items.Length == 0 || items.Any(item => !item.Locked))
                 return false;
 
             session.Committing = true;
-            bool applied = commit(item, () =>
+            bool applied = commit(items, () =>
             {
                 session.InitiatorOffer.DrainAll();
                 Unregister(player);
                 player.Session?.Send(RejectedItemsFrame(player, npc, [], 0));
-                ModuleHooks.ItemMoved(player, item, ModuleHooks.Place(ItemPlaceKind.Trade, npc.Identity),
-                    ModuleHooks.Place(ItemPlaceKind.Destroyed));
+                foreach (Item item in items)
+                    ModuleHooks.ItemMoved(player, item, ModuleHooks.Place(ItemPlaceKind.Trade, npc.Identity),
+                        ModuleHooks.Place(ItemPlaceKind.Destroyed));
             });
             if (applied)
                 return true;

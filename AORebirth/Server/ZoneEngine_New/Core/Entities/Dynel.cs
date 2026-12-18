@@ -25,7 +25,9 @@ namespace ZoneEngine_New.Core.Entities
         Corpse = 4,
         StaticDynel = 5,
         ContentPlacement = 6,
-        Summoned = 7
+        Summoned = 7,
+        DeathEvent = 8,
+        QuestEncounter = 9
     }
 
     /// <summary>

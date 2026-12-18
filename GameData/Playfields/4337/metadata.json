@@ -69,5 +69,30 @@
   "unknownV9D": 0,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "raidInstance": {
+    "teamOnly": true,
+    "entryPlayfields": [
+      4005
+    ],
+    "entryQuests": [
+      "VRXD",
+      "AQSN",
+      "6WZE",
+      "ACSQ",
+      "QJ6Q",
+      "4D58",
+      "R0A7",
+      "FPIA",
+      "NVMW",
+      "B7KT",
+      "B7BR"
+    ],
+    "returnPlayfield": 4005,
+    "returnPosition": [
+      1132.93213,
+      20.64628,
+      746.00247
+    ]
+  }
 }

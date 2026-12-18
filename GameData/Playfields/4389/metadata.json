@@ -47,5 +47,78 @@
   "unknownV9D": 240,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "raidInstance": {
+    "entryPlayfields": [
+      4328
+    ],
+    "returnPlayfield": 4328,
+    "returnPosition": [
+      180.27971,
+      25.825533,
+      54.24077
+    ],
+    "progression": {
+      "AGIT": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "BLKJ": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "CHHJ": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "JDDI": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "MBSB": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "PSYO": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "RTRF": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "SLSC": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "TAPD": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "THNI": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "THPN": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "TRWK": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "VBDQ": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "VGTX": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
+      "WQYF": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      }
+    }
+  }
 }

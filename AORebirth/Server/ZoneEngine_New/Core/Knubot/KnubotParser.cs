@@ -154,6 +154,7 @@ public static class KnubotParser
                     break;
 
                 case "givequest":
+                case "givequestonce":
                 case "completequest":
                     if (words.Length != 2 || !load.Quests.TryGet(words[1], out _))
                     {
@@ -161,7 +162,24 @@ public static class KnubotParser
                         break;
                     }
 
-                    Effect(tag == "givequest" ? new KnubotAcceptQuest(words[1]) : new KnubotCompleteQuest(words[1]));
+                    Effect(tag == "completequest" ? new KnubotCompleteQuest(words[1])
+                        : new KnubotAcceptQuest(words[1], SkipCompleted: tag == "givequestonce"));
+                    break;
+
+                case "startencounter":
+                    if (words.Length != 3 || !KnubotCondition.TryPositive(words[1], out int encounterPlayfield)
+                        || load.GameData.GetPlayfieldNpcs(encounterPlayfield).QuestEncounters
+                            .FirstOrDefault(row => row.Key == words[2]) is not { } encounter
+                        || encounter.ActiveQuests.Any(hash => !load.Quests.TryGet(hash, out _))
+                        || encounter.Actors.Any(actor => !load.GameData.TryResolveMobTemplate(actor.Hash, actor.Level, out _)
+                            || actor.CombatNanos.Any(id => !load.Items.TryGet(id, out var nano) || !nano.IsNanoProgram)
+                            || actor.Reinforcements is { } adds && !load.GameData.TryResolveMobTemplate(adds.Hash, adds.Level, out _)))
+                    {
+                        errors.Add("expected {startencounter PLAYFIELD KEY} with a resolved quest encounter: {" + body + "}");
+                        break;
+                    }
+
+                    Effect(new KnubotStartEncounter(encounterPlayfield, encounter));
                     break;
 
                 case "spawn":

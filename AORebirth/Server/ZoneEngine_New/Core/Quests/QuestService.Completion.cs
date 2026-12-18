@@ -13,6 +13,7 @@ using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Helpers;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Network;
@@ -102,6 +103,61 @@ public sealed partial class QuestService
                 : EarnWithToken(tx, completion, player, quest, request);
         });
         return result.Status == (isReturn ? CharacterQuestCompletionStatus.Collected : CharacterQuestCompletionStatus.Earned);
+    }
+
+    internal bool TryTurnInTemplateItems(Player player, NpcCharacter npc, string hash,
+        IReadOnlyList<Item> items, Action publishAcceptedTrade)
+    {
+        if (!Monitor.IsEntered(player.PersistenceGate))
+            throw new InvalidOperationException("Quest turn-in requires the player's persistence gate.");
+        if (!CanProgressObjective(player) || player.Playfield is not { } playfield || !ReferenceEquals(npc.Playfield, playfield)
+            || !GetLog(player).Quests.TryGetValue(hash, out var quest) || quest.Source != QuestSource.Template
+            || !quest.IsActive || quest.IsRewardPending || !quest.Template.IsReturnItem
+            || !Matches(npc, quest.Template.Objective.Npc)
+            || quest.Template.Objective.SpecItem is not { } target
+            || !items.Any(item => HashHolds(playfield.GetRequiredService<IGameData>(), target, item))
+            || items.Any(item => !item.Locked || !item.IsPersisted || item.InstanceId <= 0
+                || item.StackCount != 1 || InventoryMoveService.IsBagItem(item)))
+            return false;
+
+        bool committed = false;
+        try
+        {
+            _flush.HardFlush(player);
+            var result = _completionDao!.Execute(player.Identity.Instance, null!, tx =>
+            {
+                var completion = RequireCompletion(tx);
+                var stored = completion.ReadCharacterQuest(hash);
+                RequireCurrent(stored, quest, player);
+                var earned = EarnWithToken(tx, completion, player, quest, new CharacterQuestEarnRequest
+                {
+                    QuestId = hash, AssignedAtUtcTicks = quest.AssignedAtUtc.Ticks,
+                    ExpectedDefinitionJson = stored.DefinitionJson,
+                    ExpectedAcgBuildingGeneratorJson = stored.AcgBuildingGeneratorJson, NowUtcTicks = _now().Ticks
+                });
+                if (earned.Status != CharacterQuestCompletionStatus.Earned)
+                    return earned.Status;
+                if (tx is not IMissionInventoryMutationTransaction inventory)
+                    throw new InvalidOperationException("Mission DAO cannot retire an NPC trade offer.");
+                var parking = new Identity { Type = IdentityType.OverflowWindow, Instance = player.Identity.Instance };
+                foreach (Item item in items)
+                    inventory.RetireNpcTradeOffer(ToMissionItem(item.ToRecord(parking, item.InstanceId, item.StackCount)));
+                return earned.Status;
+            });
+            if (result != CharacterQuestCompletionStatus.Earned)
+                return false;
+            committed = true;
+            quest.Progress = quest.RequiredCount;
+            quest.NextRewardRetryUtcTicks = 0;
+            publishAcceptedTrade();
+            Complete(player, quest);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            CompletionFailure(player, exception, committed);
+            return committed;
+        }
     }
 
     internal bool TryCollectFindItem(Player player, MissionObjectiveItem objective)

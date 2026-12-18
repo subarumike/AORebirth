@@ -2,6 +2,8 @@ namespace ZoneEngine_New.Core.GameData
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
+    using System.Text.Json;
     using System.Text.Json.Serialization;
 
     /// <summary>
@@ -39,12 +41,36 @@ namespace ZoneEngine_New.Core.GameData
         public StockExpansion Expansion => Flags == 0 ? StockExpansion.RandomOne : StockExpansion.ExpandAll;
     }
 
+    /// <summary>A fixed-QL item added to a shop's native stock after its normal rolls.</summary>
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public sealed record NativeShopStockItem(int TemplateId, int Quality);
+
+    /// <summary>Additional NPC shop stock selected by resource playfield.</summary>
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public sealed class NativeShopStockSupplement
+    {
+        public required int[] Playfields { get; init; }
+        public required NativeShopStockItem[] Items { get; init; }
+
+        internal void Validate(int shopTemplate)
+        {
+            if (Playfields is not { Length: > 0 } || Playfields.Any(id => id <= 0)
+                || Playfields.Distinct().Count() != Playfields.Length
+                || Items is not { Length: > 0 and <= 16 }
+                || Items.Any(item => item == null || item.TemplateId <= 0 || item.Quality is < 1 or > 999)
+                || Items.Distinct().Count() != Items.Length)
+                throw new JsonException($"Invalid native NPC shop stock supplement for template {shopTemplate}.");
+        }
+    }
+
     /// <summary>
     /// Stock table for one vending machine template id, as stored in GameData/VendingMachines.json.
     /// </summary>
     public sealed class VendingMachineDefinition
     {
         public List<VendingMachineStockEntry> Inventory { get; set; } = new();
+
+        public NativeShopStockSupplement? NativeStockSupplement { get; init; }
 
         /// <summary>
         /// Upper bound on generated slots. The client shop pane is a fixed grid, and
