@@ -1,0 +1,8 @@
+type,id,name,event,ordinal,opcode,projection_rule,original_common,canonical_common
+1000020,55695,First Aid Syringe,0,2,53033,configured_skip,"[1,0,2,9]","[1,0,3,9]"
+1000020,248798,Bio-Tech Reaction Enhancer,0,1,53033,configured_skip,"[1,0,3,9]","[1,0,2,9]"
+1000020,248799,Bio-Tech Reaction Enhancer,0,1,53033,configured_skip,"[1,0,3,9]","[1,0,2,9]"
+1000020,248807,Bio-Tech Coordination Enhancer,0,1,53033,configured_skip,"[1,0,3,9]","[1,0,2,9]"
+1000020,248808,Bio-Tech Coordination Enhancer,0,1,53033,configured_skip,"[1,0,3,9]","[1,0,2,9]"
+1000020,248811,Viral Targeting Enhancer Kit,0,1,53033,configured_skip,"[1,0,3,9]","[1,0,2,9]"
+1000020,248812,Viral Targeting Enhancer Kit,0,1,53033,configured_skip,"[1,0,3,9]","[1,0,2,9]"
