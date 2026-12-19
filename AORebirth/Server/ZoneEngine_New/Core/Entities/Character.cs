@@ -3501,7 +3501,7 @@ namespace ZoneEngine_New.Core.Entities
             if (nanoInstance > _nextNanoInstance)
                 _nextNanoInstance = nanoInstance;
 
-            OnBuffsChanged();
+            OnBuffsChanged(restoring: true);
             return buff;
         }
 
@@ -3612,9 +3612,11 @@ namespace ZoneEngine_New.Core.Entities
             return expired;
         }
 
-        void OnBuffsChanged()
+        void OnBuffsChanged(bool restoring = false)
         {
             SyncUsedNcu();
+            if (this is Player player)
+                player.RefreshNanoActions(restoring);
             bool wasStunned = IsStunned;
             IsStunned = HasBuffFunction(FunctionType.Stun);
             // A stun landing ends a cast in flight there and then. Left to run out, the bar's InterruptNanoCasting came

@@ -63,6 +63,11 @@ namespace ZoneEngine_New.Core.Inventory
             for (int i = 0; i < spells.Count; i++)
             {
                 ItemSpell spell = spells[i];
+                if (wearer is Player player && spell.Is(FunctionType.SystemText))
+                {
+                    item.Definition.SendEventText(player, spell);
+                    continue;
+                }
                 if (!IsCastFunction(spell) || !ItemTemplate.MeetsRequirements(spell.Requirements,
                         stat => wearer.Stats.Get(stat), wearer.ResolveNanoLineRequirement))
                     continue;

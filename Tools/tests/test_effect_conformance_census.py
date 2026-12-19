@@ -6,6 +6,21 @@ import effect_conformance_census as coverage
 
 
 class EffectConformanceCensusTests(unittest.TestCase):
+    def test_pairs_are_neither_executable_nor_route_gaps(self):
+        for event in (10, 0, 14):
+            status, _ = coverage.appraisal(53028, "AddSkill", event, 0, coverage.dat.ITEM, set(), set(), {}, None)
+            self.assertEqual(coverage.METADATA, status)
+            self.assertNotIn(status, coverage.GAPS)
+
+    def test_special_and_feedback_routes_need_their_owner(self):
+        for kind, expected in ((coverage.dat.ITEM, coverage.IGNORED), (coverage.dat.NANO, coverage.PARTIAL)):
+            status, _ = coverage.appraisal(53182, "AddAction", 0, 0, kind, set(), set(), {}, None)
+            self.assertEqual(expected, status)
+        for event in (7, 14, 28):
+            status, _ = coverage.appraisal(53044, "SystemText", event, 0, coverage.dat.NANO if event == 28
+                                           else coverage.dat.ITEM, set(), {53044}, {}, None)
+            self.assertEqual(coverage.PARTIAL, status)
+
     def test_handler_label_is_not_evidence_that_an_event_runs(self):
         direct = {53026}
         grade = {53026: "PARTIAL"}

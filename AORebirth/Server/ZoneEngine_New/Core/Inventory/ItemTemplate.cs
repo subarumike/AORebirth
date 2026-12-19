@@ -42,6 +42,7 @@ namespace ZoneEngine_New.Core.Inventory
             Defend = other.Defend;
             SpellList = other.SpellList;
             Actions = other.Actions;
+            ActionSkills = other.ActionSkills;
             Relations = other.Relations;
             ShopInventory = other.ShopInventory;
             CanCancel = other.CanCancel;
@@ -87,6 +88,45 @@ namespace ZoneEngine_New.Core.Inventory
         }
 
         public List<ItemAction> Actions { get; init; } = new();
+
+        internal readonly record struct ActionSkill(int Key, int Value);
+        internal IReadOnlyDictionary<int, ActionSkill[]>? ActionSkills { get; init; }
+
+        internal static bool NeedsActionHolder(List<ItemSpell> init)
+            => init.Exists(row => row.Is(FunctionType.AddSkill) && row.Requirements.Count != 0);
+
+        // The client constructs an item-local vector. Do not edit the catalog,
+        // substitute a character stat bonus or infer a new use requirement.
+        internal IReadOnlyList<ActionSkill> GetActionSkills(int action, Character? holder = null)
+        {
+            var result = ActionSkills != null && ActionSkills.TryGetValue(action, out var initial)
+                ? new List<ActionSkill>(initial) : new List<ActionSkill>();
+            if (SpellList.TryGetValue(EventType.OnActivate, out var init) && NeedsActionHolder(init))
+            {
+                foreach (var row in init)
+                {
+                    if (!row.Is(FunctionType.AddSkill) || !row.TryReadInt(0, out int key) || key != action)
+                        continue;
+                    if (row.Requirements.Count != 0 && (holder == null || BindSpell(holder, holder, row, new SpellCriteria()) == null))
+                        continue;
+                    ApplyActionSkill(result, row);
+                }
+            }
+            return result;
+        }
+
+        internal static void ApplyActionSkill(List<ActionSkill> pairs, ItemSpell row)
+        {
+            if (!row.Is(FunctionType.AddSkill) || !row.TryReadInt(0, out int action) || action is < 1 or > 199
+                || !row.TryReadInt(1, out int stat) || !row.TryReadInt(2, out int value))
+                return;
+            var pair = new ActionSkill(stat, value);
+            int index = pairs.FindIndex(p => p.Key == stat);
+            if (index < 0)
+                pairs.Add(pair);
+            else
+                pairs[index] = pair;
+        }
 
         /// <summary>
         /// A shop's stock list as the client's item record carries it (items.dat ShopInventory): one line per item hash
@@ -527,6 +567,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool hasRecipient = rows.Count == 0;
             foreach (var row in rows)
             {
+                if (row.Is(FunctionType.AddSkill) || (row.Is(FunctionType.AddAction) && this is not Nanos.NanoSpell { IsBuff: true }))
+                    continue;
                 if (ResolveApplyOn(target, source, row) is not { } initial)
                     continue;
                 hasRecipient = true;
@@ -779,6 +821,12 @@ namespace ZoneEngine_New.Core.Inventory
                 TimeSpan left = recipient.SkillLocks.Remaining(stat, nowUtc);
                 if (left <= TimeSpan.Zero)
                     continue;
+                // A conditional lock which cannot run does not block its siblings.
+                // Never roll or consume a preceding random result during preflight.
+                if (spell.Requirements.Count != 0
+                    && !spell.Requirements.Exists(r => r.StatNumber is (int)CharacterStat.Rnd or (int)CharacterStat.LastRnd)
+                    && EvaluateProgram(spell.Requirements, EffectContext(recipient, source, target, null, spell.Requirements)) == false)
+                    continue;
 
                 statId = stat;
                 remaining = left;
@@ -870,6 +918,23 @@ namespace ZoneEngine_New.Core.Inventory
                 playfield.GetRequiredService<IItemBuilder>(), false, criteria, omitRequirement: omitRequirement);
         }
 
+        // A lifecycle owner has committed the event. Publish its one-shot
+        // messages only, without replaying application or scheduled siblings.
+        internal void SendEventText(Player owner, EventType trigger)
+        {
+            if (SpellList.TryGetValue(trigger, out var rows))
+                foreach (var row in rows)
+                    if (row.Is(FunctionType.SystemText))
+                        SendEventText(owner, row);
+        }
+
+        internal void SendEventText(Player owner, ItemSpell row)
+        {
+            if (row.Is(FunctionType.SystemText) && row.TickCount == 1 && row.TickInterval == 0
+                && BindSpell(owner, owner, row, new SpellCriteria()) is Player recipient)
+                ItemUseFunctions.SystemText(recipient, row);
+        }
+
         Character? BindSpell(Character target, Character? source, ItemSpell spell, SpellCriteria criteria,
             Predicate<ItemRequirement>? omitRequirement = null)
         {
@@ -892,7 +957,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool weaponHit = false,
             Predicate<ItemRequirement>? omitRequirement = null,
             DateTime? effectUtc = null)
-            => BindSpell(target, source, spell, criteria, omitRequirement) is { } recipient
+            => !spell.Is(FunctionType.AddSkill) && !spell.Is(FunctionType.AddAction)
+                && BindSpell(target, source, spell, criteria, omitRequirement) is { } recipient
                 && ApplySpell(recipient, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
                     isTick, weaponHit, effectUtc);
 

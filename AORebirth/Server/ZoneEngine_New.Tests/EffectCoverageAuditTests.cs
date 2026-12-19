@@ -34,12 +34,13 @@ public sealed class EffectCoverageAuditTests
         var rows = templates.SelectMany(template => template.SpellList.Values).SelectMany(effects => effects).ToArray();
         Assert.AreEqual(131807, templates.Count);
         Assert.AreEqual(10965, templates.Count(item => item.IsNanoProgram));
-        Assert.AreEqual(425868, rows.Length);
+        // Bugfix 016 removed the final Nano Programming lock from five crystals.
+        Assert.AreEqual(425863, rows.Length);
         Assert.AreEqual(124, rows.Select(spell => spell.FunctionType).Distinct().Count());
-        Assert.AreEqual(425858, rows.Count(spell => spell.Metadata35 == 9));
+        Assert.AreEqual(425853, rows.Count(spell => spell.Metadata35 == 9));
         Assert.AreEqual(10, rows.Count(spell => spell.Metadata35 != 9));
         TestContext.WriteLine("EFFECT_GAMEDATA_ROOT " + GameDataPaths.ResolveRuntimeRoot());
-        TestContext.WriteLine("EFFECT_WITNESS reader templates=131807 spells=425868 opcodes=124 uncommon-target-list=10");
+        TestContext.WriteLine("EFFECT_WITNESS reader templates=131807 spells=425863 opcodes=124 uncommon-target-list=10");
     }
 
     [TestMethod]

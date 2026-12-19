@@ -448,8 +448,11 @@ namespace ZoneEngine_New.Core.Tradeskills
                         Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Destroyed), used.ConsumedUnits);
             }
             foreach (Item item in results)
+            {
                 Modules.ModuleHooks.ItemMoved(player, item, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.None),
                     Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory));
+                item.Definition.SendEventText(player, EventType.OnCreate);
+            }
 
             Item result = results[0];
             int xp = Xp(player, result.Quality);

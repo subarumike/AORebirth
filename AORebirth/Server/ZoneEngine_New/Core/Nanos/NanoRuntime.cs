@@ -523,6 +523,8 @@ namespace ZoneEngine_New.Core.Nanos
             {
                 case BuffRemovalOutcome.Removed when removed != null:
                     AnnounceBuffRemoved(owner, removed);
+                    if (owner is Player player)
+                        removed.SendEventText(player, EventType.OnCancel);
                     break;
 
                 case BuffRemovalOutcome.NotCancellable:

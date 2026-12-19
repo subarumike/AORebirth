@@ -29,6 +29,8 @@ WRONG = "Incorrectly implemented"
 IGNORED = "Silently ignored"
 MISSING = "Completely unsupported"
 DISPLAY = "Client-only presentation"
+METADATA = "Action-table metadata"
+ACTION_SCOPE = {53028, 53033, 53044, 53182}
 AUTHORITY = "Unresolved server-authoritative behavior"
 UNUSED = "Unused by current content"
 GAPS = {PARTIAL, WRONG, IGNORED, MISSING}
@@ -49,7 +51,10 @@ WEAR_ONLY = set("ChangeBodyMesh Texture HeadMesh BackMesh Shouldermesh Attractor
                 "EquipMonsterWeapon ComboNameGen AddAction".split())
 NPC_ONLY = {"EquipMonsterWeapon", "ComboNameGen", "DelayedSpawnNpc"}
 DISPLAY_ONLY = {53003, 53011, 53025, 53030, 53057, 53065, 53075, 53076, 53079, 53204, 53247}
-KNOWN_MISSING = {53028, 53109, 53137, 53222, 53226, 53229, 53230}
+KNOWN_MISSING = {53109, 53137, 53222, 53226, 53229, 53230}
+# Bugfix 016 deliberately removed the last OnUse instruction from these five
+# crystals. Keep their native ordinals and verify every surviving row as usual.
+CRYSTALS = {267799, 267800, 267880, 267892, 267904}
 WORLD_EVENTS = {3, 4, 16, 22}
 WORLD_ROUTING = {53109, 53137, 53176, 53208, 53209, 53233}
 # Direct switch labels omit alternate owners such as wear, state machines, and NPC equipment.
@@ -178,6 +183,16 @@ def appraisal(op, name, event, source, kind, roles, direct, grades, state_match)
         return PARTIAL, "NanoRuntime anchors and recalls a local team. Retail cross-engine and private-instance behavior is unverified."
     if source == 1:
         return PARTIAL, "Canonical state row matched. Initial state and signal policy require caller validation."
+    if source == 0 and op == 53028:
+        if event == 10:
+            return METADATA, "Init pair for the item's action vector. No independent character effect."
+        return METADATA, "Action pair outside Init. Retain the descriptor without inferring a new event caller."
+    if op == 53182 and source == 0 and kind == dat.NANO and event == 0:
+        return PARTIAL, "Active NCU grant. Test selection, client removal and child execution separately."
+    if op == 53044 and source == 0 and event in {7, 14, 28}:
+        return PARTIAL, {7: "Committed crafting result only. Other creation paths unverified.",
+                         14: "Wearer feedback on equipment transition, not stat rebase.",
+                         28: "Owner cancellation feedback only. Sibling periodic effects are independent."}[event]
     if op in KNOWN_MISSING:
         return MISSING, "No matching effect execution route. Alternate authored policies have separate identities."
     if event == 14 and name not in WEAR:
@@ -185,7 +200,7 @@ def appraisal(op, name, event, source, kind, roles, direct, grades, state_match)
     if event not in {0, 5, 14, 20, 27} | WORLD_EVENTS:
         return IGNORED, "No general production caller for this authored event. Specialized world policies are separate."
     if op == 53033:
-        return PARTIAL, "Seven ApplyOn rewrites compared separately. LockSkill executes on a bound recipient."
+        return PARTIAL, "Loaded SkillTime role, conditional admission and lock execution. Retail server timing unverified."
     if name in WEAR_ONLY and event != 14 and not (kind == dat.NANO and name == "HeadMesh"):
         return IGNORED, "No immediate owner for this equipment-only projection."
     if name in NPC_ONLY and event == 14 and not (roles & {"npc-equipment", "dungeon-npc-equipment"}):
@@ -298,7 +313,7 @@ class Census:
         self.apply_on = defaultdict(Counter)
         self.recipient_scopes = Counter()
         (self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows,
-         self.recipient_rows, self.travel_rows) = writers
+         self.recipient_rows, self.travel_rows, self.action_rows) = writers
         self.game = game
 
     def process(self, entry, category, owner, label, roles, spell, mapped=None, state_match=None):
@@ -310,12 +325,17 @@ class Census:
         projected, projection, header, canonical_operands = mapped or (common, "supplemental", "supplemental", None)
         status, reason = appraisal(op, self.names.get(op, ""), event, source, kind, roles, self.direct, self.original_grade, state_match)
         if projected[2] != common[2]:
-            status, reason = PARTIAL, "ApplyOn differs from authored value. Native cache-equivalence needs a caller witness."
+            if op != 53033:
+                status, reason = PARTIAL, "ApplyOn differs from authored value. Native cache-equivalence needs a caller witness."
         if projection == "open":
             status, reason = WRONG, "Positional projection differs outside the known converter rules."
         if op in {53139, 53140, 53141} and len(spell["args"]) >= 2 and not 0 <= spell["args"][1] <= 31:
             status, reason = WRONG, "Server rejects the bit index. Native client shifts by the low five bits when its stat is present."
         count, interval, target, target_list = map(dat.signed, common)
+        if op in ACTION_SCOPE:
+            self.action_rows.writerow((index, source, kind, ident, label, field, action, event, op, target,
+                                       projected[2], count, interval, compact(spell["args"]), compact(canonical_operands),
+                                       compact(spell["criteria"]), status, reason))
         if op in WORLD_ROUTING:
             self.travel_rows.writerow((index, source, kind, ident, label, ordinal, child, field, action, event, op,
                                        self.names.get(op, ""), target, target_list, compact(spell["args"]),
@@ -382,7 +402,10 @@ class Census:
         for rows in programs.values():
             states = {status for _, status in rows}
             self.programs["nonempty"] += 1
-            self.programs["route_candidate"] += not bool(states & (NO_ROUTE | {DISPLAY, WRONG}))
+            candidate = not bool(states & (NO_ROUTE | {DISPLAY, WRONG}))
+            self.programs["metadata_only"] += states == {METADATA}
+            self.programs["route_candidate"] += candidate and states != {METADATA}
+            self.programs["mixed_metadata_candidate"] += candidate and METADATA in states and len(states) > 1
             self.programs["gap"] += bool(states & GAPS)
             self.programs["absent_route"] += bool(states & ABSENT)
             self.programs["authority_unresolved"] += AUTHORITY in states
@@ -397,7 +420,7 @@ class Census:
             self.content_classes[category]["nonempty"] += 1
             self.content_classes[category]["gap"] += bool(totals.keys() & GAPS)
             self.content_classes[category]["absent_route"] += bool(totals.keys() & ABSENT)
-        if not totals.keys() & (GAPS | {AUTHORITY, DISPLAY}):
+        if not totals.keys() & (GAPS | {AUTHORITY, DISPLAY, METADATA}):
             return
         effects = Counter(op for rows in programs.values() for op, _ in rows)
         gap_effects = Counter(op for rows in programs.values() for op, status in rows if status in GAPS)
@@ -443,12 +466,29 @@ class Census:
                 for field_idx, members in groupby(entries, key=lambda pair: pair[1][3]):
                     field = authored[field_idx]
                     event = field["sub"]
-                    for entry, spell, raw, mapped in zip(members, field["rows"], mirror[11][event], runtime[event], strict=True):
+                    original = field["rows"]
+                    if kind == dat.ITEM and ident in CRYSTALS and event == 0:
+                        members = list(members)
+                        dat.check([s["op"] for s in original] == [53063, 53130, 53033]
+                                  and original[-1]["args"] == [3, 160, 300] and not original[-1]["criteria"]
+                                  and original[-1]["common"] == [1, 0, 2, 9]
+                                  and len(members) == 3 and members[-1][1][5] == 53033,
+                                  f"unexpected crystal exception {owner}")
+                        self.counts["intentional_lock_removals"] += 1
+                        members, original = members[:-1], original[:-1]
+                    for entry, spell, raw, mapped in zip(members, original, mirror[11][event], runtime[event], strict=True):
                         row = entry[1]
                         dat.check(row[6] == event, f"event mismatch {owner}")
                         category = self.evidence["categories"][row[9]]
                         categories.add(category)
                         projected = compare_projection(spell, raw, mapped, self.operators, self.formats)
+                        if spell["op"] == 53028:
+                            original_pair = [u32(raw[3][k]) for k in (55, 0, 39)]
+                            dat.check(original_pair == spell["args"] and projected[3] == original_pair[:2],
+                                      f"AddSkill mirror {owner}")
+                        if spell["op"] == 53033:
+                            dat.check(projected[0][2] == (3 if template[12].get(371) else 2),
+                                      f"SkillTime recipient {owner}")
                         reviewed.append((field_idx, self.process(entry, category, owner, label, roles, spell, projected)))
             dat.check(len(reviewed) == sum(map(len, runtime.values())), f"unpaired effects {owner}")
             self.save_owner(owner, 0, label, categories, reviewed, owns)
@@ -520,7 +560,9 @@ class Census:
         priority.sort(key=lambda row: (-row["score"], -row["owners"], -row["occurrences"], row["opcode"], row["gap"]))
         direct_rows = sum(self.by_opcode[op].total() for op in self.direct)
         dat.check(not self.positions, "unreconciled occurrence locators")
-        dat.check(self.counts["source:0"] == self.evidence["counts"]["templateOccurrences"], "template count differs")
+        dat.check(self.counts["intentional_lock_removals"] == len(CRYSTALS)
+                  and self.counts["source:0"] + len(CRYSTALS) == self.evidence["counts"]["templateOccurrences"],
+                  "template count differs")
         dat.check(self.counts["source:1"] + self.counts["source:2"] == self.evidence["counts"]["auxiliaryOccurrences"],
                   "supplemental count differs")
         dat.check(self.programs["nonempty"] == self.evidence["counts"]["nonemptyActionLists"], "program count differs")
@@ -594,7 +636,10 @@ def main():
         travel = output("EFFECT_WORLD_TRAVEL_SCOPE.csv", "native_ordinal|source|type|id|name|owner_ordinal|child|field|"
                         "action|event|opcode|opcode_name|original_apply_on|original_target_list|original_operands|"
                         "canonical_operands_unsigned|criteria|classification|route_assessment")
-        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel))
+        actions = output("EFFECT_ACTION_SCOPE.csv", "native_ordinal|source|type|id|name|field|action|event|opcode|"
+                         "original_apply_on|canonical_apply_on|count|interval|original_operands|"
+                         "dat_positional_operands_unsigned|criteria|classification|route_assessment")
+        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel, actions))
         census.templates()
         census.environment()
         apartments = output("EFFECT_APARTMENT_PLACEMENTS.csv", "template|card|ownership_mask|destination_resource|"

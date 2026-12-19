@@ -29,6 +29,7 @@ namespace ZoneEngine_New.Core.Inventory.Dat
                 Attack = ToCharacterStatMap(dat.Attack),
                 Defend = ToCharacterStatMap(dat.Defend),
                 SpellList = spellList,
+                ActionSkills = ReadActionSkills(dat.Rdb, spellList),
                 Actions = actions,
                 Relations = dat.Relations != null ? new List<int>(dat.Relations) : new List<int>(),
                 ShopInventory = ToShopInventory(dat.Rdb?.ShopInventory)
@@ -64,6 +65,41 @@ namespace ZoneEngine_New.Core.Inventory.Dat
             return entries;
         }
 
+        // SkillPst is independent of action criteria and the event lists. Attack
+        // and defense already have dedicated weighted projections. Keep the
+        // remaining vectors ordered, including repeated keys.
+        private static IReadOnlyDictionary<int, ItemTemplate.ActionSkill[]>? ReadActionSkills(
+            DatRdbTemplate? rdb, Dictionary<EventType, List<ItemSpell>> spells)
+        {
+            Dictionary<int, ItemTemplate.ActionSkill[]>? table = null;
+            if (rdb?.SkillPstLists != null)
+            {
+                foreach (var (action, pairs) in rdb.SkillPstLists)
+                {
+                    if (action is < 1 or > 199 or 12 or 13 || pairs.Count == 0)
+                        continue;
+                    (table ??= new())[action] = pairs.ConvertAll(p => new ItemTemplate.ActionSkill(p.Key, p.Value)).ToArray();
+                }
+            }
+            // Prepare the entire unconditional Init program once. If there is
+            // any conditional pair, defer the whole vector to the holder so
+            // that a later unconditional write still wins in file order.
+            if (spells.TryGetValue(EventType.OnActivate, out var init) && !ItemTemplate.NeedsActionHolder(init))
+            {
+                foreach (var row in init)
+                {
+                    if (!row.Is(FunctionType.AddSkill) || !row.TryReadInt(0, out int action) || action is < 1 or > 199)
+                        continue;
+                    table ??= new();
+                    var pairs = table.TryGetValue(action, out var existing)
+                        ? new List<ItemTemplate.ActionSkill>(existing) : new List<ItemTemplate.ActionSkill>();
+                    ItemTemplate.ApplyActionSkill(pairs, row);
+                    table[action] = pairs.ToArray();
+                }
+            }
+            return table;
+        }
+
         private static Dictionary<EventType, List<ItemSpell>> ToSpellList(List<DatEvent>? events,
             Dictionary<int, List<DatSpell>>? original)
         {
@@ -83,9 +119,19 @@ namespace ZoneEngine_New.Core.Inventory.Dat
                     for (int i = 0; i < ev.Functions.Count; i++)
                     {
                         ItemSpell spell = ToSpell(ev.Functions[i]);
-                        if (raw != null && raw.Count == ev.Functions.Count && raw[i].TypeId == spell.FunctionType
-                            && raw[i].Stats.TryGetValue(35, out int metadata))
-                            spell.Metadata35 = metadata;
+                        if (raw != null && raw.Count == ev.Functions.Count && raw[i].TypeId == spell.FunctionType)
+                        {
+                            var fields = raw[i].Stats;
+                            if (fields.TryGetValue(35, out int metadata))
+                                spell.Metadata35 = metadata;
+                            // The old positional export stops after Action and Stat.
+                            // Never infer Value from a lock duration or a neighbouring row.
+                            if (spell.Is(FunctionType.AddSkill) && spell.ArgumentCount == 2
+                                && fields.TryGetValue(55, out int action) && spell.TryReadInt(0, out int a) && a == action
+                                && fields.TryGetValue(0, out int stat) && spell.TryReadInt(1, out int s) && s == stat
+                                && fields.TryGetValue(39, out int value))
+                                spell.Arguments.Add(value);
+                        }
                         spells.Add(spell);
                     }
                 }

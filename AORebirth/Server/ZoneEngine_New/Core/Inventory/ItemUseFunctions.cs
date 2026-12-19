@@ -94,6 +94,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.ClearFlag:
                     return ClearFlag(target, spell);
                 case FunctionType.SystemText:
+                    return target is Player recipient && SystemText(recipient, spell);
                 case FunctionType.Text:
                     // The text goes to whoever the function names: a perk attack's Wearer text ("You successfully
                     // perform ...") belongs to the attacker, not the target it hit.
@@ -1000,7 +1001,7 @@ namespace ZoneEngine_New.Core.Inventory
         }
 
 
-        static bool SystemText(Player player, ItemSpell spell)
+        internal static bool SystemText(Player player, ItemSpell spell)
         {
             if (player.Session == null || !spell.TryReadString(0, out string text) || text.Length == 0)
                 return false;

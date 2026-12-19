@@ -235,9 +235,10 @@ namespace ZoneEngine_New.Core.Inventory
                 return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Requirements, "summon requirements", target.Identity);
 
             int instance = item.InstanceId;
+            var session = player.Session;
             var pending = new PendingItemUse(player, "selected summon",
-                () => RevalidateInventory(player, slot, item, instance),
-                () => RevalidatePlayer(player) == null && RevalidateInventory(player, slot, item, instance) == null
+                () => RevalidateSlot(player, slot, item, instance),
+                () => RevalidatePlayer(player, session) == null && RevalidateSlot(player, slot, item, instance) == null
                     && spawns.TrySummonFromSelectedObject(player, slot, item, target, site, program),
                 lockTarget: locked => item.Locked = locked, ResolveDelayCentiseconds(item))
             {
@@ -308,7 +309,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// other queued uses, so the client shows it in its queue: live sent three in a row while one was still running
         /// (capture 2026-10-06T15:00:03Z). It is performed when it reaches the front and its delay runs out.
         /// </summary>
-        public ItemUseStart TryBeginPerkAction(Player player, int hash)
+        public ItemUseStart TryBeginPerkAction(Player player, int hash, int? slot = null)
         {
             ArgumentNullException.ThrowIfNull(player);
 
@@ -327,7 +328,7 @@ namespace ZoneEngine_New.Core.Inventory
                 return Refused(player, PlayerActionKind.Perk, hash, null, ActionRefusal.QueueFull, "queue full");
 
             // TryPreparePerkAction raises the module refusal itself: it knows why.
-            if (!player.TryPreparePerkAction(hash, out Player.PerkActionUse? use) || use == null)
+            if (!player.TryPreparePerkAction(hash, out Player.PerkActionUse? use, slot) || use == null)
                 return ItemUseStart.Rejected;
 
             // A perk action gives a sneaking user away when it goes off: a miss now, a landing one once its wind-up ends.
@@ -625,7 +626,7 @@ namespace ZoneEngine_New.Core.Inventory
             return null;
         }
 
-        static string? RevalidateInventory(Player player, Identity slot, Item item, int instanceId, Character target)
+        static string? RevalidateSlot(Player player, Identity slot, Item item, int instanceId)
         {
             if (!player.Inventory.IsHydrated)
                 return "inventory not hydrated";
@@ -635,6 +636,13 @@ namespace ZoneEngine_New.Core.Inventory
                 return "slot changed";
             if (!current.CanStillUse(player))
                 return "use gates failed";
+            return null;
+        }
+
+        static string? RevalidateInventory(Player player, Identity slot, Item current, int instanceId, Character target)
+        {
+            if (RevalidateSlot(player, slot, current, instanceId) is { } failure)
+                return failure;
             if (!current.Definition.CanBindUseRequirements(target, player, activeSlot: slot))
                 return current.UsesFightingTarget && player.TryResolveFightingTarget() == null
                     ? UseTargetRules.LostFightingTarget : "effect requirements unavailable";
