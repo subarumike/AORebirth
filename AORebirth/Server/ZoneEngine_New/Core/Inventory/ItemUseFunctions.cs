@@ -1192,7 +1192,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// A teleport that names the playfield the character is already on. It stays a soft in-place move: the
         /// zone-change N3Teleport (ChangePlayfield set) would make the client unload and reload the zone.
         /// </summary>
-        static void FinishSamePlayfieldMove(Player player, Playfield source, Vector3 landing, Quaternion? heading, int destinationKey)
+        internal static void FinishSamePlayfieldMove(Player player, Playfield source, Vector3 landing, Quaternion? heading, int destinationKey)
         {
             if (heading != null)
                 player.Motor.Warp(landing, heading);

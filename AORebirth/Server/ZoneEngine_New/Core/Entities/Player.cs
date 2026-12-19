@@ -52,6 +52,14 @@ namespace ZoneEngine_New.Core.Entities
 
         public CharacterSaveState SaveState { get; } = new();
 
+        private volatile Nanos.NanoTravelAnchor? _recallAnchor;
+
+        internal Nanos.NanoTravelAnchor? RecallAnchor
+        {
+            get => _recallAnchor;
+            set => _recallAnchor = value;
+        }
+
         /// <summary>Rebuilt from active <see cref="FunctionType.ChangeActionRestriction"/> buffs.</summary>
         public ActionRestrictionFlags ActionRestrictionFlags { get; internal set; }
 

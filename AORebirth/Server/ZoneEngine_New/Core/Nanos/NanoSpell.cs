@@ -50,11 +50,16 @@ namespace ZoneEngine_New.Core.Nanos
             RemovesOnZone = (nanoFlags & NanoFlags.IsBuff) != 0
                 && (nanoFlags & NanoFlags.RemoveOnZone) == NanoFlags.RemoveOnZone;
             SurvivesDeath = (nanoFlags & NanoFlags.DontRemoveOnDeath) != 0;
+            if (SpellList.TryGetValue(EventType.OnUse, out List<ItemSpell>? use))
+                TravelEffect = use.Find(row => row.Is(FunctionType.SetAnchor) || row.Is(FunctionType.RecallToAnchor));
             _userIsRecipient = AllFunctionsApplyToCaster();
-            IsSelfOnly = (can & CanFlags.ApplyOnSelf) != 0 || _userIsRecipient;
+            IsSelfOnly = !IsRecall && ((can & CanFlags.ApplyOnSelf) != 0 || _userIsRecipient);
         }
 
         readonly bool _userIsRecipient;
+
+        internal ItemSpell? TravelEffect { get; }
+        internal bool IsRecall => TravelEffect?.Is(FunctionType.RecallToAnchor) == true;
 
         /// <summary>The lines a nano can carry beyond its strain (stats 546-550).</summary>
         static readonly CharacterStat[] ExtraStackingLineStats =
@@ -106,7 +111,7 @@ namespace ZoneEngine_New.Core.Nanos
         /// Every function names the User or Wearer: the nano acts on whoever runs it. One that a perk or another nano
         /// lands on someone else hits that character (Bleeding Wounds 227363's DoT 274379), credited to its caster.
         /// </summary>
-        protected override bool UserIsRecipient => _userIsRecipient;
+        protected override bool UserIsRecipient => _userIsRecipient && !IsRecall;
 
         /// <summary>
         /// True when an OnUse function is more than a one-shot launch: anything but casting another nano (CastNano,

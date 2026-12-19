@@ -517,6 +517,10 @@ namespace ZoneEngine_New.Core.Inventory
         {
             if (!SpellList.TryGetValue(eventType, out var rows))
                 return true;
+            // Apartment creation has to settle the entitlement and the accompanying grants together.
+            // Until the ownership route exists, refuse the item-on-door program before it pays out.
+            if (eventType == EventType.OnUseItemOn && rows.Exists(row => row.Is(FunctionType.CreateApartment)))
+                return false;
             if (eventType == EventType.OnUse && !Nanos.Buff.CanBindScaled(this, target))
                 return false;
 

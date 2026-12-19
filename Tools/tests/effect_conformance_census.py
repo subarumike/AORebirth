@@ -51,6 +51,7 @@ NPC_ONLY = {"EquipMonsterWeapon", "ComboNameGen", "DelayedSpawnNpc"}
 DISPLAY_ONLY = {53003, 53011, 53025, 53030, 53057, 53065, 53075, 53076, 53079, 53204, 53247}
 KNOWN_MISSING = {53028, 53109, 53137, 53222, 53226, 53229, 53230}
 WORLD_EVENTS = {3, 4, 16, 22}
+WORLD_ROUTING = {53109, 53137, 53176, 53208, 53209, 53233}
 # Direct switch labels omit alternate owners such as wear, state machines, and NPC equipment.
 KNOWN_PARTIAL = {53033, 53035, 53038, 53039, 53054, 53063, 53064, 53067,
                  53068, 53082, 53083, 53118, 53121, 53122, 53139, 53140, 53141,
@@ -173,6 +174,8 @@ def appraisal(op, name, event, source, kind, roles, direct, grades, state_match)
         return MISSING, "No matching canonical state-machine entry row."
     if op in DISPLAY_ONLY:
         return DISPLAY, "Presentation is separately owned. No authoritative mutation credited."
+    if op in {53208, 53209} and source == 0 and kind == dat.NANO and event == 0:
+        return PARTIAL, "NanoRuntime anchors and recalls a local team. Retail cross-engine and private-instance behavior is unverified."
     if source == 1:
         return PARTIAL, "Canonical state row matched. Initial state and signal policy require caller validation."
     if op in KNOWN_MISSING:
@@ -294,7 +297,8 @@ class Census:
         self.witnesses = {}
         self.apply_on = defaultdict(Counter)
         self.recipient_scopes = Counter()
-        self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows, self.recipient_rows = writers
+        (self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows,
+         self.recipient_rows, self.travel_rows) = writers
         self.game = game
 
     def process(self, entry, category, owner, label, roles, spell, mapped=None, state_match=None):
@@ -312,6 +316,10 @@ class Census:
         if op in {53139, 53140, 53141} and len(spell["args"]) >= 2 and not 0 <= spell["args"][1] <= 31:
             status, reason = WRONG, "Server rejects the bit index. Native client shifts by the low five bits when its stat is present."
         count, interval, target, target_list = map(dat.signed, common)
+        if op in WORLD_ROUTING:
+            self.travel_rows.writerow((index, source, kind, ident, label, ordinal, child, field, action, event, op,
+                                       self.names.get(op, ""), target, target_list, compact(spell["args"]),
+                                       compact(canonical_operands), compact(spell["criteria"]), status, reason))
         if status == PASSED and target == 14:
             reason = "Fighting recipient binds through the acting character; a missing fighting recipient skips the row."
         runtime_target = dat.signed(projected[2])
@@ -527,6 +535,32 @@ class Census:
                     top50=priority[:50])
 
 
+def apartment_placements(evidence, output):
+    exports = evidence / "rebuild/exports"
+    folder = exports / "original_cities_housing"
+    dat.checked_files(folder, ("housing.json",))
+    source = "original_collision_physics/indoor_placements.jsonl"
+    manifest = read_json(folder / "manifest.json")
+    dat.check(dat.digest(exports / source) == manifest["dependencies"][source], "036 apartment placement source changed")
+    housing = read_json(folder / "housing.json")
+    doors = {row[0]: (row[1], row[2], row[4], row[5]) for row in housing["doorKeys"]}
+    placements = {row[0]: row[1:4] for row in housing["placements"] if row[3] in doors}
+    counts = Counter()
+    with (exports / source).open(encoding="utf-8") as stream:
+        for index, line in enumerate(stream):
+            if index not in placements:
+                continue
+            resource, ordinal, template = placements[index]
+            original = json.loads(line)
+            dat.check((original["pf"], original["ordinal"], original["template"][1]) ==
+                      (resource, ordinal, template), f"036 apartment placement mismatch at {index}")
+            card, mask, destination, _ = doors[template]
+            output.writerow((template, card, mask, destination, resource, ordinal, *original["identity"],
+                             compact(original["position"]), compact(original["quaternion_wxyz"])))
+            counts[template] += 1
+    dat.check(counts == {template: row[3] for template, row in doors.items()}, "036 apartment placement count differs")
+
+
 def main():
     from contextlib import ExitStack
 
@@ -557,9 +591,15 @@ def main():
         recipient = output("EFFECT_RECIPIENT_SCOPE.csv", "native_ordinal|source|type|id|name|child|field|action|event|"
                            "opcode|opcode_name|original_apply_on|canonical_apply_on|count|interval|original_target_list|"
                            "conditional|scope|classification")
-        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient))
+        travel = output("EFFECT_WORLD_TRAVEL_SCOPE.csv", "native_ordinal|source|type|id|name|owner_ordinal|child|field|"
+                        "action|event|opcode|opcode_name|original_apply_on|original_target_list|original_operands|"
+                        "canonical_operands_unsigned|criteria|classification|route_assessment")
+        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel))
         census.templates()
         census.environment()
+        apartments = output("EFFECT_APARTMENT_PLACEMENTS.csv", "template|card|ownership_mask|destination_resource|"
+                            "source_resource|placement_ordinal|identity_type|identity_instance|position|rotation_wxyz")
+        apartment_placements(args.evidence_root, apartments)
         opcode = output("EFFECT_OPCODE_MATRIX.csv", "opcode|aorebirth_name|native_name|occurrences|typed_owners|"
                         "direct_item_dispatch|classes|occurrences_by_class|native_grade|descriptor_registered|registration|"
                         "native_admission|native_dispatch_branch|native_first_call|native_local_implementation|"

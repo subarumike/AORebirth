@@ -182,10 +182,13 @@ namespace ZoneEngine_New.Core.Nanos
             if (spell.IsSelfOnly)
                 target = caster.Identity;
 
-            Character? recipient = ResolveTarget(caster, target);
+            Character? recipient = ResolveTarget(caster, spell, target);
             int nanoCost = ResolveNanoCost(caster, spell);
             NanoCastAttempt attempt = BuildAttempt(caster, spell, recipient, nanoCost, nowUtc);
             NanoCastRefusal refusal = NanoCastRules.Evaluate(attempt);
+            if (refusal == NanoCastRefusal.None && spell.TravelEffect != null
+                && !NanoTravelAnchor.CanExecute(caster, recipient, spell))
+                refusal = NanoCastRefusal.InvalidTarget;
             if (refusal == NanoCastRefusal.None && caster is Player)
                 refusal = PlayerCastGate(caster, spell, recipient);
             // Start-only: do not begin a cast the target cannot hold. Land-time NCU is checked
@@ -250,12 +253,15 @@ namespace ZoneEngine_New.Core.Nanos
             Identity resolvedTarget = recipient!.Identity;
             var cast = new PendingNanoCast(spell, resolvedTarget, nanoCost, attackTime, nowUtc)
             {
-                RequestTimestamp = ModuleHooks.RequestNow
+                RequestTimestamp = ModuleHooks.RequestNow,
+                OriginalTravelAnchor = spell.IsRecall ? (caster as Player)?.RecallAnchor : null,
+                OriginalTravelTeam = spell.TravelEffect == null ? 0 : NanoTravelAnchor.TeamId(caster)
             };
             caster.BeginNanoCast(cast);
 
             // The nano cost is paid as the cast starts; an interrupted or refused cast does not refund it.
-            SpendNano(caster, nanoCost);
+            if (spell.TravelEffect == null)
+                SpendNano(caster, nanoCost);
             AnnounceCastStarted(caster, spell.Id, resolvedTarget);
             CastAttempted(caster, spell.Id, resolvedTarget, NanoCastRefusal.None, spell, nowUtc);
 
@@ -842,10 +848,14 @@ namespace ZoneEngine_New.Core.Nanos
                 if (isHostileApplication && target.ResistsNanoStrain(spell.NanoStrain))
                     return false;
 
-                // Team buffs, auras and other nanos a player's nano lands: helping a PvP-enabled player flags them.
-                if (!spell.IsHostile && source is Player helper)
-                    PvpAttackerFlag.OnFriendlyAction(helper, target);
             }
+
+            if (!TryCommitTravel(source, target, spell, out var committedTravel))
+                return false;
+
+            // Team buffs, auras and other nanos a player's nano lands: helping a PvP-enabled player flags them.
+            if (!gmApply && !spell.IsHostile && source is Player helper)
+                PvpAttackerFlag.OnFriendlyAction(helper, target);
 
             if (persistAdmission == null)
             {
@@ -854,7 +864,8 @@ namespace ZoneEngine_New.Core.Nanos
 
             if (!spell.IsBuff)
             {
-                ExecuteOnUseEffects(source, target, spell, skipPassiveModifiers: false, inventory, items);
+                ExecuteOnUseEffects(source, target, spell, skipPassiveModifiers: false, inventory, items,
+                    committedTravel);
                 return true;
             }
 
@@ -896,12 +907,18 @@ namespace ZoneEngine_New.Core.Nanos
         static void Complete(Character caster, PendingNanoCast cast, DateTime nowUtc)
         {
             NanoSpell spell = cast.Spell;
-            Character? recipient = ResolveTarget(caster, cast.Target);
+            Character? recipient = ResolveTarget(caster, spell, cast.Target);
 
             // Everything the up-front gate checked can have changed while the bar ran. The nano cost was
             // already paid at the start, so it is not checked again.
-            NanoCastAttempt attempt = BuildAttempt(caster, spell, recipient, nanoCost: 0, nowUtc);
+            NanoCastAttempt attempt = BuildAttempt(caster, spell, recipient,
+                nanoCost: spell.TravelEffect == null ? 0 : cast.NanoCost, nowUtc);
             NanoCastRefusal refusal = NanoCastRules.Evaluate(attempt);
+            if (refusal == NanoCastRefusal.None && spell.TravelEffect != null
+                && (NanoTravelAnchor.TeamId(caster) != cast.OriginalTravelTeam
+                    || !NanoTravelAnchor.CanExecute(caster, recipient, spell) || (spell.IsRecall
+                    && !ReferenceEquals((caster as Player)?.RecallAnchor, cast.OriginalTravelAnchor))))
+                refusal = NanoCastRefusal.InvalidTarget;
             // Cast bar already went out via CastNanoSpell; refusal must clear it.
             if (refusal != NanoCastRefusal.None)
             {
@@ -965,6 +982,18 @@ namespace ZoneEngine_New.Core.Nanos
             // The resist rolls come before FinishNanoCasting: its Parameter1 is the client's "landed" flag.
             string? resisted = rollsRecipient ? RollCastResist(caster, recipient!, spell, cast) : null;
             bool landed = resisted == null;
+            IReadOnlySet<ItemSpell>? committedTravel = null;
+            if (landed && spell.TravelEffect != null)
+            {
+                if (!TryCommitTravel(caster, recipient!, spell, out committedTravel))
+                {
+                    AnnounceCastInterrupted(caster, spell.Id);
+                    Refuse(caster, NanoCastRefusal.InvalidTarget);
+                    CastFailed(caster, cast, NanoCastRefusal.InvalidTarget, nowUtc);
+                    return;
+                }
+                SpendNano(caster, cast.NanoCost);
+            }
 
             AnnounceCastFinished(caster, spell.Id, landed);
 
@@ -1010,7 +1039,7 @@ namespace ZoneEngine_New.Core.Nanos
             if (!spell.IsBuff)
             {
                 ClientFeedback.Send(caster, ClientFeedback.NanoExecutedSuccessfully);
-                ExecuteOnUseEffects(caster, recipient!, spell, skipPassiveModifiers: false);
+                ExecuteOnUseEffects(caster, recipient!, spell, skipPassiveModifiers: false, committedTravel: committedTravel);
                 CastExecuted(caster, cast, nowUtc);
                 return;
             }
@@ -1389,6 +1418,9 @@ namespace ZoneEngine_New.Core.Nanos
             if (replace != NanoCastRefusal.None)
                 return replace;
 
+            if (spell.IsRecall)
+                return NanoCastRefusal.None;
+
             if (Math.Floor(caster.GetEdgeDistanceTo(recipient)) > NanoRange(caster, spell))
                 return NanoCastRefusal.OutOfRange;
             if (!caster.HasLineOfSightTo(recipient))
@@ -1414,7 +1446,7 @@ namespace ZoneEngine_New.Core.Nanos
         /// Client 1008636b: the nano's AttackRange (stat 287) raised by the caster's NanoRange percent (stat 381),
         /// truncated, at most <see cref="MaxNanoRange"/>.
         /// </summary>
-        static int NanoRange(Character caster, NanoSpell spell)
+        internal static int NanoRange(Character caster, NanoSpell spell)
         {
             int baseRange = spell.Stats.TryGetValue(CharacterStat.AttackRange, out int value)
                 ? StatCollection.Normalize(value)
@@ -1447,8 +1479,11 @@ namespace ZoneEngine_New.Core.Nanos
         }
 
         /// <summary>Self, or a character in the same playfield. Null means the target is gone.</summary>
-        static Character? ResolveTarget(Character caster, Identity target)
+        static Character? ResolveTarget(Character caster, NanoSpell spell, Identity target)
         {
+            if (spell.IsRecall)
+                return NanoTravelAnchor.ResolveRecallTarget(caster, target);
+
             if (target.Instance == 0 || target.Instance == caster.Identity.Instance)
                 return caster;
 
@@ -1643,13 +1678,28 @@ namespace ZoneEngine_New.Core.Nanos
                 cell.Announce(message, exclude: caster);
         }
 
+        static bool TryCommitTravel(Character caster, Character recipient, NanoSpell spell,
+            out IReadOnlySet<ItemSpell>? committed)
+        {
+            committed = null;
+            if (spell.TravelEffect is not { } travel)
+                return true;
+            if (spell.IsBuff || travel.Requirements.Count != 0 || travel.TickCount != 1 || travel.TickInterval != 0
+                || !NanoTravelAnchor.Execute(caster, recipient, spell))
+                return false;
+
+            committed = new HashSet<ItemSpell> { travel };
+            return true;
+        }
+
         static void ExecuteOnUseEffects(
             Character caster,
             Character recipient,
             NanoSpell spell,
             bool skipPassiveModifiers,
             IInventoryRepository? inventory = null,
-            IItemBuilder? items = null)
+            IItemBuilder? items = null,
+            IReadOnlySet<ItemSpell>? committedTravel = null)
         {
             if (inventory == null || items == null)
             {
@@ -1666,7 +1716,8 @@ namespace ZoneEngine_New.Core.Nanos
                 inventory,
                 items,
                 skipPassiveModifiers,
-                source: caster);
+                source: caster,
+                committedProgression: committedTravel);
         }
 
         static void ExecuteBuffEnd(Character owner, Buff buff)
@@ -1832,7 +1883,7 @@ namespace ZoneEngine_New.Core.Nanos
 
             string reqDetail = string.Empty;
             if (refusal == NanoCastRefusal.RequirementsNotMet && spell != null)
-                reqDetail = DescribeFailedRequirements(caster, spell, ResolveTarget(caster, target));
+                reqDetail = DescribeFailedRequirements(caster, spell, ResolveTarget(caster, spell, target));
 
             LogUtil.Debug(
                 DebugInfoDetail.Engine,
