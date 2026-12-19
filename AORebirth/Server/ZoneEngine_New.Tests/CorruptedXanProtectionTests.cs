@@ -55,14 +55,20 @@ public sealed class CorruptedXanProtectionTests
     [DataRow(4329, 235)]
     [DataRow(4330, 240)]
     [DataRow(4389, 239)]
-    public void XanLenHasFiniteGraceThenCanFight(int playfield, int level)
+    public void XanLenCanFightAndTakeDamageOnTheFirstTick(int playfield, int level)
     {
         using var world = World(playfield);
         var npc = Spawn(Spawns(world), playfield, "LDOT", level);
         Assert.AreEqual("Corrupted Xan-Len", npc.Name);
         Assert.AreEqual(level, npc.Stats.Get(CharacterStat.Level));
-        ExpireGrace(npc);
-        Assert.IsTrue(CombatRules.CanAttack(npc, TestWorld.CreatePlayer(7100)));
+        var attacker = TestWorld.CreatePlayer(7100);
+        int initialHealth = npc.Stats.Get(CharacterStat.Health);
+        Assert.IsFalse(npc.ApplyDamage(attacker, 25, HitType.Normal));
+        Console.WriteLine($"Xan-Len PF{playfield} level {level}: immortal={npc.TryGetBuff(Immortal, out _)}, combat restricted={npc.CombatRestricted}, damage received={initialHealth - npc.Stats.Get(CharacterStat.Health)}");
+        AssertNoGrace(npc);
+        Assert.IsFalse(npc.Equipment.Content.Values.Any(item => item.LowId == NoAttack));
+        Assert.IsTrue(CombatRules.CanAttack(npc, attacker));
+        Assert.AreEqual(initialHealth - 25, npc.Stats.Get(CharacterStat.Health));
         Assert.IsTrue(npc.TryGetBuff(234377, out _));
     }
 
@@ -142,11 +148,11 @@ public sealed class CorruptedXanProtectionTests
     [DataRow("active")]
     [DataRow("removed")]
     [DataRow("overdue")]
-    public void SleepingXanLenNeverRestartsGrace(string state)
+    public void SleepingTalkTargetNeverRestartsGrace(string state)
     {
-        using var world = new HalloweenActivationTests.World(RequirementMaskTests.Data.RootPath, false, 4389,
+        using var world = new HalloweenActivationTests.World(RequirementMaskTests.Data.RootPath, false, 4313,
             RequirementMaskTests.Catalog, items);
-        var point = world.Points.First(p => p.HashText == "LDOT");
+        var point = world.Points.First(p => p.HashText == "CTTC");
         TickPoint(world.System, point);
         var first = (NpcCharacter)point.MembersSnapshot().Single();
         var active = AssertGrace(first);
@@ -164,7 +170,6 @@ public sealed class CorruptedXanProtectionTests
         var awake = (NpcCharacter)point.MembersSnapshot().Single();
         Assert.AreNotEqual(first.Identity, awake.Identity);
         Assert.AreEqual(first.Stats.Get(CharacterStat.Level), awake.Stats.Get(CharacterStat.Level));
-        Assert.IsTrue(awake.TryGetBuff(234377, out _));
         if (state == "active")
         {
             Assert.AreEqual(deadline, AssertGrace(awake).ExpiresAtUtc);
@@ -175,9 +180,10 @@ public sealed class CorruptedXanProtectionTests
     }
 
     [TestMethod]
-    [DataRow(4328, "LDOT", 240, true)]
-    [DataRow(4605, "YJEM", 1200, false)]
-    public void TimedCorpseSwapAndRealRespawnApplyFreshEquipment(int playfield, string hash, int respawnSeconds, bool grace)
+    [DataRow(4328, "LDOT", 240)]
+    [DataRow(4389, "LDOT", 600)]
+    [DataRow(4605, "YJEM", 1200)]
+    public void TimedCorpseSwapAndRespawnNeedNoProtectionDelay(int playfield, string hash, int respawnSeconds)
     {
         using var world = new HalloweenActivationTests.World(RequirementMaskTests.Data.RootPath, false, playfield,
             RequirementMaskTests.Catalog, items);
@@ -186,10 +192,7 @@ public sealed class CorruptedXanProtectionTests
         TickPoint(world.System, point);
         var first = (NpcCharacter)point.MembersSnapshot().Single();
         Assert.IsNotNull(first.Brain);
-        if (grace)
-            ExpireGrace(first);
-        else
-            AssertNoGrace(first);
+        AssertNoGrace(first);
         DateTime originalDeadline = point.NextSpawnTime;
         Assert.IsTrue(first.ApplyDamage(TestWorld.CreatePlayer(7101), first.Stats.Get(CharacterStat.Health), HitType.Normal));
         Assert.IsTrue(first.IsDead);
@@ -212,10 +215,29 @@ public sealed class CorruptedXanProtectionTests
         var next = (NpcCharacter)point.MembersSnapshot().Single();
         Assert.AreNotEqual(first.Identity, next.Identity);
         Assert.AreEqual(HashSpawnState.Alive, point.State);
-        if (grace)
-            AssertGrace(next);
-        else
-            AssertNoGrace(next);
+        AssertNoGrace(next);
+        int health = next.Stats.Get(CharacterStat.Health);
+        Assert.IsFalse(next.ApplyDamage(TestWorld.CreatePlayer(7102), 25, HitType.Normal));
+        Assert.AreEqual(health - 25, next.Stats.Get(CharacterStat.Health));
+    }
+
+    [TestMethod]
+    public void LivingXanLenReturnsFromCellSleepWithoutImmortal()
+    {
+        using var world = new HalloweenActivationTests.World(RequirementMaskTests.Data.RootPath, false, 4389,
+            RequirementMaskTests.Catalog, items);
+        var point = world.Points.First(p => p.HashText == "LDOT");
+        TickPoint(world.System, point);
+        var first = (NpcCharacter)point.MembersSnapshot().Single();
+        AssertNoGrace(first);
+        typeof(HashSpawnSystem).GetMethod("DespawnForSleep", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(world.System, [point]);
+        TickPoint(world.System, point);
+        var awake = (NpcCharacter)point.MembersSnapshot().Single();
+        Assert.AreNotEqual(first.Identity, awake.Identity);
+        Assert.AreEqual(first.Stats.Get(CharacterStat.Level), awake.Stats.Get(CharacterStat.Level));
+        AssertNoGrace(awake);
+        Assert.IsTrue(awake.TryGetBuff(234377, out _));
     }
 
     [TestMethod]

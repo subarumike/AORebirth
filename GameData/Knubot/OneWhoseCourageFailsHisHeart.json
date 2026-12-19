@@ -1,5 +1,5 @@
 {
-  "Notes": "AORebirth navigation prompts. The first inside contact opens the three component encounters. A character with the bomb can start the Keeper. The same accepted stage can reopen an encounter after the team receives a fresh instance.",
+  "Notes": "AORebirth navigation prompts. The completed inside contact starts the component encounter and clears the ordinary hunt population in that instance. The active component mission can request further groups. A character with the bomb can start the Keeper.",
   "Npcs": [
     "TWOO"
   ],
@@ -133,7 +133,11 @@
       ]
     },
     "continue": {
-      "Text": "{startencounter 4337 BombComponents}{completequest 4D58}Collect the three Novictum Bomb components.",
+      "Text": "{completequest 4D58}{goto start_components}",
+      "Fail": "unavailable"
+    },
+    "start_components": {
+      "Text": "{startencounter 4337 BombComponents}Collect the three Novictum Bomb components.",
       "Fail": "unavailable"
     },
     "parts": {

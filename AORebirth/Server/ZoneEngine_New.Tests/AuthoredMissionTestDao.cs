@@ -17,6 +17,7 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
     internal HashSet<string> Observations = [];
     internal Dictionary<int, MissionItemInstanceData> Items = [];
     internal Dictionary<int, long> Stats = [];
+    private readonly Dictionary<int, Dictionary<int, long>> _otherCharacterStats = [];
     internal CharacterQuestCompletionSnapshotData? CharacterQuest;
     internal Func<int, string, CharacterQuestCompletionSnapshotData?>? ReadTemplateQuest;
     internal Action<CharacterQuestCompletionSnapshotData>? CommitTemplateQuest;
@@ -42,14 +43,19 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
             Flags = Flags.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
             AccountFlags = AccountFlags.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
             Rewards = Rewards.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
-            Observations = new(Observations), Items = Items.ToDictionary(pair => pair.Key, pair => Copy(pair.Value)), Stats = new(Stats)
+            Observations = new(Observations), Items = Items.ToDictionary(pair => pair.Key, pair => Copy(pair.Value)),
+            Stats = new(characterId == CharacterId ? Stats : _otherCharacterStats.GetValueOrDefault(characterId) ?? [])
         };
         T result = operation(working);
         BeforeCommit?.Invoke(working);
         if (Failure != null) throw Failure;
         Missions = working.Missions; Objectives = working.Objectives; Flags = working.Flags; AccountFlags = working.AccountFlags;
         CharacterQuest = working.CharacterQuest;
-        Rewards = working.Rewards; Observations = working.Observations; Items = working.Items; Stats = working.Stats;
+        Rewards = working.Rewards; Observations = working.Observations; Items = working.Items;
+        if (characterId == CharacterId)
+            Stats = working.Stats;
+        else
+            _otherCharacterStats[characterId] = working.Stats;
         if (CharacterQuest != null) CommitTemplateQuest?.Invoke(CharacterQuest);
         if (UnknownCommit) throw new MissionCommitOutcomeUnknownException(new InvalidOperationException("Transport lost after database commit."));
         return result;

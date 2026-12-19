@@ -25,7 +25,7 @@ public sealed partial class SpawnService
         internal int NextNano;
     }
 
-    private Dictionary<string, EncounterActor[]>? _questEncounters;
+    private Dictionary<string, List<EncounterActor>>? _questEncounters;
 
     internal bool CanStartQuestEncounter(Player player, NpcCharacter contact, QuestEncounterDefinition definition)
         => !_playfield.IsDisposed && !player.IsDead && !contact.IsDead
@@ -34,8 +34,12 @@ public sealed partial class SpawnService
             && _gameData.GetPlayfieldMetaData(_playfield.ResourceId)?.RaidInstance?.TeamOnly == true
             && _playfieldManager.CanReconnectToRaid(_playfield, player)
             && string.Equals(contact.SpawnHash, definition.Contact, StringComparison.Ordinal)
-            && player.QuestLog is { } journal
-            && definition.ActiveQuests.Any(hash => journal.Quests.TryGetValue(hash, out var quest) && quest.IsActive);
+            && (definition.RetireSpawnHashes.Length == 0 || _playfield.GetService<HashSpawnSystem>() != null)
+            && HoldsActiveQuest(player, definition.ActiveQuests);
+
+    private static bool HoldsActiveQuest(Player player, string[] quests)
+        => player.QuestLog is { } journal
+            && quests.Any(hash => journal.Quests.TryGetValue(hash, out var quest) && quest.IsActive);
 
     internal bool StartQuestEncounter(Player player, NpcCharacter contact, QuestEncounterDefinition definition)
     {
@@ -43,8 +47,9 @@ public sealed partial class SpawnService
         if (!CanStartQuestEncounter(player, contact, definition))
             return false;
 
-        var encounters = _questEncounters ??= new Dictionary<string, EncounterActor[]>(StringComparer.Ordinal);
-        if (encounters.TryGetValue(definition.Key, out EncounterActor[]? existing))
+        var encounters = _questEncounters ??= new Dictionary<string, List<EncounterActor>>(StringComparer.Ordinal);
+        encounters.TryGetValue(definition.Key, out List<EncounterActor>? existing);
+        if (existing != null && !HoldsActiveQuest(player, definition.RepeatableQuests))
             return definition.AllowContactAfterDefeat
                 || existing.Any(actor => ReferenceEquals(actor.Npc.Playfield, _playfield) && !actor.Npc.IsDead);
 
@@ -78,9 +83,6 @@ public sealed partial class SpawnService
                     actor.Level, SpawnSource.QuestEncounter, actor.Hash);
                 spawned.Add(new EncounterActor(npc, actor, reinforcement, nanos));
             }
-
-            encounters.Add(definition.Key, spawned.ToArray());
-            return true;
         }
         catch (Exception exception)
         {
@@ -89,6 +91,18 @@ public sealed partial class SpawnService
             _logger.Error(exception, "Quest encounter could not start: " + definition.Key);
             return false;
         }
+
+        if (existing == null)
+        {
+            if (definition.RetireSpawnHashes.Length > 0)
+                _playfield.GetRequiredService<HashSpawnSystem>().RetireQuestPopulation(definition.RetireSpawnHashes);
+            encounters.Add(definition.Key, spawned);
+        }
+        else
+        {
+            existing.AddRange(spawned);
+        }
+        return true;
     }
 
     internal void TickQuestEncounters()
@@ -97,13 +111,18 @@ public sealed partial class SpawnService
             return;
 
         DateTime now = _deathEventClock.GetUtcNow().UtcDateTime;
-        foreach (EncounterActor[] encounter in _questEncounters.Values)
+        foreach (List<EncounterActor> encounter in _questEncounters.Values)
+        {
+            encounter.RemoveAll(actor => actor.Npc.IsDead || !ReferenceEquals(actor.Npc.Playfield, _playfield));
+            TickQuestEncounterActors(encounter, now);
+        }
+    }
+
+    private void TickQuestEncounterActors(List<EncounterActor> encounter, DateTime now)
+    {
         foreach (EncounterActor actor in encounter)
         {
             NpcCharacter npc = actor.Npc;
-            if (npc.IsDead || !ReferenceEquals(npc.Playfield, _playfield))
-                continue;
-
             if (actor.Definition.Reinforcements is { } adds && actor.Reinforcements is { } reinforcement)
             {
                 int maximum = npc.Stats.GetOrOne(CharacterStat.MaxHealth);
