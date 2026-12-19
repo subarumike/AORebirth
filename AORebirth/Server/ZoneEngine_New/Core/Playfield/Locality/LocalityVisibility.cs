@@ -27,6 +27,8 @@ namespace ZoneEngine_New.Core.Playfield.Locality
         private readonly Dictionary<ulong, HashSet<ulong>> _visibleRecipientsBySource = new();
         private readonly HashSet<ulong> _initializedRecipients = new();
         private readonly Dictionary<ulong, IZoneSession> _recipientSessions = new();
+        private readonly HashSet<ulong> _pendingPlayerVisibility = new();
+        private readonly List<Player> _readyPlayers = new();
         private readonly List<int> _neighborBuffer = new();
         private readonly Dictionary<ulong, Dynel> _byIdentity = new();
 
@@ -43,7 +45,12 @@ namespace ZoneEngine_New.Core.Playfield.Locality
 
         internal void Track(Dynel dynel)
         {
-            _byIdentity[dynel.Identity.Long()] = dynel;
+            ulong key = dynel.Identity.Long();
+            _byIdentity[key] = dynel;
+            if (dynel is Player { ZoneReconnectPending: true })
+                _pendingPlayerVisibility.Add(key);
+            else
+                _pendingPlayerVisibility.Remove(key);
         }
 
         internal void Untrack(Dynel dynel, Player? transferredTo = null)
@@ -59,6 +66,7 @@ namespace ZoneEngine_New.Core.Playfield.Locality
                 DespawnSourceFromObservers(dynel, Observed());
             RemoveSourceState(key);
             ForgetRecipient(key);
+            _pendingPlayerVisibility.Remove(key);
             _byIdentity.Remove(key);
         }
 
@@ -68,6 +76,8 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             _visibleRecipientsBySource.Clear();
             _initializedRecipients.Clear();
             _recipientSessions.Clear();
+            _pendingPlayerVisibility.Clear();
+            _readyPlayers.Clear();
             _byIdentity.Clear();
         }
 
@@ -77,11 +87,18 @@ namespace ZoneEngine_New.Core.Playfield.Locality
         /// <summary>
         /// After the joining player's self packets: snapshot neighborhood to the player, then announce the player out.
         /// </summary>
-        internal void ActivatePlayerVisibility(Player player)
+        internal void ActivatePlayerVisibility(Player player, bool awaitClientReady)
         {
             ArgumentNullException.ThrowIfNull(player);
 
             if (!PrepareRecipient(player)) return;
+
+            ulong key = player.Identity.Long();
+            if (awaitClientReady)
+                _pendingPlayerVisibility.Add(key);
+            else
+                _pendingPlayerVisibility.Remove(key);
+            _initializedRecipients.Add(key);
 
             Playfield? observe = Observed();
             foreach (Dynel source in CollectCandidates(player))
@@ -91,6 +108,37 @@ namespace ZoneEngine_New.Core.Playfield.Locality
 
             // Everyone else near is told about the arriving player.
             ReconcileSource(player, observe, VisibilityReason.Spawned);
+        }
+
+        internal void AcknowledgePlayerVisibility(Player player, IZoneSession session)
+        {
+            ulong key = player.Identity.Long();
+            if (!_pendingPlayerVisibility.Contains(key) || !_initializedRecipients.Contains(key)
+                || !ReferenceEquals(PreparedSession(player), session))
+                return;
+
+            ActivatePlayerVisibility(player, awaitClientReady: false);
+        }
+
+        internal void CompleteExpiredPlayerVisibility()
+        {
+            if (_pendingPlayerVisibility.Count == 0)
+                return;
+
+            // Same readiness deadline as movement. Each timed-out session gets one activation.
+            DateTime now = DateTime.UtcNow;
+            _readyPlayers.Clear();
+            foreach (ulong key in _pendingPlayerVisibility)
+            {
+                if (_initializedRecipients.Contains(key) && _byIdentity.TryGetValue(key, out Dynel? dynel)
+                    && dynel is Player player && PreparedSession(player) is { State: SessionState.InPlay }
+                    && player.AcceptsClientMoves(now))
+                    _readyPlayers.Add(player);
+            }
+            foreach (Player player in _readyPlayers)
+                if (PreparedSession(player) is { State: SessionState.InPlay } session)
+                    AcknowledgePlayerVisibility(player, session);
+            _readyPlayers.Clear();
         }
 
         /// <summary>
@@ -212,12 +260,12 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             {
                 if (!_byIdentity.TryGetValue(recipientKey, out Dynel? recipientDynel)
                     || recipientDynel is not Player recipient
-                    || recipient.Session == null)
+                    || PreparedSession(recipient) is not { } session)
                 {
                     continue;
                 }
 
-                recipient.Session.Send(message);
+                session.Send(message);
             }
         }
 
@@ -233,7 +281,7 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             if (_visibleRecipientsBySource.TryGetValue(source.Identity.Long(), out HashSet<ulong>? keys))
                 foreach (ulong key in keys)
                     if (_byIdentity.TryGetValue(key, out Dynel? dynel) && dynel is Player recipient
-                        && recipient.Session != null && !result.Contains(recipient)) result.Add(recipient);
+                        && PreparedSession(recipient) != null && !result.Contains(recipient)) result.Add(recipient);
             return result.ToArray();
         }
 
@@ -368,10 +416,16 @@ namespace ZoneEngine_New.Core.Playfield.Locality
         /// <param name="observe">The playfield to raise the module visibility hook on, or null to raise none.</param>
         private bool TryEnterVisibility(Player recipient, Dynel source, Playfield? observe, VisibilityReason reason)
         {
-            if (!CanShare(recipient, source))
-            {
+            IZoneSession? session = PreparedSession(recipient);
+            if (session == null || !CanShare(recipient, source))
                 return false;
-            }
+
+            // The client can defer character creation while loading the field. CharInPlay
+            // activates immediately and is lost if creation has not happened yet.
+            if (source is Player && (session.State == SessionState.Loading
+                || _pendingPlayerVisibility.Contains(recipient.Identity.Long())
+                || _pendingPlayerVisibility.Contains(source.Identity.Long())))
+                return false;
 
             // A parented FullUpdate has no independent transform. Raw candidate order
             // doesn't guarantee the recipient has already received the exact parent.
@@ -396,26 +450,26 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             try
             {
                 if (source.BuildSpawnPacket(recipient.Identity) is { } packet)
-                    recipient.Session!.Send(packet);
+                    session.Send(packet);
                 else
                 {
                     MessageBody spawn = source.BuildSpawnMessage();
                     if (spawn is SimpleCharFullUpdateMessage scfu)
                         ScfuSendLog.Write(scfu);
-                    recipient.Session!.Send(spawn);
+                    session.Send(spawn);
                 }
 
                 // Observers render a player only after CharInPlay for that identity.
                 // The following CharDCMove carries the movement they are already in.
                 if (source is Player spawnedPlayer)
                 {
-                    recipient.Session!.Send(new CharInPlayMessage
+                    session.Send(new CharInPlayMessage
                     {
                         Identity = source.Identity,
                         Unknown = 0x00
                     });
                     foreach (CharDCMoveMessage move in spawnedPlayer.Motor.BuildSpawnMoves())
-                        recipient.Session.Send(move);
+                        session.Send(move);
                 }
             }
             catch
@@ -430,11 +484,11 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             if (source is Character character)
             {
                 foreach (WeaponItemFullUpdateMessage wifu in character.BuildWeaponInstanceMessages())
-                    recipient.Session.Send(wifu);
+                    session.Send(wifu);
             }
 
             foreach (MessageBody companion in source.BuildSpawnCompanionMessages())
-                recipient.Session.Send(companion);
+                session.Send(companion);
 
             if (source is Player teammate)
                 recipient.Playfield?.GetService<TeamService>()?.OnMemberBecameVisible(recipient, teammate);
@@ -462,7 +516,6 @@ namespace ZoneEngine_New.Core.Playfield.Locality
                 _recipientSessions[recipientKey] = session;
             }
 
-            _initializedRecipients.Add(recipientKey);
             if (!_visibleSourcesByRecipient.ContainsKey(recipientKey))
             {
                 _visibleSourcesByRecipient[recipientKey] = new HashSet<ulong>();
@@ -471,12 +524,19 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             return true;
         }
 
+        private IZoneSession? PreparedSession(Player player)
+        {
+            return _recipientSessions.TryGetValue(player.Identity.Long(), out IZoneSession? prepared)
+                   && ReferenceEquals(prepared, player.Session) && ReferenceEquals(prepared.Player, player)
+                   && prepared.State != SessionState.Closed ? prepared : null;
+        }
+
         /// <param name="observe">The playfield to raise the module visibility hook on, or null to raise none.</param>
         private void LeaveVisibility(Player recipient, Dynel source, Playfield? observe, VisibilityReason reason)
         {
-            if (recipient.Session != null)
+            if (PreparedSession(recipient) is { } session)
             {
-                recipient.Session.Send(
+                session.Send(
                     new DespawnMessage
                     {
                         Identity = source.Identity,
@@ -501,12 +561,12 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             {
                 if (!_byIdentity.TryGetValue(recipientKey, out Dynel? recipientDynel)
                     || recipientDynel is not Player recipient
-                    || recipient.Session == null)
+                    || PreparedSession(recipient) is not { } session)
                 {
                     continue;
                 }
 
-                recipient.Session.Send(
+                session.Send(
                     new DespawnMessage
                     {
                         Identity = source.Identity,
@@ -603,7 +663,7 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             {
                 if (_byIdentity.TryGetValue(key, out Dynel? dynel)
                     && dynel is Player player
-                    && player.Session != null)
+                    && PreparedSession(player) != null)
                 {
                     yield return player;
                 }

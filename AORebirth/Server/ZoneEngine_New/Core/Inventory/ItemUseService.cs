@@ -131,6 +131,9 @@ namespace ZoneEngine_New.Core.Inventory
             if (RejectHeldUniqueSpawn(player, item.Definition))
                 return Refused(player, PlayerActionKind.ItemUse, item.LowId, item, ActionRefusal.Requirements, "unique item held");
 
+            if (SelectedSummonProgram.TryRead(item.Definition, out var summon))
+                return BeginSelectedSummon(player, slot, item, summon);
+
             player.SyncCharState();
             CanFlags can = UseTargetRules.CanOf(item.Definition);
             bool useNpcFamilySelection = UseTargetRules.UsesNpcFamilySelection(item.Definition, can);
@@ -210,6 +213,41 @@ namespace ZoneEngine_New.Core.Inventory
             if (itemStart != ItemUseStart.Rejected)
                 player.BreakSneak();
             return itemStart;
+        }
+
+        ItemUseStart BeginSelectedSummon(Player player, Identity slot, Item item, SelectedSummonProgram program)
+        {
+            var spawns = _playfield.GetRequiredService<SpawnService>();
+            var registry = _playfield.GetRequiredService<DynelRegistry>();
+            if (!registry.TryGet(player.Target, out Dynel? selected) || selected is not StaticDynel target
+                || spawns.FindSelectedSummonSite(target, program) is not { } site
+                || !spawns.CanUseSelectedSummon(player, target, site))
+                return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Target, "summon target", player.Target);
+
+            player.SyncCharState();
+            var actor = new RequirementSubject(stat => player.Stats.Get(stat),
+                ItemTemplate.WithActionTarget(player.ResolvePerkRequirement, player, target),
+                stat => player.Stats.Get(stat, StatDetail.Base));
+            var selectedSubject = new RequirementSubject(stat => target.Stats.GetOrZero(stat));
+            if (slot.Type is not (IdentityType.Inventory or IdentityType.Backpack) || item.StackCount != 1
+                || !item.CanStillUse(player)
+                || !item.Definition.MeetsActionRequirements(actor, ActionType.ToUse, selectedSubject, slot))
+                return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Requirements, "summon requirements", target.Identity);
+
+            int instance = item.InstanceId;
+            var pending = new PendingItemUse(player, "selected summon",
+                () => RevalidateInventory(player, slot, item, instance),
+                () => RevalidatePlayer(player) == null && RevalidateInventory(player, slot, item, instance) == null
+                    && spawns.TrySummonFromSelectedObject(player, slot, item, target, site, program),
+                lockTarget: locked => item.Locked = locked, ResolveDelayCentiseconds(item))
+            {
+                Kind = PlayerActionKind.ItemUseOn, AbilityId = item.LowId, Item = item,
+                Target = target.Identity, Request = ModuleHooks.RequestNow
+            };
+            ItemUseStart result = Enqueue(pending);
+            if (result != ItemUseStart.Rejected)
+                player.BreakSneak();
+            return result;
         }
 
         /// <summary>

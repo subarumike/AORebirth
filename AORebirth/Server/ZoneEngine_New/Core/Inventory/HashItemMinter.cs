@@ -36,6 +36,8 @@ namespace ZoneEngine_New.Core.Inventory
             _items = items;
         }
 
+        internal int FixedTemplateQuality(int templateId) => _catalog.Require(templateId).Quality;
+
         /// <summary>
         /// Drops every per-hash cache. Called after ItemTemplates.json is reloaded: the caches hold leaf ranges, ladder
         /// tiers and QL spans of the old catalog, so a SpawnItem would otherwise keep minting from the old hash tree.

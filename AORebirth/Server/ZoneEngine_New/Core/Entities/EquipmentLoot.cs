@@ -44,7 +44,8 @@ namespace ZoneEngine_New.Core.Entities
             int qualityVariancePercent,
             List<(int LowId, int HighId, int Quality)> into,
             bool shareScalingQuality,
-            Random random)
+            Random random,
+            IReadOnlySet<int>? reserved = null)
         {
             ArgumentNullException.ThrowIfNull(equipment);
             ArgumentNullException.ThrowIfNull(minter);
@@ -82,7 +83,7 @@ namespace ZoneEngine_New.Core.Entities
                     bool rolled = reconstructed == null
                         ? minter.TryRollHighestUpTo(hash, requestedQuality, out int lowId, out int highId, out int rolledQuality)
                         : minter.TryRollEquipmentLoot(reconstructed, quality, requestedQuality, random, out lowId, out highId, out rolledQuality);
-                    if (rolled)
+                    if (rolled && !LootableDynel.IsReservedDrop(lowId, highId, reserved))
                         into.Add((lowId, highId, rolledQuality));
                 }
             }

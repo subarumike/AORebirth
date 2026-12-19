@@ -358,10 +358,10 @@ namespace ZoneEngine_New.Core.Playfield
 
         internal int PointCount => _allPoints.Count;
 
-        internal bool TryGetSpawnPoint(NpcCharacter npc, out HashSpawnPoint point)
+        internal bool TryGetSpawnPoint(Dynel dynel, out HashSpawnPoint point)
         {
-            ArgumentNullException.ThrowIfNull(npc);
-            return _pointBySpawned.TryGetValue(npc, out point!);
+            ArgumentNullException.ThrowIfNull(dynel);
+            return _pointBySpawned.TryGetValue(dynel, out point!);
         }
 
         /// <summary>Called once after playfield DI is ready.</summary>

@@ -28,7 +28,12 @@ public sealed class PandemoniumRaidContentTests
     {
         var field = Data.GetPlayfieldSpawns(4389);
         Assert.HasCount(221, field.Spawns);
-        var ordinary = field.Spawns.Where(p => p.SuppressRespawnAfterEncounterProgress).ToArray();
+        string[] zodiacGroups = ["PAZD", "PAZO", "PNZD", "PNZO"];
+        var zodiacs = field.Spawns.Where(p => zodiacGroups.Contains(p.HashText)).ToArray();
+        Assert.HasCount(4, zodiacs);
+        Assert.IsTrue(zodiacs.All(p => p.SuppressRespawnAfterEncounterProgress && p.NpcTemplateHash == p.HashText));
+        var ordinary = field.Spawns.Where(p => p.SuppressRespawnAfterEncounterProgress
+            && !zodiacGroups.Contains(p.HashText)).ToArray();
         CollectionAssert.AreEquivalent(new[] { ("LDOT", 60), ("RASI", 56), ("RGGU", 40), ("TWHR", 53) },
             ordinary.GroupBy(p => p.HashText).Select(g => (g.Key, g.Count())).ToArray());
         Assert.IsTrue(ordinary.All(p => p.RespawnTime == 600));
@@ -37,7 +42,7 @@ public sealed class PandemoniumRaidContentTests
             ("JHBL", 30), ("PAZD", 21600), ("PAZO", 21600), ("PNZD", 21600), ("PNZO", 21600),
             ("SLSC", 1800), ("TAPD", 1800), ("THNI", 21600), ("THPN", 1800),
             ("YTGO", 28800), ("YTGO", 28800), ("YTGO", 28800)
-        }, field.Spawns.Where(p => !p.SuppressRespawnAfterEncounterProgress)
+        }, field.Spawns.Where(p => !p.SuppressRespawnAfterEncounterProgress || zodiacGroups.Contains(p.HashText))
             .Select(p => (p.HashText, p.RespawnTime)).ToArray());
 
         foreach (int id in new[] { 4328, 4329, 4330, 4331, 4390, 4391 })
@@ -48,17 +53,20 @@ public sealed class PandemoniumRaidContentTests
     [TestMethod]
     public void EveryResolvedNamedZodiacHasStationaryCombatAtItsOriginalBossLevel()
     {
+        var progression = Data.GetPlayfieldMetaData(4389)!.RaidInstance.Progression;
         var named = new[]
         {
             ("AGIT", "Sagittarius"), ("BLKJ", "Aquarius"), ("CHHJ", "Aries"), ("JDDI", "Virgo"),
             ("MBSB", "Cancer"), ("PSYO", "Gemini"), ("RTRF", "Taurus"), ("TRWK", "Capricorn"),
-            ("VBDQ", "Libra"), ("VGTX", "Scorpio"), ("WQYF", "Pisces")
+            ("VBDQ", "Libra"), ("VGTX", "Scorpio"), ("WQYF", "Pisces"), ("LEOR", "Leo")
         };
         foreach (var (hash, name) in named)
         {
             Assert.IsTrue(Data.TryResolveMobTemplate(hash, 240, out var template), hash);
             Assert.AreEqual(name, template.Name);
             Assert.IsTrue(template.Has(NpcFeature.NoMove), name);
+            Assert.AreEqual(14400, progression[hash].LockSeconds, name);
+            Assert.IsTrue(progression[hash].SuppressRespawns, name);
         }
     }
 

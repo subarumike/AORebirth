@@ -127,7 +127,8 @@ namespace ZoneEngine_New.Core.Playfield
             Vector3 position,
             Quaternion? heading = null,
             int? level = null,
-            SpawnSource spawnSource = SpawnSource.None)
+            SpawnSource spawnSource = SpawnSource.None,
+            Action<NpcCharacter>? configure = null)
         {
             ArgumentException.ThrowIfNullOrEmpty(hash);
             ArgumentNullException.ThrowIfNull(position);
@@ -140,7 +141,7 @@ namespace ZoneEngine_New.Core.Playfield
                 if (!NpcTemplateValidation.CanSpawn(templates[i]))
                     continue;
 
-                spawned.Add(SpawnMob(templates[i], position, heading, level, spawnSource, spawnHash: hash));
+                spawned.Add(SpawnMob(templates[i], position, heading, level, spawnSource, spawnHash: hash, configure: configure));
             }
 
             return spawned;
@@ -150,6 +151,26 @@ namespace ZoneEngine_New.Core.Playfield
         public NpcCharacter SpawnMob(
             MobTemplate template,
             Vector3 position,
+            Quaternion? heading = null,
+            int? level = null,
+            SpawnSource spawnSource = SpawnSource.None,
+            string? spawnHash = null,
+            Action<NpcCharacter>? configure = null,
+            bool attachDefaultBrain = true,
+            Identity? fixedIdentity = null,
+            string? spawnPointKey = null,
+            IReadOnlyDictionary<int, Buff?>? heldWearRestrictions = null)
+        {
+            NpcCharacter npc = PrepareMob(template, position, out var shopBinding, heading, level, spawnSource,
+                spawnHash, configure, attachDefaultBrain, fixedIdentity, spawnPointKey, heldWearRestrictions);
+            PublishMob(npc, position, shopBinding, fixedIdentity.HasValue);
+            return npc;
+        }
+
+        private NpcCharacter PrepareMob(
+            MobTemplate template,
+            Vector3 position,
+            out NpcContentBinding? shopBinding,
             Quaternion? heading = null,
             int? level = null,
             SpawnSource spawnSource = SpawnSource.None,
@@ -244,7 +265,7 @@ namespace ZoneEngine_New.Core.Playfield
                 npc.Motor.ApplyAction(MovementAction.SwitchToSit);
             }
 
-            NpcContentBinding? shopBinding = null;
+            shopBinding = null;
             var npcContent = _playfield.GetService<NpcContentActivationService>();
             if (npcContent?.TryPrepareNanoServiceShop(npc, out shopBinding) != true)
                 TryAttachShop(npc);
@@ -259,13 +280,19 @@ namespace ZoneEngine_New.Core.Playfield
             if (spawnSource != SpawnSource.Summoned)
                 _playfield.GetService<NpcScripts.NpcScriptCatalog>()?.TryAttach(npc, _playfield.ResourceId, spawnPointKey, npcKey: null);
 
+            return npc;
+        }
+
+        private void PublishMob(NpcCharacter npc, Vector3 position, NpcContentBinding? shopBinding, bool fixedIdentity = false)
+        {
+            Identity identity = npc.Identity;
             Metrics.TickStallWatch.Stage("spawn.register", identity.Instance);
-            if (fixedIdentity == null)
+            if (!fixedIdentity)
                 _registry.Register(npc);
             else if (!_registry.TryRegister(npc))
                 throw new InvalidOperationException("The accepted NPC identity is already registered.");
-            if (npcContent != null && shopBinding != null)
-                npcContent.Bind(npc, shopBinding);
+            if (shopBinding != null)
+                _playfield.GetRequiredService<NpcContentActivationService>().Bind(npc, shopBinding);
             BindEquipmentDeathAction(npc);
             _playfield.GetRequiredService<PlayfieldLocality>().RegisterDynel(npc);
 
@@ -274,8 +301,8 @@ namespace ZoneEngine_New.Core.Playfield
                 string.Format(
                     CultureInfo.InvariantCulture,
                     "Spawned mob hash={0} name={1} id={2} level={3} at ({4},{5},{6})",
-                    template.Hash,
-                    template.Name,
+                    npc.MobTemplate!.Hash,
+                    npc.Name,
                     identity.Instance,
                     npc.Stats.GetOrZero(CharacterStat.Level),
                     position.xf,
@@ -283,7 +310,6 @@ namespace ZoneEngine_New.Core.Playfield
                     position.zf));
 
             Modules.ModuleHooks.NpcSpawned(_playfield, npc);
-            return npc;
         }
 
         /// <summary>
@@ -776,7 +802,22 @@ namespace ZoneEngine_New.Core.Playfield
             DespawnExpiredCorpses(_tickSnapshot);
             DespawnEmptyLootables(_tickSnapshot);
             DespawnExpiredWorldItems(_tickSnapshot);
+            DespawnExpiredNpcs(_tickSnapshot);
             _tickSnapshot.Clear();
+        }
+
+        private void DespawnExpiredNpcs(List<Dynel> snapshot)
+        {
+            DateTime now = WorldItemUtcNow;
+            foreach (Dynel dynel in snapshot)
+                if (dynel is NpcCharacter { IsDead: false, ExpiresAtUtc: { } expiry } npc && expiry <= now && IsLive(npc))
+                    DespawnNpc(npc);
+        }
+
+        internal DateTime ChildSummonExpiry(DateTime parentExpiry, int lifetimeSeconds)
+        {
+            DateTime childExpiry = WorldItemUtcNow.AddSeconds(lifetimeSeconds);
+            return childExpiry < parentExpiry ? childExpiry : parentExpiry;
         }
 
         /// <summary>Still on this playfield: an earlier pass this tick may have despawned it (Playfield is then null).</summary>
@@ -1021,9 +1062,10 @@ namespace ZoneEngine_New.Core.Playfield
             SendRetailWorldEntryReadyBlock(session, player);
             player.Inventory.ResetClientWeaponBindings(full.InventorySlots);
             session.Send(full);
-            SendRetailWorldEntryCompletion(session, player);
             player.MarkServerInPlay(DateTime.UtcNow);
+            // The receive loop may enqueue the client's acknowledgment as soon as completion is sent.
             session.State = SessionState.InPlay;
+            SendRetailWorldEntryCompletion(session, player);
             player.SendPerkActions();
 
             Metrics.TickStallWatch.Stage("arrive.teams", characterId);
@@ -1036,7 +1078,8 @@ namespace ZoneEngine_New.Core.Playfield
             TryEnsureMissionChests();
             // Visibility must activate even when journal/quest restore fails; otherwise nearby
             // hash-spawns never send SCFU and the client cannot see or tab NPCs.
-            _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player);
+            _playfield.GetRequiredService<PlayfieldLocality>()
+                .ActivatePlayerVisibility(player, awaitClientReady: command.Envelope != null);
             Metrics.TickStallWatch.Stage("arrive.content", characterId);
             _playfieldManager.WorldKillXp?.Request(player);
             TryRestorePostSpawnContent(player);
@@ -1136,9 +1179,9 @@ namespace ZoneEngine_New.Core.Playfield
             SendRetailWorldEntryReadyBlock(session, player);
             player.Inventory.ResetClientWeaponBindings(reconnectFull.InventorySlots);
             session.Send(reconnectFull);
-            SendRetailWorldEntryCompletion(session, player);
             player.MarkServerInPlay(DateTime.UtcNow);
             session.State = SessionState.InPlay;
+            SendRetailWorldEntryCompletion(session, player);
             player.SendPerkActions();
 
             _playfieldManager.Teams.AttachPlayer(player);
@@ -1152,7 +1195,7 @@ namespace ZoneEngine_New.Core.Playfield
             _playfield.GetService<Organizations.OrgMembershipService>()?.Attach(player);
             _playfield.GetService<Characters.CharacterPlayedClock>()?.Start(player.Identity.Instance, player.Name ?? string.Empty);
             TryEnsureMissionChests();
-            _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player);
+            _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player, awaitClientReady: true);
             _playfieldManager.WorldKillXp?.Request(player, reconnect: true);
             TryRestorePostSpawnContent(player);
             if (freshClient)
