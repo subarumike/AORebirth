@@ -273,7 +273,7 @@ public sealed partial class SelectedSummonTests
         altar = target;
     }
 
-    sealed class World : IDisposable
+    sealed partial class World : IDisposable
     {
         internal readonly PlayfieldTransferTests.Fixture Fixture = new();
         internal readonly IGameData Data = RequirementMaskTests.Data;

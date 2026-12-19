@@ -112,6 +112,7 @@ namespace ZoneEngine_New
                         gameData.MonsterDataCount));
                 logger.Info($"Shadowlands travel policy ready mode={shadowlandsTravel.Mode}");
                 IItemTemplateCatalog itemTemplates = rootServices.GetRequiredService<IItemTemplateCatalog>();
+                (gameData as GameDataStore)?.LoadedNpcTemplates.ValidateDistinctLootReferences(itemTemplates);
                 MonsterCombatRulesCatalog.For(gameData.RootPath).ValidateEncounterReferences(itemTemplates, gameData);
                 // NPC scripts compile now, so a bad program is reported at startup rather than at the first spawn.
                 rootServices.GetRequiredService<ZoneEngine_New.Core.NpcScripts.NpcScriptCatalog>();
