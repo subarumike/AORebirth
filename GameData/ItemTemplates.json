@@ -695198,5 +695198,21 @@
     },
     "TNOH": {
         "Children": ["ARTEWX", "ARIYLF", "ARIRZZ", "ARPUDW", "ARAXBG", "ARWWRX", "ARJOQB", "ARYPOM", "ARPPXU", "ARYTZG", "ARDCQL", "ARQASH", "ARCBMO", "ARSSTS", "ARXFUU", "ARXZTM", "ARBECL", "ARMWSR", "ARMOTS", "ARKVZM"]
+    },
+    "ABVEX": {
+        "Children": ["IIAN", "IEKN", "CSMM", "FGGA", "FTGA", "ALGL", "CYMO", "RAGL", "VEGA", "CSMO", "ABVNO", "DRAE",
+                     "IIAC", "EEIF", "CYMR", "EMAN", "CYMI", "CTMO", "CSMR", "CTMM", "LULV", "FHHJ", "CEMO", "CIMR"]
+    },
+    "ABVNO": {
+        "Templates": [267746],
+        "CorpseLoot": {
+            "AcceptanceBasisPoints": 0
+        }
+    },
+    "ABEMM": {
+        "Children": ["CYMO", "CSMR"]
+    },
+    "ABWMM": {
+        "Children": ["CSMO", "CYMI"]
     }
 }

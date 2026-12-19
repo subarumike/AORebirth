@@ -35,7 +35,7 @@ using Vector3 = AORebirth.Core.Vector.Vector3;
 
 [TestClass]
 [DoNotParallelize]
-public sealed class SelectedSummonTests
+public sealed partial class SelectedSummonTests
 {
     [TestMethod]
     public void Crystal_at_the_native_altar_does_not_lock_nano_programming()
@@ -440,13 +440,28 @@ public sealed class SelectedSummonTests
         internal void FinishUse(Playfield field)
             => Fixture.Owner(field, () => field.GetRequiredService<ItemUseService>().Tick(5));
 
-        internal void Loot(Playfield field, Player player, Corpse corpse, int itemId)
+        internal Identity Loot(Playfield field, Player player, Corpse corpse, int itemId)
         {
+            int free = -1;
             Fixture.Owner(field, () =>
             {
-                Assert.IsTrue(corpse.TryUse(player));
+                var session = (ZoneSession)player.Session!;
+                Fixture.Packets(session);
+                _use.Handle(new GenericCmdMessage
+                {
+                    Identity = player.Identity, Action = GenericCmdAction.Use, Target = [corpse.Identity]
+                }, session);
+                Assert.AreEqual(player.Identity, corpse.OpenerIdentity);
                 var loot = corpse.Loot.EnumerateSlots().Single(entry => entry.Value.LowId == itemId);
-                int free = player.Inventory.Inventory.FindFreeSlot();
+                var codec = new ZoneMessageCodec();
+                var update = Fixture.Packets(session).Where(packet => packet.Length >= 20
+                        && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16)) == (uint)N3MessageType.InventoryUpdate)
+                    .Select(packet => codec.Deserialize(packet)?.Body).OfType<InventoryUpdateMessage>()
+                    .Single(packet => packet.BagIdentity == corpse.Identity);
+                var published = update.Entries.Single(entry => entry.Slotnumber == loot.Key);
+                Assert.AreEqual((loot.Value.LowId, loot.Value.HighId, loot.Value.Quality),
+                    (published.LowId, published.HighId, published.Quality));
+                free = player.Inventory.Inventory.FindFreeSlot();
                 _move.Handle(new ClientMoveItemToInventoryMessage
                 {
                     Identity = player.Identity, TargetPlacement = free,
@@ -456,6 +471,7 @@ public sealed class SelectedSummonTests
                 Assert.AreEqual(player.Identity.Instance, Inventory.Items[loot.Value.InstanceId].Instance);
                 corpse.Close();
             });
+            return new Identity { Type = IdentityType.Inventory, Instance = free };
         }
 
         internal void Advance(TimeSpan elapsed) => _clock.Now += elapsed;

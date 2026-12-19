@@ -4641113,13 +4641113,13 @@
         "LootTable": [
           {
             "Chance": 20,
-            "Hash": "YB7Y",
+            "Hash": "ABVEX",
             "LevelMod": 25,
             "Repeats": 1
           },
           {
             "Chance": 10,
-            "Hash": "YB7Y",
+            "Hash": "ABVEX",
             "LevelMod": 25,
             "Repeats": 1
           },
@@ -4641138,6 +4641138,12 @@
           {
             "Chance": 10,
             "Hash": "0RH8",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 1,
+            "Hash": "ICAC",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4641315,13 +4641321,13 @@
         "LootTable": [
           {
             "Chance": 20,
-            "Hash": "YB7Y",
+            "Hash": "ABVEX",
             "LevelMod": 25,
             "Repeats": 1
           },
           {
             "Chance": 10,
-            "Hash": "YB7Y",
+            "Hash": "ABVEX",
             "LevelMod": 25,
             "Repeats": 1
           },
@@ -4641340,6 +4641346,12 @@
           {
             "Chance": 10,
             "Hash": "0RH8",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 1,
+            "Hash": "ICAC",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4641517,13 +4641529,13 @@
         "LootTable": [
           {
             "Chance": 20,
-            "Hash": "YB7Y",
+            "Hash": "ABVEX",
             "LevelMod": 25,
             "Repeats": 1
           },
           {
             "Chance": 10,
-            "Hash": "YB7Y",
+            "Hash": "ABVEX",
             "LevelMod": 25,
             "Repeats": 1
           },
@@ -4641542,6 +4641554,12 @@
           {
             "Chance": 10,
             "Hash": "0RH8",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 1,
+            "Hash": "ICAC",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4852822,6 +4852840,18 @@
             "Hash": "CJLT",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 8,
+            "Hash": "ABEMM",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 2,
+            "Hash": "IEKN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Mutant Shadow Eremite",
@@ -4853037,6 +4853067,12 @@
           {
             "Chance": 5,
             "Hash": "CJLT",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 8,
+            "Hash": "ABWMM",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4853271,6 +4853307,12 @@
           {
             "Chance": 5,
             "Hash": "CJLT",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 4,
+            "Hash": "CIMR",
             "LevelMod": 25,
             "Repeats": 1
           }
