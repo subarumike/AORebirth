@@ -9,6 +9,7 @@ using AORebirth.Core.GameData;
 using AORebirth.Enums;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
@@ -182,7 +183,7 @@ public sealed class EffectCoverageAuditTests
     }
 
     [TestMethod]
-    public void MissingFightingTargetFallsBackToEventRecipientInTheServerExecutor()
+    public void CanonicalMacheteSliceUsesOnlyTheCastersFightingTarget()
     {
         using var world = new TriggerTestWorld();
         var template = Catalog.Templates.Single(item => item.Id == 266726);
@@ -190,25 +191,85 @@ public sealed class EffectCoverageAuditTests
         Assert.IsTrue(row.Is(FunctionType.Hit));
         Assert.AreEqual(14, row.Target);
         Assert.AreEqual(0, world.First.FightingTarget.Instance);
-        Assert.AreSame(world.Second, template.ResolveApplyOn(world.Second, world.First, row));
+        var fighting = world.AddPlayer(3);
         const int health = 5000;
-        world.First.Stats.Set(CharacterStat.MaxHealth, health);
-        world.First.Stats.Set(CharacterStat.Health, health);
-        world.Second.Stats.Set(CharacterStat.MaxHealth, health);
-        world.Second.Stats.Set(CharacterStat.Health, health);
-        world.First.Stats.Set(CharacterStat.Level, 100);
-        world.Second.Stats.Set(CharacterStat.Level, 100);
-        Assert.IsFalse(CombatRules.CanAttack(world.First, world.Second));
-        Assert.IsTrue(template.ExecuteSpells(EventType.OnUse, world.Second, inventory, items, source: world.First));
+        foreach (var player in new[] { world.First, world.Second, fighting })
+        {
+            player.Stats.Set(CharacterStat.MaxHealth, health);
+            player.Stats.Set(CharacterStat.Health, health);
+            player.Stats.Set(CharacterStat.Level, 100);
+            player.ActionRestrictionFlags = ActionRestrictionFlags.PvPEnabled;
+        }
+        Assert.IsTrue(CombatRules.CanAttack(world.First, world.Second));
+        Assert.IsFalse(template.ExecuteSpells(EventType.OnUse, world.Second, inventory, items, source: world.First));
         Assert.AreEqual(health, world.Second.Stats.GetOrZero(CharacterStat.Health));
 
-        world.Second.ActionRestrictionFlags = ActionRestrictionFlags.PvPEnabled;
-        Assert.IsTrue(CombatRules.CanAttack(world.First, world.Second));
+        world.First.SetFightingTarget(fighting.Identity);
+        Assert.AreSame(fighting, template.ResolveApplyOn(world.Second, world.First, row));
         Assert.IsTrue(template.ExecuteSpells(EventType.OnUse, world.Second, inventory, items, source: world.First));
         Assert.AreEqual(health, world.First.Stats.GetOrZero(CharacterStat.Health));
-        Assert.IsTrue(world.Second.Stats.GetOrZero(CharacterStat.Health) < health);
-        TestContext.WriteLine("EFFECT_WITNESS missing-fighting-target id=266726 affected=eligible-event-recipient "
-                              + "protected-hp=unchanged caller-admission=unverified");
+        Assert.AreEqual(health, world.Second.Stats.GetOrZero(CharacterStat.Health));
+        Assert.IsTrue(fighting.Stats.GetOrZero(CharacterStat.Health) < health);
+
+        using var otherInstance = new TriggerTestWorld(runtimeInstanceId: 2);
+        Assert.IsFalse(template.ExecuteSpells(EventType.OnUse, otherInstance.Second, inventory, items, source: world.First));
+        world.Registry.Unregister(fighting.Identity);
+        world.First.SetFightingTarget(fighting.Identity);
+        Assert.IsFalse(template.CanBindUseRequirements(world.Second, world.First));
+        Assert.AreEqual(fighting.Identity, world.First.FightingTarget, "Admission must not change combat state.");
+        Assert.IsFalse(template.ExecuteSpells(EventType.OnUse, world.Second, inventory, items, source: world.First));
+        Assert.AreEqual(health, world.Second.Stats.GetOrZero(CharacterStat.Health));
+    }
+
+    [TestMethod]
+    public void ImmediateChildChecksItsOwnRecipientBeforeAnnouncingAnyExecution()
+    {
+        const int id = 71;
+        using var world = new TriggerTestWorld();
+        var other = world.AddPlayer(3);
+        other.Stats.Set(CharacterStat.Stamina, 9);
+        var row = new ItemSpell
+        {
+            FunctionType = (int)FunctionType.Set, Target = (int)ItemTarget.Fightingtarget,
+            Arguments = [(int)CharacterStat.Strength, 53],
+            Requirements = [new() { Operator = (int)Operator.EqualTo, StatNumber = (int)CharacterStat.Stamina, Value = 9 }]
+        };
+        var builder = new StubItemBuilder().Add(new ItemTemplate
+        {
+            Id = id, SpellList = new() { [EventType.OnUse] = [row] }
+        });
+
+        Assert.IsFalse(NanoRuntime.TryApplyImmediate(world.First, world.Second, id, builder, inventory, Now));
+        Assert.AreEqual(0, world.FirstSession.Sent.OfType<CastNanoSpellMessage>().Count());
+        Assert.AreEqual(0, world.SecondSession.Sent.OfType<CastNanoSpellMessage>().Count());
+
+        world.First.SetFightingTarget(other.Identity);
+        Assert.IsTrue(NanoRuntime.TryApplyImmediate(world.First, world.Second, id, builder, inventory, Now));
+        Assert.AreEqual(53, other.Stats.GetOrZero(CharacterStat.Strength));
+        Assert.AreNotEqual(53, world.Second.Stats.GetOrZero(CharacterStat.Strength));
+        Assert.AreNotEqual(53, world.First.Stats.GetOrZero(CharacterStat.Strength));
+        CastNanoSpellMessage notification = world.SecondSession.Sent.OfType<CastNanoSpellMessage>().Single();
+        Assert.AreEqual(world.First.Identity, notification.Caster);
+        Assert.AreEqual(world.Second.Identity, notification.Target);
+    }
+
+    [TestMethod]
+    public void EmptyUseSucceedsWhileAnUnavailableSavedSelectionDoesNotBecomeThePeer()
+    {
+        using var world = new TriggerTestWorld();
+        var template = new ItemTemplate();
+        Assert.IsTrue(template.ExecuteSpells(EventType.OnUse, world.Second, inventory, items, source: world.First));
+        template.SpellList[EventType.OnUse] =
+        [
+            new ItemSpell
+            {
+                FunctionType = (int)FunctionType.Set, Target = (int)ItemTarget.Selectedtarget,
+                Arguments = [(int)CharacterStat.Strength, 53]
+            }
+        ];
+        Assert.IsFalse(template.CanBindUseRequirements(world.Second, world.First));
+        Assert.IsFalse(template.ExecuteSpells(EventType.OnUse, world.Second, inventory, items, source: world.First));
+        Assert.AreNotEqual(53, world.Second.Stats.GetOrZero(CharacterStat.Strength));
     }
 
     [TestMethod]

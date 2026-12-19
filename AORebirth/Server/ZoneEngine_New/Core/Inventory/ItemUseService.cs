@@ -109,7 +109,7 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(item);
 
             // An item worn on the social page is used like any other: its own use requirements and OnUse effects apply.
-            if (!ReferenceEquals(player.Playfield, _playfield)
+            if (RevalidatePlayer(player, player.Session) != null
                 || IsQueueFull(player.Identity.Instance)
                 || _moves.HasPending(player.Identity.Instance))
                 return Refused(player, PlayerActionKind.ItemUse, item.LowId, item, BusyRefusal(player), "queue full or busy");
@@ -192,7 +192,7 @@ namespace ZoneEngine_New.Core.Inventory
                 player,
                 string.Format(CultureInfo.InvariantCulture, "slot={0}:{1} low={2} instanceId={3} target={4}",
                     slot.Type, slot.Instance, item.LowId, instanceId, useTarget.Identity.Instance),
-                () => RevalidateInventory(player, slot, item, instanceId)
+                () => RevalidateInventory(player, slot, item, instanceId, useTarget)
                     ?? UseTargetRules.Revalidate(player, can, useTarget, useNpcFamilySelection) switch
                     {
                         null => null,
@@ -223,7 +223,7 @@ namespace ZoneEngine_New.Core.Inventory
 
             // Modules see a world object's use as Other: no inventory item, the object as target.
             int templateId = dynel.Template.Id;
-            if (!ReferenceEquals(player.Playfield, _playfield)
+            if (RevalidatePlayer(player, player.Session) != null
                 || IsQueueFull(player.Identity.Instance)
                 || _moves.HasPending(player.Identity.Instance))
                 return Refused(player, PlayerActionKind.Other, templateId, null, BusyRefusal(player), "queue full or busy", dynel.Identity);
@@ -275,7 +275,7 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(player);
 
             // Module action events use the action's hash as the perk's ability id: it is what the request names.
-            if (!ReferenceEquals(player.Playfield, _playfield) || _moves.HasPending(player.Identity.Instance))
+            if (RevalidatePlayer(player, player.Session) != null || _moves.HasPending(player.Identity.Instance))
                 return Refused(player, PlayerActionKind.Perk, hash, null,
                     _moves.HasPending(player.Identity.Instance) ? ActionRefusal.Busy : ActionRefusal.State, "busy");
 
@@ -428,8 +428,9 @@ namespace ZoneEngine_New.Core.Inventory
             {
                 pending.SetLocked(false);
                 int lockNotices = pending.Player.SkillLockNotices;
-                bool executed = pending.Execute();
-                Resolved(pending, executed, failure: null, lockNotices);
+                string? failure = RevalidatePlayer(pending.Player, pending.Session);
+                bool executed = failure == null && pending.Execute();
+                Resolved(pending, executed, failure, lockNotices);
                 return executed ? ItemUseStart.Executed : ItemUseStart.Rejected;
             }
 
@@ -546,7 +547,8 @@ namespace ZoneEngine_New.Core.Inventory
             pending.SetLocked(false);
 
             Player player = pending.Player;
-            string? failure = RevalidatePlayer(player) ?? pending.Revalidate();
+            string? sessionFailure = RevalidatePlayer(player, pending.Session);
+            string? failure = sessionFailure ?? pending.Revalidate();
             int lockNotices = player.SkillLockNotices;
             if (failure == null && pending.Execute())
             {
@@ -563,6 +565,8 @@ namespace ZoneEngine_New.Core.Inventory
                     player.Identity.Instance,
                     pending.Description,
                     failure ?? "OnUse spells returned false"));
+            if (sessionFailure != null)
+                return false;
             if (failure == UseTargetRules.LostFightingTarget)
                 ClientFeedback.Send(player, ClientFeedback.RequiresFightingTarget);
             else if (player.SkillLockNotices == lockNotices)
@@ -571,10 +575,11 @@ namespace ZoneEngine_New.Core.Inventory
             return false;
         }
 
-        string? RevalidatePlayer(Player player)
+        string? RevalidatePlayer(Player player, IZoneSession? session)
         {
-            if (player.Session == null || player.Session.State != SessionState.InPlay)
-                return "session not InPlay";
+            if (session is not { State: SessionState.InPlay } || !ReferenceEquals(player.Session, session)
+                || !ReferenceEquals(session.Player, player))
+                return "request session no longer in play";
             if (player.IsDead || player.IsPersistenceQuarantined)
                 return "player dead or quarantined";
             if (!ReferenceEquals(player.Playfield, _playfield))
@@ -582,7 +587,7 @@ namespace ZoneEngine_New.Core.Inventory
             return null;
         }
 
-        static string? RevalidateInventory(Player player, Identity slot, Item item, int instanceId)
+        static string? RevalidateInventory(Player player, Identity slot, Item item, int instanceId, Character target)
         {
             if (!player.Inventory.IsHydrated)
                 return "inventory not hydrated";
@@ -590,10 +595,11 @@ namespace ZoneEngine_New.Core.Inventory
                 || !ReferenceEquals(current, item)
                 || current.InstanceId != instanceId)
                 return "slot changed";
-            if (current.UsesFightingTarget && player.TryResolveFightingTarget() == null)
-                return UseTargetRules.LostFightingTarget;
             if (!current.CanStillUse(player))
                 return "use gates failed";
+            if (!current.Definition.CanBindUseRequirements(target, player, activeSlot: slot))
+                return current.UsesFightingTarget && player.TryResolveFightingTarget() == null
+                    ? UseTargetRules.LostFightingTarget : "effect requirements unavailable";
             return null;
         }
 
@@ -662,10 +668,10 @@ namespace ZoneEngine_New.Core.Inventory
         /// <summary>The module refusal for a revalidation failure (the strings the Revalidate functions return).</summary>
         static ActionRefusal FailureRefusal(string failure) => failure switch
         {
-            "session not InPlay" or "player dead or quarantined" or "playfield changed" or "inventory not hydrated"
+            "request session no longer in play" or "player dead or quarantined" or "playfield changed" or "inventory not hydrated"
                 => ActionRefusal.State,
             "slot changed" => ActionRefusal.Resources,
-            "use gates failed" => ActionRefusal.Requirements,
+            "use gates failed" or "effect requirements unavailable" => ActionRefusal.Requirements,
             "dynel gone" or UseTargetRules.LostFightingTarget => ActionRefusal.Target,
             // An item's use-target failure comes back as "target " + the UseTargetRules.Failure name.
             "target OutOfRange" => ActionRefusal.Range,
@@ -701,6 +707,8 @@ namespace ZoneEngine_New.Core.Inventory
             int? perkHash = null)
         {
             public Player Player { get; } = player;
+
+            public IZoneSession? Session { get; } = player.Session;
 
             public string Description { get; } = description;
 

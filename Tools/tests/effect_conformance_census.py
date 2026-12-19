@@ -292,7 +292,9 @@ class Census:
         self.problem_owners = defaultdict(set)
         self.problem_programs = defaultdict(set)
         self.witnesses = {}
-        self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows = writers
+        self.apply_on = defaultdict(Counter)
+        self.recipient_scopes = Counter()
+        self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows, self.recipient_rows = writers
         self.game = game
 
     def process(self, entry, category, owner, label, roles, spell, mapped=None, state_match=None):
@@ -311,10 +313,27 @@ class Census:
             status, reason = WRONG, "Server rejects the bit index. Native client shifts by the low five bits when its stat is present."
         count, interval, target, target_list = map(dat.signed, common)
         if status == PASSED and target == 14:
-            status, reason = PARTIAL, "Missing fighting target falls back to the event recipient in the shared character executor."
+            reason = "Fighting recipient binds through the acting character; a missing fighting recipient skips the row."
+        runtime_target = dat.signed(projected[2])
+        self.apply_on[source][runtime_target] += 1
+        scopes = []
+        name = self.names.get(op, "")
+        if runtime_target in {14, 23}:
+            scopes.append("remote recipient")
+        if event == 4 and name == "DestroyItem":
+            scopes.append("item-on-item destruction")
+        if source in {1, 2} and runtime_target not in {2, 3, 14, 23}:
+            scopes.append("static owner recipient")
+        if name in {"CastChance", "AreaCastNano"}:
+            scopes.append("nested recipient")
+        if scopes:
+            self.recipient_scopes.update(scopes)
+            self.recipient_rows.writerow((index, source, kind, ident, label, child, field, action, event, op, name,
+                                          target, runtime_target, count, interval, target_list, bool(spell["criteria"]),
+                                          ";".join(scopes), status))
         timing = "indefinite count" if count == -1 else "negative count" if count < -1 else \
             "count zero" if count == 0 else "repeated" if count > 1 else "delayed once" if interval else "immediate"
-        context = (op, source, category, event, kind, target, dat.signed(projected[2]), target_list, timing,
+        context = (op, source, category, event, kind, target, runtime_target, target_list, timing,
                    bool(spell["criteria"]), status, reason)
         self.contexts[context]["occurrences"] += 1
         self.contexts[context][f"count:{count}"] += 1
@@ -504,6 +523,7 @@ class Census:
                     direct_rows=direct_rows, used_opcodes=sum(bool(c) for c in self.by_opcode.values()),
                     document_opcode_rows=len(self.registry.keys() | self.by_opcode.keys() | self.direct),
                     native=self.evidence["counts"], native_dependency_candidates=sum(map(len, self.links.values())),
+                    runtime_apply_on=self.apply_on, recipient_scopes=self.recipient_scopes,
                     top50=priority[:50])
 
 
@@ -534,7 +554,10 @@ def main():
                             "action|event|opcode|operand_signature|common_signature|raw_operands|raw_common|"
                             "criteria|canonical_common|canonical_operands_unsigned|projection|classification|native_flags|"
                             "native_reference_candidates") if args.occurrences else None
-        census = Census(game, opcodes, (owners, occurrence, affected, inbound))
+        recipient = output("EFFECT_RECIPIENT_SCOPE.csv", "native_ordinal|source|type|id|name|child|field|action|event|"
+                           "opcode|opcode_name|original_apply_on|canonical_apply_on|count|interval|original_target_list|"
+                           "conditional|scope|classification")
+        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient))
         census.templates()
         census.environment()
         opcode = output("EFFECT_OPCODE_MATRIX.csv", "opcode|aorebirth_name|native_name|occurrences|typed_owners|"

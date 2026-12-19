@@ -520,11 +520,14 @@ namespace ZoneEngine_New.Core.Inventory
             if (eventType == EventType.OnUse && !Nanos.Buff.CanBindScaled(this, target))
                 return false;
 
+            bool hasRecipient = rows.Count == 0;
             foreach (var row in rows)
             {
+                if (ResolveApplyOn(target, source, row) is not { } initial)
+                    continue;
+                hasRecipient = true;
                 if (row.Requirements.Count == 0)
                     continue;
-                Character initial = ResolveApplyOn(target, source, row);
                 var context = EffectContext(initial, source, target, null, row.Requirements) with
                 {
                     ActiveSlot = activeSlot
@@ -532,7 +535,7 @@ namespace ZoneEngine_New.Core.Inventory
                 if (EvaluateProgram(row.Requirements, context, bindingsOnly: true) == null)
                     return false;
             }
-            return true;
+            return hasRecipient;
         }
 
         internal static RequirementSubject? SecondarySubject(Dynel initial, IReadOnlyList<ItemRequirement> rows)
@@ -660,14 +663,18 @@ namespace ZoneEngine_New.Core.Inventory
             bool executed = false;
             // An item used on a target is used up before anything it pays out: a reward or teleport that ran first could
             // otherwise land while the DestroyItem after it found the item gone or moved, keeping both. The caller has
-            // checked the item is still in its slot and unlocked, so a DestroyItem that runs first only fails on its criteria.
+            // checked the item earlier. Rejection at the inventory boundary must still stop the payout.
             bool consumeFirst = eventType == EventType.OnUseItemOn && criteria.Subject != null;
             if (consumeFirst)
             {
                 foreach (ItemSpell spell in spells)
                 {
-                    if (spell.Is(FunctionType.DestroyItem))
-                        executed |= ExecuteSpell(target, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria);
+                    if (!spell.Is(FunctionType.DestroyItem)
+                        || BindSpell(target, source, spell, criteria) is not { } recipient)
+                        continue;
+                    if (!ApplySpell(recipient, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria))
+                        return false;
+                    executed = true;
                 }
             }
 
@@ -763,7 +770,9 @@ namespace ZoneEngine_New.Core.Inventory
                 if (!spell.Is(FunctionType.LockSkill) || !ItemUseFunctions.TryReadSkillLock(spell, out int stat, out _))
                     continue;
 
-                TimeSpan left = ResolveApplyOn(target, source, spell).SkillLocks.Remaining(stat, nowUtc);
+                if (ResolveApplyOn(target, source, spell) is not { } recipient)
+                    continue;
+                TimeSpan left = recipient.SkillLocks.Remaining(stat, nowUtc);
                 if (left <= TimeSpan.Zero)
                     continue;
 
@@ -800,19 +809,72 @@ namespace ZoneEngine_New.Core.Inventory
         /// <summary>True when User / Wearer / Self functions act on the character running this template, not its source.</summary>
         protected virtual bool UserIsRecipient => false;
 
-        internal Character ResolveApplyOn(Character target, Character? source, ItemSpell spell)
-            => UserIsRecipient && spell.Target is (int)ItemTarget.User or (int)ItemTarget.Wearer or (int)ItemTarget.Self
-                ? target
-                : ItemUseFunctions.ResolveApplyOn(target, source, spell);
+        internal Character? ResolveApplyOn(Character target, Character? source, ItemSpell spell)
+        {
+            // A timed nano transfer stays with its attached owner and original caster across combat changes.
+            bool transferredNano = this is Nanos.NanoSpell && !UserIsRecipient && spell.TickCount > 1
+                && spell.TickInterval > 0 && spell.Is(FunctionType.Hit)
+                && spell.TryReadInt(0, out int hitStat) && hitStat == (int)CharacterStat.CurrentNano
+                && (this is Nanos.Buff buff ? buff.Source != target.Identity
+                    : source != null && !ReferenceEquals(source, target));
+            if (transferredNano && spell.Target == (int)ItemTarget.Fightingtarget)
+                return target;
+
+            switch ((ItemTarget)spell.Target)
+            {
+                case ItemTarget.User:
+                case ItemTarget.Wearer:
+                case ItemTarget.Self:
+                    if (UserIsRecipient)
+                        return target;
+                    if (transferredNano)
+                        return source != null && !source.IsDead && ReferenceEquals(source.Playfield, target.Playfield)
+                            ? source : null;
+                    // A detached buff still has a wearer, but cannot supply a different caster.
+                    if (source == null && this is Nanos.Buff { } attached && attached.Source != target.Identity)
+                        return null;
+                    return source ?? target;
+                case ItemTarget.Fightingtarget:
+                    if (source?.Playfield is not { } field || !ReferenceEquals(field, target.Playfield)
+                        || source.FightingTarget.Instance == 0
+                        || field.GetService<Playfield.DynelRegistry>() is not { } registry
+                        || !registry.TryGet(source.FightingTarget, out var found) || found is not Character fighting
+                        || fighting.IsDead || !ReferenceEquals(fighting.Playfield, field))
+                        return null;
+                    return fighting;
+                case ItemTarget.Selectedtarget:
+                    // The native saved selection and the ordinary look-at target have separate lifetimes.
+                    return null;
+                default:
+                    return target;
+            }
+        }
 
         /// <summary>Executes one retained static action after its owner-specific scheduling and requirement gate.</summary>
         internal bool ExecuteStaticSpell(ItemSpell row, Player player, SpellCriteria criteria,
             bool requirementsAlreadyChecked = false, Predicate<ItemRequirement>? omitRequirement = null)
-            => ExecuteSpell(criteria.TriggerContext?.ExecutionTarget as Character ?? player,
-                criteria.TriggerContext?.Source as Character ?? player, row,
-                player.Playfield!.GetRequiredService<IInventoryRepository>(),
-                player.Playfield.GetRequiredService<IItemBuilder>(), false, criteria,
-                 skipRequirements: requirementsAlreadyChecked, omitRequirement: omitRequirement);
+        {
+            var playfield = player.Playfield!;
+            if (criteria.TriggerContext is { } context)
+            {
+                return requirementsAlreadyChecked && context.ExecutionTarget is Character recipient
+                    && ApplySpell(recipient, context.Source as Character, row,
+                        playfield.GetRequiredService<IInventoryRepository>(),
+                        playfield.GetRequiredService<IItemBuilder>(), false, criteria);
+            }
+            return ExecuteSpell(player, player, row, playfield.GetRequiredService<IInventoryRepository>(),
+                playfield.GetRequiredService<IItemBuilder>(), false, criteria, omitRequirement: omitRequirement);
+        }
+
+        Character? BindSpell(Character target, Character? source, ItemSpell spell, SpellCriteria criteria,
+            Predicate<ItemRequirement>? omitRequirement = null)
+        {
+            Character? recipient = ResolveApplyOn(target, source, spell);
+            if (recipient != null && (spell.Requirements.Count == 0 || EvaluateProgram(spell.Requirements,
+                    EffectContext(recipient, source, target, criteria, spell.Requirements), omitRequirement: omitRequirement) == true))
+                return recipient;
+            return null;
+        }
 
         bool ExecuteSpell(
             Character target,
@@ -823,36 +885,17 @@ namespace ZoneEngine_New.Core.Inventory
             bool skipPassiveModifiers,
             SpellCriteria criteria,
             bool isTick = false,
-            bool skipRequirements = false,
             bool weaponHit = false,
             Predicate<ItemRequirement>? omitRequirement = null,
             DateTime? effectUtc = null)
+            => BindSpell(target, source, spell, criteria, omitRequirement) is { } recipient
+                && ApplySpell(recipient, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
+                    isTick, weaponHit, effectUtc);
+
+        bool ApplySpell(Character target, Character? source, ItemSpell spell, IInventoryRepository inventoryRepository,
+            IItemBuilder items, bool skipPassiveModifiers, SpellCriteria criteria, bool isTick = false,
+            bool weaponHit = false, DateTime? effectUtc = null)
         {
-            // Each function names who it applies to (User / Wearer / Self: whoever used the item or cast the
-            // nano; Target: the event target). A nano cast on someone else can still act on its caster, e.g. a
-            // pet summon. Unselected requirement leaves are checked against that same character; OnUser / OnCaster
-            // leaves read the user and OnTarget leaves the event target, so staged functions (Ritual of Devotion
-            // 225317: stage 1 while no line-495 nano runs on the user, each later stage while the previous one runs)
-            // pick exactly one branch.
-            Character eventTarget = target;
-            // A timed nano transfer attached to another character (Escrow, Rigid Liquidation) acts on the original
-            // buff owner and caster. Fightingtarget must not follow a later fight, and a missing caster gets no restore.
-            bool transferredNano = this is Nanos.NanoSpell && !UserIsRecipient && spell.TickCount > 1
-                && spell.TickInterval > 0 && spell.Is(FunctionType.Hit)
-                && spell.TryReadInt(0, out int hitStat) && hitStat == (int)CharacterStat.CurrentNano
-                && (this is Nanos.Buff buff ? buff.Source != eventTarget.Identity
-                    : source != null && !ReferenceEquals(source, eventTarget));
-            if (transferredNano && spell.Target is (int)ItemTarget.User or (int)ItemTarget.Wearer or (int)ItemTarget.Self
-                && (source == null || source.IsDead || !ReferenceEquals(source.Playfield, eventTarget.Playfield)))
-                return false;
-
-            target = transferredNano && spell.Target == (int)ItemTarget.Fightingtarget
-                ? eventTarget : ResolveApplyOn(target, source, spell);
-            Character applyOn = target;
-            if (!skipRequirements && spell.Requirements.Count != 0 && EvaluateProgram(spell.Requirements,
-                    EffectContext(applyOn, source, eventTarget, criteria, spell.Requirements), omitRequirement: omitRequirement) != true)
-                return false;
-
             if (IsStatBuffEffect(spell))
             {
                 if (skipPassiveModifiers)

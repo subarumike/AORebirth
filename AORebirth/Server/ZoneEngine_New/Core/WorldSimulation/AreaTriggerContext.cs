@@ -23,6 +23,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
         public bool HasCurrentInvoker => Invoker != null
             && Session != null
             && ReferenceEquals(Invoker.Session, Session)
+            && ReferenceEquals(Session.Player, Invoker)
             && ReferenceEquals(Invoker.Playfield, Playfield)
             && Session.State == SessionState.InPlay;
     }

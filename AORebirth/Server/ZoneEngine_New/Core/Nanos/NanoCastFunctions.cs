@@ -38,6 +38,8 @@ namespace ZoneEngine_New.Core.Nanos
             ArgumentNullException.ThrowIfNull(inventory);
 
             Character caster = source ?? target;
+            if (!ReferenceEquals(caster.Playfield, target.Playfield))
+                return false;
             DateTime nowUtc = effectUtc ?? DateTime.UtcNow;
             int depth = Depth.Value;
             if (depth >= MaxDepth)
@@ -134,10 +136,9 @@ namespace ZoneEngine_New.Core.Nanos
             if (!TryResolveChild(items, nanoId, out NanoSpell? child) || child == null)
                 return false;
 
-            // ItemTarget.Target (nukes such as 28638) is centered on the cast recipient.
-            // User and Wearer stay centered on the caster.
-            Character center = spell.Target == (int)ItemTarget.Target ? target : caster;
-            Playfield? playfield = center.Playfield ?? caster.Playfield;
+            // The parent row already bound its center. The child still owns area eligibility.
+            Character center = target;
+            Playfield? playfield = center.Playfield;
             DynelRegistry? registry = playfield?.GetService<DynelRegistry>();
             if (registry == null)
             {

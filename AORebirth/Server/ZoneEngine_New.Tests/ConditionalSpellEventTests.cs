@@ -59,6 +59,24 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void EligibleItemOnItemPayoutStopsIfTheRequiredItemCannotBeDestroyed()
+        {
+            ItemTemplate statue = ThrakStatue();
+            Player player = PlayerWithExpansion();
+            (Item key, int slot) = Give(player, GardenKey);
+            key.Locked = true;
+
+            Assert.IsFalse(RunOnStatue(statue, player, key, slot));
+            Assert.AreNotEqual(1, player.Stats.Get(CharacterStat.Strength));
+            Assert.AreSame(key, player.Inventory.Inventory.Content[slot]);
+
+            key.Locked = false;
+            Assert.IsTrue(RunOnStatue(statue, player, key, slot));
+            Assert.AreEqual(1, player.Stats.Get(CharacterStat.Strength));
+            Assert.IsFalse(player.Inventory.Inventory.Content.ContainsKey(slot));
+        }
+
+        [TestMethod]
         public void UseItemOnItemRejectsAnItemOutsideTheInsigniaRange()
         {
             ItemTemplate statue = ThrakStatue();

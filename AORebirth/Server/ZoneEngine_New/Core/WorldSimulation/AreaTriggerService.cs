@@ -101,7 +101,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
         public bool BeginEvent(StaticDynel owner, Player user, EventType eventType, SpellCriteria? criteria = null)
         {
             if (_disposed || !IsCurrent(owner) || !IsCurrent(user) || !IsUseEnabled(owner)
-                || user.Session?.State != SessionState.InPlay)
+                || user.Session is not { State: SessionState.InPlay } session || !ReferenceEquals(session.Player, user))
                 return false;
 
             if (eventType == EventType.OnEnter
@@ -109,7 +109,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 return false;
 
             ObjectRuntime runtime = Get(owner);
-            var context = new AreaTriggerContext(owner, user, user, user, user.Session)
+            var context = new AreaTriggerContext(owner, user, user, user, session)
             {
                 SourceDoorInstance = criteria?.SourceDoorInstance ?? 0
             };
@@ -484,7 +484,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
             // Static world actions above remain valid after the user leaves. Feedback and ordinary
             // player effects require the exact original session, never a replacement login.
-            if (context.Owner is StaticDynel owner && context.HasCurrentInvoker)
+            if (target is Character && context.Owner is StaticDynel owner && context.HasCurrentInvoker)
                 return owner.Template.ExecuteStaticSpell(row, context.Invoker!,
                     new SpellCriteria { TriggerContext = context, SourceDoorInstance = context.SourceDoorInstance },
                     requirementsAlreadyChecked: true);

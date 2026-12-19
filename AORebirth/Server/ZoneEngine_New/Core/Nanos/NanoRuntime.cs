@@ -820,7 +820,7 @@ namespace ZoneEngine_New.Core.Nanos
             Action<IReadOnlyList<ActiveNanoRecord>>? persistAdmission = null,
             bool paidServiceHeal = false)
         {
-            if (!Buff.CanBindScaled(spell, target))
+            if (!spell.CanBindUseRequirements(target, source))
                 return false;
             bool isHostileApplication = spell.IsHostile && !beneficialApplication;
             if (!gmApply)

@@ -81,7 +81,12 @@ namespace ZoneEngine_New.Tests
                 ]));
             NpcCharacter attacker = Attacker(items);
             attacker.Stats.Set(CharacterStat.MaxNCU, 60);
-            Player target = WatchedPlayer(2, maxNcu: 60);
+            using var world = new TriggerTestWorld(items: items);
+            attacker.Playfield = world.Playfield;
+            world.Registry.Register(attacker);
+            Player target = world.Second;
+            target.Stats.Set(CharacterStat.MaxNCU, 60);
+            attacker.SetFightingTarget(target.Identity);
 
             Assert.IsTrue(Swing(attacker, target, items, roll: 6, applyOn: ItemTarget.Fightingtarget, nanoId: nanoId, chance: 5));
             Assert.IsFalse(attacker.TryGetBuff(nanoId, out _));
@@ -91,10 +96,12 @@ namespace ZoneEngine_New.Tests
             Assert.IsTrue(attacker.TryGetBuff(nanoId, out Buff? buff));
             Assert.AreEqual(attacker.Identity, buff!.Source);
             Assert.IsFalse(target.TryGetBuff(nanoId, out _));
+            world.OnTick(() => world.Playfield.RebasePendingStats(attacker));
             Assert.AreEqual(offense, attacker.Stats.GetOrZero(CharacterStat.AMSModifier));
             Assert.AreEqual(0, target.Stats.GetOrZero(CharacterStat.AMSModifier));
 
             NanoRuntime.Tick(attacker, buff.ExpiresAtUtc);
+            world.OnTick(() => world.Playfield.RebasePendingStats(attacker));
             Assert.IsFalse(attacker.TryGetBuff(nanoId, out _));
             Assert.AreEqual(0, attacker.Stats.GetOrZero(CharacterStat.AMSModifier));
         }
@@ -157,6 +164,8 @@ namespace ZoneEngine_New.Tests
             var catalog = new ItemTemplateCatalog(
                 new StubGameData(HashItemCatalog.Parse("{}"), rootPath: GameDataPaths.ResolveRuntimeRoot()), new StubLogger());
             var items = new ItemBuilder(catalog, new StubLogger());
+            using var world = new TriggerTestWorld(items: items);
+            ((StubGameData)world.Playfield.GetRequiredService<IGameData>()).AllowMissingXpLevels = true;
             for (int id = 288283; id <= 288298; id++)
             {
                 ItemTemplate weapon = items.CreateTemplate(id, id, quality: 1);
@@ -173,12 +182,19 @@ namespace ZoneEngine_New.Tests
                     Assert.AreEqual(5, chance);
                 }
 
-                Player attacker = WatchedPlayer(id, maxNcu: 60);
-                var opponent = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = id + 100 }, items);
+                Player attacker = world.AddPlayer(id);
+                attacker.Stats.Set(CharacterStat.MaxNCU, 60);
+                var opponent = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = id + 100 }, items)
+                {
+                    Playfield = world.Playfield
+                };
+                world.Registry.Register(opponent);
+                attacker.SetFightingTarget(opponent.Identity);
                 Assert.IsTrue(weapon.ExecuteSpells(EventType.OnHit, opponent, new StubInventoryRepository(), items,
                     new SpellCriteria { NextRoll = () => 5 }, source: attacker));
                 Assert.IsTrue(attacker.TryGetBuff(250472, out Buff? glory));
                 Assert.AreEqual(attacker.Identity, glory!.Source);
+                world.PublishPendingStats(attacker);
                 Assert.AreEqual(42, attacker.Stats.GetOrZero(CharacterStat.AMSModifier));
                 Assert.AreEqual(0, opponent.Stats.GetOrZero(CharacterStat.AMSModifier));
                 Assert.IsFalse(opponent.TryGetBuff(250469, out _));

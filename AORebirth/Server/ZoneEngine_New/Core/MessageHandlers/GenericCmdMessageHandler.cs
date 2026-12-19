@@ -483,9 +483,8 @@ namespace ZoneEngine_New.Core.MessageHandlers
             ItemTemplate? template = null;
             if (playfield.GetRequiredService<DynelRegistry>().TryGet(target, out Dynel? dynel) && dynel is StaticDynel staticDynel)
             {
-                if (staticDynel.Playfield == null
-                    || player.Playfield == null
-                    || staticDynel.Playfield.Identity.Instance != player.Playfield.Identity.Instance
+                if (!ReferenceEquals(staticDynel.Playfield, playfield)
+                    || !ReferenceEquals(player.Playfield, playfield)
                     || staticDynel.GetEdgeDistanceTo(player) > LootableDynel.OpenRange)
                     return null;
 

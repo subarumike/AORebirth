@@ -97,7 +97,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.Text:
                     // The text goes to whoever the function names: a perk attack's Wearer text ("You successfully
                     // perform ...") belongs to the attacker, not the target it hit.
-                    return ResolveApplyOn(target, source, spell) is not Player textPlayer || SystemText(textPlayer, spell);
+                    return target is not Player textPlayer || SystemText(textPlayer, spell);
                 case FunctionType.SaveChar:
                     // Insurance terminal (ICC Cell Structure Scanner 300813 and the like): fee, save point, XP saved.
                     return (source as Player ?? target as Player) is Player saver && saver.InsuranceSave();
@@ -105,11 +105,11 @@ namespace ZoneEngine_New.Core.Inventory
                     // Free save on the spot (Redeemed Tree of Life 227385 OnTargetInVicinity): no fee.
                     return (target as Player ?? source as Player) is Player herePlayer && herePlayer.SaveHere();
                 case FunctionType.LockSkill:
-                    return LockSkill(target, source, spell);
+                    return LockSkill(target, spell);
                 case FunctionType.TimedEffect:
-                    return TimedEffect(templateId, target, source, spell);
+                    return TimedEffect(templateId, target, spell);
                 case FunctionType.LockPerk:
-                    return LockPerk(target, source, spell);
+                    return LockPerk(target, spell);
                 case FunctionType.ResetAllPerks:
                     // Perk Reset Item 281017 (Perk-Reset Service Provider): every perk but research goes back.
                     if (target is not Player resetPlayer)
@@ -146,7 +146,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.NpcCastNanoIfPossibleOnFightTarget:
                     return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository, effectUtc);
                 case FunctionType.CastChance:
-                    return CastChance(target, source, spell, items, inventoryRepository, criteria, weaponHit);
+                    return CastChance(target, source, spell, items, inventoryRepository, criteria, weaponHit, effectUtc);
                 case FunctionType.AddOffProc:
                 case FunctionType.AddDefProc:
                     // Registrations, not effects: ProcRules reads them from the buff, worn item or weapon on each
@@ -407,7 +407,8 @@ namespace ZoneEngine_New.Core.Inventory
             IItemBuilder items,
             IInventoryRepository inventory,
             SpellCriteria? criteria,
-            bool weaponHit)
+            bool weaponHit,
+            DateTime? effectUtc)
         {
             if (!spell.TryReadInt(0, out int nanoId) || nanoId <= 0)
                 return false;
@@ -425,35 +426,14 @@ namespace ZoneEngine_New.Core.Inventory
                 return true;
 
             Character caster = source ?? target;
-            Character recipient = ResolveApplyOn(target, source, spell);
             return NanoRuntime.TryApplyImmediate(
                 caster,
-                recipient,
+                target,
                 nanoId,
                 items,
                 inventory,
-                DateTime.UtcNow,
+                effectUtc ?? DateTime.UtcNow,
                 weaponProc: weaponHit && spell.Target == (int)ItemTarget.Fightingtarget);
-        }
-
-        /// <summary>
-        /// Character a function's ApplyOn names: User / Wearer / Self is whoever used the item or cast
-        /// the nano, Target is the event target.
-        /// </summary>
-        internal static Character ResolveApplyOn(Character eventTarget, Character? source, ItemSpell spell)
-        {
-            switch ((ItemTarget)spell.Target)
-            {
-                case ItemTarget.User:
-                case ItemTarget.Wearer:
-                case ItemTarget.Self:
-                    return source ?? eventTarget;
-                case ItemTarget.Fightingtarget:
-                    Character? fighting = source?.TryResolveFightingTarget();
-                    return fighting ?? eventTarget;
-                default:
-                    return eventTarget;
-            }
         }
 
         /// <summary>
@@ -582,7 +562,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// (Computer Literacy Tutoring Device 55686: [161, 50, 12000] = +50 Computer Literacy for 2 minutes). Not
         /// saved: a logout ends it.
         /// </summary>
-        static bool TimedEffect(int templateId, Character target, Character? source, ItemSpell spell)
+        static bool TimedEffect(int templateId, Character target, ItemSpell spell)
         {
             if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int amount)
                 || !spell.TryReadInt(2, out int durationCentiseconds) || durationCentiseconds <= 0 || amount == 0)
@@ -592,7 +572,7 @@ namespace ZoneEngine_New.Core.Inventory
             if (stat is CharacterStat.Health or CharacterStat.Cash)
                 return false;
 
-            ResolveApplyOn(target, source, spell).AddTimedEffect(
+            target.AddTimedEffect(
                 templateId, stat, amount, DateTime.UtcNow.AddMilliseconds(durationCentiseconds * 10.0));
             return true;
         }
@@ -604,17 +584,16 @@ namespace ZoneEngine_New.Core.Inventory
             return spell.TryReadInt(0, out statId) && spell.TryReadInt(1, out durationSeconds);
         }
 
-        static bool LockSkill(Character target, Character? source, ItemSpell spell)
+        static bool LockSkill(Character target, ItemSpell spell)
         {
             if (!TryReadSkillLock(spell, out int statId, out int durationSeconds))
                 return false;
 
-            Character locked = ResolveApplyOn(target, source, spell);
-            int seconds = locked.LockSkill(statId, durationSeconds, DateTime.UtcNow);
+            int seconds = target.LockSkill(statId, durationSeconds, DateTime.UtcNow);
 
             // Health and Nano Stim LockSkill [123, 40] shows as SpecialUsed, then SpecialAvailable when it runs out.
             // The client scales the duration by SkillLockModifier itself: it is told the scripted one.
-            if (locked is Player player)
+            if (target is Player player)
                 player.ShowSkillLock(statId, durationSeconds, seconds);
 
             return true;
@@ -630,12 +609,12 @@ namespace ZoneEngine_New.Core.Inventory
             return spell.TryReadInt(1, out perkId) && spell.TryReadInt(2, out durationSeconds);
         }
 
-        static bool LockPerk(Character target, Character? source, ItemSpell spell)
+        static bool LockPerk(Character target, ItemSpell spell)
         {
             if (!TryReadPerkLock(spell, out int perkId, out int durationSeconds))
                 return false;
 
-            if (ResolveApplyOn(target, source, spell) is Player player)
+            if (target is Player player)
                 player.LockPerk(perkId, durationSeconds, DateTime.UtcNow);
             return true;
         }
