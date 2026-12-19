@@ -44,6 +44,8 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>Source mob template when this NPC was spawned from GameData mob templates.</summary>
         public MobTemplate? MobTemplate { get; set; }
 
+        internal DateTime? ExpiresAtUtc { get; set; }
+
         /// <summary>Granted only by an accepted runtime combat adapter, never by a template or name.</summary>
         public virtual bool AcceptsPlayerCombatNanos => false;
         /// <summary>Interpolated worn items and expanded monster weapons. Capacity 50.</summary>

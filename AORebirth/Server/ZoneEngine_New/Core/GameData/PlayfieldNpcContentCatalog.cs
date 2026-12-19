@@ -24,6 +24,7 @@ public sealed class PlayfieldNpcContentCatalog
     public HashSpawnDeathSpawnDefinition[] DeathSpawns { get; set; } = [];
     public EquipmentDeathActionDefinition[] EquipmentDeathActions { get; set; } = [];
     public QuestEncounterDefinition[] QuestEncounters { get; set; } = [];
+    public SelectedSummonSite[] SelectedSummons { get; set; } = [];
 
     public static PlayfieldNpcContentCatalog Load(string root, int playfieldId)
     {
@@ -45,7 +46,7 @@ public sealed class PlayfieldNpcContentCatalog
     public void Validate(int expectedPlayfieldId)
     {
         if (SchemaVersion != 1 || PlayfieldId != expectedPlayfieldId || Npcs == null || StandaloneShops == null
-            || DeathSpawns == null || EquipmentDeathActions == null || QuestEncounters == null)
+            || DeathSpawns == null || EquipmentDeathActions == null || QuestEncounters == null || SelectedSummons == null)
             throw new InvalidDataException("Unsupported or incomplete playfield NPC content document.");
 
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -89,6 +90,17 @@ public sealed class PlayfieldNpcContentCatalog
         {
             if (encounter == null || !encounter.IsValid() || !encounters.Add(encounter.Key))
                 throw new InvalidDataException($"Invalid or duplicate quest encounter in playfield {PlayfieldId}.");
+        }
+
+        var summonTargets = new HashSet<int>();
+        foreach (SelectedSummonSite site in SelectedSummons)
+        {
+            if (site == null || site.TargetTemplateId <= 0 || !summonTargets.Add(site.TargetTemplateId)
+                || string.IsNullOrWhiteSpace(site.PlacementHash) || !site.PlacementHash.All(char.IsAsciiLetterOrDigit)
+                || !float.IsFinite(site.UseRange) || site.UseRange <= 0
+                || site.Position is not { Length: 3 } || site.Position.Any(v => !float.IsFinite(v))
+                || site.FacingDegrees is < 0 or > 360 || string.IsNullOrWhiteSpace(site.Provenance))
+                throw new InvalidDataException($"Invalid or duplicate selected summon site in playfield {PlayfieldId}.");
         }
 
         var spawnPoints = new HashSet<string>(StringComparer.Ordinal);
@@ -140,6 +152,17 @@ public sealed class PlayfieldNpcContentCatalog
             || row.LowId <= 0 || row.HighId <= 0 || row.Quality <= 0 || row.ServiceNanoId < 0
             || row.CrystalNanoId is <= 0 || row.MinimumRecipientLevel is <= 0
             || (row.ServiceNanoId == 0 && (row.CrystalNanoId.HasValue || row.MinimumRecipientLevel.HasValue))).Any();
+}
+
+/// <summary>One placed target and its combat landing for native selected-object summon programs.</summary>
+public sealed record SelectedSummonSite
+{
+    public required int TargetTemplateId { get; init; }
+    public required string PlacementHash { get; init; }
+    public required float UseRange { get; init; }
+    public required float[] Position { get; init; }
+    public required int FacingDegrees { get; init; }
+    public required string Provenance { get; init; }
 }
 
 /// <summary>Enables the equipped termination program for one placed NPC leaf in this playfield.</summary>

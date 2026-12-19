@@ -4328968,7 +4328968,32 @@
           ]
         ],
         "Level": 300,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 100,
+            "Hash": "RSOM",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "V67W",
+            "LevelMod": 25,
+            "Repeats": 2
+          },
+          {
+            "Chance": 50,
+            "Hash": "R30E",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 25,
+            "Hash": "CRMR",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Sister Merciless",
         "Stats": {
           "0": 2,

@@ -193,6 +193,33 @@ namespace ZoneEngine_New.Core.Inventory
             => player.Inventory.Overflow.Content.Count < OverflowGrants.Capacity(player)
                 ? player.Inventory.Overflow.FindFreeSlot() : -1;
 
+        /// <summary>Retires one exact, non-stackable activation item before publishing its prepared world action.</summary>
+        internal bool TryConsumeUsedItem(Player player, Identity slot, Item source, Func<bool> canPublish, Action publish)
+        {
+            if (slot.Type is not (IdentityType.Inventory or IdentityType.Backpack) || source.StackCount != 1
+                || !TryResolveStackSlot(player, slot, out Container page, out int placement, out Item current)
+                || !ReferenceEquals(current, source))
+                return false;
+
+            int instance = source.InstanceId;
+            var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
+            ItemInstanceRecord[] expected = source.IsPersisted ? [source.ToRecord(page.Identity, placement, 1)] : [];
+            return TryCommit(player, [new InventoryRowChange(source, graveyard, instance, 1, Retired: true)],
+                () => IsCurrent(page, placement, source, instance) && source.StackCount == 1 && canPublish(),
+                () =>
+                {
+                    if (!ReferenceEquals(page.Remove(placement), source))
+                        throw new InvalidOperationException("Validated activation item changed.");
+                    source.StackCount = 0;
+                    publish();
+                    player.Session?.Send(new CharacterActionMessage
+                    {
+                        Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = slot
+                    });
+                    ModuleHooks.ItemMoved(player, source, ItemPlaces.Of(page), ModuleHooks.Place(ItemPlaceKind.Destroyed), 1);
+                }, expectedSources: expected);
+        }
+
         static int FindExchangeRewardSlot(Container main, Container source, int sourceSlot)
         {
             // AddTemplate lands in the client's first free main slot. Removing the source can free that slot.
