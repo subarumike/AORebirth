@@ -695223,5 +695223,55 @@
     },
     "ZSCPO": {
         "Templates": [244650]
+    },
+  "ADSLUT": {
+    "Children": [
+      "DIAM",
+      "EMER",
+      "SARU",
+      "SAPP",
+      "UAMA",
+      "ADSLBN",
+      "HOOA",
+      "PTOY",
+      "XAFU",
+      "ADSLSH",
+      "ADSLBT",
+      "CAOP"
+    ]
+  },
+  "ADSLBN": {
+    "Templates": [
+      229943
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
     }
+  },
+  "ADSLSH": {
+    "Templates": [
+      226018,
+      226019
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
+    }
+  },
+  "ADSLBT": {
+    "Templates": [
+      226020,
+      226021
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
+    }
+  },
+  "ABMEDV": {
+    "Children": [
+      "IIAN",
+      "IIAC",
+      "EMAN",
+      "AEDM"
+    ]
+  }
 }

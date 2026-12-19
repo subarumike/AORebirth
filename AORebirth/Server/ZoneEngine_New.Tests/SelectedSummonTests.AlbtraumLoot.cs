@@ -22,6 +22,7 @@ public sealed partial class SelectedSummonTests
     const int LootSeed = 170250;
     const int LootSampleSize = 250_000;
     static readonly int[] XanCrystals = [267799, 267800, 267880, 267892, 267904];
+    static readonly int[] MinibossDeviceItems = [267735, 267748, 267709, 267725];
 
     [TestMethod]
     [DataRow("VOHR", 260)]
@@ -40,7 +41,7 @@ public sealed partial class SelectedSummonTests
         var equipment = npc.Equipment.Content.Values.ToArray();
         var prior = data.LoadedHashItems;
         var rolls = new Random(LootSeed);
-        var drops = new List<(int LowId, int HighId, int Quality)>(Corpse.LootCapacity);
+        var drops = new List<LootableDynel.RolledLoot>(Corpse.LootCapacity);
         var countByItem = new SortedDictionary<(int, int, int), (int Kills, int Copies, int MaxPerKill)>();
         var copiesOnKill = new Dictionary<(int, int, int), int>();
         var corpseSizes = new int[Corpse.LootCapacity + 1];
@@ -53,14 +54,14 @@ public sealed partial class SelectedSummonTests
             {
                 drops.Clear();
                 copiesOnKill.Clear();
-                EquipmentLoot.Roll(equipment, minter, Corpse.LootCapacity, 25, drops, npc.SharesEquipmentLootQuality, rolls);
-                LootableDynel.RollItemTable(npc.MobTemplate!.ItemTable, level, minter, Corpse.LootCapacity - drops.Count,
-                    25, drops, rolls);
+                LootableDynel.RollLoot(npc.MobTemplate!.ItemTable, npc.CarriedLoot, equipment, npc.SharesEquipmentLootQuality,
+                    level, minter, Corpse.LootCapacity, 25, drops, rolls);
 
                 corpseSizes[drops.Count]++;
                 int crystals = 0;
-                foreach (var item in drops)
+                foreach (var drop in drops)
                 {
+                    var item = (drop.LowId, drop.HighId, drop.Quality);
                     copiesOnKill[item] = copiesOnKill.GetValueOrDefault(item) + 1;
                     if (Array.IndexOf(XanCrystals, item.LowId) >= 0)
                         crystals++;
@@ -105,6 +106,7 @@ public sealed partial class SelectedSummonTests
                 Check(267701, 0.04);
                 Check(267713, 0.04);
                 Check(267737, 0.02);
+                CheckDevices(0.02);
                 break;
             case "ABWD":
                 Component(260526);
@@ -113,6 +115,7 @@ public sealed partial class SelectedSummonTests
                 Check(267704, 0.04);
                 Check(267710, 0.04);
                 Check(267794, 0.002);
+                CheckDevices(0.002);
                 break;
             case "ABOH":
                 Component(260527);
@@ -120,6 +123,7 @@ public sealed partial class SelectedSummonTests
                 Check(267880, 0.08);
                 Check(267728, 0.04);
                 Check(267794, 0.002);
+                CheckDevices(0.002);
                 break;
         }
 
@@ -134,6 +138,12 @@ public sealed partial class SelectedSummonTests
         {
             Assert.AreEqual((LootSampleSize, 4 * LootSampleSize, 4), countByItem.GetValueOrDefault((id, id, 1)));
             Assert.AreEqual(0, corpseSizes[0]);
+        }
+
+        void CheckDevices(double rate)
+        {
+            foreach (int id in MinibossDeviceItems)
+                Check(id, rate);
         }
     }
 
@@ -176,6 +186,34 @@ public sealed partial class SelectedSummonTests
             Assert.AreEqual((itemId, itemId, 250, 1, ItemSource.Loot),
                 (item.LowId, item.HighId, item.Quality, item.StackCount, item.Source));
             Console.WriteLine($"ALBTRAUM_CORPSE {hash}/{level} published and transferred {itemId}/250 to {winner.Identity.Instance}.");
+        }
+    }
+
+    [TestMethod]
+    public void AllFourMinibossDevicesReachCorpsesAndTheWinnersInventory()
+    {
+        using var world = new World();
+        Playfield field = world.CreateField(RaidPlayfieldIds.Create(4337, 0));
+        var (winner, _) = world.EnterTeam(field, 550);
+        (string Hash, int Level, int Component, int Choices, int[] Tickets)[] sources =
+        [
+            ("ABME", 280, 260525, 4, [0, 1, 2, 3]),
+            ("ABWD", 285, 260526, 5, [0, 2, 3, 4]),
+            ("ABOH", 290, 260527, 5, [0, 2, 3, 4])
+        ];
+        foreach (var (hash, level, component, choices, tickets) in sources)
+        {
+            foreach (var (id, ticket) in MinibossDeviceItems.Zip(tickets))
+            {
+                Corpse corpse = KillForLoot(world, field, winner, hash, level, new LootCategoryTicket(choices, ticket));
+                Assert.HasCount(4, corpse.Loot.EnumerateSlots().Where(entry => entry.Value.LowId == component));
+                Assert.HasCount(1, corpse.Loot.EnumerateSlots().Where(entry => MinibossDeviceItems.Contains(entry.Value.LowId)));
+                Identity slot = world.Loot(field, winner, corpse, id);
+                Assert.IsTrue(winner.Inventory.TryGetUseItem(slot, out Item reward));
+                Assert.AreEqual((id, id, 250, 1, ItemSource.Loot),
+                    (reward.LowId, reward.HighId, reward.Quality, reward.StackCount, reward.Source));
+                Console.WriteLine($"ALBTRAUM015_CORPSE {hash}/{level} id={id} ql=250 component={component} quantity=4");
+            }
         }
     }
 
