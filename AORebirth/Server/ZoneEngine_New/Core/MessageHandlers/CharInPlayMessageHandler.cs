@@ -7,6 +7,7 @@ namespace ZoneEngine_New.Core.MessageHandlers
 
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Network;
+    using ZoneEngine_New.Core.Playfield.Locality;
 
     public sealed class CharInPlayMessageHandler : IMessageHandler<CharInPlayMessage>
     {
@@ -22,24 +23,17 @@ namespace ZoneEngine_New.Core.MessageHandlers
             ArgumentNullException.ThrowIfNull(message);
             ArgumentNullException.ThrowIfNull(session);
 
-            if (session.State != SessionState.InPlay)
+            if (session.State != SessionState.InPlay || session.Player is not Player player
+                || !ReferenceEquals(player.Session, session) || message.Identity != player.Identity
+                || player.Playfield is not { } playfield || !playfield.IsAuthoritativePlayer(player)
+                || player.ClientInPlay)
                 return;
 
-            Player? player = session.Player;
-            if (player == null)
-                return;
-
-            // From here on the client's positions are its own in this zone (CharDCMoveMessageHandler).
+            // Acknowledge the controlled actor directly. Other clients get activation only
+            // from the tracked snapshot that introduced this character to that observer.
             player.MarkClientInPlay(DateTime.UtcNow);
-            if (player.Cell == null)
-                return;
-
-            player.Cell.Announce(
-                new CharInPlayMessage
-                {
-                    Identity = player.Identity,
-                    Unknown = 0x00
-                });
+            session.Send(new CharInPlayMessage { Identity = player.Identity, Unknown = 0x00 });
+            playfield.GetRequiredService<PlayfieldLocality>().AcknowledgePlayerVisibility(player, session);
         }
     }
 }

@@ -1021,9 +1021,10 @@ namespace ZoneEngine_New.Core.Playfield
             SendRetailWorldEntryReadyBlock(session, player);
             player.Inventory.ResetClientWeaponBindings(full.InventorySlots);
             session.Send(full);
-            SendRetailWorldEntryCompletion(session, player);
             player.MarkServerInPlay(DateTime.UtcNow);
+            // The receive loop may enqueue the client's acknowledgment as soon as completion is sent.
             session.State = SessionState.InPlay;
+            SendRetailWorldEntryCompletion(session, player);
             player.SendPerkActions();
 
             Metrics.TickStallWatch.Stage("arrive.teams", characterId);
@@ -1036,7 +1037,8 @@ namespace ZoneEngine_New.Core.Playfield
             TryEnsureMissionChests();
             // Visibility must activate even when journal/quest restore fails; otherwise nearby
             // hash-spawns never send SCFU and the client cannot see or tab NPCs.
-            _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player);
+            _playfield.GetRequiredService<PlayfieldLocality>()
+                .ActivatePlayerVisibility(player, awaitClientReady: command.Envelope != null);
             Metrics.TickStallWatch.Stage("arrive.content", characterId);
             _playfieldManager.WorldKillXp?.Request(player);
             TryRestorePostSpawnContent(player);
@@ -1136,9 +1138,9 @@ namespace ZoneEngine_New.Core.Playfield
             SendRetailWorldEntryReadyBlock(session, player);
             player.Inventory.ResetClientWeaponBindings(reconnectFull.InventorySlots);
             session.Send(reconnectFull);
-            SendRetailWorldEntryCompletion(session, player);
             player.MarkServerInPlay(DateTime.UtcNow);
             session.State = SessionState.InPlay;
+            SendRetailWorldEntryCompletion(session, player);
             player.SendPerkActions();
 
             _playfieldManager.Teams.AttachPlayer(player);
@@ -1152,7 +1154,7 @@ namespace ZoneEngine_New.Core.Playfield
             _playfield.GetService<Organizations.OrgMembershipService>()?.Attach(player);
             _playfield.GetService<Characters.CharacterPlayedClock>()?.Start(player.Identity.Instance, player.Name ?? string.Empty);
             TryEnsureMissionChests();
-            _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player);
+            _playfield.GetRequiredService<PlayfieldLocality>().ActivatePlayerVisibility(player, awaitClientReady: true);
             _playfieldManager.WorldKillXp?.Request(player, reconnect: true);
             TryRestorePostSpawnContent(player);
             if (freshClient)

@@ -14,6 +14,7 @@ namespace ZoneEngine_New.Core.Playfield.Locality
 
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Metrics;
+    using ZoneEngine_New.Core.Network;
 
     public sealed class PlayfieldLocality
     {
@@ -229,10 +230,16 @@ namespace ZoneEngine_New.Core.Playfield.Locality
         }
 
         public void ActivatePlayerVisibility(Player player)
+            => ActivatePlayerVisibility(player, awaitClientReady: false);
+
+        internal void ActivatePlayerVisibility(Player player, bool awaitClientReady)
         {
             ArgumentNullException.ThrowIfNull(player);
-            _visibility.ActivatePlayerVisibility(player);
+            _visibility.ActivatePlayerVisibility(player, awaitClientReady);
         }
+
+        internal void AcknowledgePlayerVisibility(Player player, IZoneSession session)
+            => _visibility.AcknowledgePlayerVisibility(player, session);
 
         public void PrimeVendingMachineVisibility(Player player)
         {
@@ -346,6 +353,7 @@ namespace ZoneEngine_New.Core.Playfield.Locality
                     _visibility.Reconcile(dynel);
             }
 
+            _visibility.CompleteExpiredPlayerVisibility();
             TickStallWatch.Stage("locality.sneak");
             TickSneakVisibility();
 
