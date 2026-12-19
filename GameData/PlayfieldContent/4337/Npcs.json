@@ -1,6 +1,16 @@
 {
   "SchemaVersion": 1,
   "PlayfieldId": 4337,
+  "SelectedSummons": [
+    {
+      "TargetTemplateId": 267791,
+      "PlacementHash": "AOOU",
+      "UseRange": 8,
+      "Position": [405.44305, 30.841757, 589.0],
+      "FacingDegrees": 180,
+      "Provenance": "The original PF4337 AOOU placement identifies the Summoning Altar. The eight-meter reach and adjacent combat landing south of the altar are provisional AORebirth values."
+    }
+  ],
   "EquipmentDeathActions": [
     {
       "SourceHash": "KGBP",

@@ -12,6 +12,7 @@ using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Mobs;
 using ZoneEngine_New.Core.Nanos;
+using ZoneEngine_New.Core.Playfield.Locality;
 
 using Vector3 = AORebirth.Core.Vector.Vector3;
 
@@ -28,14 +29,64 @@ public sealed partial class SpawnService
     private Dictionary<string, List<EncounterActor>>? _questEncounters;
 
     internal bool CanStartQuestEncounter(Player player, NpcCharacter contact, QuestEncounterDefinition definition)
-        => !_playfield.IsDisposed && !player.IsDead && !contact.IsDead
-            && ReferenceEquals(player.Playfield, _playfield) && ReferenceEquals(contact.Playfield, _playfield)
-            && RaidPlayfieldIds.TryGetResource(_playfield.Identity.Instance, out _)
-            && _gameData.GetPlayfieldMetaData(_playfield.ResourceId)?.RaidInstance?.TeamOnly == true
-            && _playfieldManager.CanReconnectToRaid(_playfield, player)
+        => IsMemberOfPrivateTeamInstance(player) && !contact.IsDead && ReferenceEquals(contact.Playfield, _playfield)
             && string.Equals(contact.SpawnHash, definition.Contact, StringComparison.Ordinal)
             && (definition.RetireSpawnHashes.Length == 0 || _playfield.GetService<HashSpawnSystem>() != null)
             && HoldsActiveQuest(player, definition.ActiveQuests);
+
+    private bool IsMemberOfPrivateTeamInstance(Player player)
+        => !_playfield.IsDisposed && !player.IsDead && ReferenceEquals(player.Playfield, _playfield)
+            && RaidPlayfieldIds.TryGetResource(_playfield.Identity.Instance, out _)
+            && _gameData.GetPlayfieldMetaData(_playfield.ResourceId)?.RaidInstance?.TeamOnly == true
+            && _playfieldManager.CanReconnectToRaid(_playfield, player);
+
+    internal SelectedSummonSite? FindSelectedSummonSite(StaticDynel target, SelectedSummonProgram program)
+        => _gameData.GetPlayfieldNpcs(_playfield.ResourceId).SelectedSummons
+            .FirstOrDefault(site => site.TargetTemplateId == target.Template.Id && site.TargetTemplateId == program.TargetTemplateId);
+
+    internal bool CanUseSelectedSummon(Player player, StaticDynel target, SelectedSummonSite site)
+        => IsMemberOfPrivateTeamInstance(player) && ReferenceEquals(target.Playfield, _playfield)
+            && player.Target == target.Identity && _registry.TryGet(target.Identity, out var current) && ReferenceEquals(current, target)
+            && _playfield.GetService<HashSpawnSystem>() is { } population && population.TryGetSpawnPoint(target, out var placement)
+            && placement.HashText == site.PlacementHash
+            && _playfield.GetRequiredService<PlayfieldLocality>().IsVisibleTo(target, player)
+            && target.GetEdgeDistanceTo(player) <= site.UseRange && player.HasLineOfSightTo(target);
+
+    internal bool TrySummonFromSelectedObject(Player player, Identity slot, Item item, StaticDynel target,
+        SelectedSummonSite site, SelectedSummonProgram program)
+    {
+        _playfield.RequireTick();
+        if (!CanUseSelectedSummon(player, target, site)
+            || !_gameData.TryResolveMobTemplate(program.Hash, program.Level, out MobTemplate template)
+            || !NpcTemplateValidation.CanSpawn(template) || template.Has(NpcFeature.NoCombat))
+            return false;
+
+        var position = new Vector3(site.Position[0], site.Position[1], site.Position[2]);
+        if (!_playfield.TrySnapFeetToFloor(position, out var grounded))
+            return false;
+
+        NpcCharacter npc;
+        NpcContentBinding? shopBinding;
+        try
+        {
+            npc = PrepareMob(template, grounded, out shopBinding, SpawnHeading.FromFacingDegrees(site.FacingDegrees),
+                program.Level, SpawnSource.QuestEncounter, program.Hash);
+            npc.ExpiresAtUtc = WorldItemUtcNow.AddSeconds(program.LifetimeSeconds);
+        }
+        catch (Exception exception)
+        {
+            _logger.Error(exception, "Selected summon could not be prepared: " + program.Hash);
+            return false;
+        }
+
+        return _playfield.GetRequiredService<InventoryActionService>().TryConsumeUsedItem(player, slot, item,
+            () => CanUseSelectedSummon(player, target, site),
+            () =>
+            {
+                PublishMob(npc, grounded, shopBinding);
+                item.AnnounceUsed(player, slot, target);
+            });
+    }
 
     private static bool HoldsActiveQuest(Player player, string[] quests)
         => player.QuestLog is { } journal

@@ -290,7 +290,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// Unknown3/Unknown4. The self-use Health and Nano Stim capture 2026-10-02T15:43:13Z has the same layout.
         /// The client plays the item's use effect (its GfxEffect) from this announcement.
         /// </summary>
-        void AnnounceUsed(Player player, Identity slotIdentity, Character target)
+        internal void AnnounceUsed(Player player, Identity slotIdentity, Dynel target)
         {
             var used = new TemplateActionMessage
             {

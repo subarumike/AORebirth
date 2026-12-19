@@ -133,7 +133,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.TeleportProxy2:
                     return target is Player proxyPlayer && TeleportProxy2(proxyPlayer, spell);
                 case FunctionType.SpawnMonster2:
-                    return SpawnMonster2(target, spell);
+                    return SpawnMonster2(target, source, spell);
                 case FunctionType.SummonPet:
                     return SummonPet(target, spell, sourceTemplate);
                 case FunctionType.DestroyItem:
@@ -1478,7 +1478,7 @@ namespace ZoneEngine_New.Core.Inventory
                 .Summon(target, hash, level, duration, summonRequirements) != null;
         }
 
-        static bool SpawnMonster2(Character target, ItemSpell spell)
+        static bool SpawnMonster2(Character target, Character? source, ItemSpell spell)
         {
             Playfield? playfield = target.Playfield;
             if (playfield == null)
@@ -1495,12 +1495,19 @@ namespace ZoneEngine_New.Core.Inventory
 
             try
             {
-                IReadOnlyList<NpcCharacter> spawned = playfield.GetRequiredService<SpawnService>().SpawnBranches(
+                var spawns = playfield.GetRequiredService<SpawnService>();
+                // A temporary encounter's native successor must not outlive either TimeExist or its encounter.
+                // Other callers retain their existing SpawnMonster2 lifetime and ownership.
+                DateTime? expires = source is NpcCharacter { ExpiresAtUtc: { } parentExpiry }
+                    && spell.TryReadInt(2, out int lifetime) && lifetime > 0
+                    ? spawns.ChildSummonExpiry(parentExpiry, lifetime) : null;
+                IReadOnlyList<NpcCharacter> spawned = spawns.SpawnBranches(
                     hash,
                     target.Position,
                     target.Rotation,
                     level,
-                    SpawnSource.Summoned);
+                    SpawnSource.Summoned,
+                    configure: expires is { } until ? npc => npc.ExpiresAtUtc = until : null);
                 return spawned.Count > 0;
             }
             catch (Exception exception) when (exception is KeyNotFoundException

@@ -669,24 +669,22 @@ namespace ZoneEngine_New.Core.Commands
             int variance = npc.Playfield?.GetService<Configuration.GameplaySettings>()?.Loot.QualityVariancePercent
                 ?? new Configuration.GameplayLoot().QualityVariancePercent;
             var drops = new Dictionary<(int LowId, int HighId, int Quality), int>();
-            var rolled = new List<(int LowId, int HighId, int Quality)>();
-            var carried = npc.CarriedLoot.Select(item => (item.LowId, item.HighId, item.Quality)).ToArray();
-            bool shareScalingQuality = npc.SharesEquipmentLootQuality;
+            var rolled = new List<LootableDynel.RolledLoot>();
             int emptyCorpses = 0;
             int totalItems = 0;
             for (int roll = 0; roll < rolls; roll++)
             {
                 rolled.Clear();
-                rolled.AddRange(carried);
-                // Match corpse order and remaining capacity: carried items, equipment, then the item table.
-                EquipmentLoot.Roll(npc.Equipment.Content.Values, _minter, Corpse.LootCapacity - rolled.Count, variance, rolled,
-                    shareScalingQuality);
-                LootableDynel.RollItemTable(template.ItemTable, level, _minter, Corpse.LootCapacity - rolled.Count, variance, rolled);
+                LootableDynel.RollLoot(template.ItemTable, npc.CarriedLoot, npc.Equipment.Content.Values,
+                    npc.SharesEquipmentLootQuality, level, _minter, Corpse.LootCapacity, variance, rolled, Random.Shared);
                 if (rolled.Count == 0)
                     emptyCorpses++;
                 totalItems += rolled.Count;
-                foreach ((int LowId, int HighId, int Quality) item in rolled)
+                foreach (var drop in rolled)
+                {
+                    var item = (drop.LowId, drop.HighId, drop.Quality);
                     drops[item] = drops.GetValueOrDefault(item) + 1;
+                }
             }
 
             var rows = new List<string>

@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.GameData
     using System;
     using System.Collections.Generic;
     using System.Collections.Immutable;
+    using System.IO;
     using System.Linq;
     using System.Text.Json;
     using System.Text.Json.Serialization;
@@ -10,6 +11,8 @@ namespace ZoneEngine_New.Core.GameData
     using SmokeLounge.AOtomation.Messaging.GameData;
 
     using ZoneEngine_New.Core.Mobs;
+    using ZoneEngine_New.Core.Entities;
+    using ZoneEngine_New.Core.Inventory;
 
     /// <summary>
     /// NpcTemplates.json can define a spawnable NPC, a family, or an established identity awaiting a spawn profile.
@@ -136,6 +139,8 @@ namespace ZoneEngine_New.Core.GameData
 
                 if (bands.Any(band => band == null || band.Meshes?.Any(mesh => mesh == null) == true))
                     throw new JsonException("Invalid level band or mesh in NPC template " + hash);
+                foreach (NpcLevelBand band in bands)
+                    ValidateDistinctLoot(hash, band);
                 Array.Sort(bands, static (left, right) => left.Level.CompareTo(right.Level));
                 leaves[hash] = new NpcLeaf(hash, bands);
             }
@@ -164,6 +169,39 @@ namespace ZoneEngine_New.Core.GameData
                 return true;
 
             return CanUseFallback(hash);
+        }
+
+        static void ValidateDistinctLoot(string hash, NpcLevelBand band)
+        {
+            int remaining = Corpse.LootCapacity;
+            HashSet<int>? identities = null;
+            foreach (MobItemTableEntry row in band.LootTable ?? [])
+            {
+                if (row == null || row.DistinctItems.IsDefault)
+                    continue;
+                if (!string.IsNullOrEmpty(row.Hash) || row.LevelMod != 0 || row.Chance != 100
+                    || row.Repeats < 1 || row.Repeats > row.DistinctItems.Length || row.Repeats > remaining)
+                    throw new JsonException($"NPC '{hash}' at level {band.Level} has an invalid distinct loot quantity or selection policy.");
+                remaining -= row.Repeats;
+                identities ??= new HashSet<int>();
+                foreach (DistinctLootItem item in row.DistinctItems)
+                    if (item.TemplateId <= 0 || item.Weight <= 0 || !identities.Add(item.TemplateId))
+                        throw new JsonException($"NPC '{hash}' at level {band.Level} has an invalid or overlapping distinct loot item {item.TemplateId}.");
+            }
+        }
+
+        internal void ValidateDistinctLootReferences(IItemTemplateCatalog items)
+        {
+            foreach (NpcLeaf leaf in _leaves.Values)
+                foreach (NpcLevelBand band in leaf.Bands)
+                    foreach (MobItemTableEntry row in band.LootTable ?? [])
+                    {
+                        if (row == null || row.DistinctItems.IsDefault)
+                            continue;
+                        foreach (DistinctLootItem candidate in row.DistinctItems)
+                            if (!items.TryGet(candidate.TemplateId, out var item) || item.Quality <= 0)
+                                throw new InvalidDataException($"NPC '{leaf.Hash}' at level {band.Level} has an unknown distinct loot template {candidate.TemplateId}.");
+                    }
         }
 
         /// <summary>True when <paramref name="hash"/> resolves to an authored template, ignoring the placeholder fallback.</summary>
@@ -633,7 +671,8 @@ namespace ZoneEngine_New.Core.GameData
                         Hash = entry.Hash,
                         Repeats = entry.Repeats,
                         Chance = entry.Chance,
-                        LevelMod = entry.LevelMod
+                        LevelMod = entry.LevelMod,
+                        DistinctItems = entry.DistinctItems
                     });
             }
 

@@ -2237,7 +2237,9 @@
       ],
       "radius": 0,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "npcTemplateHash": "PAZO",
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 3,
@@ -4557,7 +4559,9 @@
       ],
       "radius": 0,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "npcTemplateHash": "PNZO",
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4584,7 +4588,9 @@
       ],
       "radius": 0,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "npcTemplateHash": "PAZD",
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,
@@ -4611,7 +4617,9 @@
       ],
       "radius": 0,
       "additionalPoints": [],
-      "extensions": null
+      "extensions": null,
+      "npcTemplateHash": "PNZD",
+      "suppressRespawnAfterEncounterProgress": true
     },
     {
       "districtIndex": 4,

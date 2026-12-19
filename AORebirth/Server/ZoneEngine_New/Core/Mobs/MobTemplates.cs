@@ -1,9 +1,13 @@
 namespace ZoneEngine_New.Core.Mobs
 {
     using System.Collections.Generic;
+    using System.Collections.Immutable;
     using System.Text.Json;
+    using System.Text.Json.Serialization;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
+
+    public readonly record struct DistinctLootItem(int TemplateId, int Weight);
 
     public sealed class MobItemTableEntry
     {
@@ -14,6 +18,10 @@ namespace ZoneEngine_New.Core.Mobs
         public int Chance { get; set; }
 
         public int LevelMod { get; set; }
+
+        /// <summary>Fixed item templates drawn without replacement. Repeats is the guaranteed quantity.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public ImmutableArray<DistinctLootItem> DistinctItems { get; set; }
     }
 
     /// <summary>

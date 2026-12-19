@@ -562,7 +562,10 @@ namespace ZoneEngine_New.Core.GameData
                 loaded.RuleFeatures = hash =>
                     Mobs.MonsterCombatRulesCatalog.For(rulesRoot).TryGet(hash, out Mobs.MonsterCombatRules rules) ? rules.Features : null;
                 if (items != null)
+                {
+                    loaded.ValidateDistinctLootReferences(items);
                     MonsterCombatRulesCatalog.For(rulesRoot).ValidateEncounterReferences(items, this, loaded);
+                }
                 _npcTemplates = loaded;
                 _logger.Info(
                     string.Format(

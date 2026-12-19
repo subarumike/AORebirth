@@ -75,9 +75,11 @@ namespace ZoneEngine_New.Core.Entities
 
         protected bool ShareScalingEquipmentQuality { get; set; }
 
+        internal readonly record struct RolledLoot(int LowId, int HighId, int Quality, Item? Carried = null);
+
         /// <summary>
-        /// Places <see cref="CarriedItems"/>, then rolls what <see cref="LootEquipment"/> spawns and <see cref="ItemTable"/>
-        /// against the loot catalog into the remaining <see cref="Loot"/> slots. Each rolled item gets a unique in-memory
+        /// Resolves carried items, equipment and the authored item table into the loot container. Explicit distinct
+        /// allocations reserve space before other rolls. Each rolled item gets a unique in-memory
         /// <see cref="Item.InstanceId"/> (no DB write). Persistence happens on loot via MarkDirty / flush.
         /// </summary>
         public void ResolveLoot(HashItemMinter minter, int qualityVariancePercent, Func<int, int, int, Item>? buildUnpersisted = null)
@@ -87,32 +89,58 @@ namespace ZoneEngine_New.Core.Entities
             Func<int, int, int, Item>? buildUnpersisted, Random random)
         {
             ArgumentNullException.ThrowIfNull(minter);
-
-            int slot = 0;
-            if (CarriedItems != null)
+            var loot = new List<RolledLoot>(Loot.Capacity);
+            RollLoot(ItemTable, CarriedItems, LootEquipment, ShareScalingEquipmentQuality, LootLevel,
+                minter, Loot.Capacity, qualityVariancePercent, loot, random);
+            for (int i = 0; i < loot.Count; i++)
             {
-                foreach (Item carried in CarriedItems)
-                {
-                    if (slot >= Loot.Capacity || !Loot.Add(slot, carried))
-                        return;
-                    slot++;
-                }
-            }
-
-            var rolled = new List<(int LowId, int HighId, int Quality)>();
-            if (LootEquipment != null)
-                EquipmentLoot.Roll(LootEquipment, minter, Loot.Capacity - slot, qualityVariancePercent, rolled,
-                    ShareScalingEquipmentQuality, random);
-            RollItemTable(ItemTable, LootLevel, minter, Loot.Capacity - slot - rolled.Count, qualityVariancePercent, rolled, random);
-            for (int i = 0; i < rolled.Count; i++, slot++)
-            {
-                (int lowId, int highId, int quality) = rolled[i];
-                Item item = buildUnpersisted?.Invoke(lowId, highId, quality)
-                    ?? minter.CreateWithNewInstance(lowId, highId, quality, ItemSource.Loot);
-                if (!Loot.Add(slot, item))
+                RolledLoot drop = loot[i];
+                Item item = drop.Carried ?? (buildUnpersisted?.Invoke(drop.LowId, drop.HighId, drop.Quality)
+                    ?? minter.CreateWithNewInstance(drop.LowId, drop.HighId, drop.Quality, ItemSource.Loot));
+                if (!Loot.Add(i, item))
                     return;
             }
         }
+
+        internal static void RollLoot(List<MobItemTableEntry>? table, IReadOnlyList<Item>? carried,
+            IEnumerable<Item>? equipment, bool shareEquipmentQuality, int level, HashItemMinter minter,
+            int capacity, int qualityVariancePercent, List<RolledLoot> loot, Random random)
+        {
+            int limit = loot.Count + capacity;
+            var rolled = new List<(int LowId, int HighId, int Quality)>();
+            HashSet<int>? reserved = table?.Exists(row => row != null && !row.DistinctItems.IsDefault) == true ? new() : null;
+            if (reserved != null)
+            {
+                // Opted-in tables take their configured allocation before carried and equipment drops.
+                RollItemTable(table, level, minter, capacity, qualityVariancePercent, rolled, random, reserved);
+                AppendRolls();
+                rolled.Clear();
+            }
+
+            if (carried != null)
+                foreach (Item item in carried)
+                {
+                    if (loot.Count >= limit)
+                        break;
+                    if (!IsReservedDrop(item.LowId, item.HighId, reserved))
+                        loot.Add(new(item.LowId, item.HighId, item.Quality, item));
+                }
+            if (equipment != null)
+                EquipmentLoot.Roll(equipment, minter, limit - loot.Count, qualityVariancePercent, rolled,
+                    shareEquipmentQuality, random, reserved);
+            if (reserved == null)
+                RollItemTable(table, level, minter, limit - loot.Count - rolled.Count, qualityVariancePercent, rolled, random);
+            AppendRolls();
+
+            void AppendRolls()
+            {
+                foreach (var (lowId, highId, quality) in rolled)
+                    loot.Add(new(lowId, highId, quality));
+            }
+        }
+
+        internal static bool IsReservedDrop(int lowId, int highId, IReadOnlySet<int>? reserved)
+            => lowId == highId && reserved?.Contains(lowId) == true;
 
         /// <summary>
         /// One corpse's loot roll: every item table row is tried Repeats times at its Chance, each hit rolls a quality
@@ -136,7 +164,8 @@ namespace ZoneEngine_New.Core.Entities
             int capacity,
             int qualityVariancePercent,
             List<(int LowId, int HighId, int Quality)> into,
-            Random random)
+            Random random,
+            HashSet<int>? reserved = null)
         {
             ArgumentNullException.ThrowIfNull(minter);
             ArgumentNullException.ThrowIfNull(into);
@@ -144,10 +173,25 @@ namespace ZoneEngine_New.Core.Entities
                 return;
 
             int start = into.Count;
+            int guaranteed = 0;
+            foreach (MobItemTableEntry entry in itemTable)
+                if (entry != null && !entry.DistinctItems.IsDefault)
+                    guaranteed += entry.Repeats;
+            if (guaranteed > capacity)
+                throw new InvalidOperationException("The loot container cannot hold the required distinct drops.");
+
+            if (guaranteed > 0)
+            {
+                reserved ??= new();
+                foreach (MobItemTableEntry entry in itemTable)
+                    if (entry != null && !entry.DistinctItems.IsDefault)
+                        RollDistinctItems(entry, minter, into, random, reserved);
+            }
+
             var spawned = new List<(int LowId, int HighId, int Quality)>();
             foreach (MobItemTableEntry entry in itemTable)
             {
-                if (entry == null || string.IsNullOrEmpty(entry.Hash) || entry.Repeats <= 0)
+                if (entry == null || !entry.DistinctItems.IsDefault || string.IsNullOrEmpty(entry.Hash) || entry.Repeats <= 0)
                     continue;
 
                 for (int repeat = 0; repeat < entry.Repeats; repeat++)
@@ -167,9 +211,38 @@ namespace ZoneEngine_New.Core.Entities
                     {
                         if (into.Count - start >= capacity)
                             return;
-                        into.Add(spawned[i]);
+                        var drop = spawned[i];
+                        if (!IsReservedDrop(drop.LowId, drop.HighId, reserved))
+                            into.Add(drop);
                     }
                 }
+            }
+        }
+
+        static void RollDistinctItems(MobItemTableEntry entry, HashItemMinter minter,
+            List<(int LowId, int HighId, int Quality)> into, Random random, HashSet<int> reserved)
+        {
+            int remaining = entry.DistinctItems.Length;
+            Span<DistinctLootItem> candidates = remaining <= 512
+                ? stackalloc DistinctLootItem[remaining] : new DistinctLootItem[remaining];
+            entry.DistinctItems.AsSpan().CopyTo(candidates);
+            long totalWeight = 0;
+            foreach (DistinctLootItem item in candidates)
+                totalWeight += item.Weight;
+
+            for (int draw = 0; draw < entry.Repeats; draw++)
+            {
+                long ticket = random.NextInt64(totalWeight);
+                int index = 0;
+                while (ticket >= candidates[index].Weight)
+                    ticket -= candidates[index++].Weight;
+
+                DistinctLootItem selected = candidates[index];
+                candidates[index] = candidates[--remaining];
+                totalWeight -= selected.Weight;
+                if (!reserved.Add(selected.TemplateId))
+                    throw new InvalidOperationException("Distinct loot pools have overlapping item identities.");
+                into.Add((selected.TemplateId, selected.TemplateId, minter.FixedTemplateQuality(selected.TemplateId)));
             }
         }
 

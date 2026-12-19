@@ -311,8 +311,9 @@ public sealed class ModifierConformanceTests
     public void CatalogRetainsTargetListMetadataAcrossSpellsAndCopies()
     {
         var rows = RequirementMaskTests.Catalog.Templates.SelectMany(t => t.SpellList.Values).SelectMany(s => s).ToList();
-        Assert.AreEqual(425868, rows.Count);
-        Assert.AreEqual(425858, rows.Count(r => r.Metadata35 == 9));
+        // Bugfix 016 retired five crystal skill-lock rows, all with metadata 9.
+        Assert.AreEqual(425863, rows.Count);
+        Assert.AreEqual(425853, rows.Count(r => r.Metadata35 == 9));
         foreach (var row in rows.Where(r => r.FunctionType == 53237))
             Assert.AreEqual(9, row.Copy().Metadata35);
     }

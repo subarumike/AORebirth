@@ -469,7 +469,10 @@ public sealed class HealthArrivalSynchronizationTests
                 Hydration = hydration ?? Hydration(),
                 Envelope = envelope,
             }));
-            _arrivals.Add(session.Player!);
+            Player arriving = session.Player!;
+            _arrivals.Add(arriving);
+            OnOwner(() => new CharInPlayMessageHandler().Handle(
+                new CharInPlayMessage { Identity = arriving.Identity, Unknown = 0 }, session));
             return session;
         }
 

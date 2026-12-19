@@ -75,6 +75,10 @@
         "lockSeconds": 14400,
         "suppressRespawns": true
       },
+      "LEOR": {
+        "lockSeconds": 14400,
+        "suppressRespawns": true
+      },
       "MBSB": {
         "lockSeconds": 14400,
         "suppressRespawns": true
