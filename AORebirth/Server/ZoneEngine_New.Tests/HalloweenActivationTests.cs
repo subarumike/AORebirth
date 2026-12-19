@@ -281,6 +281,7 @@ public sealed class HalloweenActivationTests
     internal sealed class World : IDisposable
     {
         readonly ServiceProvider _services;
+        readonly Lock _tick = new();
         internal Playfield Playfield { get; } = Blank<Playfield>();
         internal DynelRegistry Registry { get; } = new();
         internal PlayfieldLocality Locality { get; }
@@ -290,36 +291,46 @@ public sealed class HalloweenActivationTests
         internal List<HashSpawnPoint> Points => (List<HashSpawnPoint>)typeof(HashSpawnSystem).GetField("_allPoints", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(System)!;
         internal World(string root, bool enabled, int id = 665, IItemTemplateCatalog? itemCatalog = null, IItemBuilder? itemBuilder = null)
             : this(root, Settings(enabled), id, itemCatalog, itemBuilder) { }
-        internal World(string root, GameplaySettings settings, int id = 665, IItemTemplateCatalog? itemCatalog = null, IItemBuilder? itemBuilder = null)
+        internal World(string root, GameplaySettings settings, int id = 665, IItemTemplateCatalog? itemCatalog = null,
+            IItemBuilder? itemBuilder = null, GameDataStore? data = null, int? runtimeId = null,
+            PlayfieldManager? manager = null, TimeProvider? clock = null)
         {
-            Field(Playfield, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = id });
+            Field(Playfield, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = runtimeId ?? id });
             Field(Playfield, "<ResourceId>k__BackingField", id);
             Field(Playfield, "_pendingStatRebases", new ConcurrentDictionary<Character, byte>());
             Field(Playfield, "_lifecycleSync", new Lock());
-            Data = new GameDataStore(new StubLogger(), null, root);
+            Field(Playfield, "_tickSync", _tick);
+            Data = data ?? new GameDataStore(new StubLogger(), null, root);
             Field(Playfield, "<MetaData>k__BackingField", Data.GetPlayfieldMetaData(id)!);
             Field(Playfield, "<FightModes>k__BackingField", DistrictFightModes.Load(root, id, new StubLogger()));
-            Locality = new PlayfieldLocality(id, Playfield.MetaData);
+            Locality = new PlayfieldLocality(runtimeId ?? id, Playfield.MetaData);
             IItemBuilder items = itemBuilder ?? new StubItemBuilder();
             IItemTemplateCatalog catalog = itemCatalog ?? new StubCatalog();
             var minter = new HashItemMinter(Data, catalog, items);
             var moves = new InventoryMoveService(new StubLogger(), Blank<InventoryFlushService>(), Blank<InventoryActionService>());
             var activation = new NpcContentActivationService(Playfield, Registry, Locality, items, catalog, Data);
-            _services = new ServiceCollection()
+            var services = new ServiceCollection()
                 .AddSingleton(Registry).AddSingleton(Locality).AddSingleton<IGameData>(Data)
                 .AddSingleton<IInventoryRepository>(new StubInventoryRepository())
                 .AddSingleton<IItemBuilder>(items).AddSingleton<IItemTemplateCatalog>(catalog).AddSingleton(new WorldSimulationAccess())
                 .AddSingleton(moves).AddSingleton(activation).AddSingleton(settings)
                 .AddSingleton(provider => new SpawnService(provider, Registry, new StubLogger(), Playfield,
-                    Blank<PlayfieldManager>(), Data, items, minter, Blank<InventoryFlushService>(),
-                    Blank<TradeService>(), Blank<CharacterSnapshotService>()))
-                .BuildServiceProvider();
+                    manager ?? Blank<PlayfieldManager>(), Data, items, minter, Blank<InventoryFlushService>(),
+                    Blank<TradeService>(), Blank<CharacterSnapshotService>()));
+            if (manager != null)
+                services.AddSingleton(manager);
+            _services = services.BuildServiceProvider();
             Field(Playfield, "_serviceProvider", _services);
             Spawns = _services.GetRequiredService<SpawnService>();
-            System = new HashSpawnSystem(Playfield, Spawns, Data, new StubLogger(), settings);
+            System = new HashSpawnSystem(Playfield, Spawns, Data, new StubLogger(), settings, clock: clock);
             System.Initialize(Locality);
         }
         internal void Tick(HashSpawnPoint point) => Invoke(System, "OnCellTick", point.CellId);
+        internal void OnTick(Action action)
+        {
+            lock (_tick)
+                action();
+        }
         public void Dispose() => _services.Dispose();
     }
 }

@@ -357,7 +357,7 @@ public sealed class HashSpawnDeathSpawnTests
     [DataRow("PAZD", "Scorpio,Capricorn,Sagittarius")]
     [DataRow("PAZO", "Cancer,Aquarius,Gemini")]
     [DataRow("PNZD", "Taurus,Pisces,Libra")]
-    [DataRow("PNZO", "Aries,Virgo")]
+    [DataRow("PNZO", "Aries,Leo,Virgo")]
     public void CanonicalZodiacKeepsItsAnchorAndCanAttackAndTakeDamage(string spawnHash, string expectedNames)
     {
         const int pandemoniumInstance = 4389;

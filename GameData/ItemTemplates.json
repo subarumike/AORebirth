@@ -695214,5 +695214,14 @@
     },
     "ABWMM": {
         "Children": ["CSMO", "CYMI"]
+    },
+    "ZTAUR": {
+        "Children": ["TUSF", "TUSW", "TARI"]
+    },
+    "ZARMR": {
+        "Templates": [244541]
+    },
+    "ZSCPO": {
+        "Templates": [244650]
     }
 }
