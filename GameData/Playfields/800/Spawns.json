@@ -19986,6 +19986,27 @@
       "radius": 0.01,
       "additionalPoints": [],
       "extensions": null
+    },
+    {
+      "districtIndex": 2,
+      "hash": 1396919634,
+      "hashText": "SCMR",
+      "manifestHash": 1380795219,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 600,
+      "angle": 90,
+      "angleW": 0,
+      "position": [
+        660,
+        66.8,
+        599
+      ],
+      "radius": 0,
+      "additionalPoints": [],
+      "extensions": null
     }
   ]
 }

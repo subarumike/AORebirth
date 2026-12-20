@@ -106,5 +106,225 @@
                 {"TemplateId": 21601, "Quality": 1}
             ]
         }
+    },
+    "96168": {
+        "Inventory": [
+            {
+                "Hash": "PRCR",
+                "MinLevel": 25,
+                "MaxLevel": 25,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 50,
+                "MaxLevel": 50,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 75,
+                "MaxLevel": 75,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 100,
+                "MaxLevel": 100,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 125,
+                "MaxLevel": 125,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 150,
+                "MaxLevel": 150,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 175,
+                "MaxLevel": 175,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 200,
+                "MaxLevel": 200,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 225,
+                "MaxLevel": 225,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 250,
+                "MaxLevel": 250,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 275,
+                "MaxLevel": 275,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "PRCR",
+                "MinLevel": 300,
+                "MaxLevel": 300,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 25,
+                "MaxLevel": 25,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 50,
+                "MaxLevel": 50,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 75,
+                "MaxLevel": 75,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 100,
+                "MaxLevel": 100,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 125,
+                "MaxLevel": 125,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 150,
+                "MaxLevel": 150,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 175,
+                "MaxLevel": 175,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 200,
+                "MaxLevel": 200,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 225,
+                "MaxLevel": 225,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 250,
+                "MaxLevel": 250,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 275,
+                "MaxLevel": 275,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "SWFF",
+                "MinLevel": 300,
+                "MaxLevel": 300,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            }
+        ]
     }
 }

@@ -5613,6 +5613,27 @@
       "additionalPoints": [],
       "extensions": null,
       "npcTemplateHash": "NESP"
+    },
+    {
+      "districtIndex": 1,
+      "hash": 1396919634,
+      "hashText": "SCMR",
+      "manifestHash": 1380795219,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 600,
+      "angle": 90,
+      "angleW": 0,
+      "position": [
+        929.6,
+        47.16,
+        866.4
+      ],
+      "radius": 0,
+      "additionalPoints": [],
+      "extensions": null
     }
   ]
 }
