@@ -54,7 +54,7 @@ internal sealed class RetainedMissionNpcContent(string gameDataRoot)
         NpcTemplateCatalog catalog = NpcTemplateCatalog.ParseUtf8(WithoutBom(templates));
         if (catalog.LeafCount == 0)
             throw new InvalidDataException("Retained mission NPC catalog has no templates: " + identity);
-        catalog.RuleFeatures = hash => rulesByHash.TryGetValue(hash, out MonsterCombatRules? rule) ? rule.Features : null;
+        catalog.CombatRules = hash => rulesByHash.TryGetValue(hash, out MonsterCombatRules? rule) ? rule : null;
         return catalog;
 
         byte[] Read(string name) => GameDataContentProvider.ReadCanonicalFile(gameDataRoot, directory + name)

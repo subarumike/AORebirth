@@ -125,6 +125,38 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void MovingIntoAnotherDueCellDoesNotTickAnActorTwice()
+        {
+            var scheduler = CreateOutdoorScheduler(out var grid);
+            var moving = new CountingNpc();
+            var stationary = new CountingNpc(10);
+            var destination = new Vector3(60, 0, 60);
+            foreach (var npc in new[] { moving, stationary })
+            {
+                npc.Stats.Set(CharacterStat.Health, 100);
+                npc.SetFightingTarget(new Identity { Type = IdentityType.CanbeAffected, Instance = 42 });
+            }
+            Place(grid, moving, new Vector3(20, 0, 20));
+            Place(grid, stationary, destination);
+            Assert.AreNotSame(stationary.Cell, moving.Cell);
+            moving.OnTick = () =>
+            {
+                moving.Cell!.Remove(moving);
+                Place(grid, moving, destination);
+                moving.OnTick = null;
+            };
+
+            scheduler.Tick([moving, stationary], 0.03125);
+            Assert.AreSame(stationary.Cell, moving.Cell);
+            Assert.AreEqual(1, moving.Ticks);
+            Assert.AreEqual(1, stationary.Ticks);
+
+            scheduler.Tick([moving, stationary], 0.125);
+            Assert.AreEqual(2, moving.Ticks);
+            Assert.AreEqual(2, stationary.Ticks);
+        }
+
+        [TestMethod]
         public void StandaloneVendorKeepsColdTickWithoutAPlayer()
         {
             var scheduler = CreateOutdoorScheduler(out var grid); int ticks = 0;
@@ -135,10 +167,16 @@ namespace ZoneEngine_New.Tests
             Assert.AreEqual(1, ticks);
         }
 
-        sealed class CountingNpc() : NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 9 }, new StubItemBuilder())
+        sealed class CountingNpc(int instance = 9) : NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = instance }, new StubItemBuilder())
         {
             internal int Ticks;
-            public override void Tick(double deltaTime) => Ticks++;
+            internal Action? OnTick;
+
+            public override void Tick(double deltaTime)
+            {
+                Ticks++;
+                OnTick?.Invoke();
+            }
         }
 
         static NpcCharacter CreateVendor()

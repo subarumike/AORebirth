@@ -2,6 +2,8 @@ namespace ZoneEngine_New.Tests
 {
     using System;
     using System.Collections.Generic;
+    using System.Text;
+    using System.Text.Json;
 
     using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -55,6 +57,42 @@ namespace ZoneEngine_New.Tests
                 "EMPTY": { "Children": [] }
             }
             """;
+
+        [TestMethod]
+        public void MaterializedNpcCarriesValidatedRegenerationAndDefaultsToCompatibility()
+        {
+            NpcTemplateCatalog catalog = NpcTemplateCatalog.Parse(SampleJson);
+            Assert.IsTrue(catalog.TryResolve("LEAF", 30, out MobTemplate template));
+            Assert.IsTrue(template.HealthRegeneration.UsesLegacyStats);
+
+            const string json = """
+                {"LEAF":{"Features":["Boss"],"HealthRegeneration":{
+                    "Idle":{"Enabled":false},
+                    "InCombat":{"Enabled":true,"HealthPerTick":19,"IntervalSeconds":1.25}
+                }}}
+                """;
+            var rules = MonsterCombatRulesCatalog.ParseRetainedRules(Encoding.UTF8.GetBytes(json));
+            catalog.CombatRules = hash => rules.GetValueOrDefault(hash);
+            Assert.IsTrue(catalog.TryResolve("FAM", 30, out template));
+            Assert.IsTrue(template.Has(NpcFeature.Boss));
+            Assert.IsFalse(template.HealthRegeneration.UsesLegacyStats);
+            Assert.IsFalse(template.HealthRegeneration.Idle.Enabled);
+            Assert.AreEqual(19, template.HealthRegeneration.InCombat.HealthPerTick);
+            Assert.AreEqual(1.25, template.HealthRegeneration.InCombat.IntervalSeconds);
+        }
+
+        [TestMethod]
+        [DataRow("{}")]
+        [DataRow("{\"Enabled\":true}")]
+        [DataRow("{\"Enabled\":false,\"HealthPerTick\":1}")]
+        [DataRow("{\"Enabled\":true,\"HealthPerTick\":1,\"IntervalSeconds\":-1}")]
+        [DataRow("{\"Enabled\":true,\"HealthPerTick\":1,\"IntervalSeconds\":1e400}")]
+        [DataRow("{\"Enabled\":false,\"Interval\":1}")]
+        public void RejectsInvalidRegenerationRules(string rate)
+        {
+            string json = "{\"LEAF\":{\"HealthRegeneration\":{\"Idle\":" + rate + ",\"InCombat\":{\"Enabled\":false}}}}";
+            Assert.ThrowsExactly<JsonException>(() => MonsterCombatRulesCatalog.ParseRetainedRules(Encoding.UTF8.GetBytes(json)));
+        }
 
         [TestMethod]
         public void InterpolatesBetweenAdjacentBands()

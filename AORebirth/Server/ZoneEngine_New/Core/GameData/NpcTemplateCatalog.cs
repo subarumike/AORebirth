@@ -54,10 +54,9 @@ namespace ZoneEngine_New.Core.GameData
         }
 
         /// <summary>
-        /// A leaf hash's behaviour switches (MonsterCombatRules.json "Features"); null for none. Set by the GameData
-        /// store once it knows its root.
+        /// A leaf hash's rules from the current or retained MonsterCombatRules catalog.
         /// </summary>
-        public Func<string, IReadOnlyCollection<NpcFeature>?>? RuleFeatures { get; set; }
+        internal Func<string, MonsterCombatRules?>? CombatRules { get; set; }
 
         public int FamilyCount => _families.Count;
 
@@ -253,14 +252,14 @@ namespace ZoneEngine_New.Core.GameData
                 return false;
             if (TryResolveLeaf(hash, level, out NpcLeaf leaf))
             {
-                template = Materialize(leaf, level, RuleFeatures?.Invoke(leaf.Hash));
+                template = Materialize(leaf, level);
                 return true;
             }
 
             if (!CanUseFallback(hash) || !_leaves.TryGetValue(MobTemplate.FallbackHash, out NpcLeaf fallback))
                 return false;
 
-            template = Materialize(fallback, level, RuleFeatures?.Invoke(fallback.Hash));
+            template = Materialize(fallback, level);
             return true;
         }
 
@@ -338,7 +337,7 @@ namespace ZoneEngine_New.Core.GameData
                 return;
 
             if (CanUseFallback(hash) && _leaves.TryGetValue(MobTemplate.FallbackHash, out NpcLeaf fallback))
-                into.Add(Materialize(fallback, level, RuleFeatures?.Invoke(fallback.Hash)));
+                into.Add(Materialize(fallback, level));
         }
 
         void CollectSpawns(string hash, int? level, List<MobTemplate> into, HashSet<string> trail, Random random)
@@ -364,7 +363,7 @@ namespace ZoneEngine_New.Core.GameData
                 }
 
                 if (_leaves.TryGetValue(hash, out NpcLeaf? leaf))
-                    into.Add(Materialize(leaf, level, RuleFeatures?.Invoke(leaf.Hash)));
+                    into.Add(Materialize(leaf, level));
             }
             finally
             {
@@ -474,7 +473,7 @@ namespace ZoneEngine_New.Core.GameData
             return found;
         }
 
-        public static MobTemplate Materialize(NpcLeaf leaf, int? desiredLevel, IReadOnlyCollection<NpcFeature>? ruleFeatures = null)
+        internal MobTemplate Materialize(NpcLeaf leaf, int? desiredLevel)
         {
             ArgumentNullException.ThrowIfNull(leaf);
 
@@ -503,6 +502,7 @@ namespace ZoneEngine_New.Core.GameData
 
             stats[(int)CharacterStat.Level] = level;
             bool isFallback = string.Equals(leaf.Hash, MobTemplate.FallbackHash, StringComparison.Ordinal);
+            MonsterCombatRules? rules = CombatRules?.Invoke(leaf.Hash);
 
             return new MobTemplate
             {
@@ -511,7 +511,8 @@ namespace ZoneEngine_New.Core.GameData
                 TemplateId = nearest.TemplateId,
                 HasHeadMesh = nearest.HasHeadMesh,
                 Stats = stats,
-                Features = ResolveFeatures(ruleFeatures, stats, isFallback),
+                Features = ResolveFeatures(rules?.Features, stats, isFallback),
+                HealthRegeneration = rules?.HealthRegeneration ?? NpcHealthRegenerationPolicy.Compatibility,
                 MinLevel = min,
                 MaxLevel = max,
                 UnresolvedPlaceholder = isFallback,

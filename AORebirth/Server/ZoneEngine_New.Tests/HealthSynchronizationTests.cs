@@ -14,8 +14,10 @@ namespace ZoneEngine_New.Tests
 
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Inventory;
+    using ZoneEngine_New.Core.Mobs;
     using ZoneEngine_New.Core.Nanos;
     using ZoneEngine_New.Core.Network;
+    using ZoneEngine_New.Core.Pets;
     using ZoneEngine_New.Core.Teams;
     using WirePeer = DoorNetworkIntegrationTests.WirePeer;
 
@@ -135,7 +137,141 @@ namespace ZoneEngine_New.Tests
             AssertLastHealth(world.SecondSession, owner, 73);
         }
 
-        static void ApplyHeal(Player owner, bool periodic, int amount = 15)
+        [TestMethod]
+        public void PassiveRegenRetainsFractionAndAppliesOneTickAfterAStall()
+        {
+            using var world = new TriggerTestWorld();
+            Player owner = world.First;
+            owner.Stats.Set(CharacterStat.MaxHealth, 1000);
+            owner.Stats.Set(CharacterStat.Health, 100);
+            owner.Stats.Set(CharacterStat.Breed, (int)Breed.Solitus);
+            owner.Stats.Set(CharacterStat.HealDelta, 10);
+            owner.Stats.Set(CharacterStat.Stamina, 900);
+
+            owner.Tick(0.75);
+            Assert.AreEqual(100, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(1.5);
+            Assert.AreEqual(113, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(1.75);
+            Assert.AreEqual(126, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(6.25);
+            Assert.AreEqual(139, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(1.5);
+            Assert.AreEqual(139, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(0.25);
+            Assert.AreEqual(152, owner.Stats.GetOrZero(CharacterStat.Health));
+        }
+
+        [TestMethod]
+        public void NpcRegenerationUsesTheAuthoredIdleAndCombatRates()
+        {
+            using var world = new TriggerTestWorld();
+            var npc = CreateRegenerationNpc(world, new()
+            {
+                Idle = new() { Enabled = true, HealthPerTick = 11, IntervalSeconds = 2 },
+                InCombat = new() { Enabled = true, HealthPerTick = 5, IntervalSeconds = 1 }
+            });
+
+            npc.Tick(3.75);
+            Assert.AreEqual(111, npc.Stats.GetOrZero(CharacterStat.Health));
+            npc.SetFightingTarget(world.Second.Identity);
+            npc.Tick(0.5);
+            Assert.AreEqual(111, npc.Stats.GetOrZero(CharacterStat.Health));
+            npc.Tick(0.5);
+            Assert.AreEqual(116, npc.Stats.GetOrZero(CharacterStat.Health));
+
+            npc.SetFightingTarget(Identity.None);
+            npc.Tick(2);
+            Assert.AreEqual(127, npc.Stats.GetOrZero(CharacterStat.Health));
+            Assert.AreEqual(10, npc.Stats.GetOrZero(CharacterStat.HealDelta));
+            Assert.AreEqual(60, npc.Stats.GetOrZero(CharacterStat.HealInterval));
+        }
+
+        [TestMethod]
+        public void DisabledNpcRegenerationPreservesIntentionalHealingAndReset()
+        {
+            using var world = new TriggerTestWorld();
+            var npc = CreateRegenerationNpc(world, new()
+            {
+                Idle = new() { Enabled = false },
+                InCombat = new() { Enabled = false }
+            });
+            npc.Tick(120);
+            npc.SetFightingTarget(world.Second.Identity);
+            npc.Tick(120);
+            Assert.AreEqual(100, npc.Stats.GetOrZero(CharacterStat.Health));
+
+            ApplyHeal(npc, periodic: true, amount: 10);
+            Assert.AreEqual(110, npc.Stats.GetOrZero(CharacterStat.Health));
+            npc.OnReset();
+            Assert.AreEqual(1000, npc.Stats.GetOrZero(CharacterStat.Health));
+        }
+
+        [TestMethod]
+        public void DeadNpcCannotRegenerateAndNewSpawnStartsWithAnEmptyTimer()
+        {
+            using var world = new TriggerTestWorld();
+            var policy = new NpcHealthRegenerationPolicy
+            {
+                Idle = new() { Enabled = true, HealthPerTick = 11, IntervalSeconds = 2 },
+                InCombat = new() { Enabled = false }
+            };
+            var npc = CreateRegenerationNpc(world, policy);
+            npc.Tick(1.75);
+            Assert.IsTrue(npc.ApplyDamage(npc, 100, HitType.Normal));
+            Assert.IsTrue(npc.IsDead);
+            npc.Tick(2);
+            Assert.AreEqual(0, npc.Stats.GetOrZero(CharacterStat.Health));
+
+            var respawn = CreateRegenerationNpc(world, policy);
+            respawn.Tick(0.25);
+            Assert.AreEqual(100, respawn.Stats.GetOrZero(CharacterStat.Health));
+            respawn.Tick(1.75);
+            Assert.AreEqual(111, respawn.Stats.GetOrZero(CharacterStat.Health));
+        }
+
+        [TestMethod]
+        public void CompatibilityAndControlledPetsRetainStatDerivedHealthRegeneration()
+        {
+            using var world = new TriggerTestWorld();
+            var ordinary = CreateRegenerationNpc(world, NpcHealthRegenerationPolicy.Compatibility);
+            ordinary.Tick(2);
+            Assert.AreEqual(123, ordinary.Stats.GetOrZero(CharacterStat.Health));
+
+            var pet = CreateRegenerationNpc(world, new()
+            {
+                Idle = new() { Enabled = false },
+                InCombat = new() { Enabled = false }
+            });
+            pet.BindPet(new PetController(world.First, 1, "pet", 60, null));
+            pet.Tick(1);
+            Assert.AreEqual(123, pet.Stats.GetOrZero(CharacterStat.Health));
+
+            pet.SetFightingTarget(world.Second.Identity);
+            pet.Tick(1);
+            Assert.AreEqual(123, pet.Stats.GetOrZero(CharacterStat.Health));
+            pet.Tick(1);
+            Assert.AreEqual(146, pet.Stats.GetOrZero(CharacterStat.Health));
+        }
+
+        static NpcCharacter CreateRegenerationNpc(TriggerTestWorld world, NpcHealthRegenerationPolicy policy)
+        {
+            var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 80 }, new StubItemBuilder())
+            {
+                Playfield = world.Playfield,
+                MobTemplate = new() { HealthRegeneration = policy }
+            };
+            npc.Stats.Set(CharacterStat.MaxHealth, 1000);
+            npc.Stats.Set(CharacterStat.Health, 100);
+            npc.Stats.Set(CharacterStat.Breed, (int)Breed.Solitus);
+            npc.Stats.Set(CharacterStat.BodyDevelopment, 1000);
+            npc.Stats.Set(CharacterStat.Stamina, 900);
+            npc.Stats.Set(CharacterStat.HealDelta, 10);
+            npc.Stats.Set(CharacterStat.HealInterval, 60);
+            return npc;
+        }
+
+        static void ApplyHeal(Character owner, bool periodic, int amount = 15)
         {
             var hit = new ItemSpell
             {
