@@ -666,6 +666,11 @@ namespace ZoneEngine_New.Core.Entities
                 Playfield.GetRequiredService<Characters.WorldKillXpDelivery>().CommitArmorProgression(player, plan);
                 return;
             }
+            if (plan.Mutation.Research != null && Playfield.GetService<PlayfieldManager>()?.WorldKillXp is { } delivery)
+            {
+                delivery.QueueDirectProgression(player, Playfield, plan);
+                return;
+            }
             player.PublishWorldKillXp(plan);
             player.SaveState.MarkDirty();
         }
@@ -986,7 +991,7 @@ namespace ZoneEngine_New.Core.Entities
 
             if (!IsPlayer && this is not NpcCharacter { WorldKillXpCaptured: true })
             {
-                if (playfield.GetService<PlayfieldManager>()?.WorldKillXp?.TryCaptureOverlappingKill(this, playfield) != true)
+                if (playfield.GetService<PlayfieldManager>()?.WorldKillXp?.TryCaptureProgressionKill(this, playfield) != true)
                     CaptureKillXpAttribution(playfield, freezeProgression: false).AwardOrdinary();
             }
             AwardPvpTitle(present);

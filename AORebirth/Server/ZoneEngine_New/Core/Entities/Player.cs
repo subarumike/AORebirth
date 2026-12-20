@@ -855,7 +855,11 @@ namespace ZoneEngine_New.Core.Entities
 
             int clamped = Math.Clamp(percent, 0, 100);
             if (Stats.Get(CharacterStat.PersonalResearchLevel, StatDetail.Base) != clamped)
+            {
+                if (TryQueueResearchSetting(CharacterStat.PersonalResearchLevel, clamped))
+                    return;
                 Stats.Set(CharacterStat.PersonalResearchLevel, clamped, StatDetail.Base);
+            }
             if (clamped != percent)
                 SendOwnStat(CharacterStat.PersonalResearchLevel, clamped);
         }
@@ -877,10 +881,17 @@ namespace ZoneEngine_New.Core.Entities
                 return false;
             }
 
-            if (Stats.Get(CharacterStat.PersonalResearchGoal, StatDetail.Base) != researchId)
-                Stats.Set(CharacterStat.PersonalResearchGoal, researchId, StatDetail.Base);
+            WorldKillResearchUpdate? update = null;
             if (researchId != 0 && ResearchCatalog.TryGet(researchId, out ResearchTier tier))
-                SendPerkUpdate(researchId, researchId, Research.TryGetRemaining(researchId, out int remaining) ? remaining : tier.Xp);
+                update = new(researchId, 0, researchId, Research.TryGetRemaining(researchId, out int remaining) ? remaining : tier.Xp);
+            if (Stats.Get(CharacterStat.PersonalResearchGoal, StatDetail.Base) != researchId)
+            {
+                if (TryQueueResearchSetting(CharacterStat.PersonalResearchGoal, researchId, update))
+                    return true;
+                Stats.Set(CharacterStat.PersonalResearchGoal, researchId, StatDetail.Base);
+            }
+            if (update is { } research)
+                SendPerkUpdate(research.ResearchId, research.NextGoal, research.Remaining);
             return true;
         }
 

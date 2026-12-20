@@ -156,6 +156,46 @@ static partial class ConnectedAcceptanceSmoke
                 }
                 zone.Stop();
             }
+
+            int nextResearchId = line.GetProperty("Tiers").EnumerateArray().Single(entry =>
+                entry.GetProperty("Tier").GetInt32() == 2).GetProperty("Id").GetInt32();
+            int alternateId = document.RootElement.GetProperty("PersonalResearch").EnumerateArray()
+                .Where(entry => entry.GetProperty("ProfessionMask").GetInt32() == 1 << profession)
+                .Select(entry => entry.GetProperty("Tiers").EnumerateArray().First(tier => tier.GetProperty("Tier").GetInt32() == 1)
+                    .GetProperty("Id").GetInt32())
+                .First(id => id != researchId);
+            persistence.SaveResearch(Owner, [new() { ResearchId = researchId, RemainingXp = 2000 }]);
+            Enqueue(4000, true);
+            using (var zone = Start("220-research-complete-and-switch"))
+            using (var client = Enter())
+            {
+                bool Completed(PerkUpdateMessage message) => message.Unknown1 == researchId
+                    && message.Unknown2 == nextResearchId && message.Unknown3 == 0;
+                if (!client.Received.OfType<PerkUpdateMessage>().Any(Completed))
+                    client.Wait<PerkUpdateMessage>(Completed);
+                Require(persistence.LoadTrainedPerks(Owner).Contains(researchId) && persistence.LoadResearch(Owner).Count == 0,
+                    "research-finish-commit-before-publication");
+
+                client.Send(new SetStatMessage { Identity = ChestCharacter(Owner), Stat = CharacterStat.PersonalResearchGoal, Value = alternateId }, Owner);
+                client.Wait<PerkUpdateMessage>(m => m.Unknown1 == alternateId && m.Unknown2 == alternateId);
+                Require(Stored(CharacterStat.PersonalResearchGoal) == alternateId, "research-switch-commit-before-publication");
+                client.Send(new SetStatMessage { Identity = ChestCharacter(Owner), Stat = CharacterStat.PersonalResearchLevel, Value = 75 }, Owner);
+                WaitStat(client, CharacterStat.PersonalResearchLevel, 75);
+                Require(Stored(CharacterStat.PersonalResearchLevel) == 75, "research-slider-commit-before-publication");
+                zone.Abort();
+            }
+            using (var zone = Start("220-research-after-abort"))
+            {
+                using var client = Enter();
+                var full = client.Received.OfType<FullCharacterMessage>().Single(m => m.Identity == ChestCharacter(Owner));
+                Require(full.Unknown13.Any(perk => perk.PerkId == researchId && perk.Value == 0), "research-finished-after-abort");
+                Require(full.Stats1.Concat(full.Stats2).Any(stat => stat.Value1 == (int)CharacterStat.PersonalResearchGoal
+                    && stat.Value2 == alternateId), "research-selection-after-abort");
+                Require(full.Stats1.Concat(full.Stats2).Any(stat => stat.Value1 == (int)CharacterStat.PersonalResearchLevel
+                    && stat.Value2 == 75), "research-slider-after-abort");
+                VerifyStored(220, data.Progression.ShadowFloor(220), 0);
+                zone.Stop();
+            }
         }
         Console.WriteLine("CONNECTED_SK_RESEARCH_220=PASS AWARD=4_SK ALLOCATED=2000_XP REMAINING_RESEARCH=48000_XP POOL=2_SK REENTRY=EXACT");
         login.Stop();
