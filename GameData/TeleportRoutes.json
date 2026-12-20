@@ -85,6 +85,7 @@
     {"Playfield": 790, "Type": "Door", "Instance": "C0050316", "DestinationPlayfield": 4121, "DestinationType": "Terminal", "DestinationInstance": "C0131019"},
     {"Playfield": 800, "Type": "Door", "Instance": "C0160320", "DestinationPlayfield": 1186, "DestinationType": "Door", "DestinationInstance": "C00404A2"},
     {"Playfield": 953, "Type": "Door", "Instance": "E71003B9", "DestinationPlayfield": 952, "DestinationType": "Door", "DestinationInstance": "C00103B8"},
+    {"Playfield": 1941, "Type": "Door", "Instance": "C03E0795", "DestinationPlayfield": 795, "DestinationType": "Door", "DestinationInstance": "C009031B"},
     {"Playfield": 3100, "Type": "Door", "Instance": "E7100C1C", "DestinationPlayfield": 952, "DestinationType": "Door", "DestinationInstance": "C00103B8"},
     {"Playfield": 3101, "Type": "Door", "Instance": "E7100C1D", "DestinationPlayfield": 952, "DestinationType": "Door", "DestinationInstance": "C00103B8"},
     {"Playfield": 3102, "Type": "Door", "Instance": "E7100C1E", "DestinationPlayfield": 952, "DestinationType": "Door", "DestinationInstance": "C00103B8"},

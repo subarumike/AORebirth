@@ -29,6 +29,7 @@ namespace ZoneEngine_New.Core.Network
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.WorldSimulation;
 
     using MsgQuaternion = SmokeLounge.AOtomation.Messaging.GameData.Quaternion;
     using MsgVector3 = SmokeLounge.AOtomation.Messaging.GameData.Vector3;
@@ -353,7 +354,7 @@ namespace ZoneEngine_New.Core.Network
         /// session that cannot move at all (no player, closed, not in play, quarantined, same playfield).
         /// </summary>
         internal bool TransferToPlayfield(Playfield destination, Vector3 landing,
-            AORebirth.Core.Vector.Quaternion heading, Func<bool>? stillAuthorized)
+            AORebirth.Core.Vector.Quaternion heading, Func<bool>? stillAuthorized, ProxyReturn? returnEntrance = null)
         {
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(landing);
@@ -393,7 +394,7 @@ namespace ZoneEngine_New.Core.Network
                             && (authorization?.Invoke() ?? true);
                     }
                     var transfer = new PlayfieldTransfer(this, player, source, destination, landing, heading,
-                        destinationAdmission, stillAuthorized);
+                        destinationAdmission, stillAuthorized, returnEntrance);
                     _transfer = transfer;
                     if (!source.ScheduleTransfer(transfer))
                     {

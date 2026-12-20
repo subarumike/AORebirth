@@ -853,6 +853,9 @@
             if (destPlayfieldId <= 0 || player.Session is not { IsTransferring: false })
                 return;
 
+            ProxyReturn returnEntrance = crossing.Trigger.RecordsReturn
+                ? new ProxyReturn { PlayfieldId = source.Identity.Instance, DoorInstance = crossing.Trigger.DynelInstance }
+                : default;
             bool isSurfaceLocalizer = crossing.Trigger.Kind == ZoneTriggerKind.Teleportal;
             if (destPlayfieldId == source.ResourceId
                 && (isSurfaceLocalizer || crossing.Trigger.LandingKind == PortalLandingKind.ExitSlot))
@@ -860,7 +863,7 @@
                 // Keep the current runtime instance. Only a surface localizer has a packed line key.
                 int? destinationKey = isSurfaceLocalizer ? (crossing.Trigger.DestIndex << 16) | destPlayfieldId : null;
                 ForgetCharacterTriggers(player.Identity.Instance);
-                WriteProxyReturn(player, source.Identity.Instance, crossing.Trigger);
+                returnEntrance.Apply(player);
                 player.TeleportWithinPlayfield(crossing.Landing, crossing.Heading, destinationKey);
                 player.SaveState.MarkDirty();
                 return;
@@ -889,11 +892,9 @@
                 if (!ReferenceEquals(player.Playfield, source) || player.Session is not IZoneSession { IsTransferring: false } current)
                     return;
 
-                // Refused before the way back and the route save point are written, so they keep pointing here.
                 if (destination.RefuseArrivalWithoutCollision(player))
                     return;
 
-                WriteProxyReturn(player, source.Identity.Instance, crossing.Trigger);
                 StoreRouteSavePoint(player, destPlayfieldId, crossing);
                 if (crossing.Trigger.RecordsReturn
                     && destination is ACGPlayfield acg
@@ -913,20 +914,19 @@
 
                 // Door and explicit LineTeleport arrivals face along their landing clearance; borders keep
                 // the character's current heading rather than imposing a global compass direction.
-                if (crossing.Heading is { } heading)
-                    current.TransferToPlayfield(destination, landing, heading);
-                else
-                    current.TransferToPlayfield(destination, landing);
+                if (current is ZoneSession zoneSession)
+                    zoneSession.TransferToPlayfield(destination, landing, crossing.Heading ?? player.Rotation,
+                        stillAuthorized: null, returnEntrance: returnEntrance);
+                else if (current.TransferToPlayfield(destination, landing, crossing.Heading ?? player.Rotation))
+                    returnEntrance.Apply(player);
             }, new ZoneEngine_New.Core.World.RemoteArrival(crossing.Landing, crossing.Heading,
                 AORebirth.World.Contracts.V1.ArrivalKind.ArrivalZone,
                 crossing.Trigger.RecordsReturn ? crossing.Trigger.DestDoorInstance : 0,
                 Prepare: () =>
                 {
-                    // The destination runs on another zone instance: record the way back before the transfer save.
-                    WriteProxyReturn(player, source.Identity.Instance, crossing.Trigger);
                     StoreRouteSavePoint(player, destPlayfieldId, crossing);
                     return true;
-                }));
+                }, ReturnEntrance: returnEntrance));
         }
 
         /// <summary>
@@ -972,26 +972,6 @@
                 PlayfieldId = player.Stats.GetOrZero(CharacterStat.ExternalPlayfieldInstance),
                 DoorInstance = player.Stats.GetOrZero(CharacterStat.ExternalDoorInstance)
             };
-
-        /// <summary>
-        /// Remembers the door a proxy sent the character through so its exit can bring them back,
-        /// and forgets any earlier one otherwise. Wall borders, destination lines and one-way
-        /// proxies all clear it, so a stale door cannot pull a character across the world later.
-        /// </summary>
-        static void WriteProxyReturn(Player player, int sourcePlayfieldId, ZoneTriggerVolume trigger)
-        {
-            bool records = trigger.RecordsReturn;
-            player.Stats.Set(
-                CharacterStat.ExternalPlayfieldInstance,
-                records ? sourcePlayfieldId : 0,
-                StatDetail.Base,
-                dirty: true);
-            player.Stats.Set(
-                CharacterStat.ExternalDoorInstance,
-                records ? trigger.DynelInstance : 0,
-                StatDetail.Base,
-                dirty: true);
-        }
 
         /// <summary>
         /// Zone surface teleportals (AODB SurfaceResource.Teleportal, gathered by the collision loader): each becomes

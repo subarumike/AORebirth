@@ -17,6 +17,7 @@ namespace ZoneEngine_New.Core.Characters
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.WorldSimulation;
 
     using Quaternion = AORebirth.Core.Vector.Quaternion;
     using Vector3 = AORebirth.Core.Vector.Vector3;
@@ -97,7 +98,18 @@ namespace ZoneEngine_New.Core.Characters
         /// its destination so the instance that reloads it puts it there. Like a logout it clears Online; the
         /// destination sets it again when the character spawns.
         /// </summary>
-        public void CommitForTransfer(Player player, int destinationPlayfield, Vector3 landing, Quaternion heading)
+        public void CommitForTransfer(Player player, int destinationPlayfield, Vector3 landing, Quaternion heading,
+            ProxyReturn? returnEntrance = null)
+            => CommitTransferSnapshot(player, destinationPlayfield, landing, heading, online: 0, returnEntrance);
+
+        internal void RestoreSourceAfterRefusedTransfer(Player player)
+        {
+            var source = player.Playfield ?? throw new InvalidOperationException("Transfer source is no longer active.");
+            CommitTransferSnapshot(player, source.Identity.Instance, player.Position, player.Rotation, online: 1, returnEntrance: null);
+        }
+
+        private void CommitTransferSnapshot(Player player, int destinationPlayfield, Vector3 landing, Quaternion heading,
+            int online, ProxyReturn? returnEntrance)
         {
             ArgumentNullException.ThrowIfNull(player);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(destinationPlayfield);
@@ -120,9 +132,16 @@ namespace ZoneEngine_New.Core.Characters
                     HeadingZ = heading.zf
                 };
                 List<StatRecord> stats = CaptureBaseStats(player);
+                if (returnEntrance is { } entrance)
+                {
+                    stats.RemoveAll(stat => stat.StatId is (int)CharacterStat.ExternalPlayfieldInstance or (int)CharacterStat.ExternalDoorInstance);
+                    stats.Add(new StatRecord { StatId = (int)CharacterStat.ExternalPlayfieldInstance, StatValue = entrance.PlayfieldId });
+                    stats.Add(new StatRecord { StatId = (int)CharacterStat.ExternalDoorInstance, StatValue = entrance.DoorInstance });
+                }
+
                 try
                 {
-                    _characters.SaveSnapshot(record, online: 0, stats);
+                    _characters.SaveSnapshot(record, online, stats);
                     player.SaveState.MarkCommitted(sequence, stats, record);
                 }
                 catch (DatabaseCommitOutcomeUnknownException)

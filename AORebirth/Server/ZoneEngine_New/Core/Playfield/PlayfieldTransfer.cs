@@ -4,6 +4,7 @@ namespace ZoneEngine_New.Core.Playfield
     using AORebirth.Core.Vector;
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Network;
+    using ZoneEngine_New.Core.WorldSimulation;
 
     /// <summary>
     /// Finite, in-process handoff of the existing authoritative Player. Every transition is
@@ -18,16 +19,18 @@ namespace ZoneEngine_New.Core.Playfield
         private Quaternion? _originHeading;
         private readonly PlayfieldAdmission _destinationAdmission;
         private readonly Func<bool>? _stillAuthorized;
+        private readonly ProxyReturn? _returnEntrance;
 
         public PlayfieldTransfer(ZoneSession session, Player player, Playfield source,
             Playfield destination, Vector3 landing, Quaternion heading, PlayfieldAdmission destinationAdmission,
-            Func<bool>? stillAuthorized = null)
+            Func<bool>? stillAuthorized = null, ProxyReturn? returnEntrance = null)
         {
             Session = session; Player = player; Source = source; Destination = destination;
             Landing = new Vector3(landing.x, landing.y, landing.z);
             Heading = new Quaternion(heading.x, heading.y, heading.z, heading.w);
             _destinationAdmission = destinationAdmission;
             _stillAuthorized = stillAuthorized;
+            _returnEntrance = returnEntrance;
         }
 
         public ZoneSession Session { get; }
@@ -82,6 +85,7 @@ namespace ZoneEngine_New.Core.Playfield
         public void Arrive()
         {
             Destination.RequireTransferTick();
+            lock (Player.PersistenceGate)
             lock (Session)
             {
                 if (_phase != Phase.Departed) return;
@@ -94,6 +98,8 @@ namespace ZoneEngine_New.Core.Playfield
                     byte[][] packets = Session.PrepareTransferPackets(Player, Landing, Heading, Destination.ClientPlayfieldId);
                     Destination.ArriveTransferredPlayer(Player, Landing);
                     Player.Rotation = Heading;
+                    // An aborted handoff leaves the source character and its recorded entrance intact.
+                    _returnEntrance?.Apply(Player);
                     foreach (byte[] packet in packets) Session.Send(packet);
                     // Keep the same character authority while the client reconnects, but use
                     // the existing reconnect grace so an abandoned redirect cannot live forever.
