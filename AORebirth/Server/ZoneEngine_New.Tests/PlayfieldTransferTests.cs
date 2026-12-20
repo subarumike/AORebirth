@@ -678,6 +678,171 @@ public sealed class PlayfieldTransferTests
     }
 
     [TestMethod]
+    public void Foremans_entrance_and_exit_transfer_two_independent_sessions()
+    {
+        const int roadId = 795, dungeonId = 1941;
+        const int entranceId = unchecked((int)0xC009031Bu), exitId = unchecked((int)0xC03E0795u);
+        var logger = new StubLogger();
+        string root = AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot();
+        var routes = TeleportDestinationCatalog.Load(root, logger);
+        Assert.IsTrue(routes.TryGet(dungeonId, (int)IdentityType.Door, unchecked((uint)exitId),
+            out int exterior, out int exteriorType, out uint exteriorDoor));
+        Assert.AreEqual(roadId, exterior);
+        Assert.AreEqual((int)IdentityType.Door, exteriorType);
+        Assert.AreEqual(unchecked((uint)entranceId), exteriorDoor);
+        var data = new GameDataStore(logger, routes, root);
+        DestinationsCatalog.Instance.ConfigureRoot(data.RootPath);
+        Assert.IsTrue(ProxyPlayfieldIds.TryCreate(roadId, entranceId, out int instanceId));
+
+        using var f = new Fixture();
+        f.EnableRaidRouting(data, () => DateTime.UtcNow);
+        var road = f.World(roadId, authoredData: data);
+        var dungeon = f.World(instanceId, resourceId: dungeonId, authoredData: data);
+        var entrance = DoorPose(roadId, entranceId);
+        var exit = DoorPose(dungeonId, exitId);
+        Assert.IsTrue(PortalDoorLandingResolver.TryResolveDoorLanding(data.GetPlayfieldGeometry(roadId), entranceId,
+            PortalDoorLandingResolver.ExitDoorClearance, out Vector3 expected));
+
+        var first = f.Player(road, 10101);
+        var second = f.Player(dungeon, 10102);
+        first.Name = "Foremans tester";
+        foreach (CharacterStat stat in CharacterHydrationValidator.RequiredSpawnStats)
+            first.Stats.Set(stat, 1, StatDetail.Base);
+        first.Stats.Set(CharacterStat.Flags, 0x00081241);
+        first.Stats.Set(CharacterStat.Expansion, 171);
+        first.Stats.Set(CharacterStat.HeadMesh, 40683);
+        first.Stats.Set(CharacterStat.Level, 85);
+        first.Stats.Set(CharacterStat.Scale, 100);
+        first.Stats.Set(CharacterStat.Health, 100);
+        first.Stats.Set(CharacterStat.MaxHealth, 100);
+        var entering = (ZoneSession)first.Session!;
+        WalkAcross(road, first, entrance);
+        f.Drain(road);
+        f.Drain(dungeon);
+        Assert.AreSame(dungeon, first.Playfield);
+        Assert.HasCount(1, Teleports(entering));
+        Assert.AreEqual(roadId, first.Stats.GetOrZero(CharacterStat.ExternalPlayfieldInstance));
+        Assert.AreEqual(entranceId, first.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+
+        var firstExit = f.ReconnectFromInbound(dungeon, first);
+        Assert.AreEqual(SessionState.InPlay, firstExit.State);
+        f.ExpireZoneGrace(dungeon, first);
+        var secondExit = (ZoneSession)second.Session!;
+        Assert.AreEqual(0, second.Stats.GetOrZero(CharacterStat.ExternalPlayfieldInstance));
+        WalkAcross(dungeon, first, exit);
+        WalkAcross(dungeon, second, exit);
+        Assert.AreEqual(entranceId, first.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+        f.Drain(dungeon);
+        Assert.AreEqual(entranceId, first.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+        f.Drain(road);
+
+        VerifyArrived(first, firstExit);
+        VerifyArrived(second, secondExit);
+
+        Vector3 DoorPose(int pf, int id)
+        {
+            var door = data.GetPlayfieldGeometry(pf).Dynels!.Dynels.Single(
+                d => d.IdentityType == (int)IdentityType.Door && d.IdentityInstance == id);
+            return new Vector3(door.Position.X, door.Position.Y, door.Position.Z);
+        }
+
+        void WalkAcross(Playfield playfield, Player player, Vector3 door)
+        {
+            var world = playfield.WorldAccess.Instance!;
+            f.Owner(playfield, () =>
+            {
+                player.MarkClientInPlay(DateTime.UtcNow.AddSeconds(-5));
+                player.Motor.Warp(new Vector3(door.x + 6, door.y, door.z));
+                // The fixture warps to the approach. Only the following walk should sample a crossing.
+                world.DropCharacterTriggerMemory(player.Identity.Instance);
+                world.TickSoftTriggers(playfield, 0.1);
+                player.Motor.Warp(door);
+                world.TickSoftTriggers(playfield, 0.1);
+                Assert.IsTrue(player.Session!.IsTransferring, $"Character {player.Identity.Instance} did not start zoning.");
+                world.TickSoftTriggers(playfield, 0.1);
+            });
+        }
+
+        N3TeleportMessage[] Teleports(ZoneSession session)
+        {
+            var codec = new ZoneMessageCodec();
+            return f.Packets(session).Select(packet => codec.Deserialize(packet)?.Body)
+                .OfType<N3TeleportMessage>().ToArray();
+        }
+
+        void VerifyArrived(Player player, ZoneSession session)
+        {
+            Assert.AreSame(road, player.Playfield);
+            var teleport = Teleports(session).Single();
+            Assert.AreEqual(roadId, teleport.ChangePlayfield.Instance);
+            Assert.AreEqual(expected.xf, teleport.Destination.X, 0.001f);
+            Assert.AreEqual(expected.yf, teleport.Destination.Y, 0.001f);
+            Assert.AreEqual(expected.zf, teleport.Destination.Z, 0.001f);
+            Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.ExternalPlayfieldInstance));
+            Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+        }
+    }
+
+    [TestMethod]
+    public void Aborted_door_transfer_preserves_return_entrance_until_successful_retry()
+    {
+        using var f = new Fixture();
+        var inside = f.World(1941);
+        var refused = f.World(795);
+        var reachable = f.World(800);
+        var player = f.Player(inside, 10203);
+        var session = (ZoneSession)player.Session!;
+        const int originalDoor = unchecked((int)0xC009031Bu);
+        new ProxyReturn { PlayfieldId = 795, DoorInstance = originalDoor }.Apply(player);
+
+        Assert.IsTrue(session.TransferToPlayfield(refused, new Vector3(8, 0, 8), player.Rotation,
+            stillAuthorized: null, returnEntrance: default(ProxyReturn)));
+        f.Drain(inside);
+        refused.Dispose();
+        f.Drain(inside);
+        Assert.AreSame(inside, player.Playfield);
+        Assert.AreEqual(SessionState.InPlay, session.State);
+        Assert.AreEqual(795, player.Stats.GetOrZero(CharacterStat.ExternalPlayfieldInstance));
+        Assert.AreEqual(originalDoor, player.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+        Assert.AreEqual(0, CountPackets<N3TeleportMessage>(f.Packets(session)));
+
+        Assert.IsTrue(session.TransferToPlayfield(reachable, new Vector3(8, 0, 8), player.Rotation,
+            stillAuthorized: null, returnEntrance: default(ProxyReturn)));
+        f.Drain(inside);
+        f.Drain(reachable);
+        Assert.AreSame(reachable, player.Playfield);
+        Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+        Assert.AreEqual(1, CountPackets<N3TeleportMessage>(f.Packets(session)));
+    }
+
+    [TestMethod]
+    public void Refused_cross_instance_exit_restores_source_snapshot_and_return_entrance_together()
+    {
+        using var f = new Fixture();
+        var inside = f.World(1941);
+        var player = f.Player(inside, 10204);
+        const int originalDoor = unchecked((int)0xC009031Bu);
+        new ProxyReturn { PlayfieldId = 795, DoorInstance = originalDoor }.Apply(player);
+        using var persistence = new CharacterSnapshotService(f.Snapshots, f.Snapshots, new StubLogger());
+
+        persistence.CommitForTransfer(player, 795, new Vector3(1934, 17, 774), player.Rotation, default(ProxyReturn));
+        Assert.AreEqual(795, f.Snapshots.Writes.Single().Playfield);
+        Assert.AreEqual(0, f.Snapshots.LastSnapshotOnline);
+        Assert.AreEqual(0, SavedStat(CharacterStat.ExternalDoorInstance));
+        Assert.AreEqual(originalDoor, player.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+
+        persistence.RestoreSourceAfterRefusedTransfer(player);
+        Assert.AreEqual(1941, f.Snapshots.Writes.Last().Playfield);
+        Assert.AreEqual(player.Position.xf, f.Snapshots.Writes.Last().X);
+        Assert.AreEqual(1, f.Snapshots.LastSnapshotOnline);
+        Assert.AreEqual(795, SavedStat(CharacterStat.ExternalPlayfieldInstance));
+        Assert.AreEqual(originalDoor, SavedStat(CharacterStat.ExternalDoorInstance));
+
+        int SavedStat(CharacterStat stat) =>
+            f.Snapshots.LastSnapshotStats.Single(record => record.StatId == (int)stat).StatValue;
+    }
+
+    [TestMethod]
     public void FairTrade_repeated_zone_returns_replay_all_63_vending_machines()
     {
         using var f = new Fixture();
@@ -1074,6 +1239,10 @@ public sealed class PlayfieldTransferTests
         }
         internal bool Held(Playfield world) => ((Lock)Get(world, "_tickSync")).IsHeldByCurrentThread;
         internal void Owner(Playfield world, Action work) { lock ((Lock)Get(world, "_tickSync")) work(); }
+        // Treat the subsequent movement as happening after the normal zone-in grace.
+        internal void ExpireZoneGrace(Playfield world, Player player) => Owner(world, () =>
+            ((Dictionary<int, double>)Get(world.WorldAccess.Instance!, "_zoneGraceUntil")).Remove(player.Identity.Instance));
+
         internal void Drain(Playfield world) => Owner(world, () => ((PlayfieldInboundQueue)Get(world, "_inbound"))
             .Drain(null!, world.GetRequiredService<SpawnService>(), world));
         internal byte[][] Packets(ZoneSession session)
@@ -1130,8 +1299,15 @@ public sealed class PlayfieldTransferTests
         public void SetOnline(int id) { }
         public void SetOffline(int id) { }
         public void SaveLocation(CharacterRecord character, int online) => throw new NotSupportedException();
+        public int LastSnapshotOnline { get; private set; }
+        public IReadOnlyList<StatRecord> LastSnapshotStats { get; private set; } = [];
+
         public void SaveSnapshot(CharacterRecord character, int online, IReadOnlyList<StatRecord> stats)
-            => Writes.Add(character);
+        {
+            LastSnapshotOnline = online;
+            LastSnapshotStats = stats;
+            Writes.Add(character);
+        }
         public bool SaveOnlineCheckpoint(int characterId, CharacterRecord? location, IReadOnlyList<StatRecord> stats)
         { if (location != null) Writes.Add(location); return true; }
         public IReadOnlyList<StatRecord> GetForCharacter(int id) => [];

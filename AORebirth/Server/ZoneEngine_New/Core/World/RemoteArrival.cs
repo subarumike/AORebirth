@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.World
     using System;
 
     using AORebirth.World.Contracts.V1;
+    using ZoneEngine_New.Core.WorldSimulation;
 
     using Quaternion = AORebirth.Core.Vector.Quaternion;
     using Vector3 = AORebirth.Core.Vector.Vector3;
@@ -13,7 +14,7 @@ namespace ZoneEngine_New.Core.World
     /// (a respawn revives first); false cancels it.
     /// </summary>
     public sealed record RemoteArrival(Vector3 Landing, Quaternion? Heading = null, ArrivalKind Kind = ArrivalKind.ArrivalZone,
-        int ExitProxyDoor = 0, Func<bool>? Prepare = null);
+        int ExitProxyDoor = 0, Func<bool>? Prepare = null, ProxyReturn? ReturnEntrance = null);
 
     /// <summary>
     /// A login resolved to a playfield another instance runs (a dungeon that ended, a retired mission world): the

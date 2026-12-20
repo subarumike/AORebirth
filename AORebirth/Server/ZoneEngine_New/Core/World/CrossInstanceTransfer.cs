@@ -17,6 +17,7 @@ namespace ZoneEngine_New.Core.World
     using ZoneEngine_New.Core.Network;
     using ZoneEngine_New.Core.Playfield;
     using ZoneEngine_New.Core.Trade;
+    using ZoneEngine_New.Core.WorldSimulation;
 
     using PlayfieldInstance = ZoneEngine_New.Core.Playfield.Playfield;
     using Quaternion = AORebirth.Core.Vector.Quaternion;
@@ -50,14 +51,14 @@ namespace ZoneEngine_New.Core.World
 
         /// <summary>Runs on the player's own playfield tick. False when the move could not start.</summary>
         public bool Start(Player player, int destinationPlayfield, Vector3 landing, Quaternion heading,
-            ArrivalKind arrival = ArrivalKind.ArrivalZone, int exitProxyDoor = 0)
+            ArrivalKind arrival = ArrivalKind.ArrivalZone, int exitProxyDoor = 0, ProxyReturn? returnEntrance = null)
         {
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(landing);
             ArgumentNullException.ThrowIfNull(heading);
             if (player.Playfield is not PlayfieldInstance source || player.Session is not ZoneSession session)
                 return false;
-            if (player.SaveState.DeferExperience(() => Start(player, destinationPlayfield, landing, heading, arrival, exitProxyDoor)))
+            if (player.SaveState.DeferExperience(() => Start(player, destinationPlayfield, landing, heading, arrival, exitProxyDoor, returnEntrance)))
                 return true;
 
             int characterId = player.Identity.Instance;
@@ -86,7 +87,7 @@ namespace ZoneEngine_New.Core.World
                     _flush.HardFlush(player);
                 }
 
-                _snapshot.CommitForTransfer(player, destinationPlayfield, landing, heading);
+                _snapshot.CommitForTransfer(player, destinationPlayfield, landing, heading, returnEntrance);
             }
             catch (Exception exception)
             {
@@ -114,13 +115,14 @@ namespace ZoneEngine_New.Core.World
                     reply = null;
                 }
 
-                source.DispatchPlayerProjection(player, () => Complete(player, session, source, reply, landing, heading, destinationPlayfield));
+                source.DispatchPlayerProjection(player, () => Complete(player, session, source, reply, landing, heading,
+                    destinationPlayfield, returnEntrance.HasValue));
             });
             return true;
         }
 
         void Complete(Player player, ZoneSession session, PlayfieldInstance source, TransferReply? reply,
-            Vector3 landing, Quaternion heading, int destinationPlayfield)
+            Vector3 landing, Quaternion heading, int destinationPlayfield, bool hasStagedReturn)
         {
             int characterId = player.Identity.Instance;
             if (reply == null)
@@ -138,7 +140,7 @@ namespace ZoneEngine_New.Core.World
             {
                 _logger.Warn("Cross-instance transfer of character " + characterId.ToString(CultureInfo.InvariantCulture)
                     + " refused: " + reply.Reason);
-                Restore(player, session, "That destination is not available right now.");
+                Restore(player, session, "That destination is not available right now.", hasStagedReturn);
                 return;
             }
 
@@ -176,16 +178,28 @@ namespace ZoneEngine_New.Core.World
                 reply.Target.Address, reply.Target.Port));
         }
 
-        void Restore(Player player, ZoneSession session, string message)
+        void Restore(Player player, ZoneSession session, string message, bool restoreSourceSnapshot = false)
         {
             try
             {
                 if (!player.IsPersistenceQuarantined && _world.OwnsLease(player.Identity.Instance))
-                    _snapshot.RestoreOnline(player.Identity.Instance);
+                {
+                    // A known refusal leaves the authoritative player on the source. Its unchanged return
+                    // entrance and source position supersede the staged destination snapshot together.
+                    if (restoreSourceSnapshot)
+                        _snapshot.RestoreSourceAfterRefusedTransfer(player);
+                    else
+                        _snapshot.RestoreOnline(player.Identity.Instance);
+                }
             }
             catch (Exception exception)
             {
-                _logger.Error(exception, "Restoring Online failed for character " + player.Identity.Instance.ToString(CultureInfo.InvariantCulture));
+                _logger.Error(exception, "Restoring transfer source failed for character " + player.Identity.Instance.ToString(CultureInfo.InvariantCulture));
+                if (restoreSourceSnapshot)
+                {
+                    session.Close();
+                    return;
+                }
             }
 
             session.AbortRemoteTransfer();

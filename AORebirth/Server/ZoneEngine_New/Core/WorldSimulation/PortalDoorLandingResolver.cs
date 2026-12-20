@@ -10,6 +10,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
     using SmokeLounge.AOtomation.Messaging.GameData;
 
+    using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.GameData;
 
     using AodbEventType = AODB.Common.Enums.EventType;
@@ -48,6 +49,13 @@ namespace ZoneEngine_New.Core.WorldSimulation
         public int DoorInstance { get; init; }
 
         public bool IsSet => PlayfieldId > 0 && DoorInstance != 0;
+
+        internal void Apply(Player player)
+        {
+            player.Stats.Set(CharacterStat.ExternalPlayfieldInstance, PlayfieldId, StatDetail.Base, dirty: true);
+            player.Stats.Set(CharacterStat.ExternalDoorInstance, DoorInstance, StatDetail.Base, dirty: true);
+            player.SaveState.MarkDirty();
+        }
     }
 
     /// <summary>Where a portal sends a character, as read out of Dynels.dat.</summary>
