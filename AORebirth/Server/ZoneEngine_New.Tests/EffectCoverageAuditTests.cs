@@ -238,7 +238,7 @@ public sealed class EffectCoverageAuditTests
         };
         var builder = new StubItemBuilder().Add(new ItemTemplate
         {
-            Id = id, SpellList = new() { [EventType.OnUse] = [row] }
+            Id = id, IsNanoProgram = true, SpellList = new() { [EventType.OnUse] = [row] }
         });
 
         Assert.IsFalse(NanoRuntime.TryApplyImmediate(world.First, world.Second, id, builder, inventory, Now));
@@ -246,6 +246,15 @@ public sealed class EffectCoverageAuditTests
         Assert.AreEqual(0, world.SecondSession.Sent.OfType<CastNanoSpellMessage>().Count());
 
         world.First.SetFightingTarget(other.Identity);
+        // A resolved fighting target must not turn an ordinary item into a child program.
+        var nonNano = new StubItemBuilder().Add(new ItemTemplate
+        {
+            Id = id, SpellList = new() { [EventType.OnUse] = [row] }
+        });
+        Assert.IsFalse(NanoRuntime.TryApplyImmediate(world.First, world.Second, id, nonNano, inventory, Now));
+        Assert.AreNotEqual(53, other.Stats.GetOrZero(CharacterStat.Strength));
+        Assert.AreEqual(0, world.SecondSession.Sent.OfType<CastNanoSpellMessage>().Count());
+
         Assert.IsTrue(NanoRuntime.TryApplyImmediate(world.First, world.Second, id, builder, inventory, Now));
         Assert.AreEqual(53, other.Stats.GetOrZero(CharacterStat.Strength));
         Assert.AreNotEqual(53, world.Second.Stats.GetOrZero(CharacterStat.Strength));
