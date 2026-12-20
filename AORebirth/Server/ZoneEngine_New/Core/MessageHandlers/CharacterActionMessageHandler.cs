@@ -293,8 +293,8 @@ namespace ZoneEngine_New.Core.MessageHandlers
                     break;
 
                 case CharacterActionType.UsePerk:
-                    // Perk Actions button (Gamecode.dll 0x1004277c): Parameter2 = the button's action hash.
-                    player.Playfield?.GetService<ItemUseService>()?.TryBeginPerkAction(player, message.Parameter2);
+                    // Selector 179 carries the selected grant's (current key, action hash).
+                    player.Playfield?.GetService<ItemUseService>()?.TryBeginPerkAction(player, message.Parameter2, message.Parameter1);
                     break;
 
                 case CharacterActionType.TrainPerk:

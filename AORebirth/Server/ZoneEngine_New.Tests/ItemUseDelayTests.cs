@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using AORebirth.Core.GameData;
 using AORebirth.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
@@ -49,20 +51,22 @@ public sealed class ItemUseDelayTests
     }
 
     [TestMethod]
-    public void SecondUseWhilePendingIsRejectedAndConsumesOneCharge()
+    public void TheSameItemCannotBeQueuedTwiceWhileADifferentItemWaitsItsTurn()
     {
         using var h = new Harness();
         Item item = h.Potion(11, delay: 100, count: 3);
         Item other = h.Potion(12, delay: 0, slot: 65);
         Assert.AreEqual(ItemUseStart.Started, h.Uses.TryBegin(h.Player, Slot(64), item));
         Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.Player, Slot(64), item));
-        Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.Player, Slot(65), other));
+        Assert.AreEqual(ItemUseStart.Started, h.Uses.TryBegin(h.Player, Slot(65), other));
+        Assert.AreEqual(20, h.Health);
 
         h.Uses.Tick(2.0);
         h.Uses.Tick(2.0);
-        Assert.AreEqual(20 + Heal, h.Health);
+        Assert.AreEqual(20 + 2 * Heal, h.Health);
         Assert.AreEqual(2, item.StackCount);
         Assert.AreSame(item, h.Player.Inventory.Inventory.Content[64]);
+        Assert.IsFalse(h.Player.Inventory.Inventory.Content.ContainsKey(65));
     }
 
     [TestMethod]
@@ -106,7 +110,7 @@ public sealed class ItemUseDelayTests
     }
 
     [TestMethod]
-    public void LostRequirementsAbortAtCompletion()
+    public void ToUseRequirementsAreCheckedWhenTheRequestIsMade()
     {
         using var h = new Harness();
         Item item = h.Potion(11, delay: 100);
@@ -118,12 +122,14 @@ public sealed class ItemUseDelayTests
                 new() { StatNumber = (int)CharacterStat.Strength, Operator = (int)Operator.GreaterThan, Value = 10 }
             }
         });
+        h.Player.Stats.Set(CharacterStat.Strength, 5);
+        Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.Player, Slot(64), item));
         h.Player.Stats.Set(CharacterStat.Strength, 50);
         Assert.AreEqual(ItemUseStart.Started, h.Uses.TryBegin(h.Player, Slot(64), item));
         h.Player.Stats.Set(CharacterStat.Strength, 5);
         h.Uses.Tick(2.0);
-        Assert.AreEqual(20, h.Health);
-        Assert.AreEqual(1, item.StackCount);
+        Assert.AreEqual(20 + Heal, h.Health);
+        Assert.IsFalse(h.Player.Inventory.Inventory.Content.ContainsKey(64));
     }
 
     [TestMethod]
@@ -136,6 +142,65 @@ public sealed class ItemUseDelayTests
         h.Uses.Tick(2.0);
         Assert.AreEqual(20, h.Health);
         Assert.IsFalse(item.Locked);
+    }
+
+    [TestMethod]
+    public void ReplacementSessionCannotCompleteOriginalItemUse()
+    {
+        using var h = new Harness();
+        Item item = h.Potion(11, delay: 100, count: 2);
+        Assert.AreEqual(ItemUseStart.Started, h.Uses.TryBegin(h.Player, Slot(64), item));
+        var replacement = new InventoryActionTests.Session();
+        replacement.BindPlayer(h.Player);
+        h.Player.Session = replacement;
+        h.Uses.Tick(2.0);
+
+        Assert.AreEqual(20, h.Health);
+        Assert.AreEqual(2, item.StackCount);
+        Assert.AreSame(item, h.Player.Inventory.Inventory.Content[64]);
+        Assert.IsFalse(item.Locked);
+        Assert.IsFalse(h.Uses.HasPending(h.Player.Identity.Instance));
+        Assert.AreEqual(0, replacement.Messages.Count);
+    }
+
+    [TestMethod]
+    public void MissingFightingRecipientSkipsOneRowButKeepsTheOrderedSelfEffects()
+    {
+        using var h = new Harness();
+        Item item = h.Potion(11, delay: 0, count: 2);
+        var rows = item.SpellList[EventType.OnUse];
+        rows.Insert(0, new ItemSpell
+        {
+            FunctionType = (int)FunctionType.Hit, Target = (int)ItemTarget.Fightingtarget,
+            Arguments = [(int)CharacterStat.Health, 10]
+        });
+        rows.Add(new ItemSpell
+        {
+            FunctionType = (int)FunctionType.Hit, Target = (int)ItemTarget.User,
+            Arguments = [(int)CharacterStat.Health, 5],
+            Requirements = [new() { Operator = (int)Operator.EqualTo, StatNumber = (int)CharacterStat.Health, Value = 50 }]
+        });
+
+        Assert.AreEqual(ItemUseStart.Executed, h.Uses.TryBegin(h.Player, Slot(64), item));
+        Assert.AreEqual(55, h.Health);
+        Assert.AreEqual(1, item.StackCount);
+        Assert.AreEqual(1, h.Session.Messages.OfType<TemplateActionMessage>()
+            .Count(message => message.Action == TemplateActionType.Use));
+    }
+
+    [TestMethod]
+    public void AbsentFightingRecipientRejectsAnOtherwiseEmptyEffectProgramBeforeSpendingACharge()
+    {
+        using var h = new Harness();
+        Item item = h.Potion(11, delay: 100, count: 2);
+        item.SpellList[EventType.OnUse][0].Target = (int)ItemTarget.Fightingtarget;
+
+        Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.Player, Slot(64), item));
+        Assert.AreEqual(20, h.Health);
+        Assert.AreEqual(2, item.StackCount);
+        Assert.IsFalse(item.Locked);
+        Assert.IsFalse(h.Uses.HasPending(h.Player.Identity.Instance));
+        Assert.IsFalse(h.Session.Messages.OfType<TemplateActionMessage>().Any());
     }
 
     [TestMethod]
@@ -184,6 +249,8 @@ public sealed class ItemUseDelayTests
             Uses = new ItemUseService(Player.Playfield!, new StubLogger(), Moves, new StubInventoryRepository(), new StubItemBuilder());
             _services = new ServiceCollection()
                 .AddSingleton(new PlayfieldLocality(4582, null))
+                .AddSingleton<IGameData>(new StubGameData(HashItemCatalog.Parse("{}")))
+                .AddSingleton<IItemTemplateCatalog>(new StubCatalog())
                 .AddSingleton(_world.Flush)
                 .AddSingleton(Moves)
                 .AddSingleton(Uses)

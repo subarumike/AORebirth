@@ -47,7 +47,7 @@ namespace ZoneEngine_New.Core.Helpers
             bool alwaysHits = false,
             bool canCrit = true,
             int? attackSkillOverride = null,
-            Item? damageTypeSource = null)
+            Item? damageTypeSource = null, Random? random = null)
         {
             ArgumentNullException.ThrowIfNull(attacker);
             ArgumentNullException.ThrowIfNull(target);
@@ -118,12 +118,12 @@ namespace ZoneEngine_New.Core.Helpers
             // Specials use the weapon's own attack rating; the special's skill only shortens its recharge.
             // Backstab uses the Sneak Attack skill as its attack rating instead of the weapon's attack lines.
             int attackRating = attackSkillOverride.HasValue
-                ? NormalizeStat(attackSkillOverride.Value) + NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.AMSModifier))
+                ? Rating(NormalizeStat(attackSkillOverride.Value), attacker, CharacterStat.AMSModifier)
                 : ResolveAttackRating(attacker, attackDefendSource);
             int defenseRating = ResolveDefenseRating(target, attackDefendSource);
             int cappedAttackRating = amsCap > 0 ? Math.Min(attackRating, amsCap) : attackRating;
 
-            if (!alwaysHits && !ResolveHit(attackRating, defenseRating, NormalizeStat(target.Stats.GetOrZero(CharacterStat.AggDef))))
+            if (!alwaysHits && !ResolveHit(attackRating, defenseRating, target.Stats.GetOrZero(CharacterStat.AggDef), random))
                 return new DamageResult(false, 0, HitType.Normal);
 
             int overrideType = NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.DamageOverrideType));
@@ -151,9 +151,9 @@ namespace ZoneEngine_New.Core.Helpers
             double multiplier = cappedAttackRating < 1000
                 ? 1 + (cappedAttackRating / 400.0)
                 : 3.5 + ((cappedAttackRating - 1000) * Post1000DamageReduction / 400.0);
-            int minDamage = (int)(weaponMin * multiplier + damageBonus);
+            int minDamage = Bounded(weaponMin * multiplier + damageBonus);
             // AC/10 comes off the maximum once, never below the minimum.
-            int maxDamage = Math.Max((int)((weaponMax * multiplier) + damageBonus - (targetArmorClass / 10.0)), minDamage);
+            int maxDamage = Math.Max(Bounded(weaponMax * multiplier + damageBonus - targetArmorClass / 10.0), minDamage);
 
             HitType hitType = HitType.Normal;
             bool isBurst = specialAttackStat == CharacterStat.Burst;
@@ -164,19 +164,18 @@ namespace ZoneEngine_New.Core.Helpers
                 .ScaleCritChance(attacker, target, critChance) ?? critChance;
             // The target's Critical Decrease (stat 391, CritialResistance here) takes points off the chance.
             critChance -= NormalizeStat(target.Stats.GetOrZero(CharacterStat.CritialResistance));
-            if (canCrit && !isBurst && NextInt(0, 100) < critChance)
+            if (canCrit && !isBurst && (random?.Next(100) ?? NextInt(0, 100)) < critChance)
             {
                 hitType = HitType.Critical;
                 // The weapon's crit bonus scales with the same attack rating multiplier as its damage, on top of the
                 // max hit after armour.
-                minDamage = maxDamage + (int)(weaponCritBonus * multiplier);
+                minDamage = Bounded(maxDamage + Math.Truncate(weaponCritBonus * multiplier));
                 maxDamage = minDamage;
             }
 
-            int rolledMaximum = Math.Max(maxDamage, minDamage);
-            int damage = minDamage >= rolledMaximum
-                ? minDamage
-                : NextInt(minDamage, rolledMaximum + 1);
+            int damage = RollHit(minDamage, maxDamage, random);
+
+            static int Bounded(double value) => (int)Math.Clamp(value, int.MinValue, int.MaxValue);
 
             // TODO: Determine what to do with Rocket Launchers. Rocket-ammo weapons (Rocket Launcher 266989-266993,
             // Man Portable Anti-Vehicular Missile Launcher 264084) hit for 1 until then; a GM's hit for full damage.
@@ -211,6 +210,10 @@ namespace ZoneEngine_New.Core.Helpers
             out int attackRating,
             out int defenseRating,
             out int landChancePercent)
+            => ResolveNanoLand(caster, target, nano, out attackRating, out defenseRating, out landChancePercent, null);
+
+        internal static bool ResolveNanoLand(Character caster, Character target, ItemTemplate nano,
+            out int attackRating, out int defenseRating, out int landChancePercent, Func<double>? nextSample)
         {
             ArgumentNullException.ThrowIfNull(caster);
             ArgumentNullException.ThrowIfNull(target);
@@ -227,7 +230,8 @@ namespace ZoneEngine_New.Core.Helpers
             defenseRating = ResolveDefenseRating(target, nano);
             double hitPercentage = HitPercentage(attackRating, defenseRating, aggDef: 0);
             landChancePercent = (int)Math.Round(Math.Clamp(hitPercentage, 0, 1) * 100);
-            return NextDouble() <= hitPercentage;
+            // NextDouble is half-open. Even a sample of exactly zero cannot pass zero AMS.
+            return (nextSample?.Invoke() ?? NextDouble()) < hitPercentage;
         }
 
         /// <summary>
@@ -248,9 +252,14 @@ namespace ZoneEngine_New.Core.Helpers
             return ResolveAttackRating(attacker, weapon?.DamageItem?.Definition);
         }
 
+        // Attack and defense modifiers include signed penalties (e.g. blinds).
+        // Floor the effective rating, not each contribution.
+        static int Rating(long skills, Character actor, CharacterStat modifier)
+            => (int)Math.Clamp(skills + actor.Stats.GetOrZero(modifier), 0, int.MaxValue);
+
         static int ResolveAttackRating(Character attacker, ItemTemplate? template)
         {
-            int attackRating = 0;
+            long attackRating = 0;
             if (template?.Attack is { Count: > 0 })
             {
                 foreach (System.Collections.Generic.KeyValuePair<CharacterStat, int> entry in template.Attack)
@@ -259,23 +268,23 @@ namespace ZoneEngine_New.Core.Helpers
                 }
             }
 
-            return attackRating + NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.AMSModifier));
+            return Rating(attackRating, attacker, CharacterStat.AMSModifier);
         }
 
         static int ResolveDefenseRating(Character target, ItemTemplate? template)
         {
-            int defenseRating = 0;
+            long defenseRating = 0;
             if (template?.Defend is { Count: > 0 })
             {
                 foreach (System.Collections.Generic.KeyValuePair<CharacterStat, int> entry in template.Defend)
                     defenseRating += (int)((long)entry.Value * NormalizeStat(target.Stats.GetOrZero(entry.Key)) / 100);
             }
 
-            return defenseRating + NormalizeStat(target.Stats.GetOrZero(CharacterStat.DMSModifier));
+            return Rating(defenseRating, target, CharacterStat.DMSModifier);
         }
 
-        static bool ResolveHit(int attackRating, int defenseRating, int aggDef)
-            => NextDouble() <= HitPercentage(attackRating, defenseRating, aggDef);
+        static bool ResolveHit(int attackRating, int defenseRating, int aggDef, Random? random)
+            => (random?.NextDouble() ?? NextDouble()) < HitPercentage(attackRating, defenseRating, aggDef);
 
         /// <summary>
         /// Hit chance = 1 / sqrt(2) x AR / DR + AggDef / 500, held to 0..1. AR is the attack rating (attack skills + Add
@@ -328,7 +337,7 @@ namespace ZoneEngine_New.Core.Helpers
         internal static bool IsAbsorbStat(CharacterStat stat)
             => stat is >= CharacterStat.AbsorbProjectileAC and <= CharacterStat.AbsorbNanoAC;
 
-        /// <summary>The absorb layer a hit of damage type <paramref name="rawDamageType"/> (90-97) is taken out of first.</summary>
+        /// <summary>The absorb layer a hit of damage type <paramref name="rawDamageType"/> (90-97 and NanoAC) is taken out of first.</summary>
         internal static bool TryGetAbsorbStat(int rawDamageType, out CharacterStat absorbStat)
         {
             absorbStat = rawDamageType switch
@@ -341,6 +350,7 @@ namespace ZoneEngine_New.Core.Helpers
                 95 => CharacterStat.AbsorbColdAC,
                 96 => CharacterStat.AbsorbPoisonAC,
                 97 => CharacterStat.AbsorbFireAC,
+                (int)CharacterStat.NanoAC => CharacterStat.AbsorbNanoAC,
                 _ => 0
             };
             return absorbStat != 0;
@@ -388,7 +398,7 @@ namespace ZoneEngine_New.Core.Helpers
 
         /// <summary>
         /// The defender's Reflect AC (share of the damage turned back, in percent) and Max Reflected Damage (most the
-        /// attacker takes back) for a damage type (90-97).
+        /// attacker takes back) for a damage type (90-97 and NanoAC).
         /// </summary>
         internal static bool TryGetReflectStats(int rawDamageType, out CharacterStat reflectStat, out CharacterStat maxReflectedStat)
         {
@@ -402,12 +412,13 @@ namespace ZoneEngine_New.Core.Helpers
                 95 => (CharacterStat.ReflectColdAC, CharacterStat.MaxReflectedColdDmg),
                 96 => (CharacterStat.ReflectPoisonAC, CharacterStat.MaxReflectedPoisonDmg),
                 97 => (CharacterStat.ReflectFireAC, CharacterStat.MaxReflectedFireDmg),
+                (int)CharacterStat.NanoAC => (CharacterStat.ReflectNanoAC, CharacterStat.MaxReflectedNanoDmg),
                 _ => (CharacterStat.Unset, CharacterStat.Unset)
             };
             return reflectStat != CharacterStat.Unset;
         }
 
-        /// <summary>The defender's Shield AC (damage every hit of the type costs the attacker) for a damage type (90-97).</summary>
+        /// <summary>The defender's Shield AC (damage every hit of the type costs the attacker) for a damage type (90-97 and NanoAC).</summary>
         internal static bool TryGetShieldStat(int rawDamageType, out CharacterStat shieldStat)
         {
             shieldStat = rawDamageType switch
@@ -420,6 +431,7 @@ namespace ZoneEngine_New.Core.Helpers
                 95 => CharacterStat.ShieldColdAC,
                 96 => CharacterStat.ShieldPoisonAC,
                 97 => CharacterStat.ShieldFireAC,
+                (int)CharacterStat.NanoAC => CharacterStat.ShieldNanoAC,
                 _ => 0
             };
             return shieldStat != 0;
@@ -454,6 +466,9 @@ namespace ZoneEngine_New.Core.Helpers
                 case 97:
                     addDamageStat = CharacterStat.FireDamageModifier;
                     return true;
+                case (int)CharacterStat.NanoAC:
+                    addDamageStat = CharacterStat.NanoDamageModifier;
+                    return true;
                 default:
                     addDamageStat = 0;
                     return false;
@@ -463,6 +478,14 @@ namespace ZoneEngine_New.Core.Helpers
         // Floor negatives after Unset→0; combat math never wants either.
         static int NormalizeStat(int value)
             => value < 0 ? 0 : StatCollection.Normalize(value);
+
+        // Inclusive authored endpoints, including reversed hostile ranges and Int32.MaxValue.
+        internal static int RollHit(int low, int high, Random? random = null)
+        {
+            if (low > high)
+                (low, high) = (high, low);
+            return low == high ? low : (int)(random ?? Random.Shared).NextInt64(low, (long)high + 1);
+        }
 
         static double NextDouble()
         {

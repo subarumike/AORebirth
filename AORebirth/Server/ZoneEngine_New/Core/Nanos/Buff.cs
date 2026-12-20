@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Core.Nanos
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
 
     using AORebirth.Enums;
 
@@ -51,10 +52,40 @@ namespace ZoneEngine_New.Core.Nanos
 
         /// <summary>Hits and nano casts: the OnUse functions a buff can repeat or delay from its NCU entry.</summary>
         internal static bool IsTimedFunction(ItemSpell spell)
-            => (FunctionType)spell.FunctionType is FunctionType.Hit or FunctionType.CastNano
+            => spell.Is(FunctionType.Hit) || spell.Is(FunctionType.SpecialHit)
+                || spell.Is(FunctionType.DrainHit) || IsLaunch(spell);
+
+        internal static bool IsVitalHit(ItemSpell row)
+            => (row.Is(FunctionType.Hit) || row.Is(FunctionType.SpecialHit) || row.Is(FunctionType.DrainHit))
+                && row.TryReadInt(0, out int stat)
+                && stat is (int)CharacterStat.Health or (int)CharacterStat.CurrentNano or (int)CharacterStat.NanoPool;
+
+        internal static bool NeedsDamageSource(ItemSpell row)
+            => row.Is(FunctionType.DrainHit) || row.Is(FunctionType.AreaHit)
+                || IsVitalHit(row) && row.TryReadInt(0, out int stat) && stat == (int)CharacterStat.Health
+                    && row.TryReadInt(1, out int low) && low < 0;
+
+        internal static bool IsLaunch(ItemSpell spell)
+            => (FunctionType)spell.FunctionType is FunctionType.CastNano or FunctionType.CastOnPets or FunctionType.CastChance
                 or FunctionType.TeamCastNano or FunctionType.AreaCastNano or FunctionType.PlayfieldNano
                 or FunctionType.CastNanoIfPossible or FunctionType.NpcCastNanoIfPossible
                 or FunctionType.CastNanoIfPossibleOnFightTarget or FunctionType.NpcCastNanoIfPossibleOnFightTarget;
+
+        // Some nanos have an immediate effect AND a recurring copy. Do not admit the
+        // recurring copy on landing as well. Preserve different arguments and conditions.
+        internal static bool HasImmediateSibling(ItemSpell row, List<ItemSpell> rows)
+        {
+            if (row.TickCount <= 1 || row.TickInterval == 0 || !(IsLaunch(row) || IsVitalHit(row)))
+                return false;
+
+            return rows.Exists(other => other.TickCount == 1 && other.TickInterval == 0
+                && other.FunctionType == row.FunctionType && other.Target == row.Target
+                && other.Arguments.SequenceEqual(row.Arguments)
+                && other.Requirements.Select(Key).SequenceEqual(row.Requirements.Select(Key)));
+
+            static (int, int, int, int, int) Key(ItemRequirement r)
+                => (r.Target, r.StatNumber, r.Value, r.Operator, r.ChildOperator);
+        }
 
         /// <summary>
         /// One tick after a delay (TickCount 1, TickInterval N): runs once, N centiseconds after landing, and not at the
@@ -80,22 +111,30 @@ namespace ZoneEngine_New.Core.Nanos
                 ItemSpell spell = spells[i];
                 if (IsScheduledModifier(spell))
                 {
-                    // +a5fa4 backdates the first attempt in whole seconds only for a repeated row.
-                    int remaining = spell.TickCount - (FirstAtLand(spell) ? 1 : 0);
-                    long period = spell.TickInterval * 10L * TimeSpan.TicksPerMillisecond;
+                    long period = ModifierIntervalTicks(spell);
+                    long first = FirstDelayTicks(spell);
+                    int remaining = spell.TickCount;
+                    if (first == 0)
+                    {
+                        remaining--;
+                        first = period;
+                    }
                     // The stored deadline bounds the remaining budget. Do not replay
                     // missed attempts or give a spent one-shot another condition check.
                     long elapsed = restoring ? Math.Max(0, (nowUtc - landedUtc).Ticks) : 0;
-                    int spent = (int)Math.Min(remaining, elapsed / period);
+                    int spent = period == 0 || elapsed < first ? 0
+                        : (int)Math.Min(remaining, 1 + (elapsed - first) / period);
                     if (spent < remaining)
                         _periodic.Add(new PeriodicEffect(spell, remaining - spent,
-                            nowUtc.AddTicks(period - elapsed % period)));
+                            period == 0 ? nowUtc : landedUtc.AddTicks(first + period * spent)));
                     continue;
                 }
 
                 if (IsDelayedOnce(spell))
                 {
-                    _periodic.Add(new PeriodicEffect(spell, 1, landedUtc.AddMilliseconds(spell.TickInterval * 10.0)));
+                    DateTime deadline = landedUtc.AddMilliseconds(spell.TickInterval * 10.0);
+                    if (!restoring || !(IsLaunch(spell) || IsVitalHit(spell)) || deadline > nowUtc)
+                        _periodic.Add(new PeriodicEffect(spell, 1, deadline));
                     continue;
                 }
 
@@ -103,21 +142,26 @@ namespace ZoneEngine_New.Core.Nanos
                     continue;
 
                 long intervalTicks = spell.TickInterval * 10L * TimeSpan.TicksPerMillisecond;
+                // A distinct opener has already paid the landing hit. The recurring
+                // row can spend all its attempts after that, up to the NCU deadline.
+                int limit = spell.TickCount;
+                if (limit < int.MaxValue && IsVitalHit(spell) && HasImmediateSibling(spell, spells))
+                    limit++;
                 int nextIndex = 1;
                 DateTime nextUtc = nowUtc.AddTicks(intervalTicks);
-                if (restoring && (IsPositivePeriodicVitalHit(spell) || spell.Is(FunctionType.TeamCastNano)))
+                if (restoring && (IsVitalHit(spell) || IsLaunch(spell)))
                 {
                     // A teammate's child still has its original expiry. Resume from the parent's
                     // original cadence so a zone transfer cannot postpone its next refresh.
                     // Skip elapsed attempts and retain the authored count for both kinds of pulse.
                     long elapsedTicks = Math.Max(0, (nowUtc - landedUtc).Ticks);
-                    nextIndex = (int)Math.Min(spell.TickCount, elapsedTicks / intervalTicks + 1);
-                    if (nextIndex >= spell.TickCount)
+                    nextIndex = (int)Math.Min(limit, elapsedTicks / intervalTicks + 1);
+                    if (nextIndex >= limit)
                         continue;
                     nextUtc = landedUtc.AddTicks(intervalTicks * nextIndex);
                 }
 
-                _periodic.Add(new PeriodicEffect(spell, spell.TickCount - nextIndex, nextUtc));
+                _periodic.Add(new PeriodicEffect(spell, limit - nextIndex, nextUtc));
             }
         }
 
@@ -146,7 +190,21 @@ namespace ZoneEngine_New.Core.Nanos
                     {
                         due.Add(effect.Spell);
                         effect.Remaining--;
-                        effect.NextUtc = nowUtc.AddMilliseconds(effect.Spell.TickInterval * 10d);
+                        effect.NextUtc = nowUtc.AddTicks(ModifierIntervalTicks(effect.Spell));
+                    }
+                    continue;
+                }
+
+                if (IsLaunch(effect.Spell))
+                {
+                    // Retain the original pulse phase but never replay missed casts in a burst.
+                    if (effect.Remaining > 0 && effect.NextUtc <= nowUtc && nowUtc < ExpiresAtUtc)
+                    {
+                        long interval = effect.Spell.TickInterval * 10L * TimeSpan.TicksPerMillisecond;
+                        int elapsed = (int)Math.Min(effect.Remaining, 1 + (nowUtc - effect.NextUtc).Ticks / interval);
+                        effect.Remaining -= elapsed;
+                        effect.NextUtc = effect.NextUtc.AddTicks(elapsed * interval);
+                        due.Add(effect.Spell);
                     }
                     continue;
                 }
@@ -160,7 +218,7 @@ namespace ZoneEngine_New.Core.Nanos
             }
         }
 
-        sealed class PeriodicEffect(ItemSpell spell, int remaining, DateTime nextUtc)
+        internal sealed class PeriodicEffect(ItemSpell spell, int remaining, DateTime nextUtc)
         {
             public ItemSpell Spell { get; } = spell;
 
@@ -193,18 +251,40 @@ namespace ZoneEngine_New.Core.Nanos
         List<ItemSpell>? _appliedModifiers;
 
         internal static bool IsScheduledModifier(ItemSpell row)
-            => row.TickInterval != 0 && row.TickCount > 0
-                && (row.Is(FunctionType.Modify) || IsAbsorbAssignment(row));
+            => (row.TickInterval != 0 || row.TickCount > 1) && row.TickCount > 0
+                && (row.Is(FunctionType.Modify) || row.Is(FunctionType.Skill) || IsAbsorbAssignment(row));
+
+        // AC layers spend damage points. A weapon shield spends one charge per
+        // connecting attack of its own class. Both are owned by the NCU entry.
+        internal static bool IsAbsorbPool(CharacterStat stat)
+            => DamageCalculator.IsAbsorbStat(stat)
+                || stat is CharacterStat.AttackShield or CharacterStat.SpecialAttackShield;
 
         static bool IsAbsorbAssignment(ItemSpell row)
             => row.Is(FunctionType.ChangeVariable) && row.TryReadInt(0, out int key)
-                && DamageCalculator.IsAbsorbStat((CharacterStat)key);
+                && IsAbsorbPool((CharacterStat)key);
 
-        static bool FirstAtLand(ItemSpell row)
-            => row.TickCount > 1 && row.TickInterval % 100 == 0;
+        // +a5f4b uses signed centiseconds. INT_MIN remains negative on x86
+        // so even a zero elapsed time passes the comparison.
+        internal static long ModifierIntervalTicks(ItemSpell row)
+        {
+            int signed = unchecked((int)row.TickInterval);
+            return signed == int.MinValue ? 0 : Math.Abs(signed) * 10L * TimeSpan.TicksPerMillisecond;
+        }
+
+        internal static long FirstDelayTicks(ItemSpell row)
+        {
+            long period = ModifierIntervalTicks(row);
+            return row.TickCount > 1 && unchecked((int)row.TickInterval) > 0
+                ? period % TimeSpan.TicksPerSecond : period;
+        }
+
+        static bool ConditionalControl(ItemSpell row)
+            => row.Requirements.Count != 0 && (FunctionType)row.FunctionType is FunctionType.RestrictAction
+                or FunctionType.Stun or FunctionType.Fear or FunctionType.Pacify or FunctionType.MindControl;
 
         static bool NeedsSnapshot(ItemSpell row)
-            => row.Is(FunctionType.ModifyCurrentPercentage) || row.Is(FunctionType.ScalingModify)
+            => ConditionalControl(row) || row.Is(FunctionType.ModifyCurrentPercentage) || row.Is(FunctionType.ScalingModify)
                 || IsScheduledModifier(row) || (IsAbsorbAssignment(row) && row.Requirements.Count != 0)
                 || ((row.Is(FunctionType.Modify) || row.Is(FunctionType.Skill))
                     && (row.TickCount < 0 || row.Requirements.Exists(r => (Operator)r.Operator
@@ -237,12 +317,26 @@ namespace ZoneEngine_New.Core.Nanos
             _appliedModifiers = new List<ItemSpell>(rows.Count);
             foreach (var row in rows)
             {
+                // Control is a property of this NCU entry. Admit the marker on
+                // the holder once, before it can interrupt a cast or stop motion.
+                if (ConditionalControl(row))
+                {
+                    Character? source = Source == owner.Identity ? owner : null;
+                    if (source == null && owner.Playfield?.GetService<Playfield.DynelRegistry>() is { } registry
+                        && registry.TryGet(Source, out var found) && found is Character caster
+                        && ReferenceEquals(owner.Playfield, caster.Playfield))
+                        source = caster;
+                    var context = EffectContext(owner, source, owner, null, row.Requirements);
+                    if (EvaluateProgram(row.Requirements, context) == true)
+                        _appliedModifiers.Add(row);
+                    continue;
+                }
                 // Pure stat conditions (including live mission masks) continue to
                 // re-evaluate in order. Mutually conditional alternatives to a
                 // cached scaled amount must make the same admission decision.
                 if (!NeedsSnapshot(row) && !IsScaleAlternative(row, rows))
                     _appliedModifiers.Add(row);
-                else if (row.TickCount >= 0 && (!IsScheduledModifier(row) || FirstAtLand(row)))
+                else if (row.TickCount >= 0 && (!IsScheduledModifier(row) || FirstDelayTicks(row) == 0))
                     AdmitModifier(owner, row);
             }
         }
@@ -383,7 +477,7 @@ namespace ZoneEngine_New.Core.Nanos
                         continue;
 
                     var stat = (CharacterStat)statId;
-                    if (amount > 0 && DamageCalculator.IsAbsorbStat(stat) && (granted ??= new()).Add(stat))
+                    if (amount > 0 && IsAbsorbPool(stat) && (granted ??= new()).Add(stat))
                         yield return (stat, amount);
                 }
             }
@@ -440,8 +534,8 @@ namespace ZoneEngine_New.Core.Nanos
         {
             ArgumentNullException.ThrowIfNull(spell);
             var buff = new Buff(spell, source, nanoInstance, expiresAtUtc);
-            // Infer the cast time from the persisted expiry. Positive vital and team cast ticks keep
-            // their original phase and budget. Delayed one-shot procs remain expiry-relative.
+            // Infer the cast time from the persisted expiry. Vital hits and child casts keep
+            // their original phase and budget. Do not replay elapsed one-shot launches.
             DateTime landedUtc = expiresAtUtc.AddMilliseconds(-ClampedDuration(spell) * 10L);
             buff.SchedulePeriodic(DateTime.UtcNow, landedUtc, restoring: true);
             return buff;

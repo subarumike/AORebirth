@@ -244,10 +244,7 @@ namespace ZoneEngine_New.Core.Inventory
 
             if (player.Session == null || player.Playfield == null || !player.Inventory.IsHydrated)
                 return false;
-            if (Locked || !Can(CanFlags.Use))
-                return false;
-            // A function aimed at the fighting target would otherwise fall back to the user.
-            return !UsesFightingTarget || player.TryResolveFightingTarget() != null;
+            return !Locked && Can(CanFlags.Use);
         }
 
         /// <summary>True when an OnUse function applies to the user's fighting target.</summary>

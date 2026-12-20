@@ -84,6 +84,19 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
+        public void StaticOwnerRowCannotSendPlayerTextThroughTheInvoker()
+        {
+            using var world = new TriggerTestWorld();
+            ItemSpell ownerText = Text(interval: 0);
+            ownerText.Target = 1;
+            StaticDynel control = world.Add(10, 0, 0, 0, ownerText, Text(interval: 0), Trigger());
+
+            Assert.IsTrue(world.Triggers.BeginUse(control, world.First));
+            Assert.AreEqual(1, world.FirstSession.Sent.OfType<FormatFeedbackMessage>().Count());
+            Assert.AreEqual(0, world.SecondSession.Sent.OfType<FormatFeedbackMessage>().Count());
+        }
+
+        [TestMethod]
         public void RetainedStateEntryActionsWaitForTheOwnersLaterOddPulse()
         {
             var states = new Dictionary<int, StaticObjectState>

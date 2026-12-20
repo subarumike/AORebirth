@@ -430,6 +430,11 @@ namespace ZoneEngine_New.Core.Entities
                 Playfield?.GetRequiredService<InventoryMoveService>().CancelPending(Identity.Instance);
             if (reason == TimedActionInterrupt.LeavePlayfield)
             {
+                if (_fieldModifiers != null)
+                {
+                    _fieldModifiers = null;
+                    MarkRebaseDirty();
+                }
                 Playfield?.GetService<ItemUseService>()?.CancelPending(Identity.Instance);
                 DropQueuedSpecials("left playfield");
             }
@@ -1722,7 +1727,8 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public virtual void StartFighting(Identity target, byte action)
         {
-            if (this is Player player && player.IsPersistenceQuarantined)
+            if (IsStunned || this is NpcCharacter && (FearSource != null || IsPacified)
+                || this is Player player && player.IsPersistenceQuarantined)
                 return;
             if (Playfield != null
                 && Playfield.GetRequiredService<DynelRegistry>().TryGet(target, out Dynel? dynel)
@@ -2230,7 +2236,7 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         void TickIdleRecharge(double deltaTime)
         {
-            if (IsCastingNano || IsStunned)
+            if (IsCastingNano || IsStunned || this is NpcCharacter && (FearSource != null || IsPacified))
                 return;
 
             foreach (CharacterWeapon weapon in Weapons.Values)
@@ -2243,7 +2249,7 @@ namespace ZoneEngine_New.Core.Entities
         void TickWeapons(double deltaTime)
         {
             // A nano cast or a stun pauses both the swing and the recharge; they resume where they were.
-            if (IsCastingNano || IsStunned)
+            if (IsCastingNano || IsStunned || this is NpcCharacter && (FearSource != null || IsPacified))
                 return;
 
             // Full bars waiting on range or LOS still Tick so they swing the moment they can.
@@ -2356,7 +2362,7 @@ namespace ZoneEngine_New.Core.Entities
                 out DamageReturn.Returned returned);
             DamageReturn.Announce(this, target, returned);
             // Resolve the absorb layer, PvP cap and nano shield before announcing damage or a killing hit.
-            damage = target.TakeOffShields(this, damage, damageType);
+            damage = target.TakeOffShields(this, damage, damageType, CharacterStat.AttackShield);
             damage = target.ResolveHealthDamage(this, damage);
             bool killingHit = damage > 0 && damage >= target.Stats.GetOrZero(CharacterStat.Health);
             Cell?.Announce(
@@ -2377,7 +2383,7 @@ namespace ZoneEngine_New.Core.Entities
                 result.HitType == HitType.Critical ? AORebirth.Modules.Events.CombatResult.Critical : AORebirth.Modules.Events.CombatResult.Hit,
                 damage, damageType);
             target.ApplyResolvedHealthDamage(this, damage, result.HitType);
-            if (weapon != null && !target.IsDead)
+            if (weapon is { PlayshiftSuppressed: false } && !IsDead && !target.IsDead)
                 ApplyOnHitProcs(target, weapon);
             Nanos.ProcRules.OnWeaponHit(this, target, weapon);
             DamageReturn.Apply(this, target, returned);
@@ -2493,10 +2499,18 @@ namespace ZoneEngine_New.Core.Entities
         /// takes the uncapped hit: capping first let a character with little max health sit a huge shield behind a tiny
         /// cap. Before the hit is shown, as live orders it (ReflectAttack, Absorb, then an AttackInfo of what got through).
         /// </summary>
-        public int TakeOffShields(Character attacker, int damage, int damageType)
+        public int TakeOffShields(Character attacker, int damage, int damageType, CharacterStat? weaponShield = null)
         {
             if (damage <= 0)
                 return 0;
+
+            if (weaponShield is CharacterStat.AttackShield or CharacterStat.SpecialAttackShield
+                && Stats.GetOrZero(weaponShield.Value, StatDetail.Base) > 0)
+            {
+                SpendAbsorb(weaponShield.Value, 1);
+                Cell?.Announce(new AbsorbMessage { Identity = Identity, Amount = damage, DamageType = damageType });
+                return 0;
+            }
 
             if (DamageCalculator.TryGetAbsorbStat(damageType, out CharacterStat layer))
             {
@@ -2565,6 +2579,11 @@ namespace ZoneEngine_New.Core.Entities
         public void ReconcileAbsorbs()
         {
             for (CharacterStat stat = CharacterStat.AbsorbProjectileAC; stat <= CharacterStat.AbsorbNanoAC; stat++)
+                Reconcile(stat);
+            Reconcile(CharacterStat.AttackShield);
+            Reconcile(CharacterStat.SpecialAttackShield);
+
+            void Reconcile(CharacterStat stat)
             {
                 int pool = Math.Max(0, Stats.GetOrZero(stat, StatDetail.Base));
                 int unclaimed = pool;
@@ -3049,6 +3068,8 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         protected override void OnEnteredPlayfield(ZoneEngine_New.Core.Playfield.Playfield playfield)
         {
+            // Finite, non-NCU item hits are scoped to the original encounter.
+            _detachedEffects?.RemoveAll(entry => entry.Source != null);
             // The resource playfield: in a proxy instance of a shop the client knows the shop, not the instance id.
             int id = playfield.ResourceId;
             Stats.Set(CharacterStat.PlayfieldProxy, id, StatDetail.Base);
@@ -3095,7 +3116,27 @@ namespace ZoneEngine_New.Core.Entities
         public bool IsStunned { get; private set; }
 
         /// <summary>A running Fear (53121) or Mind Control (53232) has taken the character's controls.</summary>
-        public bool IsAiControlled => HasBuffFunction(FunctionType.Fear) || HasBuffFunction(FunctionType.MindControl);
+        public bool IsAiControlled => FearSource != null || HasBuffFunction(FunctionType.MindControl);
+
+        internal Identity? FearSource { get; private set; }
+
+        void RefreshControl()
+        {
+            IsStunned = HasBuffFunction(FunctionType.Stun);
+            FearSource = null;
+            for (int i = _buffs.Count - 1; i >= 0; i--)
+            {
+                var rows = _buffs[i].ModifierSpells;
+                for (int j = 0; j < rows.Count; j++)
+                    if (rows[j].Is(FunctionType.Fear))
+                    {
+                        FearSource = _buffs[i].Source;
+                        return;
+                    }
+            }
+            if (this is NpcCharacter npc)
+                npc.Brain?.EndFlight();
+        }
 
         /// <summary>RestrictAction bit that forbids fighting (e.g. 304935 Immortal).</summary>
         public const int RestrictFightingBit = 2;
@@ -3137,6 +3178,11 @@ namespace ZoneEngine_New.Core.Entities
                 }
             }
 
+            if (_fieldModifiers != null && !IsDead && Playfield != null)
+                foreach (var entry in _fieldModifiers)
+                    if (ReferenceEquals(entry.Key.Source.Playfield, Playfield))
+                        total += StrainResist(entry.Value, strain);
+
             if (this is Player player)
                 total += player.TrainedStrainResist(strain);
 
@@ -3145,10 +3191,10 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>Rolls <see cref="NanoStrainResistPercent"/>: true when a hostile nano of <paramref name="strain"/> is resisted.</summary>
         public bool ResistsNanoStrain(int strain)
-        {
-            int percent = NanoStrainResistPercent(strain);
-            return percent > 0 && Random.Shared.Next(100) < percent;
-        }
+            => ResistsNanoStrain(strain, null);
+
+        internal bool ResistsNanoStrain(int strain, Func<int>? roll)
+            => ProcRules.RollPercent(NanoStrainResistPercent(strain), roll);
 
         protected int StrainResist(IReadOnlyList<ItemSpell> spells, int strain)
         {
@@ -3219,6 +3265,9 @@ namespace ZoneEngine_New.Core.Entities
         /// Breaking anything puts <paramref name="aggressor"/> straight on an NPC's hate list.
         /// </summary>
         public void RollBuffBreaks(BuffBreakCause cause, Character aggressor, Buff? except = null)
+            => RollBuffBreaks(cause, aggressor, except, null);
+
+        internal void RollBuffBreaks(BuffBreakCause cause, Character aggressor, Buff? except, Func<int>? roll)
         {
             if (_buffs.Count == 0)
                 return;
@@ -3238,7 +3287,7 @@ namespace ZoneEngine_New.Core.Entities
                     continue;
 
                 chance = StatCollection.Normalize(chance);
-                if (chance > 0 && Random.Shared.Next(100) < chance)
+                if (ProcRules.RollPercent(chance, roll))
                     (broken ??= new List<int>()).Add(buff.Id);
             }
 
@@ -3501,7 +3550,7 @@ namespace ZoneEngine_New.Core.Entities
             if (nanoInstance > _nextNanoInstance)
                 _nextNanoInstance = nanoInstance;
 
-            OnBuffsChanged();
+            OnBuffsChanged(restoring: true);
             return buff;
         }
 
@@ -3612,11 +3661,14 @@ namespace ZoneEngine_New.Core.Entities
             return expired;
         }
 
-        void OnBuffsChanged()
+        void OnBuffsChanged(bool restoring = false)
         {
             SyncUsedNcu();
+            if (this is Player player)
+                player.RefreshNanoActions(restoring);
             bool wasStunned = IsStunned;
-            IsStunned = HasBuffFunction(FunctionType.Stun);
+            RefreshControl();
+            CombatRestricted = HasCombatRestriction;
             // A stun landing ends a cast in flight there and then. Left to run out, the bar's InterruptNanoCasting came
             // during the stun, and the client could stay in the cast animation after it.
             if (IsStunned && !wasStunned)
@@ -3628,6 +3680,104 @@ namespace ZoneEngine_New.Core.Entities
             _pendingBuffRebase = true;
             MarkRebaseDirty();
             SnapshotActiveNanosForPersistence();
+        }
+
+        // Finite rows without an active NCU owner. Only cancellation assignments
+        // can outlive an external source.
+        List<(ItemTemplate Owner, Buff.PeriodicEffect Effect, WeakReference<Character>? Source)>? _detachedEffects;
+
+        // An item's remaining hits stay on the admitted recipient. A later target switch
+        // cannot redirect them. Neither a recycled actor id nor a new zone inherits them.
+        internal void ScheduleItemHits(ItemTemplate item, ItemSpell row, Character source, DateTime nowUtc)
+        {
+            if (IsDead || source.IsDead || Playfield == null || !ReferenceEquals(Playfield, source.Playfield))
+                return;
+            (_detachedEffects ??= new()).Add((item, new Buff.PeriodicEffect(row, row.TickCount - 1,
+                nowUtc.AddTicks(Buff.ModifierIntervalTicks(row))), new WeakReference<Character>(source)));
+        }
+
+        internal void RunCancellationEffects(Buff removed, DateTime nowUtc)
+        {
+            if (this is not Player player || !removed.SpellList.TryGetValue(EventType.OnCancel, out var rows))
+                return;
+            if (removed.BonusesApplied)
+                SettleBuffBonuses();
+            foreach (var row in rows)
+            {
+                if (row.Is(FunctionType.SystemText))
+                {
+                    removed.SendEventText(player, row);
+                    continue;
+                }
+                if (!row.Is(FunctionType.Set) || row.TickCount < 1
+                    || (ItemTarget)row.Target is not (ItemTarget.User or ItemTarget.Wearer))
+                    continue;
+
+                int remaining = row.TickCount;
+                long first = Buff.FirstDelayTicks(row);
+                if (first == 0)
+                {
+                    removed.ApplyHolderSet(this, row);
+                    remaining--;
+                    first = Buff.ModifierIntervalTicks(row);
+                }
+                if (remaining > 0)
+                    (_detachedEffects ??= new()).Add((removed, new Buff.PeriodicEffect(row, remaining,
+                        nowUtc.AddTicks(first)), null));
+            }
+        }
+
+        internal void ClearDetachedEffects() => _detachedEffects = null;
+
+        internal void TickDetachedEffects(DateTime nowUtc)
+        {
+            if (_detachedEffects == null)
+                return;
+            if (IsDead)
+            {
+                ClearDetachedEffects();
+                return;
+            }
+            var pending = _detachedEffects;
+            int count = pending.Count;
+            for (int i = 0; i < count; i++)
+            {
+                var (owner, effect, origin) = pending[i];
+                if (effect.NextUtc > nowUtc)
+                    continue;
+                // Retire missed pulses without bursting them or extending the penalty.
+                long interval = Buff.ModifierIntervalTicks(effect.Spell);
+                long elapsed = interval > 0 ? (nowUtc - effect.NextUtc).Ticks / interval : 0;
+                if (elapsed >= effect.Remaining)
+                {
+                    effect.Remaining = 0;
+                    continue;
+                }
+                if (origin == null)
+                    owner.ApplyHolderSet(this, effect.Spell);
+                else
+                {
+                    if (Playfield is not { } field || !origin.TryGetTarget(out var source) || source.IsDead
+                        || !ReferenceEquals(field, source.Playfield)
+                        || !field.GetRequiredService<DynelRegistry>().TryGet(source.Identity, out var live)
+                        || !ReferenceEquals(source, live))
+                    {
+                        effect.Remaining = 0;
+                        continue;
+                    }
+
+                    ItemUseFunctions.TryExecute(owner.Id, this, source, effect.Spell,
+                        field.GetRequiredService<IInventoryRepository>(), field.GetRequiredService<IItemBuilder>(),
+                        isTick: true, sourceTemplate: owner, effectUtc: nowUtc);
+                    if (IsDead || !ReferenceEquals(pending, _detachedEffects))
+                        return;
+                }
+                effect.Remaining -= (int)elapsed + 1;
+                effect.NextUtc = effect.NextUtc.AddTicks((elapsed + 1) * interval);
+            }
+            _detachedEffects.RemoveAll(entry => entry.Effect.Remaining == 0);
+            if (_detachedEffects.Count == 0)
+                ClearDetachedEffects();
         }
 
         // A playfield queues rebases. A new modifier may need its predecessor's
@@ -3656,7 +3806,7 @@ namespace ZoneEngine_New.Core.Entities
         {
             // An assignment replaces only this entry's remaining pool.
             if (spell.Is(FunctionType.ChangeVariable) && spell.Requirements.Count == 0
-                && spell.TryReadInt(0, out int key) && DamageCalculator.IsAbsorbStat((CharacterStat)key)
+                && spell.TryReadInt(0, out int key) && Buff.IsAbsorbPool((CharacterStat)key)
                 && spell.TryReadInt(1, out int amount) && amount > 0)
             {
                 AssignAbsorb(buff, (CharacterStat)key, amount);
@@ -3812,16 +3962,39 @@ namespace ZoneEngine_New.Core.Entities
             _pendingBuffRebase = false;
 
             CombatRestricted = HasCombatRestriction;
-            IsStunned = HasBuffFunction(FunctionType.Stun);
+            RefreshControl();
 
             // Every buff change rebases, so a root landing stops the character here.
             if (IsRooted)
                 StopForRoot();
         }
 
+        // Entries are keyed by the live source, not the template or reusable
+        // identity. Keep personal and nearby grants from the same object distinct.
+        Dictionary<(StaticDynel Source, EventType Event), ItemSpell[]>? _fieldModifiers;
+
+        internal void HoldField(StaticDynel source, EventType trigger, ItemSpell[] rows)
+        {
+            if ((_fieldModifiers ??= new()).TryAdd((source, trigger), rows))
+                MarkRebaseDirty();
+        }
+
+        internal void ReleaseField(StaticDynel source, EventType trigger)
+        {
+            if (_fieldModifiers?.Remove((source, trigger)) != true)
+                return;
+            if (_fieldModifiers.Count == 0)
+                _fieldModifiers = null;
+            MarkRebaseDirty();
+        }
+
         protected void ApplyBuffStatBonuses(StatCollection stats)
         {
             ResetVisualProfession(stats);
+            if (_fieldModifiers != null && !IsDead)
+                foreach (var entry in _fieldModifiers)
+                    if (Playfield != null && ReferenceEquals(entry.Key.Source.Playfield, Playfield))
+                        StatModifierSpells.Apply(entry.Value, stats);
             for (int i = 0; i < _buffs.Count; i++)
             {
                 StatModifierSpells.Apply(_buffs[i].ModifierSpells, stats);
@@ -3834,9 +4007,13 @@ namespace ZoneEngine_New.Core.Entities
         {
             var modifiers = _buffs.Select(buff => buff.ModifierSpells.ToArray()).ToArray();
             var timed = _timedEffects.ToArray();
+            var fields = _fieldModifiers?.Values.ToArray();
             return stats =>
             {
                 ResetVisualProfession(stats);
+                if (fields != null)
+                    foreach (var rows in fields)
+                        StatModifierSpells.Apply(rows, stats);
                 foreach (var spells in modifiers)
                     StatModifierSpells.Apply(spells, stats);
                 foreach (TimedStatEffect effect in timed)

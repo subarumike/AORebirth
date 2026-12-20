@@ -128,12 +128,11 @@ namespace ZoneEngine_New.Core.Inventory
 
         static void ApplySetFlag(ItemSpell spell, StatCollection stats)
         {
-            if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int bitIndex)
-                || bitIndex < 0 || bitIndex > 31)
+            if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int bitIndex))
                 return;
 
             var stat = (CharacterStat)statId;
-            int bit = 1 << bitIndex;
+            int bit = 1 << (bitIndex & 31);
             int currentFull = stats.GetOrZero(stat);
             int @base = stats.GetOrZero(stat, StatDetail.Base);
             int desired = currentFull | bit;
@@ -150,7 +149,7 @@ namespace ZoneEngine_New.Core.Inventory
                 return;
             // An absorb layer (238-246) is a pool the character spends; the buff grants and revokes it
             // (Character.GrantAbsorbs), so a rebase must not fill it back up.
-            if (stat == CharacterStat.Cash || stat == CharacterStat.Health || Helpers.DamageCalculator.IsAbsorbStat(stat))
+            if (stat == CharacterStat.Cash || stat == CharacterStat.Health || Nanos.Buff.IsAbsorbPool(stat))
                 return;
 
             stats.Set(stat, value - stats.GetOrZero(stat, StatDetail.Base), StatDetail.Bonus);

@@ -33,15 +33,16 @@ namespace ZoneEngine_New.Tests
         const CharacterStat FlagStat = (CharacterStat)80;
 
         [TestMethod]
-        public void ToggleFlagFlipsOneBitAndRejectsAnOutOfRangeIndex()
+        public void ToggleFlagFlipsOneBitUsingTheNativeShiftCount()
         {
             Player player = TestWorld.CreatePlayer(1);
+            player.Stats.Set(FlagStat, 0);
             Assert.IsTrue(Run(player, FunctionType.ToggleFlag, (int)FlagStat, 0));
             Assert.AreEqual(1, player.Stats.GetOrZero(FlagStat, StatDetail.Base));
             Assert.IsTrue(Run(player, FunctionType.ToggleFlag, (int)FlagStat, 0));
             Assert.AreEqual(0, player.Stats.GetOrZero(FlagStat, StatDetail.Base));
-            Assert.IsFalse(Run(player, FunctionType.ToggleFlag, (int)FlagStat, 32));
-            Assert.AreEqual(0, player.Stats.GetOrZero(FlagStat, StatDetail.Base));
+            Assert.IsTrue(Run(player, FunctionType.ToggleFlag, (int)FlagStat, 32));
+            Assert.AreEqual(1, player.Stats.GetOrZero(FlagStat, StatDetail.Base));
         }
 
         [TestMethod]

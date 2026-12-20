@@ -4,6 +4,7 @@ namespace ZoneEngine_New.Core.Inventory
     using System.Collections.Generic;
 
     using AORebirth.Enums;
+    using SmokeLounge.AOtomation.Messaging.GameData;
 
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Entities;
@@ -63,6 +64,31 @@ namespace ZoneEngine_New.Core.Inventory
             for (int i = 0; i < spells.Count; i++)
             {
                 ItemSpell spell = spells[i];
+                // The spawn container is installed once, before the first rebase.
+                // Its fixed wearer hits are ordered assignments to the live pools,
+                // independent of the rebuildable stat-bonus pass.
+                if (wearer is NpcCharacter && eventType == EventType.OnWear && spell.Is(FunctionType.Hit)
+                    && spell.Target == (int)ItemTarget.Wearer && spell.Requirements.Count == 0
+                    && spell.TickCount == 1 && spell.TickInterval == 0
+                    && spell.TryReadInt(0, out int key) && key is (int)CharacterStat.MaxHealth or (int)CharacterStat.Health
+                    && spell.TryReadInt(1, out int amount) && amount > 0
+                    && spell.TryReadInt(2, out int maximum) && maximum == amount)
+                {
+                    ItemUseFunctions.TryExecute(item.Definition.Id, wearer, wearer, spell, inventory, items,
+                        sourceTemplate: item.Definition);
+                    continue;
+                }
+                if (spell.Is(FunctionType.Set) && spell.TickCount == 1 && spell.TickInterval == 0
+                    && spell.Target == (int)ItemTarget.Wearer)
+                {
+                    item.Definition.ApplyHolderSet(wearer, spell);
+                    continue;
+                }
+                if (wearer is Player player && spell.Is(FunctionType.SystemText))
+                {
+                    item.Definition.SendEventText(player, spell);
+                    continue;
+                }
                 if (!IsCastFunction(spell) || !ItemTemplate.MeetsRequirements(spell.Requirements,
                         stat => wearer.Stats.Get(stat), wearer.ResolveNanoLineRequirement))
                     continue;

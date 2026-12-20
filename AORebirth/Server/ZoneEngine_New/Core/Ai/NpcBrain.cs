@@ -518,6 +518,51 @@ namespace ZoneEngine_New.Core.Ai
             return brain;
         }
 
+        bool _fleeing;
+
+        internal void EndFlight()
+        {
+            if (!_fleeing)
+                return;
+            _fleeing = false;
+            StopPathing();
+        }
+
+        void FleeFrom(Identity source)
+        {
+            if (!_fleeing)
+            {
+                _fleeing = true;
+                StopWandering();
+                InterruptScriptedMovement();
+                StopPathing();
+            }
+            if (Npc.FightingTarget.Instance != 0)
+                StopFighting();
+
+            if (Npc.IsRooted || Npc.IsImmobile || Npc.IsCastingNano || Npc.Playfield is not { } field
+                || !field.GetRequiredService<DynelRegistry>().TryGet(source, out var actor)
+                || actor is not Character { IsDead: false } caster || !ReferenceEquals(field, caster.Playfield))
+            {
+                StopPathing();
+                return;
+            }
+
+            // One ordinary navigation segment away from the live source. Do not
+            // invent a direction if there is no horizontal separation.
+            var feet = Npc.Position;
+            double x = feet.x - caster.Position.x;
+            double z = feet.z - caster.Position.z;
+            double distance = Math.Sqrt(x * x + z * z);
+            if (distance <= 0)
+            {
+                StopPathing();
+                return;
+            }
+            double scale = SegmentLookaheadMeters() / distance;
+            PathTo(new Vector3(feet.x + x * scale, feet.y, feet.z + z * scale), null, stopOnFailedRoute: true);
+        }
+
         public void Tick(double deltaTime)
         {
             if (Npc.IsDead)
@@ -549,6 +594,13 @@ namespace ZoneEngine_New.Core.Ai
                 StopFighting();
                 StopPathing();
             }
+
+            if (!_evading && !Npc.IsPacified && Npc.FearSource is { } source)
+            {
+                FleeFrom(source);
+                return;
+            }
+            EndFlight();
 
             TickStallWatch.Stage("brain.scan", Npc.Identity.Instance);
             // A pet picks its fights from its owner, never from who happens to walk by.

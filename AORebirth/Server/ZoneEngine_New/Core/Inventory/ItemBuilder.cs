@@ -229,6 +229,7 @@ namespace ZoneEngine_New.Core.Inventory
                 Defend = LerpIntMap(low.Defend, high.Defend, factor),
                 SpellList = LerpSpellList(low.SpellList, high.SpellList, factor),
                 Actions = LerpActions(low.Actions, high.Actions, factor),
+                ActionSkills = low.ActionSkills,
                 Relations = new List<int>(low.Relations),
                 ShopInventory = low.ShopInventory,
                 ExcludedNanoStackingLine = low.ExcludedNanoStackingLine
@@ -265,6 +266,7 @@ namespace ZoneEngine_New.Core.Inventory
                 Defend = new Dictionary<CharacterStat, int>(source.Defend),
                 SpellList = spellList,
                 Actions = actions,
+                ActionSkills = source.ActionSkills,
                 Relations = new List<int>(source.Relations),
                 ShopInventory = source.ShopInventory,
                 ExcludedNanoStackingLine = source.ExcludedNanoStackingLine
@@ -347,6 +349,13 @@ namespace ZoneEngine_New.Core.Inventory
         /// </summary>
         private static bool IsIdentifierArgument(ItemSpell spell, int index)
         {
+            if (spell.Is(FunctionType.AddSkill))
+                return index is 0 or 1;
+            if (spell.Is(FunctionType.AddAction))
+                return index is 0 or 1 or 3;
+            if (spell.Is(FunctionType.SystemText))
+                return true;
+
             // Native Gamecode's RemoveBuff interpolation table (0x100cd8c4) selects only Level.
             // The NCU ceiling scales; school and count remain the authored values.
             if (spell.Is(FunctionType.RemoveNanoEffects))

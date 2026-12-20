@@ -3,6 +3,7 @@ namespace AORebirth.Enums
     public enum EventType : int
     {
         OnActivate = 10,
+        OnCancel = 28,
         OnClose = 19,
         OnCollide = 22,
         OnCreate = 7,

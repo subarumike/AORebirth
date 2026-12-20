@@ -51,7 +51,7 @@ namespace ZoneEngine_New.Core.Inventory
 
         public List<ItemRequirement> Requirements { get; set; } = new();
 
-        // Set only on a catalog-validated offensive proc registration, never on the child nano itself.
+        // Set only on a catalog-validated proc registration, never on the child nano itself.
         internal bool ProcOnHolder { get; set; }
 
         public int ArgumentCount => Arguments.Count;

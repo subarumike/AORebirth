@@ -52,6 +52,14 @@ namespace ZoneEngine_New.Core.Entities
 
         public CharacterSaveState SaveState { get; } = new();
 
+        private volatile Nanos.NanoTravelAnchor? _recallAnchor;
+
+        internal Nanos.NanoTravelAnchor? RecallAnchor
+        {
+            get => _recallAnchor;
+            set => _recallAnchor = value;
+        }
+
         /// <summary>Rebuilt from active <see cref="FunctionType.ChangeActionRestriction"/> buffs.</summary>
         public ActionRestrictionFlags ActionRestrictionFlags { get; internal set; }
 
@@ -616,12 +624,12 @@ namespace ZoneEngine_New.Core.Entities
         PerkAction[] _perkActions = [];
 
         /// <summary>
-        /// One Perk Actions grant from a perk item's OnWear AddAction (53182) function:
-        /// [slot = 10000 + perk id, 4-char hash, flag, action template id].
+        /// One AddAction grant. Slot is the authored key, which can differ
+        /// from the rank alias and can be shared by several grants.
         /// </summary>
         public readonly record struct PerkAction(int ActionTemplateId, int Slot, int Hash);
 
-        /// <summary>Perk actions granted by <see cref="PerkTemplates"/>. Rebuilt with the templates.</summary>
+        /// <summary>Held actions from equipped ranks and active nanos.</summary>
         public IReadOnlyList<PerkAction> PerkActions => _perkActions;
 
         /// <summary>
@@ -1102,22 +1110,46 @@ namespace ZoneEngine_New.Core.Entities
                 if (Stats.GetOrZero(CharacterStat.ShadowBreedTemplate, StatDetail.Base) != 0)
                     Stats.Set(CharacterStat.ShadowBreedTemplate, 0, StatDetail.Base, dirty: true);
 
+                RefreshNanoActions(restoring: false);
                 SideChanged?.Invoke(this);
             }
         }
 
-        /// <summary>Rebuilds <see cref="PerkActions"/> from the perk templates' OnWear AddAction functions.</summary>
+        bool _hasNanoActions;
+
+        internal void RefreshNanoActions(bool restoring)
+        {
+            if (!_hasNanoActions && !Buffs.Any(b => b.SpellList.TryGetValue(EventType.OnUse, out var list)
+                && list.Exists(row => row.Is(FunctionType.AddAction))))
+                return;
+            PerkAction[] before = _perkActions;
+            RebasePerkActions();
+            // Hydrated actions go out once with FullCharacter.
+            if (!restoring)
+                AnnouncePerkActionChanges(before, _perkActions);
+        }
+
         void RebasePerkActions()
         {
             var actions = new List<PerkAction>();
             foreach (ItemTemplate perk in _perkTemplates)
-            {
-                if (!perk.SpellList.TryGetValue(EventType.OnWear, out List<ItemSpell>? wear))
-                    continue;
+                Collect(perk, EventType.OnWear);
+            int permanent = actions.Count;
+            foreach (var buff in Buffs)
+                Collect(buff, EventType.OnUse);
+            _hasNanoActions = actions.Count > permanent;
+            _perkActions = actions.ToArray();
 
-                foreach (ItemSpell spell in wear)
+            void Collect(ItemTemplate owner, EventType trigger)
+            {
+                if (!owner.SpellList.TryGetValue(trigger, out var rows))
+                    return;
+                foreach (ItemSpell spell in rows)
                 {
                     if (!spell.Is(FunctionType.AddAction)
+                        || (trigger == EventType.OnUse && (spell.Target != (int)ItemTarget.Wearer
+                            || spell.TickCount != 1 || spell.TickInterval != 0))
+                        || !spell.MeetsRequirements(Stats)
                         || !spell.TryReadInt(0, out int slot)
                         || !spell.TryReadInt(3, out int actionTemplateId)
                         || !TryReadPerkActionHash(spell, out int hash))
@@ -1126,8 +1158,6 @@ namespace ZoneEngine_New.Core.Entities
                     actions.Add(new PerkAction(actionTemplateId, slot, hash));
                 }
             }
-
-            _perkActions = actions.ToArray();
         }
 
         /// <summary>
@@ -1218,15 +1248,27 @@ namespace ZoneEngine_New.Core.Entities
             if (session?.State != SessionState.InPlay)
                 return;
 
-            foreach (PerkAction action in before)
+            if (before.AsSpan().SequenceEqual(after))
+                return;
+            // Selector 182 removes the FIRST row with this key. Keep the
+            // longest surviving suffix per key, then append in authored order.
+            var kept = new Dictionary<int, int>();
+            foreach (var group in before.GroupBy(a => a.Slot))
             {
-                if (Array.IndexOf(after, action) < 0)
-                    session.Send(BuildPerkActionMessage(CharacterActionType.RemovePerkAction, action));
+                var previous = group.ToArray();
+                var next = after.Where(a => a.Slot == group.Key).ToArray();
+                int count = Math.Min(previous.Length, next.Length);
+                while (count > 0 && !previous.AsSpan(previous.Length - count).SequenceEqual(next.AsSpan(0, count)))
+                    count--;
+                kept[group.Key] = count;
+                for (int i = 0; i < previous.Length - count; i++)
+                    session.Send(BuildPerkActionMessage(CharacterActionType.RemovePerkAction, previous[i]));
             }
-
-            foreach (PerkAction action in after)
+            foreach (var action in after)
             {
-                if (Array.IndexOf(before, action) < 0)
+                if (kept.TryGetValue(action.Slot, out int count) && count > 0)
+                    kept[action.Slot] = count - 1;
+                else
                     session.Send(BuildPerkActionMessage(CharacterActionType.AddPerkAction, action));
             }
         }
@@ -1271,20 +1313,21 @@ namespace ZoneEngine_New.Core.Entities
         /// A perk action use waiting out its AttackDelay: the resolved template (low/high pair at Quality) and
         /// who it lands on.
         /// </summary>
-        public sealed record PerkActionUse(int Hash, ItemTemplate Template, int LowId, int HighId, int Quality, Character Target);
+        public sealed record PerkActionUse(int Hash, ItemTemplate Template, int LowId, int HighId, int Quality, Character Target,
+            PerkAction Grant);
 
         /// <summary>
         /// UsePerk start: the perk action <paramref name="hash"/> only when a trained perk grants it. A tiered
         /// action picks its tier and QL from the action's Attack skills; its cooldown, ToUse requirements, target
         /// and AttackRange must pass. The use runs after the template's AttackDelay (ItemUseService).
         /// </summary>
-        public bool TryPreparePerkAction(int hash, out PerkActionUse? use)
+        public bool TryPreparePerkAction(int hash, out PerkActionUse? use, int? slot = null)
         {
             use = null;
             if (Session == null || Playfield == null || IsDead)
                 return RefusePerkAction(hash, ActionRefusal.State, "dead or not in play");
 
-            int index = Array.FindIndex(_perkActions, action => action.Hash == hash);
+            int index = Array.FindIndex(_perkActions, action => action.Hash == hash && (slot == null || action.Slot == slot));
             if (index < 0)
                 return RefusePerkAction(hash, ActionRefusal.Requirements, "perk action not held");
 
@@ -1293,6 +1336,8 @@ namespace ZoneEngine_New.Core.Entities
             try
             {
                 (template, lowId, highId, quality) = ResolvePerkActionTemplate(_perkActions[index]);
+                if (!template.SpellList.TryGetValue(EventType.OnUse, out var effects) || effects.Count == 0)
+                    return RefusePerkAction(hash, ActionRefusal.Other, "no action program");
             }
             catch (Exception exception)
             {
@@ -1344,7 +1389,7 @@ namespace ZoneEngine_New.Core.Entities
                 target = resolved;
             }
 
-            var candidate = new PerkActionUse(hash, template, lowId, highId, quality, target);
+            var candidate = new PerkActionUse(hash, template, lowId, highId, quality, target, _perkActions[index]);
             SyncCharState();
             string? failure = RevalidatePerkAction(candidate, starting: true);
             if (failure != null)
@@ -1361,6 +1406,13 @@ namespace ZoneEngine_New.Core.Entities
                     RequirementFeedback.SendIfUnmet(this, template, ActionType.ToUse,
                         stat => PerkActionStat(stat, target), ResolvePerkRequirement,
                         stat => target.Stats.Get(stat), resolveTarget: target.ResolveRequirement);
+                if (failure == PerkLockedFailure
+                    && template.TryFindActiveSkillLock(EventType.OnUse, target, this, DateTime.UtcNow, out int skill, out var wait))
+                {
+                    SendSkillLocked(skill, wait);
+                    return RefusePerkAction(hash, ActionRefusal.Cooldown, failure, target.Identity,
+                        new CooldownKey(CooldownKind.SkillLock, skill), wait);
+                }
                 if (failure == PerkLockedFailure && TryFindPerkActionLock(template, out int lockedPerk))
                     return RefusePerkAction(hash, ActionRefusal.Cooldown, failure, target.Identity,
                         new CooldownKey(CooldownKind.PerkLock, lockedPerk), PerkLocks.Remaining(lockedPerk, DateTime.UtcNow));
@@ -1427,8 +1479,18 @@ namespace ZoneEngine_New.Core.Entities
         public string? RevalidatePerkAction(PerkActionUse use, bool starting)
         {
             ArgumentNullException.ThrowIfNull(use);
-            if (Array.FindIndex(_perkActions, action => action.Hash == use.Hash) < 0)
+            if (Array.IndexOf(_perkActions, use.Grant) < 0)
                 return "perk action no longer held";
+            // Hostile Can flags may allow a selection, while the hit itself
+            // requires the fighting opponent. Do not lock on a missing hit
+            // or attack a different actor than the one checked for range.
+            if (use.Template.SpellList.TryGetValue(EventType.OnUse, out var effects)
+                && effects.Exists(row => row.Target == (int)ItemTarget.Fightingtarget
+                    && row.Requirements.Count == 0 && IsDamageAction(row))
+                && !ReferenceEquals(TryResolveFightingTarget(), use.Target))
+                return UseTargetRules.LostFightingTarget;
+            if (use.Template.TryFindActiveSkillLock(EventType.OnUse, use.Target, this, DateTime.UtcNow, out _, out _))
+                return PerkLockedFailure;
             if (IsPerkActionLocked(use.Template))
                 return PerkLockedFailure;
             if (starting && (!use.Template.MeetsActionRequirements(stat => PerkActionStat(stat, use.Target),
@@ -1555,6 +1617,11 @@ namespace ZoneEngine_New.Core.Entities
             return selected;
         }
 
+        static bool IsDamageAction(ItemSpell spell)
+            => (spell.Is(FunctionType.Hit) || spell.Is(FunctionType.SpecialHit)
+                || spell.Is(FunctionType.DrainHit) || spell.Is(FunctionType.AreaHit))
+                && spell.TryReadInt(1, out int amount) && amount < 0;
+
         /// <summary>
         /// An attack: an OnUse damage function (Hit, SpecialHit, DrainHit, AreaHit with a negative amount) aimed at
         /// the target. Such a perk action, like any attack, needs a target the player may engage (CombatRules).
@@ -1568,10 +1635,7 @@ namespace ZoneEngine_New.Core.Entities
             {
                 if (spell.Target is not ((int)ItemTarget.Target or (int)ItemTarget.Fightingtarget))
                     continue;
-                if (!spell.Is(FunctionType.Hit) && !spell.Is(FunctionType.SpecialHit)
-                    && !spell.Is(FunctionType.DrainHit) && !spell.Is(FunctionType.AreaHit))
-                    continue;
-                if (spell.TryReadInt(1, out int amount) && amount < 0)
+                if (IsDamageAction(spell))
                     return true;
             }
 
@@ -1703,7 +1767,7 @@ namespace ZoneEngine_New.Core.Entities
                 && spell.Requirements.Exists(r => (Operator)r.Operator == Operator.HasPerk)
                 && spell.Requirements.TrueForAll(r => (Operator)r.Operator is Operator.HasPerk or Operator.Not or Operator.And);
 
-        readonly record struct PerkPulse(int PerkItemId, int SpellIndex, ItemTemplate Perk, ItemSpell Spell, TimeSpan Interval);
+        readonly record struct PerkPulse(int PerkItemId, int SpellIndex, ItemTemplate Perk, ItemSpell Spell, TimeSpan Interval, Item? Equipment = null);
 
         const double CentisecondsPerMillisecond = 0.1;
 
@@ -1717,9 +1781,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         void RebasePerkEffects()
         {
-            var previous = new Dictionary<(int, int), DateTime>();
+            var previous = new Dictionary<(int, int, Item?), DateTime>();
             for (int i = 0; i < _perkPulses.Length; i++)
-                previous[(_perkPulses[i].PerkItemId, _perkPulses[i].SpellIndex)] = _perkPulseDueUtc[i];
+                previous[(_perkPulses[i].PerkItemId, _perkPulses[i].SpellIndex, _perkPulses[i].Equipment)] = _perkPulseDueUtc[i];
 
             var resistance = new List<ItemTemplate>();
             var pulses = new List<PerkPulse>();
@@ -1759,13 +1823,27 @@ namespace ZoneEngine_New.Core.Entities
             }
 
             _resistancePerks = resistance.ToArray();
+            // Share the wear timer, keeping separate deadlines even for two
+            // equipped copies of the same template. No inventory scan per tick.
+            foreach (Item item in Inventory.WornItems())
+                if (item.SpellList.TryGetValue(EventType.OnWear, out var worn))
+                    for (int i = 0; i < worn.Count; i++)
+                    {
+                        var row = worn[i];
+                        if (row.Is(FunctionType.Hit) && row.TickCount == -1 && unchecked((int)row.TickInterval) > 0
+                            && row.Target == (int)ItemTarget.Wearer && row.TryReadInt(0, out int stat)
+                            && stat == (int)CharacterStat.Health && row.TryReadInt(1, out int low) && low > 0
+                            && row.TryReadInt(2, out int high) && high >= low)
+                            pulses.Add(new PerkPulse(item.Definition.Id, i, item.Definition, row,
+                                TimeSpan.FromTicks(Nanos.Buff.ModifierIntervalTicks(row)), item));
+                    }
             DateTime nowUtc = DateTime.UtcNow;
             _perkPulses = pulses.ToArray();
             _perkPulseDueUtc = new DateTime[_perkPulses.Length];
             for (int i = 0; i < _perkPulses.Length; i++)
             {
                 PerkPulse pulse = _perkPulses[i];
-                if (!previous.TryGetValue((pulse.PerkItemId, pulse.SpellIndex), out DateTime due))
+                if (!previous.TryGetValue((pulse.PerkItemId, pulse.SpellIndex, pulse.Equipment), out DateTime due))
                     due = pulse.Spell.Is(FunctionType.Hit) ? nowUtc + pulse.Interval : DateTime.MinValue;
                 _perkPulseDueUtc[i] = due;
             }
@@ -1791,13 +1869,18 @@ namespace ZoneEngine_New.Core.Entities
                 {
                     PerkPulse pulse = _perkPulses[i];
                     _perkPulseDueUtc[i] = nowUtc + pulse.Interval;
-                    if (pulse.Perk.MeetsActionRequirements(stat => Stats.Get(stat), ActionType.ToWear, ResolvePerkRequirement)
+                    if (pulse.Equipment is { } item)
+                    {
+                        if (Inventory.WornItems().Contains(item))
+                            pulse.Perk.ExecutePeriodicSpell(this, this, pulse.Spell, inventory, _items, nowUtc);
+                    }
+                    else if (pulse.Perk.MeetsActionRequirements(stat => Stats.Get(stat), ActionType.ToWear, ResolvePerkRequirement)
                         && ItemTemplate.MeetsRequirements(pulse.Spell.Requirements, stat => Stats.Get(stat), ResolvePerkRequirement))
                     {
                         using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("perk.pulse", pulse.PerkItemId))
                         {
                             if (!pulse.Spell.Is(FunctionType.Hit))
-                                Nanos.NanoCastFunctions.TryExecute(this, this, pulse.Spell, _items, inventory);
+                                Nanos.NanoCastFunctions.TryExecute(this, this, pulse.Spell, _items, inventory, nowUtc);
                             else if (Stats.TryGetValue(CharacterStat.CurrentNano, out int current)
                                 && !StatCollection.IsUnset(current) && current >= 0
                                 && Stats.GetOrZero(CharacterStat.MaxNanoEnergy) > current)
@@ -2599,6 +2682,7 @@ namespace ZoneEngine_New.Core.Entities
                 if (previousMapsD != Stats.GetOrZero(CharacterStat.MapsD))
                     Stats.MarkDirty(CharacterStat.MapsD);
             }
+            RebasePerkEffects();
             ActionRestrictionFlags = CombatRules.CollectActionRestrictions(Buffs, Stats);
             RebaseWearAppearance();
             bool maxHealthChanged = RebaseMaxHealth();

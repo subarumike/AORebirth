@@ -249,6 +249,26 @@
     {
       "BuffId": 263366,
       "ProcId": 266724
-    }
+    },
+    {"BuffId": 263361, "ProcId": 263362, "Defensive": true, "OnWear": false},
+    {"BuffId": 267353, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267354, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267356, "ProcId": 267355, "Defensive": true, "OnWear": true},
+    {"BuffId": 267357, "ProcId": 267355, "Defensive": true, "OnWear": true},
+    {"BuffId": 267363, "ProcId": 267355, "Defensive": true, "OnWear": true},
+    {"BuffId": 267364, "ProcId": 267355, "Defensive": true, "OnWear": true},
+    {"BuffId": 267367, "ProcId": 267359, "Defensive": true, "OnWear": true},
+    {"BuffId": 267368, "ProcId": 267359, "Defensive": true, "OnWear": true},
+    {"BuffId": 267369, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267370, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267371, "ProcId": 267359, "Defensive": true, "OnWear": true},
+    {"BuffId": 267372, "ProcId": 267359, "Defensive": true, "OnWear": true},
+    {"BuffId": 267375, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267376, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267377, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267378, "ProcId": 267360, "Defensive": true, "OnWear": true},
+    {"BuffId": 267381, "ProcId": 267355, "Defensive": true, "OnWear": true},
+    {"BuffId": 267382, "ProcId": 267355, "Defensive": true, "OnWear": true},
+    {"BuffId": 268270, "ProcId": 268272, "Defensive": true, "OnWear": true}
   ]
 }

@@ -40,6 +40,10 @@ namespace ZoneEngine_New.Core.Nanos
         /// <summary>The receive time of the cast request, for the module action event the cast resolves with (API 1.6).</summary>
         public long RequestTimestamp { get; init; }
 
+        internal NanoTravelAnchor? OriginalTravelAnchor { get; init; }
+
+        internal int OriginalTravelTeam { get; init; }
+
         public bool IsReady(DateTime nowUtc) => nowUtc >= CompletesAtUtc;
     }
 }

@@ -103,7 +103,7 @@ public sealed class NanoShieldCombatTests
         Assert.IsFalse(world.FirstSession.Sent.OfType<HealthDamageMessage>().Any());
     }
 
-    static (Character Attacker, Character Target, CharacterWeapon Weapon) StartFight(
+    internal static (Character Attacker, Character Target, CharacterWeapon Weapon) StartFight(
         TriggerTestWorld world, bool monsterAttacks, int shieldPercent, int nano)
     {
         var catalog = new StubCatalog().Add(9001, 1);
