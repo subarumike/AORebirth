@@ -53,7 +53,7 @@ namespace ZoneEngine_New.Core.MessageHandlers
                 && dynel is Character character)
                 target = character;
 
-            if (target != null && CombatRules.CanAttack(player, target))
+            if (target != null && !player.IsStunned && CombatRules.CanAttack(player, target))
             {
                 // Module API 1.6: a fight start takes effect at once, so it resolves as it starts.
                 ModuleHooks.ActionAttempted(player, PlayerActionKind.FightStart, 0, PlayerActionOutcome.Started, target: target.Identity);

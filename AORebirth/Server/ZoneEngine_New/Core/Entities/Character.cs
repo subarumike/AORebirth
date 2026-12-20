@@ -1727,7 +1727,8 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         public virtual void StartFighting(Identity target, byte action)
         {
-            if (this is Player player && player.IsPersistenceQuarantined)
+            if (IsStunned || this is NpcCharacter && (FearSource != null || IsPacified)
+                || this is Player player && player.IsPersistenceQuarantined)
                 return;
             if (Playfield != null
                 && Playfield.GetRequiredService<DynelRegistry>().TryGet(target, out Dynel? dynel)
@@ -2235,7 +2236,7 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         void TickIdleRecharge(double deltaTime)
         {
-            if (IsCastingNano || IsStunned)
+            if (IsCastingNano || IsStunned || this is NpcCharacter && (FearSource != null || IsPacified))
                 return;
 
             foreach (CharacterWeapon weapon in Weapons.Values)
@@ -2248,7 +2249,7 @@ namespace ZoneEngine_New.Core.Entities
         void TickWeapons(double deltaTime)
         {
             // A nano cast or a stun pauses both the swing and the recharge; they resume where they were.
-            if (IsCastingNano || IsStunned)
+            if (IsCastingNano || IsStunned || this is NpcCharacter && (FearSource != null || IsPacified))
                 return;
 
             // Full bars waiting on range or LOS still Tick so they swing the moment they can.
@@ -3067,6 +3068,8 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         protected override void OnEnteredPlayfield(ZoneEngine_New.Core.Playfield.Playfield playfield)
         {
+            // Finite, non-NCU item hits are scoped to the original encounter.
+            _detachedEffects?.RemoveAll(entry => entry.Source != null);
             // The resource playfield: in a proxy instance of a shop the client knows the shop, not the instance id.
             int id = playfield.ResourceId;
             Stats.Set(CharacterStat.PlayfieldProxy, id, StatDetail.Base);
@@ -3113,7 +3116,27 @@ namespace ZoneEngine_New.Core.Entities
         public bool IsStunned { get; private set; }
 
         /// <summary>A running Fear (53121) or Mind Control (53232) has taken the character's controls.</summary>
-        public bool IsAiControlled => HasBuffFunction(FunctionType.Fear) || HasBuffFunction(FunctionType.MindControl);
+        public bool IsAiControlled => FearSource != null || HasBuffFunction(FunctionType.MindControl);
+
+        internal Identity? FearSource { get; private set; }
+
+        void RefreshControl()
+        {
+            IsStunned = HasBuffFunction(FunctionType.Stun);
+            FearSource = null;
+            for (int i = _buffs.Count - 1; i >= 0; i--)
+            {
+                var rows = _buffs[i].ModifierSpells;
+                for (int j = 0; j < rows.Count; j++)
+                    if (rows[j].Is(FunctionType.Fear))
+                    {
+                        FearSource = _buffs[i].Source;
+                        return;
+                    }
+            }
+            if (this is NpcCharacter npc)
+                npc.Brain?.EndFlight();
+        }
 
         /// <summary>RestrictAction bit that forbids fighting (e.g. 304935 Immortal).</summary>
         public const int RestrictFightingBit = 2;
@@ -3242,6 +3265,9 @@ namespace ZoneEngine_New.Core.Entities
         /// Breaking anything puts <paramref name="aggressor"/> straight on an NPC's hate list.
         /// </summary>
         public void RollBuffBreaks(BuffBreakCause cause, Character aggressor, Buff? except = null)
+            => RollBuffBreaks(cause, aggressor, except, null);
+
+        internal void RollBuffBreaks(BuffBreakCause cause, Character aggressor, Buff? except, Func<int>? roll)
         {
             if (_buffs.Count == 0)
                 return;
@@ -3261,7 +3287,7 @@ namespace ZoneEngine_New.Core.Entities
                     continue;
 
                 chance = StatCollection.Normalize(chance);
-                if (chance > 0 && Random.Shared.Next(100) < chance)
+                if (ProcRules.RollPercent(chance, roll))
                     (broken ??= new List<int>()).Add(buff.Id);
             }
 
@@ -3641,7 +3667,8 @@ namespace ZoneEngine_New.Core.Entities
             if (this is Player player)
                 player.RefreshNanoActions(restoring);
             bool wasStunned = IsStunned;
-            IsStunned = HasBuffFunction(FunctionType.Stun);
+            RefreshControl();
+            CombatRestricted = HasCombatRestriction;
             // A stun landing ends a cast in flight there and then. Left to run out, the bar's InterruptNanoCasting came
             // during the stun, and the client could stay in the cast animation after it.
             if (IsStunned && !wasStunned)
@@ -3655,9 +3682,19 @@ namespace ZoneEngine_New.Core.Entities
             SnapshotActiveNanosForPersistence();
         }
 
-        // OnCancel runs after detachment, so the old NCU entry cannot own the
-        // remaining attempts. Only holder-local assignments can survive here.
-        List<(Buff Owner, Buff.PeriodicEffect Effect)>? _cancellationEffects;
+        // Finite rows without an active NCU owner. Only cancellation assignments
+        // can outlive an external source.
+        List<(ItemTemplate Owner, Buff.PeriodicEffect Effect, WeakReference<Character>? Source)>? _detachedEffects;
+
+        // An item's remaining hits stay on the admitted recipient. A later target switch
+        // cannot redirect them. Neither a recycled actor id nor a new zone inherits them.
+        internal void ScheduleItemHits(ItemTemplate item, ItemSpell row, Character source, DateTime nowUtc)
+        {
+            if (IsDead || source.IsDead || Playfield == null || !ReferenceEquals(Playfield, source.Playfield))
+                return;
+            (_detachedEffects ??= new()).Add((item, new Buff.PeriodicEffect(row, row.TickCount - 1,
+                nowUtc.AddTicks(Buff.ModifierIntervalTicks(row))), new WeakReference<Character>(source)));
+        }
 
         internal void RunCancellationEffects(Buff removed, DateTime nowUtc)
         {
@@ -3685,24 +3722,27 @@ namespace ZoneEngine_New.Core.Entities
                     first = Buff.ModifierIntervalTicks(row);
                 }
                 if (remaining > 0)
-                    (_cancellationEffects ??= new()).Add((removed, new Buff.PeriodicEffect(row, remaining,
-                        nowUtc.AddTicks(first))));
+                    (_detachedEffects ??= new()).Add((removed, new Buff.PeriodicEffect(row, remaining,
+                        nowUtc.AddTicks(first)), null));
             }
         }
 
-        internal void ClearCancellationEffects() => _cancellationEffects = null;
+        internal void ClearDetachedEffects() => _detachedEffects = null;
 
-        internal void TickCancellationEffects(DateTime nowUtc)
+        internal void TickDetachedEffects(DateTime nowUtc)
         {
-            if (_cancellationEffects == null)
+            if (_detachedEffects == null)
                 return;
             if (IsDead)
             {
-                ClearCancellationEffects();
+                ClearDetachedEffects();
                 return;
             }
-            foreach (var (owner, effect) in _cancellationEffects)
+            var pending = _detachedEffects;
+            int count = pending.Count;
+            for (int i = 0; i < count; i++)
             {
+                var (owner, effect, origin) = pending[i];
                 if (effect.NextUtc > nowUtc)
                     continue;
                 // Retire missed pulses without bursting them or extending the penalty.
@@ -3713,13 +3753,31 @@ namespace ZoneEngine_New.Core.Entities
                     effect.Remaining = 0;
                     continue;
                 }
-                owner.ApplyHolderSet(this, effect.Spell);
+                if (origin == null)
+                    owner.ApplyHolderSet(this, effect.Spell);
+                else
+                {
+                    if (Playfield is not { } field || !origin.TryGetTarget(out var source) || source.IsDead
+                        || !ReferenceEquals(field, source.Playfield)
+                        || !field.GetRequiredService<DynelRegistry>().TryGet(source.Identity, out var live)
+                        || !ReferenceEquals(source, live))
+                    {
+                        effect.Remaining = 0;
+                        continue;
+                    }
+
+                    ItemUseFunctions.TryExecute(owner.Id, this, source, effect.Spell,
+                        field.GetRequiredService<IInventoryRepository>(), field.GetRequiredService<IItemBuilder>(),
+                        isTick: true, sourceTemplate: owner, effectUtc: nowUtc);
+                    if (IsDead || !ReferenceEquals(pending, _detachedEffects))
+                        return;
+                }
                 effect.Remaining -= (int)elapsed + 1;
                 effect.NextUtc = effect.NextUtc.AddTicks((elapsed + 1) * interval);
             }
-            _cancellationEffects.RemoveAll(entry => entry.Effect.Remaining == 0);
-            if (_cancellationEffects.Count == 0)
-                ClearCancellationEffects();
+            _detachedEffects.RemoveAll(entry => entry.Effect.Remaining == 0);
+            if (_detachedEffects.Count == 0)
+                ClearDetachedEffects();
         }
 
         // A playfield queues rebases. A new modifier may need its predecessor's
@@ -3904,7 +3962,7 @@ namespace ZoneEngine_New.Core.Entities
             _pendingBuffRebase = false;
 
             CombatRestricted = HasCombatRestriction;
-            IsStunned = HasBuffFunction(FunctionType.Stun);
+            RefreshControl();
 
             // Every buff change rebases, so a root landing stops the character here.
             if (IsRooted)

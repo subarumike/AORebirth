@@ -6,6 +6,15 @@ import effect_conformance_census as coverage
 
 
 class EffectConformanceCensusTests(unittest.TestCase):
+    def test_combat_scope_distinguishes_ranges_percentages_and_unresolved_controls(self):
+        self.assertEqual(12, len(coverage.COMBAT_SCOPE))
+        self.assertEqual("health-relative", coverage.combat_role(53185, [27, 0xfffffff5, 0, 0, 200]))
+        self.assertEqual("nano-fixed", coverage.combat_role(53002, [214, 50, 50, 0]))
+        self.assertEqual("health-range", coverage.combat_role(53073, [27, -40, -141, 93, 3]))
+        self.assertEqual("open", coverage.combat_role(53230, []))
+        self.assertEqual("control", coverage.combat_role(53121, []))
+        self.assertIsNone(coverage.combat_role(53051, [1]))
+
     def test_child_reference_is_independent_of_chance_or_line(self):
         self.assertEqual(("launch", 123, 25), coverage.child_operands(53089, [123, 25]))
         self.assertEqual(("defensive", 100, 267590), coverage.child_operands(53224, [267590, 100]))

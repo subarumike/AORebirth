@@ -52,7 +52,7 @@ namespace ZoneEngine_New.Core.Nanos
                     Complete(character, cast, nowUtc);
             }
 
-            character.TickCancellationEffects(nowUtc);
+            character.TickDetachedEffects(nowUtc);
             TickPeriodicEffects(character, nowUtc);
 
             List<Buff> expired = character.DrainExpiredBuffs(nowUtc);
@@ -107,6 +107,8 @@ namespace ZoneEngine_New.Core.Nanos
                 Character? source = registry.TryGet(buff.Source, out Dynel? dynel) && dynel is Character caster
                     ? caster
                     : null;
+                if (source != null && (source.IsDead || !ReferenceEquals(source.Playfield, playfield)))
+                    source = null;
                 buff.ExecutePeriodicSpell(character, source, spell, inventory, items, nowUtc);
             }
         }
@@ -118,7 +120,7 @@ namespace ZoneEngine_New.Core.Nanos
         public static void ClearBuffsOnDeath(Character character)
         {
             ArgumentNullException.ThrowIfNull(character);
-            character.ClearCancellationEffects();
+            character.ClearDetachedEffects();
 
             PendingNanoCast? cast = character.PendingCast;
             character.CancelNanoCast();

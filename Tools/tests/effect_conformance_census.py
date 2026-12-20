@@ -31,6 +31,7 @@ MISSING = "Completely unsupported"
 DISPLAY = "Client-only presentation"
 METADATA = "Action-table metadata"
 ACTION_SCOPE = {53028, 53033, 53044, 53182}
+COMBAT_SCOPE = {53002, 53068, 53073, 53118, 53121, 53122, 53153, 53185, 53193, 53196, 53230, 53232}
 MODIFIER_SCOPE = {53045, 53012, 53026, 53110, 53237, 53139, 53140, 53141}
 AUTHORITY = "Unresolved server-authoritative behavior"
 UNUSED = "Unused by current content"
@@ -178,6 +179,24 @@ def bindings():
 CHILD_LAUNCH = {53051, 53066, 53087, 53089, 53206, 53212, 53215, 53216, 53228, 53240, 53242}
 PROC_REGISTRATION = {53224, 53227}
 PROC_STATS = set(range(539, 543)) | set(range(552, 560))
+
+
+def combat_role(op, args):
+    """Describe the operand shape. Do not promote a route or infer a recipient."""
+    if op not in COMBAT_SCOPE:
+        return None
+    if op in {53193, 53230, 53153}:
+        return "open"
+    if op not in {53002, 53073, 53185, 53196}:
+        return "control"
+    if len(args) >= 3 and args[0] in {1, 221}:
+        return "maximum-fixed" if args[1] == args[2] else "maximum-open"
+    if len(args) < 3 or args[0] not in {27, 132, 214}:
+        return "other-stat"
+    low, high = map(dat.signed, args[1:3])
+    unit = "health" if args[0] == 27 else "nano"
+    measure = "relative" if high == 0 and low else "fixed" if high == low else "range"
+    return unit + "-" + measure
 
 
 def child_operands(op, args):
@@ -349,7 +368,7 @@ class Census:
         self.apply_on = defaultdict(Counter)
         self.recipient_scopes = Counter()
         (self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows,
-         self.recipient_rows, self.travel_rows, self.action_rows, self.modifier_rows, self.child_rows) = writers
+         self.recipient_rows, self.travel_rows, self.action_rows, self.modifier_rows, self.child_rows, self.combat_rows) = writers
         self.game = game
 
     def process(self, entry, category, owner, label, roles, spell, mapped=None, state_match=None):
@@ -391,6 +410,12 @@ class Census:
         if status == PASSED and target == 14:
             reason = "Fighting recipient binds through the acting character; a missing fighting recipient skips the row."
         runtime_target = dat.signed(projected[2])
+        role = combat_role(op, spell["args"])
+        if role:
+            self.combat_rows.writerow((index, source, kind, ident, label, ordinal, child, field, action, event, op,
+                                       target, runtime_target, target_list, count, interval,
+                                       compact([dat.signed(word) for word in spell["args"]]), compact(canonical_operands),
+                                       compact(spell["criteria"]), role, status))
         binding = child_operands(op, spell["args"])
         if binding:
             role, candidate, percent = binding
@@ -706,7 +731,11 @@ def main():
         children = output("EFFECT_CHILD_SCOPE.csv", "native_ordinal|source|type|id|name|field|action|event|opcode|"
                           "canonical_apply_on|count|interval|original_operands|dat_positional_operands_unsigned|"
                           "criteria|role|child_nano|resolution|percent|classification")
-        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel, actions, modifiers, children))
+        combat = output("EFFECT_COMBAT_SCOPE.csv", "native_ordinal|source|type|id|name|owner_ordinal|child|field|"
+                        "action|event|opcode|apply_on|canonical_apply_on|target_list|count|interval|signed_words|"
+                        "dat_positional_operands_unsigned|criteria|role|classification")
+        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel,
+                                        actions, modifiers, children, combat))
         census.templates()
         census.environment()
         census.children()

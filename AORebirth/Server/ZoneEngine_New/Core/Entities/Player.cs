@@ -1767,7 +1767,7 @@ namespace ZoneEngine_New.Core.Entities
                 && spell.Requirements.Exists(r => (Operator)r.Operator == Operator.HasPerk)
                 && spell.Requirements.TrueForAll(r => (Operator)r.Operator is Operator.HasPerk or Operator.Not or Operator.And);
 
-        readonly record struct PerkPulse(int PerkItemId, int SpellIndex, ItemTemplate Perk, ItemSpell Spell, TimeSpan Interval);
+        readonly record struct PerkPulse(int PerkItemId, int SpellIndex, ItemTemplate Perk, ItemSpell Spell, TimeSpan Interval, Item? Equipment = null);
 
         const double CentisecondsPerMillisecond = 0.1;
 
@@ -1781,9 +1781,9 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         void RebasePerkEffects()
         {
-            var previous = new Dictionary<(int, int), DateTime>();
+            var previous = new Dictionary<(int, int, Item?), DateTime>();
             for (int i = 0; i < _perkPulses.Length; i++)
-                previous[(_perkPulses[i].PerkItemId, _perkPulses[i].SpellIndex)] = _perkPulseDueUtc[i];
+                previous[(_perkPulses[i].PerkItemId, _perkPulses[i].SpellIndex, _perkPulses[i].Equipment)] = _perkPulseDueUtc[i];
 
             var resistance = new List<ItemTemplate>();
             var pulses = new List<PerkPulse>();
@@ -1823,13 +1823,27 @@ namespace ZoneEngine_New.Core.Entities
             }
 
             _resistancePerks = resistance.ToArray();
+            // Share the wear timer, keeping separate deadlines even for two
+            // equipped copies of the same template. No inventory scan per tick.
+            foreach (Item item in Inventory.WornItems())
+                if (item.SpellList.TryGetValue(EventType.OnWear, out var worn))
+                    for (int i = 0; i < worn.Count; i++)
+                    {
+                        var row = worn[i];
+                        if (row.Is(FunctionType.Hit) && row.TickCount == -1 && unchecked((int)row.TickInterval) > 0
+                            && row.Target == (int)ItemTarget.Wearer && row.TryReadInt(0, out int stat)
+                            && stat == (int)CharacterStat.Health && row.TryReadInt(1, out int low) && low > 0
+                            && row.TryReadInt(2, out int high) && high >= low)
+                            pulses.Add(new PerkPulse(item.Definition.Id, i, item.Definition, row,
+                                TimeSpan.FromTicks(Nanos.Buff.ModifierIntervalTicks(row)), item));
+                    }
             DateTime nowUtc = DateTime.UtcNow;
             _perkPulses = pulses.ToArray();
             _perkPulseDueUtc = new DateTime[_perkPulses.Length];
             for (int i = 0; i < _perkPulses.Length; i++)
             {
                 PerkPulse pulse = _perkPulses[i];
-                if (!previous.TryGetValue((pulse.PerkItemId, pulse.SpellIndex), out DateTime due))
+                if (!previous.TryGetValue((pulse.PerkItemId, pulse.SpellIndex, pulse.Equipment), out DateTime due))
                     due = pulse.Spell.Is(FunctionType.Hit) ? nowUtc + pulse.Interval : DateTime.MinValue;
                 _perkPulseDueUtc[i] = due;
             }
@@ -1855,7 +1869,12 @@ namespace ZoneEngine_New.Core.Entities
                 {
                     PerkPulse pulse = _perkPulses[i];
                     _perkPulseDueUtc[i] = nowUtc + pulse.Interval;
-                    if (pulse.Perk.MeetsActionRequirements(stat => Stats.Get(stat), ActionType.ToWear, ResolvePerkRequirement)
+                    if (pulse.Equipment is { } item)
+                    {
+                        if (Inventory.WornItems().Contains(item))
+                            pulse.Perk.ExecutePeriodicSpell(this, this, pulse.Spell, inventory, _items, nowUtc);
+                    }
+                    else if (pulse.Perk.MeetsActionRequirements(stat => Stats.Get(stat), ActionType.ToWear, ResolvePerkRequirement)
                         && ItemTemplate.MeetsRequirements(pulse.Spell.Requirements, stat => Stats.Get(stat), ResolvePerkRequirement))
                     {
                         using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("perk.pulse", pulse.PerkItemId))
@@ -2663,6 +2682,7 @@ namespace ZoneEngine_New.Core.Entities
                 if (previousMapsD != Stats.GetOrZero(CharacterStat.MapsD))
                     Stats.MarkDirty(CharacterStat.MapsD);
             }
+            RebasePerkEffects();
             ActionRestrictionFlags = CombatRules.CollectActionRestrictions(Buffs, Stats);
             RebaseWearAppearance();
             bool maxHealthChanged = RebaseMaxHealth();

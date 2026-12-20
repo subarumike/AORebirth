@@ -760,8 +760,23 @@ namespace ZoneEngine_New.Core.Inventory
                     continue;
                 if (consumeFirst && spell.Is(FunctionType.DestroyItem))
                     continue;
-                if (skipPassiveModifiers && eventType == EventType.OnUse && Nanos.Buff.HasImmediateLaunch(spell, spells))
+                if (skipPassiveModifiers && eventType == EventType.OnUse && Nanos.Buff.HasImmediateSibling(spell, spells))
                     continue;
+                // Finite item pulses have no NCU owner. Bind once, including the fighting
+                // link, and retain only the remaining attempts of an admitted first hit.
+                if (eventType == EventType.OnUse && this is not Nanos.NanoSpell && source != null
+                    && spell.TickCount > 1 && unchecked((int)spell.TickInterval) > 0
+                    && spell.Requirements.Count == 0 && spell.Is(FunctionType.Hit) && Nanos.Buff.IsVitalHit(spell))
+                {
+                    if (BindSpell(target, source, spell, criteria) is { } holder
+                        && ApplySpell(holder, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
+                            effectUtc: effectUtc))
+                    {
+                        holder.ScheduleItemHits(this, spell, source, effectUtc ?? DateTime.UtcNow);
+                        executed = true;
+                    }
+                    continue;
+                }
                 executed |= ExecuteSpell(target, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
                     weaponHit: eventType == EventType.OnHit, effectUtc: effectUtc);
             }
@@ -996,7 +1011,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool weaponHit = false,
             Predicate<ItemRequirement>? omitRequirement = null,
             DateTime? effectUtc = null)
-            => !(source == null && this is Nanos.Buff buff && buff.Source != target.Identity && Nanos.Buff.IsLaunch(spell))
+            => !(source == null && this is Nanos.Buff buff && buff.Source != target.Identity
+                    && (Nanos.Buff.IsLaunch(spell) || Nanos.Buff.NeedsDamageSource(spell)))
                 && !spell.Is(FunctionType.AddSkill) && !spell.Is(FunctionType.AddAction)
                 && BindSpell(target, source, spell, criteria, omitRequirement) is { } recipient
                 && ApplySpell(recipient, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,

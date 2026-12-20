@@ -186,12 +186,20 @@ namespace ZoneEngine_New.Core.Helpers
             ArgumentNullException.ThrowIfNull(stats);
 
             ActionRestrictionFlags flags = ActionRestrictionFlags.None;
+            ActionRestrictionFlags restricted = ActionRestrictionFlags.None;
             for (int i = 0; i < buffs.Count; i++)
             {
                 IReadOnlyList<ItemSpell> spells = buffs[i].ModifierSpells;
                 for (int spellIndex = 0; spellIndex < spells.Count; spellIndex++)
                 {
                     ItemSpell spell = spells[spellIndex];
+                    // The inverse restriction masks only its own bits. Evaluate after
+                    // collecting grants so the order of NCU entries cannot restore them.
+                    if (spell.Is(FunctionType.RestrictAction) && spell.TryReadInt(0, out int mask))
+                    {
+                        restricted |= (ActionRestrictionFlags)mask;
+                        continue;
+                    }
                     if (!spell.Is(FunctionType.ChangeActionRestriction))
                         continue;
                     if (!spell.MeetsRequirements(stats))
@@ -205,7 +213,7 @@ namespace ZoneEngine_New.Core.Helpers
                 }
             }
 
-            return flags;
+            return flags & ~restricted;
         }
     }
 }

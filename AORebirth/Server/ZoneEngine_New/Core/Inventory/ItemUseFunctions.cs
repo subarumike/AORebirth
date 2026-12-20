@@ -77,7 +77,8 @@ namespace ZoneEngine_New.Core.Inventory
                 // no damage type of its own it hits as the template's DamageType (Pulverize 436 = MeleeAC, which
                 // live HealthDamage reports as type 91).
                 case FunctionType.SpecialHit:
-                    return Hit(target, source, spell, addDamage, (CombatSource.Perk, templateId), templateDamageType);
+                    return Hit(target, source, spell, addDamage,
+                        (sourceTemplate is NanoSpell ? CombatSource.Nano : CombatSource.Perk, templateId), templateDamageType);
                 case FunctionType.AreaHit:
                     return AreaHit(target, source, spell, addDamage, Origin(templateId, sourceTemplate));
                 case FunctionType.DrainHit:
@@ -239,6 +240,9 @@ namespace ZoneEngine_New.Core.Inventory
             if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int minHit))
                 return false;
 
+            if (source != null && !ReferenceEquals(source.Playfield, target.Playfield))
+                return false;
+
             // Hit args: Stat, Min, Max [, AC]. Collapsed Stat, Amount, ACType when Amount<0 and third>0.
             int maxHit = minHit;
             int acStat = 0;
@@ -264,6 +268,19 @@ namespace ZoneEngine_New.Core.Inventory
                 acStat = defaultAcStat;
 
             var stat = (CharacterStat)statId;
+
+            // A percentage of a maximum is not an additive change to the base maximum.
+            // There is no established secondary pool for a MaxHealth percentage.
+            if (stat is CharacterStat.MaxHealth or CharacterStat.MaxNanoEnergy)
+            {
+                if (target.IsDead || maxHit == 0 || minHit != maxHit || minHit <= 0)
+                    return false;
+                long total = (long)target.Stats.GetOrZero(stat, StatDetail.Base) + minHit;
+                if (total > int.MaxValue)
+                    return false;
+                target.Stats.Set(stat, (int)total, StatDetail.Base, dirty: true);
+                return true;
+            }
 
             // A hostile Health hit that names no damage type deals the caster's active one: its armed weapon's type or
             // its damage type override (Nano Feast 253119 [Health, -550, -690, 0]).
@@ -297,16 +314,7 @@ namespace ZoneEngine_New.Core.Inventory
                 return ApplyNanoDelta(target, percentDelta);
             }
 
-            if (minHit > maxHit)
-            {
-                int swap = minHit;
-                minHit = maxHit;
-                maxHit = swap;
-            }
-
-            int delta = minHit == maxHit
-                ? minHit
-                : Random.Shared.Next(minHit, maxHit + 1);
+            int delta = DamageCalculator.RollHit(minHit, maxHit);
 
             if (stat == CharacterStat.Health)
                 return ApplyHealthDelta(target, source, delta, acStat, addDamage, direct: addDamage, origin: origin);
@@ -329,22 +337,35 @@ namespace ZoneEngine_New.Core.Inventory
                 || !spell.TryReadInt(1, out int minHit) || !spell.TryReadInt(2, out int maxHit))
                 return false;
             spell.TryReadInt(3, out int acStat);
-            spell.TryReadInt(4, out int percent);
-            if (minHit > maxHit)
-                (minHit, maxHit) = (maxHit, minHit);
-            if (maxHit >= 0 || source == null || ReferenceEquals(source, target) || target.IsDead)
+            if (!spell.TryReadInt(4, out int percent) || percent < 0 || minHit >= 0 || maxHit > 0
+                || source == null || source.IsDead || ReferenceEquals(source, target) || target.IsDead
+                || !ReferenceEquals(source.Playfield, target.Playfield) || target.IsEvading
+                || !CombatRules.CanAttack(source, target))
                 return false;
 
             var stat = (CharacterStat)statId;
-            int before = Math.Max(0, target.Stats.GetOrZero(stat));
-            int delta = Random.Shared.Next(minHit, maxHit + 1);
-            if (stat == CharacterStat.Health)
-                ApplyHealthDelta(target, source, delta, acStat, addDamage, direct: addDamage, origin: origin);
+            if (stat == CharacterStat.Health && acStat == 0)
+                acStat = DamageCalculator.ResolveActiveDamageType(source);
+            bool relative = maxHit == 0;
+            int delta;
+            if (relative)
+            {
+                if (!TryPercentOfMax(target, stat, minHit, out delta))
+                    return false;
+            }
             else
-                ApplyNanoDelta(target, delta);
+                delta = DamageCalculator.RollHit(minHit, maxHit);
 
-            int lost = before - Math.Max(0, target.Stats.GetOrZero(stat));
-            int drained = (int)((long)lost * Math.Clamp(percent, 0, 100) / 100);
+            int before = Math.Max(0, target.Stats.GetOrZero(stat));
+            bool applied = stat == CharacterStat.Health
+                ? ApplyHealthDelta(target, source, delta, acStat, addDamage && !relative, direct: addDamage, origin: origin)
+                : ApplyNanoDelta(target, delta);
+            if (!applied)
+                return false;
+
+            int lost = Math.Max(0, before - Math.Max(0, target.Stats.GetOrZero(stat)));
+            // This operand is a return ratio, not a chance. Several lifetaps return more than the loss.
+            int drained = (int)Math.Min(int.MaxValue, (long)lost * percent / 100);
             // The drain returns a share of the damage dealt; healing efficiency and reactivity do not change it.
             if (drained > 0 && !source.IsDead)
             {
@@ -374,7 +395,9 @@ namespace ZoneEngine_New.Core.Inventory
             if (maxHit >= 0)
                 return false;
 
-            Character caster = source ?? center;
+            if (source == null || source.IsDead || !ReferenceEquals(source.Playfield, center.Playfield))
+                return false;
+            Character caster = source;
             Playfield? playfield = center.Playfield;
             DynelRegistry? registry = playfield?.GetService<DynelRegistry>();
             if (registry == null)
@@ -390,7 +413,7 @@ namespace ZoneEngine_New.Core.Inventory
                     || !center.HasLineOfSightTo(candidate))
                     continue;
 
-                ApplyHealthDelta(candidate, caster, Random.Shared.Next(minHit, maxHit + 1), acStat, addDamage, direct: addDamage,
+                ApplyHealthDelta(candidate, caster, DamageCalculator.RollHit(minHit, maxHit), acStat, addDamage, direct: addDamage,
                     origin: origin);
             }
 
@@ -407,10 +430,22 @@ namespace ZoneEngine_New.Core.Inventory
         static bool ApplyHealthDelta(Character target, Character? source, int delta, int acStat, bool addDamage = false,
             bool direct = false, bool healModifiers = true, (CombatSource Source, int Id) origin = default)
         {
+            if (target.IsDead || source != null && !ReferenceEquals(target.Playfield, source.Playfield))
+                return false;
             Character caster = source ?? target;
 
             if (delta < 0)
             {
+                // ApplyDamage checks eligibility again at commit. Never spend a layer, return
+                // damage or break control on an attack it cannot accept.
+                if (target.IsEvading)
+                {
+                    Modules.ModuleHooks.CombatResolved(caster, target, origin.Source, origin.Id, CombatResult.Evaded, 0, acStat);
+                    return false;
+                }
+                if (!ReferenceEquals(caster, target) && !CombatRules.CanAttack(caster, target))
+                    return false;
+                delta = Math.Max(-int.MaxValue, delta);
                 // A hostile nano hit from someone else can break crowd control before its threat lands.
                 if (!ReferenceEquals(caster, target))
                 {
@@ -424,7 +459,8 @@ namespace ZoneEngine_New.Core.Inventory
                     // Direct hits (nukes, DrainHit, AreaHit) gain the caster's Add Damage for their damage type. It can be
                     // negative (retail); the hit still does at least 1, as a weapon hit does.
                     if (addDamage && Helpers.DamageCalculator.TryGetAddDamageStat(acStat, out CharacterStat addDamageStat))
-                        delta = Math.Min(-1, delta - StatCollection.Normalize(caster.Stats.GetOrZero(addDamageStat)));
+                        delta = (int)Math.Clamp((long)delta - StatCollection.Normalize(caster.Stats.GetOrZero(addDamageStat)),
+                            -int.MaxValue, -1);
                 }
 
                 // The target's reflect for the hit's damage type (its AC stat id) applies to nano damage too; a damage
@@ -433,14 +469,13 @@ namespace ZoneEngine_New.Core.Inventory
                     out DamageReturn.Returned returned);
                 DamageReturn.Announce(caster, target, returned);
                 damage = target.TakeOffShields(caster, damage, acStat);
-                // An evading NPC takes nothing (ApplyDamage drops it).
-                Modules.ModuleHooks.CombatResolved(caster, target, origin.Source, origin.Id,
-                    target.IsEvading ? CombatResult.Evaded : CombatResult.Hit, target.IsEvading ? 0 : damage, acStat);
+
                 int before = Math.Max(0, target.Stats.GetOrZero(CharacterStat.Health));
                 target.ApplyDamage(caster, damage, HitType.Normal);
 
                 int after = Math.Max(0, target.Stats.GetOrZero(CharacterStat.Health));
-                int actual = before - after;
+                int actual = Math.Max(0, before - after);
+                Modules.ModuleHooks.CombatResolved(caster, target, origin.Source, origin.Id, CombatResult.Hit, actual, acStat);
                 // HealthDamage carries post-hit HP; clear dirty Health so Tick's Stat flush
                 // does not also print a second "unknown damage" line.
                 target.Stats.ClearDirty(CharacterStat.Health);
@@ -479,7 +514,7 @@ namespace ZoneEngine_New.Core.Inventory
         static int ScaleByPercent(int amount, Character owner, CharacterStat percentStat)
         {
             int percent = StatCollection.Normalize(owner.Stats.GetOrZero(percentStat));
-            return percent == 0 ? amount : (int)Math.Max(0, (long)amount * (100 + percent) / 100);
+            return percent == 0 ? amount : (int)Math.Clamp((long)amount * (100L + percent) / 100, 0, int.MaxValue);
         }
 
         /// <summary>
@@ -498,13 +533,15 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             long max = Math.Max(0, target.Stats.GetOrZero(maxStat));
-            long amount = Math.Max(1, max * Math.Abs(percent) / 100);
+            long amount = max == 0 ? 0 : Math.Max(1, max * Math.Abs((long)percent) / 100);
             delta = (int)Math.Min(int.MaxValue, amount) * Math.Sign(percent);
             return true;
         }
 
         static bool ApplyNanoDelta(Character target, int delta)
         {
+            if (target.IsDead)
+                return false;
             int maxNano = Math.Max(0, target.Stats.GetOrZero(CharacterStat.MaxNanoEnergy));
             int current = Math.Max(0, target.Stats.GetOrZero(CharacterStat.CurrentNano));
             int next = delta >= 0
