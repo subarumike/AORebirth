@@ -106,6 +106,31 @@ public sealed class WorldKillXpPlanTests
     }
 
     [TestMethod]
+    public void RecoveredResearchCompletionPublishesTheFinishedTierAndNewGoal()
+    {
+        using var world = new XpWorld();
+        var player = world.CreatePlayer(1, withResearch: true);
+        Assert.IsTrue(player.TrySelectPersonalResearch(ResearchTier));
+        player.Research.Set(ResearchTier, 80);
+
+        var mutation = new WorldKillXpMutation
+        {
+            Stats = [new CharacterStatData { StatId = (int)CharacterStat.PersonalResearchGoal, StatValue = NextResearchTier }],
+            Research = [],
+            TrainedPerks = [ResearchTier]
+        };
+        WorldKillXpPlan restored = player.RestoreWorldKillXpPlan(mutation, world.Data);
+        CollectionAssert.AreEqual(
+            new[] { new WorldKillResearchUpdate(ResearchTier, 0, NextResearchTier, 0),
+                new WorldKillResearchUpdate(NextResearchTier, 0, NextResearchTier, 2000) },
+            restored.ResearchUpdates.ToArray());
+        player.PublishWorldKillXp(restored);
+        Assert.IsTrue(player.TrainedPerks.Contains(ResearchTier));
+        Assert.AreEqual(0, player.Research.Snapshot().Length);
+        Assert.AreEqual(NextResearchTier, player.Stats.GetOrZero(CharacterStat.PersonalResearchGoal));
+    }
+
+    [TestMethod]
     [DataRow(false, 1330, 0)]
     [DataRow(true, 1130, 200)]
     public void OverlappingPlansMatchSequentialRegularAndAlienAwards(bool suppressSecondXp, int xp, int pool)
