@@ -2152,7 +2152,7 @@ namespace ZoneEngine_New.Core.Entities
 
         void TickPassiveRegen(double deltaTime)
         {
-            if (deltaTime <= 0)
+            if (!double.IsFinite(deltaTime) || deltaTime <= 0)
                 return;
 
             int breed = Stats.GetOrZero(CharacterStat.Breed);
@@ -2225,8 +2225,9 @@ namespace ZoneEngine_New.Core.Entities
             if (elapsed < interval)
                 return;
 
-            elapsed = 0;
-            int next = Math.Min(current + delta, max);
+            // Allow one recovery per update after a stall and retain the fraction of the next interval.
+            elapsed %= interval;
+            int next = current + Math.Min(delta, max - current);
             if (next == current)
                 return;
 
