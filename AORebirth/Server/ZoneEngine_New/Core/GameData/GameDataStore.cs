@@ -189,7 +189,7 @@ namespace ZoneEngine_New.Core.GameData
             if (string.IsNullOrEmpty(hash) || !templates.TryGetLeaf(hash, out NpcLeaf leaf))
                 return false;
 
-            template = NpcTemplateCatalog.Materialize(leaf, leaf.MinLevel, templates.RuleFeatures?.Invoke(leaf.Hash));
+            template = templates.Materialize(leaf, leaf.MinLevel);
             return true;
         }
 
@@ -556,11 +556,10 @@ namespace ZoneEngine_New.Core.GameData
             try
             {
                 NpcTemplateCatalog loaded = NpcTemplateCatalog.Parse(File.ReadAllText(path));
-                // Behaviour switches (NoCombat, Guard, ...) live in MonsterCombatRules.json; read at materialize time,
-                // so a rules reload reaches the next spawn.
+                // Read the combat rules snapshot at materialization so a reload reaches the next spawn.
                 string rulesRoot = RootPath;
-                loaded.RuleFeatures = hash =>
-                    Mobs.MonsterCombatRulesCatalog.For(rulesRoot).TryGet(hash, out Mobs.MonsterCombatRules rules) ? rules.Features : null;
+                loaded.CombatRules = hash =>
+                    MonsterCombatRulesCatalog.For(rulesRoot).TryGet(hash, out MonsterCombatRules rules) ? rules : null;
                 if (items != null)
                 {
                     loaded.ValidateDistinctLootReferences(items);

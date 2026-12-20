@@ -115,7 +115,7 @@ namespace ZoneEngine_New.Core.GameData
 
     internal readonly record struct ItemTemplatesStatus(string? Sha256, string? Path, int Entries);
 
-    /// <summary>MonsterCombatRules.json: NPC features (via NpcTemplates' RuleFeatures), hates and pets.</summary>
+    /// <summary>MonsterCombatRules.json: NPC features, health regeneration, hates and pets.</summary>
     public sealed class MonsterCombatRulesReload(IGameData gameData, IItemTemplateCatalog? items = null) : IReloadableGameData
     {
         public string Name => MonsterCombatRulesCatalog.ReloadName;
