@@ -26,7 +26,7 @@ public sealed class TrainedResistanceTests
 
     TriggerTestWorld World() => new(items: items, data: RequirementMaskTests.Data, templates: RequirementMaskTests.Catalog);
 
-    Player Hydrate(TriggerTestWorld world, Profession profession, params int[] trained)
+    internal Player Hydrate(TriggerTestWorld world, Profession profession, params int[] trained)
     {
         var actor = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = 10 }, new StubLogger(), items);
         new PlayerHydrator(items, RequirementMaskTests.Data).Apply(actor, new CharacterHydrationResult

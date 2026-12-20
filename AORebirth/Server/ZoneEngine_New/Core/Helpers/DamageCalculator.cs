@@ -211,6 +211,10 @@ namespace ZoneEngine_New.Core.Helpers
             out int attackRating,
             out int defenseRating,
             out int landChancePercent)
+            => ResolveNanoLand(caster, target, nano, out attackRating, out defenseRating, out landChancePercent, null);
+
+        internal static bool ResolveNanoLand(Character caster, Character target, ItemTemplate nano,
+            out int attackRating, out int defenseRating, out int landChancePercent, Func<double>? nextSample)
         {
             ArgumentNullException.ThrowIfNull(caster);
             ArgumentNullException.ThrowIfNull(target);
@@ -227,7 +231,8 @@ namespace ZoneEngine_New.Core.Helpers
             defenseRating = ResolveDefenseRating(target, nano);
             double hitPercentage = HitPercentage(attackRating, defenseRating, aggDef: 0);
             landChancePercent = (int)Math.Round(Math.Clamp(hitPercentage, 0, 1) * 100);
-            return NextDouble() <= hitPercentage;
+            // NextDouble is half-open. Even a sample of exactly zero cannot pass zero AMS.
+            return (nextSample?.Invoke() ?? NextDouble()) < hitPercentage;
         }
 
         /// <summary>

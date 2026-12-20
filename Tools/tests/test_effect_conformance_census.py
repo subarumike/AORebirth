@@ -6,6 +6,13 @@ import effect_conformance_census as coverage
 
 
 class EffectConformanceCensusTests(unittest.TestCase):
+    def test_child_reference_is_independent_of_chance_or_line(self):
+        self.assertEqual(("launch", 123, 25), coverage.child_operands(53089, [123, 25]))
+        self.assertEqual(("defensive", 100, 267590), coverage.child_operands(53224, [267590, 100]))
+        self.assertEqual(("slot child", 123, None), coverage.child_operands(53110, [553, 123]))
+        self.assertEqual(("strain resistance", None, 50), coverage.child_operands(53162, [147, 50]))
+        self.assertIsNone(coverage.child_operands(53110, [27, 100]))
+
     def test_pairs_are_neither_executable_nor_route_gaps(self):
         for event in (10, 0, 14):
             status, _ = coverage.appraisal(53028, "AddSkill", event, 0, coverage.dat.ITEM, set(), set(), {}, None)

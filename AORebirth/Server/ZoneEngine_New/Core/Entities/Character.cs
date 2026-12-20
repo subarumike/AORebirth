@@ -2382,7 +2382,7 @@ namespace ZoneEngine_New.Core.Entities
                 result.HitType == HitType.Critical ? AORebirth.Modules.Events.CombatResult.Critical : AORebirth.Modules.Events.CombatResult.Hit,
                 damage, damageType);
             target.ApplyResolvedHealthDamage(this, damage, result.HitType);
-            if (weapon != null && !target.IsDead)
+            if (weapon is { PlayshiftSuppressed: false } && !IsDead && !target.IsDead)
                 ApplyOnHitProcs(target, weapon);
             Nanos.ProcRules.OnWeaponHit(this, target, weapon);
             DamageReturn.Apply(this, target, returned);
@@ -3155,6 +3155,11 @@ namespace ZoneEngine_New.Core.Entities
                 }
             }
 
+            if (_fieldModifiers != null && !IsDead && Playfield != null)
+                foreach (var entry in _fieldModifiers)
+                    if (ReferenceEquals(entry.Key.Source.Playfield, Playfield))
+                        total += StrainResist(entry.Value, strain);
+
             if (this is Player player)
                 total += player.TrainedStrainResist(strain);
 
@@ -3163,10 +3168,10 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>Rolls <see cref="NanoStrainResistPercent"/>: true when a hostile nano of <paramref name="strain"/> is resisted.</summary>
         public bool ResistsNanoStrain(int strain)
-        {
-            int percent = NanoStrainResistPercent(strain);
-            return percent > 0 && Random.Shared.Next(100) < percent;
-        }
+            => ResistsNanoStrain(strain, null);
+
+        internal bool ResistsNanoStrain(int strain, Func<int>? roll)
+            => ProcRules.RollPercent(NanoStrainResistPercent(strain), roll);
 
         protected int StrainResist(IReadOnlyList<ItemSpell> spells, int strain)
         {

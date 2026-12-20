@@ -1861,7 +1861,7 @@ namespace ZoneEngine_New.Core.Entities
                         using (ZoneEngine_New.Core.Metrics.TickStallWatch.Enter("perk.pulse", pulse.PerkItemId))
                         {
                             if (!pulse.Spell.Is(FunctionType.Hit))
-                                Nanos.NanoCastFunctions.TryExecute(this, this, pulse.Spell, _items, inventory);
+                                Nanos.NanoCastFunctions.TryExecute(this, this, pulse.Spell, _items, inventory, nowUtc);
                             else if (Stats.TryGetValue(CharacterStat.CurrentNano, out int current)
                                 && !StatCollection.IsUnset(current) && current >= 0
                                 && Stats.GetOrZero(CharacterStat.MaxNanoEnergy) > current)

@@ -564,6 +564,19 @@ namespace ZoneEngine_New.Core.Inventory
             if (eventType == EventType.OnUse && !Nanos.Buff.CanBindScaled(this, target))
                 return false;
 
+            // No owner exists for an instantaneous item registration. A lone
+            // unresolved alternate cast or direct synchronous self-loop cannot pay out.
+            if (eventType == EventType.OnUse && rows.Count == 1)
+            {
+                var only = rows[0];
+                if (only.Is(FunctionType.CastNano2)
+                    || ((only.Is(FunctionType.AddDefProc) || only.Is(FunctionType.AddOffProc))
+                        && this is not Nanos.NanoSpell { IsBuff: true })
+                    || (this is Nanos.NanoSpell && only.Is(FunctionType.CastNano)
+                        && only.TickInterval == 0 && only.TryReadInt(0, out int self) && self == Id))
+                    return false;
+            }
+
             bool hasRecipient = rows.Count == 0;
             foreach (var row in rows)
             {
@@ -573,7 +586,16 @@ namespace ZoneEngine_New.Core.Inventory
                     continue;
                 hasRecipient = true;
                 if (row.Requirements.Count == 0)
+                {
+                    // Check mandatory references before item consumption, skill locks or nano payment.
+                    // Conditional and "if possible" programs keep their own per-row admission.
+                    if (Nanos.NanoCastFunctions.RequiresChild(row)
+                        && (source ?? target).Playfield?.GetService<IItemTemplateCatalog>() is { } catalog
+                        && (!row.TryReadInt(0, out int id) || !catalog.TryGet(id, out var child)
+                            || (!child.IsNanoProgram && child is not Nanos.NanoSpell)))
+                        return false;
                     continue;
+                }
                 var context = EffectContext(initial, source, target, null, row.Requirements) with
                 {
                     ActiveSlot = activeSlot
@@ -609,7 +631,7 @@ namespace ZoneEngine_New.Core.Inventory
             return null;
         }
 
-        static RequirementContext EffectContext(Character initial, Character? source, Character target,
+        internal static RequirementContext EffectContext(Character initial, Character? source, Character target,
             SpellCriteria? criteria, IReadOnlyList<ItemRequirement> rows)
         {
             static RequirementSubject Actor(Character actor) => new(stat => actor.Stats.Get(stat), actor.ResolveRequirement,
@@ -652,7 +674,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool skipPassiveModifiers = false,
             Character? source = null,
             SpellCriteria? criteria = null,
-            IReadOnlySet<ItemSpell>? committedProgression = null)
+            IReadOnlySet<ItemSpell>? committedProgression = null,
+            DateTime? effectUtc = null)
             => ExecuteSpells(
                 EventType.OnUse,
                 target,
@@ -661,7 +684,8 @@ namespace ZoneEngine_New.Core.Inventory
                 criteria,
                 skipPassiveModifiers,
                 source,
-                committedProgression);
+                committedProgression,
+                effectUtc);
 
         /// <summary>
         /// Runs every function on <paramref name="eventType"/>. An empty OnUse list is a successful
@@ -676,7 +700,8 @@ namespace ZoneEngine_New.Core.Inventory
             SpellCriteria? criteria = null,
             bool skipPassiveModifiers = false,
             Character? source = null,
-            IReadOnlySet<ItemSpell>? committedProgression = null)
+            IReadOnlySet<ItemSpell>? committedProgression = null,
+            DateTime? effectUtc = null)
         {
             ArgumentNullException.ThrowIfNull(target);
             ArgumentNullException.ThrowIfNull(inventoryRepository);
@@ -735,8 +760,10 @@ namespace ZoneEngine_New.Core.Inventory
                     continue;
                 if (consumeFirst && spell.Is(FunctionType.DestroyItem))
                     continue;
+                if (skipPassiveModifiers && eventType == EventType.OnUse && Nanos.Buff.HasImmediateLaunch(spell, spells))
+                    continue;
                 executed |= ExecuteSpell(target, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
-                    weaponHit: eventType == EventType.OnHit);
+                    weaponHit: eventType == EventType.OnHit, effectUtc: effectUtc);
             }
 
             return executed;
@@ -969,7 +996,8 @@ namespace ZoneEngine_New.Core.Inventory
             bool weaponHit = false,
             Predicate<ItemRequirement>? omitRequirement = null,
             DateTime? effectUtc = null)
-            => !spell.Is(FunctionType.AddSkill) && !spell.Is(FunctionType.AddAction)
+            => !(source == null && this is Nanos.Buff buff && buff.Source != target.Identity && Nanos.Buff.IsLaunch(spell))
+                && !spell.Is(FunctionType.AddSkill) && !spell.Is(FunctionType.AddAction)
                 && BindSpell(target, source, spell, criteria, omitRequirement) is { } recipient
                 && ApplySpell(recipient, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
                     isTick, weaponHit, effectUtc);

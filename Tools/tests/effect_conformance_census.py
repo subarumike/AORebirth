@@ -175,6 +175,28 @@ def bindings():
     return result, counts
 
 
+CHILD_LAUNCH = {53051, 53066, 53087, 53089, 53206, 53212, 53215, 53216, 53228, 53240, 53242}
+PROC_REGISTRATION = {53224, 53227}
+PROC_STATS = set(range(539, 543)) | set(range(552, 560))
+
+
+def child_operands(op, args):
+    """Return role, candidate id, explicit percent. A reference is not proof of admission."""
+    if op in CHILD_LAUNCH:
+        return ("unverified" if op == 53242 else "launch", args[0], args[1] if op == 53089 else None)
+    if op in PROC_REGISTRATION:
+        return ("defensive" if op == 53224 else "offensive", args[1], args[0])
+    if op == 53110 and args[0] in PROC_STATS:
+        if 552 <= args[0] <= 555:
+            return ("slot child", args[1], None)
+        return ("slot chance", None, args[1]) if args[0] >= 556 else ("slot style", None, None)
+    if op == 53162:
+        return ("strain resistance", None, args[1])
+    if op == 53236:
+        return ("strain removal", None, None)
+    return None
+
+
 def appraisal(op, name, event, source, kind, roles, direct, grades, state_match):
     if source == 1 and not state_match:
         return MISSING, "No matching canonical state-machine entry row."
@@ -291,6 +313,10 @@ class Census:
         self.sites, self.direct = runtime_sites(dat.labels("FunctionType"))
         self.bindings, self.binding_counts = bindings()
         self.index = {(source, ordinal): (kind, ident) for source, ordinal, kind, ident in self.evidence["owners"]}
+        # The occurrence index omits templates without effects, including duration-only
+        # "Affected by" markers. Resolve against every verified canonical template.
+        self.template_types = {}
+        self.child_candidates = []
         self.reverse_index = {ident: ordinal for (source, ordinal), (_, ident) in self.index.items() if source == 0}
         self.state_entries = {(machine["Id"], state["Id"], position): spell for machine in
                               read_json(ROOT / "GameData/ObjectStateMachines.json")["Machines"] for state in machine["States"]
@@ -323,7 +349,7 @@ class Census:
         self.apply_on = defaultdict(Counter)
         self.recipient_scopes = Counter()
         (self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows,
-         self.recipient_rows, self.travel_rows, self.action_rows, self.modifier_rows) = writers
+         self.recipient_rows, self.travel_rows, self.action_rows, self.modifier_rows, self.child_rows) = writers
         self.game = game
 
     def process(self, entry, category, owner, label, roles, spell, mapped=None, state_match=None):
@@ -365,6 +391,12 @@ class Census:
         if status == PASSED and target == 14:
             reason = "Fighting recipient binds through the acting character; a missing fighting recipient skips the row."
         runtime_target = dat.signed(projected[2])
+        binding = child_operands(op, spell["args"])
+        if binding:
+            role, candidate, percent = binding
+            self.child_candidates.append(((index, source, kind, ident, label, field, action, event, op, runtime_target,
+                                           count, interval, compact(spell["args"]), compact(canonical_operands),
+                                           compact(spell["criteria"]), role), candidate, percent, status))
         self.apply_on[source][runtime_target] += 1
         scopes = []
         name = self.names.get(op, "")
@@ -457,6 +489,7 @@ class Census:
     def templates(self):
         for native, template in zip(dat.originals(self.game), records(ITEMS), strict=True):
             kind, ident = owner = native["type"], native["id"]
+            self.template_types[ident] = kind
             label = template[13]
             mirror = template[14]
             dat.check(template[6] == ident and (mirror[18] is not None) == (kind == dat.NANO), f"identity {owner}")
@@ -545,6 +578,13 @@ class Census:
                         dat.check(entry["fields"][field]["sub"] == event, f"placement event {owner}")
                     reviewed.append(((child, field), self.process(item, "other", owner, "", set(), spell, state_match=state_match)))
             self.save_owner(owner, source, "", {"state" if source == 1 else "placement"}, reviewed, placement=placement)
+
+    def children(self):
+        for fields, candidate, percent, status in self.child_candidates:
+            kind = self.template_types.get(candidate)
+            resolution = "" if candidate is None else "nano" if kind == dat.NANO else (
+                "non-nano" if kind is not None else "absent")
+            self.child_rows.writerow((*fields, candidate, resolution, percent, status))
 
     def matrices(self, opcode_rows, context_rows):
         for key, counts in sorted(self.contexts.items()):
@@ -663,9 +703,13 @@ def main():
                          "dat_positional_operands_unsigned|criteria|classification|route_assessment")
         modifiers = output("EFFECT_MODIFIER_SCOPE.csv", "native_ordinal|source|type|id|event|opcode|apply_on|count|"
                            "interval|signed_words|criteria_count|lifecycle")
-        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel, actions, modifiers))
+        children = output("EFFECT_CHILD_SCOPE.csv", "native_ordinal|source|type|id|name|field|action|event|opcode|"
+                          "canonical_apply_on|count|interval|original_operands|dat_positional_operands_unsigned|"
+                          "criteria|role|child_nano|resolution|percent|classification")
+        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel, actions, modifiers, children))
         census.templates()
         census.environment()
+        census.children()
         apartments = output("EFFECT_APARTMENT_PLACEMENTS.csv", "template|card|ownership_mask|destination_resource|"
                             "source_resource|placement_ordinal|identity_type|identity_instance|position|rotation_wxyz")
         apartment_placements(args.evidence_root, apartments)

@@ -148,7 +148,7 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.NpcCastNanoIfPossibleOnFightTarget:
                     return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository, effectUtc);
                 case FunctionType.CastChance:
-                    return CastChance(target, source, spell, items, inventoryRepository, criteria, weaponHit, effectUtc);
+                    return NanoCastFunctions.TryExecute(target, source, spell, items, inventoryRepository, effectUtc, criteria, weaponHit);
                 case FunctionType.AddOffProc:
                 case FunctionType.AddDefProc:
                     // Registrations, not effects: ProcRules reads them from the buff, worn item or weapon on each
@@ -395,47 +395,6 @@ namespace ZoneEngine_New.Core.Inventory
             }
 
             return true;
-        }
-
-        /// <summary>
-        /// Weapon OnHit proc (item 205012): nano id, then chance percent. A roll of 1–100
-        /// lands the nano when it is less than or equal to the chance. ApplyOn selects
-        /// the recipient; <see cref="ItemTarget.Target"/> is the character who was hit.
-        /// </summary>
-        static bool CastChance(
-            Character target,
-            Character? source,
-            ItemSpell spell,
-            IItemBuilder items,
-            IInventoryRepository inventory,
-            SpellCriteria? criteria,
-            bool weaponHit,
-            DateTime? effectUtc)
-        {
-            if (!spell.TryReadInt(0, out int nanoId) || nanoId <= 0)
-                return false;
-            if (!spell.TryReadInt(1, out int chance))
-                return false;
-            if (chance <= 0)
-                return true;
-
-            if (chance > SpellCriteria.RollMaxInclusive)
-                chance = SpellCriteria.RollMaxInclusive;
-
-            criteria ??= new SpellCriteria();
-            int roll = criteria.Resolve(CharacterStat.Rnd, static _ => 0);
-            if (roll > chance)
-                return true;
-
-            Character caster = source ?? target;
-            return NanoRuntime.TryApplyImmediate(
-                caster,
-                target,
-                nanoId,
-                items,
-                inventory,
-                effectUtc ?? DateTime.UtcNow,
-                weaponProc: weaponHit && spell.Target == (int)ItemTarget.Fightingtarget);
         }
 
         /// <summary>

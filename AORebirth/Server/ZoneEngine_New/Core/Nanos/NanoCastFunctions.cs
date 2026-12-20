@@ -1,7 +1,6 @@
 namespace ZoneEngine_New.Core.Nanos
 {
     using System;
-    using System.Threading;
 
     using AORebirth.Enums;
 
@@ -22,7 +21,10 @@ namespace ZoneEngine_New.Core.Nanos
     {
         const int MaxDepth = 8;
 
-        static readonly AsyncLocal<int> Depth = new();
+        // Gameplay execution is synchronous. Track only the current branch, so siblings,
+        // independent recipients and later periodic refreshes do not suppress each other.
+        [ThreadStatic] static Launch? _current;
+        sealed record Launch(Character Caster, Character Recipient, int NanoId, Launch? Parent);
 
         public static bool TryExecute(
             Character target,
@@ -30,7 +32,9 @@ namespace ZoneEngine_New.Core.Nanos
             ItemSpell spell,
             IItemBuilder items,
             IInventoryRepository inventory,
-            DateTime? effectUtc = null)
+            DateTime? effectUtc = null,
+            SpellCriteria? criteria = null,
+            bool weaponHit = false)
         {
             ArgumentNullException.ThrowIfNull(target);
             ArgumentNullException.ThrowIfNull(spell);
@@ -41,15 +45,21 @@ namespace ZoneEngine_New.Core.Nanos
             if (!ReferenceEquals(caster.Playfield, target.Playfield))
                 return false;
             DateTime nowUtc = effectUtc ?? DateTime.UtcNow;
-            int depth = Depth.Value;
-            if (depth >= MaxDepth)
+            if (!spell.TryReadInt(0, out int nanoId) || nanoId <= 0)
                 return false;
+            Launch? parent = _current;
+            int depth = 0;
+            for (Launch? link = parent; link != null; link = link.Parent)
+                if (++depth >= MaxDepth || (link.NanoId == nanoId && ReferenceEquals(link.Caster, caster)
+                    && ReferenceEquals(link.Recipient, target)))
+                    return false;
 
-            Depth.Value = depth + 1;
+            _current = new(caster, target, nanoId, parent);
             try
             {
                 return ((FunctionType)spell.FunctionType) switch
                 {
+                    FunctionType.CastChance => CastChance(caster, target, spell, nanoId, items, inventory, nowUtc, criteria, weaponHit),
                     FunctionType.CastNano => CastNano(caster, target, spell, items, inventory, nowUtc),
                     FunctionType.CastNanoIfPossible => CastNanoIfPossible(caster, target, spell, items, inventory, nowUtc),
                     FunctionType.NpcCastNanoIfPossible => CastNanoIfPossible(caster, target, spell, items, inventory, nowUtc),
@@ -64,8 +74,26 @@ namespace ZoneEngine_New.Core.Nanos
             }
             finally
             {
-                Depth.Value = depth;
+                _current = parent;
             }
+        }
+
+        // Weapon OnHit uses a 1..100 roll (and the shared Rnd/LastRnd context).
+        static bool CastChance(Character caster, Character target, ItemSpell spell, int nanoId, IItemBuilder items,
+            IInventoryRepository inventory, DateTime nowUtc, SpellCriteria? criteria, bool weaponHit)
+        {
+            if (!spell.TryReadInt(1, out int chance))
+                return false;
+            if (chance <= 0)
+                return true;
+            if (target.IsDead || target.IsEvading || !TryResolveChild(items, nanoId, out var child) || child == null)
+                return false;
+            if (chance < SpellCriteria.RollMaxInclusive
+                && (criteria ?? new SpellCriteria()).Resolve(CharacterStat.Rnd, static _ => 0) > chance)
+                return true;
+
+            return NanoRuntime.ApplyChild(caster, target, child, items, inventory, nowUtc,
+                weaponProc: weaponHit && spell.Target == (int)ItemTarget.Fightingtarget);
         }
 
         static bool CastNano(
@@ -143,7 +171,7 @@ namespace ZoneEngine_New.Core.Nanos
             if (registry == null)
             {
                 if (AcceptsRecipient(caster, center, child, area: true))
-                    NanoRuntime.TryApplyImmediate(caster, center, nanoId, items, inventory, nowUtc, areaSpread: true);
+                    NanoRuntime.ApplyChild(caster, center, child, items, inventory, nowUtc, areaSpread: true);
                 return true;
             }
 
@@ -164,7 +192,7 @@ namespace ZoneEngine_New.Core.Nanos
                 if (ResistsArea(caster, center, candidate, child))
                     continue;
 
-                NanoRuntime.TryApplyImmediate(caster, candidate, nanoId, items, inventory, nowUtc, areaSpread: true);
+                NanoRuntime.ApplyChild(caster, candidate, child, items, inventory, nowUtc, areaSpread: true);
             }
 
             return true;
@@ -264,7 +292,7 @@ namespace ZoneEngine_New.Core.Nanos
             if (registry == null)
             {
                 if (AcceptsRecipient(caster, caster, child))
-                    NanoRuntime.TryApplyImmediate(caster, caster, nanoId, items, inventory, nowUtc);
+                    NanoRuntime.ApplyChild(caster, caster, child, items, inventory, nowUtc);
                 return true;
             }
 
@@ -277,7 +305,7 @@ namespace ZoneEngine_New.Core.Nanos
                 if (!AcceptsRecipient(caster, candidate, child))
                     continue;
 
-                NanoRuntime.TryApplyImmediate(caster, candidate, nanoId, items, inventory, nowUtc);
+                NanoRuntime.ApplyChild(caster, candidate, child, items, inventory, nowUtc);
             }
 
             return true;
@@ -303,22 +331,32 @@ namespace ZoneEngine_New.Core.Nanos
             NpcCharacter[] pets = [.. caster.OwnedPets.All];
             foreach (NpcCharacter pet in pets)
             {
-                if (pet.IsDead || !ReferenceEquals(pet.Playfield, caster.Playfield))
+                if (pet.IsDead || !ReferenceEquals(pet.Playfield, caster.Playfield)
+                    || !ReferenceEquals(pet.PetOwner, caster))
                     continue;
                 if (!child.MeetsRecipientRequirements(caster, pet))
                     continue;
 
-                NanoRuntime.TryApplyImmediate(caster, pet, nanoId, items, inventory, nowUtc);
+                NanoRuntime.ApplyChild(caster, pet, child, items, inventory, nowUtc);
             }
 
             return true;
         }
 
-        static bool TryResolveChild(IItemBuilder items, int nanoId, out NanoSpell? spell)
+        internal static bool RequiresChild(ItemSpell row)
+            => (FunctionType)row.FunctionType is FunctionType.CastNano or FunctionType.TeamCastNano
+                or FunctionType.AreaCastNano or FunctionType.PlayfieldNano or FunctionType.CastOnPets
+                || (row.Is(FunctionType.CastChance) && row.TryReadInt(1, out int chance)
+                    && chance >= SpellCriteria.RollMaxInclusive);
+
+        internal static bool TryResolveChild(IItemBuilder items, int nanoId, out NanoSpell? spell)
         {
             spell = null;
+            if (nanoId <= 0)
+                return false;
             ItemTemplate template = items.CreateTemplate(nanoId, nanoId, quality: 1);
-            if (template.Id != nanoId)
+            // ItemBuilder also returns the requested id for an unknown item placeholder.
+            if (template.Id != nanoId || (template is not NanoSpell && !template.IsNanoProgram))
                 return false;
 
             spell = NanoSpell.From(template);
@@ -331,7 +369,7 @@ namespace ZoneEngine_New.Core.Nanos
         /// </param>
         internal static bool AcceptsRecipient(Character source, Character candidate, NanoSpell child, bool area = false)
         {
-            if (candidate.IsDead)
+            if (candidate.IsDead || !ReferenceEquals(source.Playfield, candidate.Playfield))
                 return false;
 
             CanFlags can = ReadCan(child);
@@ -366,7 +404,8 @@ namespace ZoneEngine_New.Core.Nanos
                     && npc.Attackable
                     && (can & CanFlags.ApplyOnHostile) != 0;
 
-            return !child.IsHostile || (accepted && CombatRules.CanAttack(source, candidate));
+            return accepted && (!child.IsHostile || CombatRules.CanAttack(source, candidate))
+                && child.MeetsRecipientRequirements(source, candidate);
         }
 
         // A native single-family selector qualifies the caught actor. Other hostile area programs keep their existing routing.

@@ -666,9 +666,10 @@ namespace ZoneEngine_New.Core.WorldSimulation
             static ItemSpell[] Read(ItemTemplate template, EventType trigger)
                 => template.SpellList.TryGetValue(trigger, out var rows)
                     ? rows.Where(row => row.Target == (int)ItemTarget.Wearer && row.TickCount == 1 && row.TickInterval == 0
-                        && (row.Is(FunctionType.Modify) || row.Is(FunctionType.ChangeVariable))
                         && row.TryReadInt(0, out int key) && row.TryReadInt(1, out _)
-                        && (CharacterStat)key is not (CharacterStat.Health or CharacterStat.CurrentNano or CharacterStat.Cash))
+                        && ((row.Is(FunctionType.ResistNanoStrain) && key > 0)
+                            || ((row.Is(FunctionType.Modify) || row.Is(FunctionType.ChangeVariable))
+                                && (CharacterStat)key is not (CharacterStat.Health or CharacterStat.CurrentNano or CharacterStat.Cash))))
                         .ToArray()
                     : [];
 
