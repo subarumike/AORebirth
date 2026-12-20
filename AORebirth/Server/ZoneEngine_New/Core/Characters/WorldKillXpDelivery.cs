@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 
 using AORebirth.Interfaces.Persistence.Characters;
 
+using SmokeLounge.AOtomation.Messaging.GameData;
+
 using ZoneEngine_New.Core.Configuration;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
@@ -42,23 +44,43 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
         }
         var batch = new WorldKillXpBatch(attribution, previous, inFlight);
         batch.Refresh();
+        Reserve(batch);
+        return batch;
+    }
+
+    private void Reserve(WorldKillXpBatch batch)
+    {
         foreach (Player player in batch.Players)
         {
             _owners.GetValue(player, static _ => new Drain()).Reserved.Add(batch);
             player.SaveState.WorldKillXpDraining = true;
         }
-        return batch;
     }
 
-    internal bool TryCaptureOverlappingKill(Character victim, Playfield playfield)
+    internal bool TryCaptureProgressionKill(Character victim, Playfield playfield)
     {
+        bool shadowlands = PlayfieldEntryFlags.ExpansionPlayfield(playfield.MetaData) == 1;
         if (!victim.HasFactionKillReward(playfield) && !victim.HasKillXpCandidate(playfield,
-            player => _owners.TryGetValue(player, out Drain? drain)
-                && (drain.Reserved.Count != 0 || drain.InFlight != null || drain.PublishedInDrain)))
+            player => (shadowlands && player.Stats.GetOrOne(CharacterStat.Level) >= 200)
+                || player.Stats.GetOrZero(CharacterStat.PersonalResearchGoal) > 0
+                || (_owners.TryGetValue(player, out Drain? drain)
+                    && (drain.Reserved.Count != 0 || drain.InFlight != null || drain.PublishedInDrain))))
             return false;
         WorldKillXpBatch batch = Capture(victim, playfield);
         _ = AcceptOrdinaryAsync(batch, playfield);
         return true;
+    }
+
+    internal void QueueDirectProgression(Player player, Playfield owner, WorldKillXpPlan plan)
+    {
+        if (plan.Owner != player.Identity || player.SaveState.ProgressionPending || player.SaveState.WorldKillXpDraining)
+            throw new InvalidOperationException("Direct progression requires the current, idle progression owner.");
+        if (!CanDeliver(player, owner))
+            return;
+
+        var batch = new WorldKillXpBatch(player, plan);
+        Reserve(batch);
+        _ = AcceptOrdinaryAsync(batch, owner);
     }
 
     private async Task AcceptOrdinaryAsync(WorldKillXpBatch batch, Playfield owner)
@@ -129,7 +151,17 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
                 drain.Reserved.Remove(batch);
             if (manager.FindPlayer(player.Identity.Instance, out Player current)
                 && current.Playfield is { } currentOwner)
+            {
+                if (batch.IsDirect && outcome == KillXpAcceptance.Rejected && ReferenceEquals(current, player))
+                {
+                    // The client may already display a requested slider or goal. Reload the
+                    // committed state after a definitive failure instead of keeping that illusion.
+                    player.QuarantinePersistence();
+                    player.Session?.Close();
+                    continue;
+                }
                 currentOwner.DispatchPlayerProjection(current, () => Request(current));
+            }
         }
         if (outcome == KillXpAcceptance.Committed)
             batch.PublishFeedback();
@@ -381,7 +413,7 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
 internal enum KillXpAcceptance { Prepared, Committed, Rejected, Unknown }
 
 internal sealed class WorldKillXpBatch(
-    Character.KillXpAttribution attribution,
+    Character.KillXpAttribution? attribution,
     IReadOnlyDictionary<Player, WorldKillXpBatch> predecessors,
     IReadOnlyDictionary<Player, WorldKillXpPlan> inFlight)
 {
@@ -393,14 +425,25 @@ internal sealed class WorldKillXpBatch(
     private KillXpAcceptance _outcome = KillXpAcceptance.Prepared;
 
     internal Guid Operation { get; } = Guid.NewGuid();
-    internal IReadOnlyList<Player> Players => attribution.Players;
+    internal IReadOnlyList<Player> Players { get; } = attribution?.Players ?? [];
+    internal bool IsDirect => attribution == null;
     internal bool HasPredecessors => predecessors.Count != 0;
     internal WorldKillXpAward[] Awards { get; private set; } = [];
 
     internal WorldKillXpPlan? AwardPlan(Player player) => _plans.GetValueOrDefault(player);
 
+    internal WorldKillXpBatch(Player player, WorldKillXpPlan plan)
+        : this(null, new Dictionary<Player, WorldKillXpBatch>(), new Dictionary<Player, WorldKillXpPlan>())
+    {
+        Players = [player];
+        _plans.Add(player, plan);
+        Awards = [new WorldKillXpAward(player.Identity.Instance, [], plan.Mutation)];
+    }
+
     internal void Refresh()
     {
+        if (attribution == null)
+            return;
         var inputs = Players.ToDictionary(player => player, SurvivingPlan);
         if (_inputs != null && inputs.All(input => ReferenceEquals(input.Value, _inputs[input.Key])))
             return;

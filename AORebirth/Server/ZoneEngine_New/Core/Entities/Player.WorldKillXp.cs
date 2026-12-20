@@ -163,6 +163,25 @@ public partial class Player
         => PlanWorldKillXp(rewards.Select(_ => new WorldKillXpGrant(false, 0, 0, 0, false)).ToArray(), data, settings, null, null,
             preview: false, rewardsOverride: rewards);
 
+    private bool TryQueueResearchSetting(CharacterStat stat, int value, WorldKillResearchUpdate? update = null)
+    {
+        if (Playfield is not { } owner
+            || owner.GetService<ZoneEngine_New.Core.Playfield.PlayfieldManager>()?.WorldKillXp is not { } delivery)
+            return false;
+
+        var values = new Dictionary<CharacterStat, int> { [stat] = value };
+        var mutation = new WorldKillXpMutation
+        {
+            Stats = [new CharacterStatData { StatId = (int)stat, StatValue = value }]
+        };
+        var projection = new WorldKillXpProjection(values, null, null, []);
+        var plan = new WorldKillXpPlan(Identity, values, mutation, [], [],
+            update is { } research ? [research] : [], [], projection,
+            Stats.GetOrOne(CharacterStat.Level), Stats.GetOrZero(CharacterStat.XPModifier));
+        delivery.QueueDirectProgression(this, owner, plan);
+        return true;
+    }
+
     private WorldKillXpPlan PlanWorldKillXp(
         IReadOnlyList<WorldKillXpGrant> grants, IGameData gameData, GameplaySettings? gameplay,
         WorldKillXpPlan? previous, WorldKillXpInputs? inputs, bool preview, IReadOnlyList<ProgressionReward>? rewardsOverride = null,
@@ -492,7 +511,28 @@ public partial class Player
             }
         }
 
-        return new WorldKillXpPlan(Identity, values, mutation, levels, [], [], armor, projection,
+        // The client may already have received FullCharacter from the pre-commit state.
+        // Publish the changed rows from the committed projection without replaying XP feedback.
+        int goal = values.GetValueOrDefault(CharacterStat.PersonalResearchGoal,
+            Stats.GetOrZero(CharacterStat.PersonalResearchGoal));
+        var researchUpdates = new List<WorldKillResearchUpdate>();
+        if (perks != null)
+            foreach (int id in perks)
+                if (!TrainedPerks.Contains(id) && ResearchCatalog.TryGet(id, out _))
+                    researchUpdates.Add(new(id, 0, goal, 0));
+        if (research != null)
+            foreach (PersistedResearchData row in research)
+                if (!Research.TryGetRemaining(row.ResearchId, out int remaining) || remaining != row.RemainingXp)
+                    researchUpdates.Add(new(row.ResearchId, 0, goal, row.RemainingXp));
+        if (values.ContainsKey(CharacterStat.PersonalResearchGoal) && goal > 0
+            && researchUpdates.All(update => update.ResearchId != goal) && ResearchCatalog.TryGet(goal, out ResearchTier tier))
+        {
+            int remaining = research?.FirstOrDefault(row => row.ResearchId == goal)?.RemainingXp
+                ?? (Research.TryGetRemaining(goal, out int stored) ? stored : tier.Xp);
+            researchUpdates.Add(new(goal, 0, goal, remaining));
+        }
+
+        return new WorldKillXpPlan(Identity, values, mutation, levels, [], researchUpdates, armor, projection,
             levelAfter, projected.GetOrZero(CharacterStat.XPModifier));
     }
 
@@ -547,8 +587,9 @@ public partial class Player
 
         foreach (WorldKillResearchUpdate update in plan.ResearchUpdates)
         {
-            ClientFeedback.SendFormattedWithUnknown1(this, ClientFeedback.ResearchAllocatedChannel,
-                ClientFeedback.XpAllocatedToResearch, update.Applied);
+            if (update.Applied > 0)
+                ClientFeedback.SendFormattedWithUnknown1(this, ClientFeedback.ResearchAllocatedChannel,
+                    ClientFeedback.XpAllocatedToResearch, update.Applied);
             SendPerkUpdate(update.ResearchId, update.NextGoal, update.Remaining);
         }
         if (plan.Levels.Count > 0)
