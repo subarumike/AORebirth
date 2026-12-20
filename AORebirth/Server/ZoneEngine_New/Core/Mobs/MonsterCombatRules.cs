@@ -127,7 +127,7 @@ namespace ZoneEngine_New.Core.Mobs
 
             foreach ((string hash, MonsterCombatRules rule) in _rules)
             {
-                if (rule.Pets == null && rule.TriggeredSelfNanos is not { Count: > 0 })
+                if (rule.Pets == null && rule.HealthRegeneration == null && rule.TriggeredSelfNanos is not { Count: > 0 })
                     continue;
                 if (!(templates?.HasTemplate(hash) ?? gameData.HasMobTemplate(hash)))
                     throw new InvalidDataException($"{FileName}: encounter rule refers to unknown NPC template '{hash}'.");
@@ -180,6 +180,7 @@ namespace ZoneEngine_New.Core.Mobs
                     throw new JsonException($"{FileName}: NPC '{entry.Key}' needs a valid ExcludedProximityAggroTargetGender.");
 
                 entry.Value.Pets?.Validate($"{FileName}: NPC '{entry.Key}'");
+                entry.Value.HealthRegeneration?.Validate($"{path}: {entry.Key}.HealthRegeneration");
                 if (entry.Value.TriggeredSelfNanos is { } triggers)
                 {
                     var seen = new HashSet<int>();
@@ -219,6 +220,8 @@ namespace ZoneEngine_New.Core.Mobs
         HashSet<int>? _hatedFamilies;
 
         public NpcPetSummonPolicy? Pets { get; set; }
+
+        public NpcHealthRegenerationPolicy? HealthRegeneration { get; init; }
 
         /// <summary>Health-triggered self casts with per-fight limits; excluded from ordinary casting.</summary>
         public List<MonsterTriggeredSelfNano>? TriggeredSelfNanos { get; set; }

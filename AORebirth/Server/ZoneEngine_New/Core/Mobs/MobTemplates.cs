@@ -45,6 +45,8 @@ namespace ZoneEngine_New.Core.Mobs
         /// <summary>Per-band stats copied from NpcTemplates.json.</summary>
         public Dictionary<int, int> Stats { get; set; } = new();
 
+        public NpcHealthRegenerationPolicy HealthRegeneration { get; init; } = NpcHealthRegenerationPolicy.Compatibility;
+
         /// <summary>
         /// Behaviour switches from the level entry's "Features" (plus NoCombat for the unresolved placeholder and for
         /// blue-named NPCs).

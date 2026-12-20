@@ -24,6 +24,7 @@ namespace ZoneEngine_New.Core.Entities
     using ZoneEngine_New.Core.Metrics;
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Helpers;
+    using ZoneEngine_New.Core.Mobs;
     using ZoneEngine_New.Core.Nanos;
     using ZoneEngine_New.Core.Playfield;
     using ZoneEngine_New.Core.GameData;
@@ -492,6 +493,7 @@ namespace ZoneEngine_New.Core.Entities
         bool _corpseSwapPending;
         double _corpseSwapRemainingSeconds;
         double _healRegenElapsed;
+        NpcHealthRegenerationRate? _lastNpcHealthRegenerationRate;
         double _nanoRegenElapsed;
 
         /// <summary>Prevents further action while an owned NPC death is being committed.</summary>
@@ -2158,22 +2160,7 @@ namespace ZoneEngine_New.Core.Entities
             int breed = Stats.GetOrZero(CharacterStat.Breed);
             bool sitting = Stats.GetOrZero(CharacterStat.CurrentMovementMode) == (int)MovementState.Sit;
 
-            // Sitting: 1.5x the Body Development bonus and a one second shorter health tick.
-            TickOneRegen(
-                ref _healRegenElapsed,
-                deltaTime,
-                PassiveRegenCalculator.ComputeHealthDelta(
-                    breed,
-                    Stats.GetOrZero(CharacterStat.BodyDevelopment),
-                    Stats.GetOrZero(CharacterStat.HealDelta),
-                    sitting),
-                IsRestingPet
-                    ? PetRestHealIntervalSeconds
-                    : PassiveRegenCalculator.ComputeHealthIntervalSeconds(
-                        Stats.GetOrZero(CharacterStat.Stamina),
-                        sitting),
-                CharacterStat.Health,
-                CharacterStat.MaxHealth);
+            TickHealthRegeneration(deltaTime, breed, sitting);
 
             // Sitting: 1.5x the Nano Pool bonus; the nano tick keeps its standing rate.
             TickOneRegen(
@@ -2188,6 +2175,39 @@ namespace ZoneEngine_New.Core.Entities
                     Stats.GetOrZero(CharacterStat.Psychic)),
                 CharacterStat.CurrentNano,
                 CharacterStat.MaxNanoEnergy);
+        }
+
+        void TickHealthRegeneration(double deltaTime, int breed, bool sitting)
+        {
+            if (this is NpcCharacter { PetOwner: null, MobTemplate.HealthRegeneration: { UsesLegacyStats: false } policy })
+            {
+                NpcHealthRegenerationRate rate = IsInCombat ? policy.InCombat : policy.Idle;
+                // Time earned at a different rate does not advance the new schedule.
+                if (_lastNpcHealthRegenerationRate != rate)
+                {
+                    _healRegenElapsed = 0;
+                    _lastNpcHealthRegenerationRate = rate;
+                }
+
+                if (rate.Enabled)
+                    TickOneRegen(ref _healRegenElapsed, deltaTime, rate.HealthPerTick, rate.IntervalSeconds,
+                        CharacterStat.Health, CharacterStat.MaxHealth);
+                return;
+            }
+
+            if (_lastNpcHealthRegenerationRate.HasValue)
+            {
+                _healRegenElapsed = 0;
+                _lastNpcHealthRegenerationRate = null;
+            }
+
+            // Players, controlled pets and unclassified NPCs retain their stat-derived recovery.
+            // Sitting increases the Body Development bonus and shortens the health tick.
+            int amount = PassiveRegenCalculator.ComputeHealthDelta(breed,
+                Stats.GetOrZero(CharacterStat.BodyDevelopment), Stats.GetOrZero(CharacterStat.HealDelta), sitting);
+            double interval = IsRestingPet ? PetRestHealIntervalSeconds
+                : PassiveRegenCalculator.ComputeHealthIntervalSeconds(Stats.GetOrZero(CharacterStat.Stamina), sitting);
+            TickOneRegen(ref _healRegenElapsed, deltaTime, amount, interval, CharacterStat.Health, CharacterStat.MaxHealth);
         }
 
         /// <summary>Seconds between health ticks for a pet that is not attacking.</summary>
