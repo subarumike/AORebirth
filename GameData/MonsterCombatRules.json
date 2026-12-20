@@ -318,5 +318,35 @@
     "Features": [
       "NoMove"
     ]
+  },
+  "DILO": {
+    "HealthRegeneration": {
+      "Idle": { "Enabled": false },
+      "InCombat": { "Enabled": false }
+    }
+  },
+  "GRMS": {
+    "HealthRegeneration": {
+      "Idle": { "Enabled": false },
+      "InCombat": { "Enabled": false }
+    }
+  },
+  "SEPI": {
+    "HealthRegeneration": {
+      "Idle": { "Enabled": false },
+      "InCombat": { "Enabled": false }
+    }
+  },
+  "SNTE": {
+    "HealthRegeneration": {
+      "Idle": { "Enabled": false },
+      "InCombat": { "Enabled": false }
+    }
+  },
+  "SSME": {
+    "HealthRegeneration": {
+      "Idle": { "Enabled": false },
+      "InCombat": { "Enabled": false }
+    }
   }
 }
