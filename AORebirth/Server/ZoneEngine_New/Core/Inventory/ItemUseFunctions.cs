@@ -90,9 +90,12 @@ namespace ZoneEngine_New.Core.Inventory
                         && target.Playfield?.GetService<IGameData>() is { } factionData
                         && factionPlayer.SetNativeFaction((CharacterStat)factionStat, factionValue, factionData.Factions);
                 case FunctionType.SetFlag:
-                    return SetFlag(target, spell);
                 case FunctionType.ClearFlag:
-                    return ClearFlag(target, spell);
+                case FunctionType.ToggleFlag:
+                    if (!TryFlag(target, spell, out CharacterStat stat, out int flags))
+                        return false;
+                    target.Stats.Set(stat, flags, StatDetail.Base, dirty: true);
+                    return true;
                 case FunctionType.SystemText:
                     return target is Player recipient && SystemText(recipient, spell);
                 case FunctionType.Text:
@@ -139,8 +142,6 @@ namespace ZoneEngine_New.Core.Inventory
                     return SummonPet(target, spell, sourceTemplate);
                 case FunctionType.DestroyItem:
                     return DestroySubject(target, criteria);
-                case FunctionType.ToggleFlag:
-                    return ToggleFlag(target, spell);
                 case FunctionType.CastNanoIfPossible:
                 case FunctionType.NpcCastNanoIfPossible:
                 case FunctionType.CastNanoIfPossibleOnFightTarget:
@@ -620,7 +621,7 @@ namespace ZoneEngine_New.Core.Inventory
             return true;
         }
 
-        static bool Set(Character target, ItemSpell spell)
+        internal static bool Set(Character target, ItemSpell spell)
         {
             if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int value))
                 return false;
@@ -629,45 +630,25 @@ namespace ZoneEngine_New.Core.Inventory
             return true;
         }
 
-        static bool SetFlag(Character target, ItemSpell spell)
+        // Gamecode +a8a65/+a8acd/+a8b1f read the existing mode-2
+        // word. The shift uses CL's low five bits, even for a signed input.
+        internal static bool TryFlag(Dynel target, ItemSpell spell, out CharacterStat stat, out int result)
         {
-            if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int bitIndex))
+            stat = default;
+            result = 0;
+            if (!spell.TryReadInt(0, out int key) || !spell.TryReadInt(1, out int index))
                 return false;
-
-            if (bitIndex < 0 || bitIndex > 31)
-                return false;
-
-            var stat = (CharacterStat)statId;
-            int current = target.Stats.GetOrZero(stat, StatDetail.Base);
-            target.Stats.Set(stat, current | (1 << bitIndex), StatDetail.Base, dirty: true);
-            return true;
-        }
-
-        static bool ClearFlag(Character target, ItemSpell spell)
-        {
-            if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int bitIndex))
-                return false;
-
-            if (bitIndex < 0 || bitIndex > 31)
-                return false;
-
-            var stat = (CharacterStat)statId;
-            int current = target.Stats.GetOrZero(stat, StatDetail.Base);
-            target.Stats.Set(stat, current & ~(1 << bitIndex), StatDetail.Base, dirty: true);
-            return true;
-        }
-
-        static bool ToggleFlag(Character target, ItemSpell spell)
-        {
-            if (!spell.TryReadInt(0, out int statId) || !spell.TryReadInt(1, out int bitIndex))
-                return false;
-
-            if (bitIndex < 0 || bitIndex > 31)
-                return false;
-
-            var stat = (CharacterStat)statId;
-            int current = target.Stats.GetOrZero(stat, StatDetail.Base);
-            target.Stats.Set(stat, current ^ (1 << bitIndex), StatDetail.Base, dirty: true);
+            stat = (CharacterStat)key;
+            if (!target.Stats.TryGetValue(stat, out int old, StatDetail.Base))
+            {
+                // SimpleItem state and NPC character flags start with an implicit zero base word.
+                if (stat != CharacterStat.Flags || target is not (StaticDynel or NpcCharacter))
+                    return false;
+                old = 0;
+            }
+            int mask = 1 << (index & 31);
+            result = spell.Is(FunctionType.SetFlag) ? old | mask
+                : spell.Is(FunctionType.ClearFlag) ? old & ~mask : old ^ mask;
             return true;
         }
 

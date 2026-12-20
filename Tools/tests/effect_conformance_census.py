@@ -31,6 +31,7 @@ MISSING = "Completely unsupported"
 DISPLAY = "Client-only presentation"
 METADATA = "Action-table metadata"
 ACTION_SCOPE = {53028, 53033, 53044, 53182}
+MODIFIER_SCOPE = {53045, 53012, 53026, 53110, 53237, 53139, 53140, 53141}
 AUTHORITY = "Unresolved server-authoritative behavior"
 UNUSED = "Unused by current content"
 GAPS = {PARTIAL, WRONG, IGNORED, MISSING}
@@ -189,6 +190,15 @@ def appraisal(op, name, event, source, kind, roles, direct, grades, state_match)
         return METADATA, "Action pair outside Init. Retain the descriptor without inferring a new event caller."
     if op == 53182 and source == 0 and kind == dat.NANO and event == 0:
         return PARTIAL, "Active NCU grant. Test selection, client removal and child execution separately."
+    if op == 53026 and source == 0:
+        if kind == dat.ITEM and event == 14:
+            return PARTIAL, "One-shot assignment on actual wear. Template membership alone cannot prove an equipment binding."
+        if kind == dat.NANO and event == 28:
+            return PARTIAL, "Explicit holder cancellation only. Requires a removable active buff and satisfied row conditions."
+    if op in {53045, 53110} and event in {24, 25, 26}:
+        return IGNORED, "Registered field execution requires a live owned placement. Tower deployment and radius are unbound."
+    if op == 53110 and event in {16, 23}:
+        return IGNORED, "No joined enter and end-collision owner with a reversible assignment contract."
     if op == 53044 and source == 0 and event in {7, 14, 28}:
         return PARTIAL, {7: "Committed crafting result only. Other creation paths unverified.",
                          14: "Wearer feedback on equipment transition, not stat rebase.",
@@ -313,7 +323,7 @@ class Census:
         self.apply_on = defaultdict(Counter)
         self.recipient_scopes = Counter()
         (self.owner_rows, self.occurrence_rows, self.differences, self.binding_rows,
-         self.recipient_rows, self.travel_rows, self.action_rows) = writers
+         self.recipient_rows, self.travel_rows, self.action_rows, self.modifier_rows) = writers
         self.game = game
 
     def process(self, entry, category, owner, label, roles, spell, mapped=None, state_match=None):
@@ -329,9 +339,21 @@ class Census:
                 status, reason = PARTIAL, "ApplyOn differs from authored value. Native cache-equivalence needs a caller witness."
         if projection == "open":
             status, reason = WRONG, "Positional projection differs outside the known converter rules."
-        if op in {53139, 53140, 53141} and len(spell["args"]) >= 2 and not 0 <= spell["args"][1] <= 31:
-            status, reason = WRONG, "Server rejects the bit index. Native client shifts by the low five bits when its stat is present."
+        if status != WRONG and op in {53139, 53140, 53141} and len(spell["args"]) >= 2 and not 0 <= spell["args"][1] <= 31:
+            status, reason = PARTIAL, "Native low-five shift at dispatch. No original activation route established for this outlier."
         count, interval, target, target_list = map(dat.signed, common)
+        if op in MODIFIER_SCOPE:
+            operands = [dat.signed(value) for value in spell["args"]]
+            lifecycle = {14: "wear", 20: "termination", 28: "cancellation",
+                         24: "friendly", 25: "hostile", 26: "personal"}.get(event, "other")
+            if event == 0:
+                lifecycle = "nano-use" if kind == dat.NANO else "item-use"
+            if source != 0:
+                lifecycle = "state" if source == 1 else "placement"
+            if event in {24, 25} and operands[0] in {27, 214}:
+                lifecycle += "-vital-unresolved"
+            self.modifier_rows.writerow((index, source, kind, ident, event, op, dat.signed(projected[2]),
+                                         count, interval, compact(operands), len(spell["criteria"]), lifecycle))
         if op in ACTION_SCOPE:
             self.action_rows.writerow((index, source, kind, ident, label, field, action, event, op, target,
                                        projected[2], count, interval, compact(spell["args"]), compact(canonical_operands),
@@ -639,7 +661,9 @@ def main():
         actions = output("EFFECT_ACTION_SCOPE.csv", "native_ordinal|source|type|id|name|field|action|event|opcode|"
                          "original_apply_on|canonical_apply_on|count|interval|original_operands|"
                          "dat_positional_operands_unsigned|criteria|classification|route_assessment")
-        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel, actions))
+        modifiers = output("EFFECT_MODIFIER_SCOPE.csv", "native_ordinal|source|type|id|event|opcode|apply_on|count|"
+                           "interval|signed_words|criteria_count|lifecycle")
+        census = Census(game, opcodes, (owners, occurrence, affected, inbound, recipient, travel, actions, modifiers))
         census.templates()
         census.environment()
         apartments = output("EFFECT_APARTMENT_PLACEMENTS.csv", "template|card|ownership_mask|destination_resource|"

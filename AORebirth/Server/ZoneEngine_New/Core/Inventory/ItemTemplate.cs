@@ -685,6 +685,11 @@ namespace ZoneEngine_New.Core.Inventory
             if (!SpellList.TryGetValue(eventType, out List<ItemSpell>? spells) || spells.Count == 0)
                 return eventType == EventType.OnUse;
 
+            // Held field modifiers require a live, registered source. A caller
+            // naming a list must never write an unowned bonus onto an invoker.
+            if (eventType is EventType.PersonalModifier or EventType.OnFriendlyInVicinity or EventType.OnEnemyInVicinity)
+                return false;
+
             if (eventType is EventType.OnUse or EventType.OnUseItemOn
                 && TryFindActiveSkillLock(eventType, target, source, DateTime.UtcNow, out int lockedStat, out TimeSpan remaining))
             {
@@ -934,6 +939,13 @@ namespace ZoneEngine_New.Core.Inventory
                 && BindSpell(owner, owner, row, new SpellCriteria()) is Player recipient)
                 ItemUseFunctions.SystemText(recipient, row);
         }
+
+        // A one-shot wear or cancellation assignment belongs to the holder.
+        // Never fold it into the rebuildable bonus list or replay its siblings.
+        internal bool ApplyHolderSet(Character owner, ItemSpell row)
+            => row.Is(FunctionType.Set)
+                && BindSpell(owner, owner, row, new SpellCriteria()) == owner
+                && ItemUseFunctions.Set(owner, row);
 
         Character? BindSpell(Character target, Character? source, ItemSpell spell, SpellCriteria criteria,
             Predicate<ItemRequirement>? omitRequirement = null)

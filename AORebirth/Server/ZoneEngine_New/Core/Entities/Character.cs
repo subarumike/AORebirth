@@ -430,6 +430,11 @@ namespace ZoneEngine_New.Core.Entities
                 Playfield?.GetRequiredService<InventoryMoveService>().CancelPending(Identity.Instance);
             if (reason == TimedActionInterrupt.LeavePlayfield)
             {
+                if (_fieldModifiers != null)
+                {
+                    _fieldModifiers = null;
+                    MarkRebaseDirty();
+                }
                 Playfield?.GetService<ItemUseService>()?.CancelPending(Identity.Instance);
                 DropQueuedSpecials("left playfield");
             }
@@ -2356,7 +2361,7 @@ namespace ZoneEngine_New.Core.Entities
                 out DamageReturn.Returned returned);
             DamageReturn.Announce(this, target, returned);
             // Resolve the absorb layer, PvP cap and nano shield before announcing damage or a killing hit.
-            damage = target.TakeOffShields(this, damage, damageType);
+            damage = target.TakeOffShields(this, damage, damageType, CharacterStat.AttackShield);
             damage = target.ResolveHealthDamage(this, damage);
             bool killingHit = damage > 0 && damage >= target.Stats.GetOrZero(CharacterStat.Health);
             Cell?.Announce(
@@ -2493,10 +2498,18 @@ namespace ZoneEngine_New.Core.Entities
         /// takes the uncapped hit: capping first let a character with little max health sit a huge shield behind a tiny
         /// cap. Before the hit is shown, as live orders it (ReflectAttack, Absorb, then an AttackInfo of what got through).
         /// </summary>
-        public int TakeOffShields(Character attacker, int damage, int damageType)
+        public int TakeOffShields(Character attacker, int damage, int damageType, CharacterStat? weaponShield = null)
         {
             if (damage <= 0)
                 return 0;
+
+            if (weaponShield is CharacterStat.AttackShield or CharacterStat.SpecialAttackShield
+                && Stats.GetOrZero(weaponShield.Value, StatDetail.Base) > 0)
+            {
+                SpendAbsorb(weaponShield.Value, 1);
+                Cell?.Announce(new AbsorbMessage { Identity = Identity, Amount = damage, DamageType = damageType });
+                return 0;
+            }
 
             if (DamageCalculator.TryGetAbsorbStat(damageType, out CharacterStat layer))
             {
@@ -2565,6 +2578,11 @@ namespace ZoneEngine_New.Core.Entities
         public void ReconcileAbsorbs()
         {
             for (CharacterStat stat = CharacterStat.AbsorbProjectileAC; stat <= CharacterStat.AbsorbNanoAC; stat++)
+                Reconcile(stat);
+            Reconcile(CharacterStat.AttackShield);
+            Reconcile(CharacterStat.SpecialAttackShield);
+
+            void Reconcile(CharacterStat stat)
             {
                 int pool = Math.Max(0, Stats.GetOrZero(stat, StatDetail.Base));
                 int unclaimed = pool;
@@ -3632,6 +3650,73 @@ namespace ZoneEngine_New.Core.Entities
             SnapshotActiveNanosForPersistence();
         }
 
+        // OnCancel runs after detachment, so the old NCU entry cannot own the
+        // remaining attempts. Only holder-local assignments can survive here.
+        List<(Buff Owner, Buff.PeriodicEffect Effect)>? _cancellationEffects;
+
+        internal void RunCancellationEffects(Buff removed, DateTime nowUtc)
+        {
+            if (this is not Player player || !removed.SpellList.TryGetValue(EventType.OnCancel, out var rows))
+                return;
+            if (removed.BonusesApplied)
+                SettleBuffBonuses();
+            foreach (var row in rows)
+            {
+                if (row.Is(FunctionType.SystemText))
+                {
+                    removed.SendEventText(player, row);
+                    continue;
+                }
+                if (!row.Is(FunctionType.Set) || row.TickCount < 1
+                    || (ItemTarget)row.Target is not (ItemTarget.User or ItemTarget.Wearer))
+                    continue;
+
+                int remaining = row.TickCount;
+                long first = Buff.FirstDelayTicks(row);
+                if (first == 0)
+                {
+                    removed.ApplyHolderSet(this, row);
+                    remaining--;
+                    first = Buff.ModifierIntervalTicks(row);
+                }
+                if (remaining > 0)
+                    (_cancellationEffects ??= new()).Add((removed, new Buff.PeriodicEffect(row, remaining,
+                        nowUtc.AddTicks(first))));
+            }
+        }
+
+        internal void ClearCancellationEffects() => _cancellationEffects = null;
+
+        internal void TickCancellationEffects(DateTime nowUtc)
+        {
+            if (_cancellationEffects == null)
+                return;
+            if (IsDead)
+            {
+                ClearCancellationEffects();
+                return;
+            }
+            foreach (var (owner, effect) in _cancellationEffects)
+            {
+                if (effect.NextUtc > nowUtc)
+                    continue;
+                // Retire missed pulses without bursting them or extending the penalty.
+                long interval = Buff.ModifierIntervalTicks(effect.Spell);
+                long elapsed = interval > 0 ? (nowUtc - effect.NextUtc).Ticks / interval : 0;
+                if (elapsed >= effect.Remaining)
+                {
+                    effect.Remaining = 0;
+                    continue;
+                }
+                owner.ApplyHolderSet(this, effect.Spell);
+                effect.Remaining -= (int)elapsed + 1;
+                effect.NextUtc = effect.NextUtc.AddTicks((elapsed + 1) * interval);
+            }
+            _cancellationEffects.RemoveAll(entry => entry.Effect.Remaining == 0);
+            if (_cancellationEffects.Count == 0)
+                ClearCancellationEffects();
+        }
+
         // A playfield queues rebases. A new modifier may need its predecessor's
         // result before that queue drains, especially on a same-line refresh.
         bool _pendingBuffRebase;
@@ -3658,7 +3743,7 @@ namespace ZoneEngine_New.Core.Entities
         {
             // An assignment replaces only this entry's remaining pool.
             if (spell.Is(FunctionType.ChangeVariable) && spell.Requirements.Count == 0
-                && spell.TryReadInt(0, out int key) && DamageCalculator.IsAbsorbStat((CharacterStat)key)
+                && spell.TryReadInt(0, out int key) && Buff.IsAbsorbPool((CharacterStat)key)
                 && spell.TryReadInt(1, out int amount) && amount > 0)
             {
                 AssignAbsorb(buff, (CharacterStat)key, amount);
@@ -3821,9 +3906,32 @@ namespace ZoneEngine_New.Core.Entities
                 StopForRoot();
         }
 
+        // Entries are keyed by the live source, not the template or reusable
+        // identity. Keep personal and nearby grants from the same object distinct.
+        Dictionary<(StaticDynel Source, EventType Event), ItemSpell[]>? _fieldModifiers;
+
+        internal void HoldField(StaticDynel source, EventType trigger, ItemSpell[] rows)
+        {
+            if ((_fieldModifiers ??= new()).TryAdd((source, trigger), rows))
+                MarkRebaseDirty();
+        }
+
+        internal void ReleaseField(StaticDynel source, EventType trigger)
+        {
+            if (_fieldModifiers?.Remove((source, trigger)) != true)
+                return;
+            if (_fieldModifiers.Count == 0)
+                _fieldModifiers = null;
+            MarkRebaseDirty();
+        }
+
         protected void ApplyBuffStatBonuses(StatCollection stats)
         {
             ResetVisualProfession(stats);
+            if (_fieldModifiers != null && !IsDead)
+                foreach (var entry in _fieldModifiers)
+                    if (Playfield != null && ReferenceEquals(entry.Key.Source.Playfield, Playfield))
+                        StatModifierSpells.Apply(entry.Value, stats);
             for (int i = 0; i < _buffs.Count; i++)
             {
                 StatModifierSpells.Apply(_buffs[i].ModifierSpells, stats);
@@ -3836,9 +3944,13 @@ namespace ZoneEngine_New.Core.Entities
         {
             var modifiers = _buffs.Select(buff => buff.ModifierSpells.ToArray()).ToArray();
             var timed = _timedEffects.ToArray();
+            var fields = _fieldModifiers?.Values.ToArray();
             return stats =>
             {
                 ResetVisualProfession(stats);
+                if (fields != null)
+                    foreach (var rows in fields)
+                        StatModifierSpells.Apply(rows, stats);
                 foreach (var spells in modifiers)
                     StatModifierSpells.Apply(spells, stats);
                 foreach (TimedStatEffect effect in timed)

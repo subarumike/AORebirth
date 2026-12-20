@@ -63,6 +63,12 @@ namespace ZoneEngine_New.Core.Inventory
             for (int i = 0; i < spells.Count; i++)
             {
                 ItemSpell spell = spells[i];
+                if (spell.Is(FunctionType.Set) && spell.TickCount == 1 && spell.TickInterval == 0
+                    && spell.Target == (int)ItemTarget.Wearer)
+                {
+                    item.Definition.ApplyHolderSet(wearer, spell);
+                    continue;
+                }
                 if (wearer is Player player && spell.Is(FunctionType.SystemText))
                 {
                     item.Definition.SendEventText(player, spell);

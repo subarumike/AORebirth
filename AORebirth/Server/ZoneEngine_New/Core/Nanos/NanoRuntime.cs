@@ -52,6 +52,7 @@ namespace ZoneEngine_New.Core.Nanos
                     Complete(character, cast, nowUtc);
             }
 
+            character.TickCancellationEffects(nowUtc);
             TickPeriodicEffects(character, nowUtc);
 
             List<Buff> expired = character.DrainExpiredBuffs(nowUtc);
@@ -117,6 +118,7 @@ namespace ZoneEngine_New.Core.Nanos
         public static void ClearBuffsOnDeath(Character character)
         {
             ArgumentNullException.ThrowIfNull(character);
+            character.ClearCancellationEffects();
 
             PendingNanoCast? cast = character.PendingCast;
             character.CancelNanoCast();
@@ -511,6 +513,9 @@ namespace ZoneEngine_New.Core.Nanos
         /// uncancellable instead of silently dropping the request.
         /// </summary>
         public static BuffRemovalOutcome TryCancelBuff(Character owner, int nanoId)
+            => TryCancelBuff(owner, nanoId, DateTime.UtcNow);
+
+        internal static BuffRemovalOutcome TryCancelBuff(Character owner, int nanoId, DateTime nowUtc)
         {
             ArgumentNullException.ThrowIfNull(owner);
 
@@ -523,8 +528,8 @@ namespace ZoneEngine_New.Core.Nanos
             {
                 case BuffRemovalOutcome.Removed when removed != null:
                     AnnounceBuffRemoved(owner, removed);
-                    if (owner is Player player)
-                        removed.SendEventText(player, EventType.OnCancel);
+                    if (owner is Player player && !player.IsDead)
+                        player.RunCancellationEffects(removed, nowUtc);
                     break;
 
                 case BuffRemovalOutcome.NotCancellable:

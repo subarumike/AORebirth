@@ -27,7 +27,20 @@ class EffectConformanceCensusTests(unittest.TestCase):
         on_use, _ = coverage.appraisal(53026, "Set", 0, 0, coverage.dat.ITEM, set(), direct, grade, None)
         on_wear, _ = coverage.appraisal(53026, "Set", 14, 0, coverage.dat.ITEM, set(), direct, grade, None)
         self.assertEqual(on_use, coverage.PASSED)
-        self.assertEqual(on_wear, coverage.IGNORED)
+        self.assertEqual(on_wear, coverage.PARTIAL)
+        on_cancel, _ = coverage.appraisal(53026, "Set", 28, 0, coverage.dat.NANO, set(), direct, grade, None)
+        self.assertEqual(on_cancel, coverage.PARTIAL)
+        on_init, _ = coverage.appraisal(53026, "Set", 10, 0, coverage.dat.ITEM, set(), direct, grade, None)
+        self.assertEqual(on_init, coverage.IGNORED)
+
+    def test_controlled_field_evaluations_do_not_count_as_live_tower_deployment(self):
+        for event in (24, 25, 26):
+            status, reason = coverage.appraisal(53045, "Modify", event, 0, coverage.dat.ITEM, set(), set(), {}, None)
+            self.assertEqual(coverage.IGNORED, status)
+            self.assertIn("placement", reason)
+        for event in (16, 23):
+            status, _ = coverage.appraisal(53110, "ChangeVariable", event, 0, coverage.dat.ITEM, set(), set(), {}, None)
+            self.assertEqual(coverage.IGNORED, status)
 
     def test_missing_state_and_known_state_are_separately_classified(self):
         for match, classification in ((False, coverage.MISSING), (True, coverage.PARTIAL)):

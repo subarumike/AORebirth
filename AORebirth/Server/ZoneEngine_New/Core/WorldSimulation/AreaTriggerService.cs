@@ -50,6 +50,8 @@ namespace ZoneEngine_New.Core.WorldSimulation
             if (_disposed)
                 return;
             ObjectRuntime runtime = Get(owner);
+            if (owner is PlayfieldStaticDynel && owner.Stats.GetOrZero(CharacterStat.TowerType) > 0)
+                runtime.Field ??= new ModifierField(owner);
             if (_initialized)
             {
                 Initialize(runtime);
@@ -196,7 +198,8 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 return;
             _time += (float)deltaTime;
             bool oddPulse = false;
-            if (_time - _lastPulse >= 1.0)
+            bool pulse = _time - _lastPulse >= 1.0;
+            if (pulse)
             {
                 _lastPulse = _time;
                 oddPulse = _nextPulseOdd;
@@ -207,6 +210,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
             {
                 if (!IsCurrent(runtime.Owner))
                 {
+                    runtime.Field?.Release();
                     // Server compatibility: a retained, static-owned Remote action has an authored
                     // world location. Complete it on its original playfield after the source player
                     // leaves; never redirect its feedback or ordinary effects to another session.
@@ -225,6 +229,9 @@ namespace ZoneEngine_New.Core.WorldSimulation
                 {
                     Initialize(runtime);
                 }
+
+                if (pulse && runtime.Field != null)
+                    runtime.Field.Reconcile(this, runtime.UseEnabled);
 
                 // Native SimpleItem Run pumps existing timers/actions before consuming signals.
                 // Newly entered state rows are absent from this owner's already completed pump.
@@ -458,13 +465,8 @@ namespace ZoneEngine_New.Core.WorldSimulation
                     case FunctionType.SetFlag:
                     case FunctionType.ClearFlag:
                     case FunctionType.ToggleFlag:
-                        if (!row.TryReadInt(0, out int flagStatId) || !row.TryReadInt(1, out int bit)
-                            || bit < 0 || bit > 31)
+                        if (!ItemUseFunctions.TryFlag(target, row, out CharacterStat stat, out int flags))
                             return false;
-                        CharacterStat stat = (CharacterStat)flagStatId;
-                        int old = target.Stats.GetOrZero(stat);
-                        int flags = row.Is(FunctionType.SetFlag) ? old | (1 << bit)
-                            : row.Is(FunctionType.ClearFlag) ? old & ~(1 << bit) : old ^ (1 << bit);
                         WriteStat(target, stat, flags);
                         return true;
                     case FunctionType.Mesh:
@@ -646,11 +648,93 @@ namespace ZoneEngine_New.Core.WorldSimulation
         public void Dispose()
         {
             _disposed = true;
+            foreach (ObjectRuntime runtime in _objects.Values)
+                runtime.Field?.Release();
             _objects.Clear();
+        }
+
+        // Only a registered placement can supply the live owner, organization
+        // and range. Item use and the tower creation opcode have no such authority.
+        sealed class ModifierField(StaticDynel source)
+        {
+            readonly ItemSpell[] _personal = Read(source.Template, EventType.PersonalModifier);
+            readonly ItemSpell[] _friendly = Read(source.Template, EventType.OnFriendlyInVicinity);
+            readonly ItemSpell[] _hostile = Read(source.Template, EventType.OnEnemyInVicinity);
+            readonly List<Character> _nearby = new();
+            HashSet<(Character Target, EventType Event)> _held = new(), _next = new();
+
+            static ItemSpell[] Read(ItemTemplate template, EventType trigger)
+                => template.SpellList.TryGetValue(trigger, out var rows)
+                    ? rows.Where(row => row.Target == (int)ItemTarget.Wearer && row.TickCount == 1 && row.TickInterval == 0
+                        && (row.Is(FunctionType.Modify) || row.Is(FunctionType.ChangeVariable))
+                        && row.TryReadInt(0, out int key) && row.TryReadInt(1, out _)
+                        && (CharacterStat)key is not (CharacterStat.Health or CharacterStat.CurrentNano or CharacterStat.Cash))
+                        .ToArray()
+                    : [];
+
+            static bool Online(Player player) => !player.IsDead && player.Session is { State: SessionState.InPlay } session
+                && ReferenceEquals(session.Player, player);
+
+            public void Reconcile(AreaTriggerService service, bool enabled)
+            {
+                int org = source.Stats.GetOrZero(CharacterStat.Clan);
+                int id = source.Stats.GetOrZero(CharacterStat.OwnerInstance);
+                if (!enabled || org <= 0 || id <= 0 || source.Stats.GetOrZero(CharacterStat.TowerType) <= 0
+                    || !service._registry.TryGet(new Identity { Type = IdentityType.CanbeAffected, Instance = id }, out var actor)
+                    || actor is not Player owner || !service.IsCurrent(owner) || !Online(owner)
+                    || owner.Stats.GetOrZero(CharacterStat.Clan) != org)
+                {
+                    Release();
+                    return;
+                }
+
+                Hold(owner, EventType.PersonalModifier, _personal);
+                int range = source.Stats.GetOrZero(CharacterStat.VicinityRange);
+                if (range > 0 && (_friendly.Length != 0 || _hostile.Length != 0)
+                    && service._playfield.GetService<PlayfieldLocality>() is { } locality)
+                {
+                    locality.CollectNear(source.Position, range, _nearby);
+                    foreach (Character target in _nearby)
+                    {
+                        if (target.IsDead || !service.IsCurrent(target) || !(source.Distance3D(target) <= range)
+                            || target is Player player && !Online(player))
+                            continue;
+                        // Actual organization membership is distinct from Side, a
+                        // shared team, or a pet's relationship to a member.
+                        if (target is Player member && member.Stats.GetOrZero(CharacterStat.Clan) == org)
+                            Hold(target, EventType.OnFriendlyInVicinity, _friendly);
+                        else if (_hostile.Length != 0
+                            && (ReferenceEquals(owner.TryResolveFightingTarget(), target)
+                                || ReferenceEquals(target.TryResolveFightingTarget(), owner))
+                            && Helpers.CombatRules.CanAttack(owner, target))
+                            Hold(target, EventType.OnEnemyInVicinity, _hostile);
+                    }
+                    _nearby.Clear();
+                }
+                foreach (var entry in _held)
+                    if (!_next.Contains(entry))
+                        entry.Target.ReleaseField(source, entry.Event);
+                (_held, _next) = (_next, _held);
+                _next.Clear();
+            }
+
+            void Hold(Character target, EventType trigger, ItemSpell[] rows)
+            {
+                if (rows.Length > 0 && _next.Add((target, trigger)))
+                    target.HoldField(source, trigger, rows);
+            }
+
+            public void Release()
+            {
+                foreach (var entry in _held)
+                    entry.Target.ReleaseField(source, entry.Event);
+                _held.Clear();
+            }
         }
 
         sealed class ObjectRuntime(Dynel owner)
         {
+            public ModifierField? Field { get; set; }
             public Dynel Owner { get; } = owner;
             public AreaTriggerContext Context { get; set; } = new(owner, owner, null, null, null);
             public Queue<Signal> Signals { get; } = new();

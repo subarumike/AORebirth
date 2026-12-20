@@ -80,16 +80,22 @@ namespace ZoneEngine_New.Core.Nanos
                 ItemSpell spell = spells[i];
                 if (IsScheduledModifier(spell))
                 {
-                    // +a5fa4 backdates the first attempt in whole seconds only for a repeated row.
-                    int remaining = spell.TickCount - (FirstAtLand(spell) ? 1 : 0);
-                    long period = spell.TickInterval * 10L * TimeSpan.TicksPerMillisecond;
+                    long period = ModifierIntervalTicks(spell);
+                    long first = FirstDelayTicks(spell);
+                    int remaining = spell.TickCount;
+                    if (first == 0)
+                    {
+                        remaining--;
+                        first = period;
+                    }
                     // The stored deadline bounds the remaining budget. Do not replay
                     // missed attempts or give a spent one-shot another condition check.
                     long elapsed = restoring ? Math.Max(0, (nowUtc - landedUtc).Ticks) : 0;
-                    int spent = (int)Math.Min(remaining, elapsed / period);
+                    int spent = period == 0 || elapsed < first ? 0
+                        : (int)Math.Min(remaining, 1 + (elapsed - first) / period);
                     if (spent < remaining)
                         _periodic.Add(new PeriodicEffect(spell, remaining - spent,
-                            nowUtc.AddTicks(period - elapsed % period)));
+                            period == 0 ? nowUtc : landedUtc.AddTicks(first + period * spent)));
                     continue;
                 }
 
@@ -146,7 +152,7 @@ namespace ZoneEngine_New.Core.Nanos
                     {
                         due.Add(effect.Spell);
                         effect.Remaining--;
-                        effect.NextUtc = nowUtc.AddMilliseconds(effect.Spell.TickInterval * 10d);
+                        effect.NextUtc = nowUtc.AddTicks(ModifierIntervalTicks(effect.Spell));
                     }
                     continue;
                 }
@@ -160,7 +166,7 @@ namespace ZoneEngine_New.Core.Nanos
             }
         }
 
-        sealed class PeriodicEffect(ItemSpell spell, int remaining, DateTime nextUtc)
+        internal sealed class PeriodicEffect(ItemSpell spell, int remaining, DateTime nextUtc)
         {
             public ItemSpell Spell { get; } = spell;
 
@@ -193,15 +199,33 @@ namespace ZoneEngine_New.Core.Nanos
         List<ItemSpell>? _appliedModifiers;
 
         internal static bool IsScheduledModifier(ItemSpell row)
-            => row.TickInterval != 0 && row.TickCount > 0
-                && (row.Is(FunctionType.Modify) || IsAbsorbAssignment(row));
+            => (row.TickInterval != 0 || row.TickCount > 1) && row.TickCount > 0
+                && (row.Is(FunctionType.Modify) || row.Is(FunctionType.Skill) || IsAbsorbAssignment(row));
+
+        // AC layers spend damage points. A weapon shield spends one charge per
+        // connecting attack of its own class. Both are owned by the NCU entry.
+        internal static bool IsAbsorbPool(CharacterStat stat)
+            => DamageCalculator.IsAbsorbStat(stat)
+                || stat is CharacterStat.AttackShield or CharacterStat.SpecialAttackShield;
 
         static bool IsAbsorbAssignment(ItemSpell row)
             => row.Is(FunctionType.ChangeVariable) && row.TryReadInt(0, out int key)
-                && DamageCalculator.IsAbsorbStat((CharacterStat)key);
+                && IsAbsorbPool((CharacterStat)key);
 
-        static bool FirstAtLand(ItemSpell row)
-            => row.TickCount > 1 && row.TickInterval % 100 == 0;
+        // +a5f4b uses signed centiseconds. INT_MIN remains negative on x86
+        // so even a zero elapsed time passes the comparison.
+        internal static long ModifierIntervalTicks(ItemSpell row)
+        {
+            int signed = unchecked((int)row.TickInterval);
+            return signed == int.MinValue ? 0 : Math.Abs(signed) * 10L * TimeSpan.TicksPerMillisecond;
+        }
+
+        internal static long FirstDelayTicks(ItemSpell row)
+        {
+            long period = ModifierIntervalTicks(row);
+            return row.TickCount > 1 && unchecked((int)row.TickInterval) > 0
+                ? period % TimeSpan.TicksPerSecond : period;
+        }
 
         static bool NeedsSnapshot(ItemSpell row)
             => row.Is(FunctionType.ModifyCurrentPercentage) || row.Is(FunctionType.ScalingModify)
@@ -242,7 +266,7 @@ namespace ZoneEngine_New.Core.Nanos
                 // cached scaled amount must make the same admission decision.
                 if (!NeedsSnapshot(row) && !IsScaleAlternative(row, rows))
                     _appliedModifiers.Add(row);
-                else if (row.TickCount >= 0 && (!IsScheduledModifier(row) || FirstAtLand(row)))
+                else if (row.TickCount >= 0 && (!IsScheduledModifier(row) || FirstDelayTicks(row) == 0))
                     AdmitModifier(owner, row);
             }
         }
@@ -383,7 +407,7 @@ namespace ZoneEngine_New.Core.Nanos
                         continue;
 
                     var stat = (CharacterStat)statId;
-                    if (amount > 0 && DamageCalculator.IsAbsorbStat(stat) && (granted ??= new()).Add(stat))
+                    if (amount > 0 && IsAbsorbPool(stat) && (granted ??= new()).Add(stat))
                         yield return (stat, amount);
                 }
             }

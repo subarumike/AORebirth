@@ -354,7 +354,7 @@ namespace ZoneEngine_New.Core.Helpers
                 shield: true, out DamageReturn.Returned returned);
             DamageReturn.Announce(attacker, target, returned);
             // The hit reports what is left after the absorb layer, the PvP cap and the nano shield.
-            damage = target.TakeOffShields(attacker, damage, damageType);
+            damage = target.TakeOffShields(attacker, damage, damageType, CharacterStat.SpecialAttackShield);
             target.ApplyDamage(attacker, damage, result.HitType, out int healthDamage);
             if (damage == 0 || target.Stats.GetOrZero(CharacterStat.Health) < healthBefore)
                 AnnounceSpecialHit(attacker, target, special, slot, roundsLeft ?? bullets, healthDamage);

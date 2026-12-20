@@ -146,12 +146,14 @@ public sealed class EffectCoverageAuditTests
         Assert.AreEqual(1 << bit, world.First.Stats.GetOrZero(stat, StatDetail.Base));
         Assert.IsTrue(Dispatch(WithIndex(31)));
         Assert.AreEqual(int.MinValue | (1 << bit), world.First.Stats.GetOrZero(stat, StatDetail.Base));
-        foreach (int index in new[] { -1, 32, int.MaxValue })
+        int expected = int.MinValue | (1 << bit);
+        foreach ((int index, int mask) in new[] { (-1, int.MinValue), (32, 1), (int.MaxValue, int.MinValue) })
         {
-            Assert.IsFalse(Dispatch(WithIndex(index)));
-            Assert.AreEqual(int.MinValue | (1 << bit), world.First.Stats.GetOrZero(stat, StatDetail.Base));
+            Assert.IsTrue(Dispatch(WithIndex(index)));
+            expected |= mask;
+            Assert.AreEqual(expected, world.First.Stats.GetOrZero(stat, StatDetail.Base));
         }
-        TestContext.WriteLine("EFFECT_WITNESS set-flag item=116648 recipient=wearer duplicate=idempotent bit31=applied out-of-range=rejected");
+        TestContext.WriteLine("EFFECT_WITNESS set-flag item=116648 recipient=wearer duplicate=idempotent bit31=applied shift=low-five");
 
         ItemSpell WithIndex(int index) => new() { FunctionType = original.FunctionType, Target = original.Target, Arguments = [statId, index] };
         bool Dispatch(ItemSpell row)
@@ -162,7 +164,7 @@ public sealed class EffectCoverageAuditTests
     }
 
     [TestMethod]
-    public void AuthoredOutlierBitExposesTheKnownNativeDifference()
+    public void AuthoredOutlierUsesTheNativeShiftAtDispatchOnly()
     {
         using var world = new TriggerTestWorld();
         var item = Catalog.Templates.Single(template => template.Id == 118128);
@@ -177,10 +179,9 @@ public sealed class EffectCoverageAuditTests
         // Gamecode+a8a65 masks the shift if the subject has this stat. Isolate the authored row
         // from other actions on the dummy template without assuming that a player can activate it.
         const int nativeExpected = 100 | (1 << 19);
-        Assert.IsFalse(ItemUseFunctions.TryExecute(item.Id, world.Second, world.First, row, inventory, items));
-        Assert.AreEqual(before, world.Second.Stats.GetOrZero(stat, StatDetail.Base));
-        Assert.AreNotEqual(nativeExpected, world.Second.Stats.GetOrZero(stat, StatDetail.Base));
-        TestContext.WriteLine($"EFFECT_WITNESS flag-outlier item=118128 native={nativeExpected} server={before} live-admission=unverified");
+        Assert.IsTrue(ItemUseFunctions.TryExecute(item.Id, world.Second, world.First, row, inventory, items));
+        Assert.AreEqual(nativeExpected, world.Second.Stats.GetOrZero(stat, StatDetail.Base));
+        TestContext.WriteLine($"EFFECT_WITNESS flag-outlier item=118128 native={nativeExpected} server={world.Second.Stats.Get(stat, StatDetail.Base)} live-admission=unverified");
     }
 
     [TestMethod]
