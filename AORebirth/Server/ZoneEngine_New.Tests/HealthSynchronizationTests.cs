@@ -135,6 +135,31 @@ namespace ZoneEngine_New.Tests
             AssertLastHealth(world.SecondSession, owner, 73);
         }
 
+        [TestMethod]
+        public void PassiveRegenRetainsFractionAndAppliesOneTickAfterAStall()
+        {
+            using var world = new TriggerTestWorld();
+            Player owner = world.First;
+            owner.Stats.Set(CharacterStat.MaxHealth, 1000);
+            owner.Stats.Set(CharacterStat.Health, 100);
+            owner.Stats.Set(CharacterStat.Breed, (int)Breed.Solitus);
+            owner.Stats.Set(CharacterStat.HealDelta, 10);
+            owner.Stats.Set(CharacterStat.Stamina, 900);
+
+            owner.Tick(0.75);
+            Assert.AreEqual(100, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(1.5);
+            Assert.AreEqual(113, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(1.75);
+            Assert.AreEqual(126, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(6.25);
+            Assert.AreEqual(139, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(1.5);
+            Assert.AreEqual(139, owner.Stats.GetOrZero(CharacterStat.Health));
+            owner.Tick(0.25);
+            Assert.AreEqual(152, owner.Stats.GetOrZero(CharacterStat.Health));
+        }
+
         static void ApplyHeal(Player owner, bool periodic, int amount = 15)
         {
             var hit = new ItemSpell

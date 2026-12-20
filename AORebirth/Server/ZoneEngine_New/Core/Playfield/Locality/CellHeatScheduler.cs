@@ -50,6 +50,7 @@ namespace ZoneEngine_New.Core.Playfield.Locality
         private readonly List<int> _heatCellBuffer = new();
         private readonly List<int> _neighborBuffer = new();
         private readonly List<Dynel> _tickDynelBuffer = new();
+        private readonly HashSet<Dynel> _updatedDynels = new(ReferenceEqualityComparer.Instance);
         // Per-tick scratch sets, kept so their arrays are not reallocated every heartbeat (they were 85% of the
         // engine's steady-state garbage; a playfield tracks thousands of cells).
         private readonly HashSet<int> _connectedPlayerInstances = new();
@@ -121,7 +122,14 @@ namespace ZoneEngine_New.Core.Playfield.Locality
             TickStallWatch.Stage("heat.context");
             CollectHeatContext(tracked);
             TickStallWatch.Stage("heat.transitions");
-            TrackHeatTransitions(now, heartbeatDeltaTime);
+            try
+            {
+                TrackHeatTransitions(now, heartbeatDeltaTime);
+            }
+            finally
+            {
+                _updatedDynels.Clear();
+            }
         }
 
         private void CollectHeatContext(IEnumerable<Dynel> tracked)
@@ -233,6 +241,10 @@ namespace ZoneEngine_New.Core.Playfield.Locality
                 for (int i = 0; i < _tickDynelBuffer.Count; i++)
                 {
                     Dynel dynel = _tickDynelBuffer[i];
+                    // A dynel can move into another due cell during its update.
+                    if (!_updatedDynels.Add(dynel))
+                        continue;
+
                     TickStallWatch.BeginDynel("heat.dynel", dynel);
                     dynel.Tick(elapsed);
                     TickStallWatch.EndDynel();
