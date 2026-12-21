@@ -695273,5 +695273,132 @@
       "EMAN",
       "AEDM"
     ]
+  },
+  "INPHBT": {
+    "Templates": [
+      246110
+    ]
+  },
+  "INANCT": {
+    "Templates": [
+      245728
+    ]
+  },
+  "INOBLP": {
+    "Children": [
+      "QRF4",
+      "D6CK",
+      "K2WY",
+      "3M5G",
+      "DEKL",
+      "1E29",
+      "ARO3",
+      "YWJR",
+      "W3OM",
+      "U4S9",
+      "T9O8",
+      "DIKE",
+      "DKKE",
+      "DKKI",
+      "INOBNO",
+      "DKKL",
+      "DKKN",
+      "DINA"
+    ]
+  },
+  "INOBNO": {
+    "Templates": [
+      246094
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
+    }
+  },
+  "INLILP": {
+    "Children": [
+      "Z8E9",
+      "ZIFV",
+      "KEMH",
+      "AT3V",
+      "DAXN",
+      "TESD",
+      "SRTE",
+      "STTP",
+      "SATT",
+      "INLINO"
+    ]
+  },
+  "INLINO": {
+    "Templates": [
+      246083
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
+    }
+  },
+  "INCSLP": {
+    "Children": [
+      "A11S",
+      "DK2N",
+      "DURL",
+      "MVP2",
+      "8D9O",
+      "I6Q4",
+      "RROO",
+      "KZWF",
+      "A7MJ",
+      "V4ID",
+      "4SR8",
+      "URLU",
+      "GEEL",
+      "INCSNO",
+      "RDWJ",
+      "SDSH",
+      "KSKB"
+    ]
+  },
+  "INCSNO": {
+    "Templates": [
+      245890
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
+    }
+  },
+  "INTULP": {
+    "Children": [
+      "8ZPZ",
+      "QR9N",
+      "V0SD",
+      "ZQOG",
+      "C0GI",
+      "XC7T",
+      "OVOF",
+      "VEOF",
+      "APOF",
+      "GUOS",
+      "BSOE",
+      "SUOS",
+      "MOWT",
+      "INTUNO",
+      "INTUXN"
+    ]
+  },
+  "INTUNO": {
+    "Templates": [
+      246016,
+      246017
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
+    }
+  },
+  "INTUXN": {
+    "Templates": [
+      246018
+    ],
+    "CorpseLoot": {
+      "AcceptanceBasisPoints": 0
+    }
   }
 }

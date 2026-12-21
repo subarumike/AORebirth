@@ -117742,6 +117742,12 @@
             "Hash": "IMFU",
             "LevelMod": 10,
             "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INANCT",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Anansi's Favorite",
@@ -586560,7 +586566,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "CSSS",
+            "Hash": "INCSLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "SSOE",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -2996833,6 +2996845,12 @@
             "Hash": "FGDX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INPHBT",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Phatmos",
@@ -2997049,6 +2997067,12 @@
             "Hash": "FGDX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INPHBT",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Phatmos",
@@ -2997263,6 +2997287,12 @@
           {
             "Chance": 20,
             "Hash": "FGDX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INPHBT",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3103553,8 +3103583,20 @@
           },
           {
             "Chance": 20,
-            "Hash": "DHTU",
+            "Hash": "INTULP",
             "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSO",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSD",
+            "LevelMod": 27,
             "Repeats": 1
           }
         ],
@@ -3103770,8 +3103812,20 @@
           },
           {
             "Chance": 20,
-            "Hash": "DHTU",
+            "Hash": "INTULP",
             "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSO",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSD",
+            "LevelMod": 27,
             "Repeats": 1
           }
         ],
@@ -3103987,8 +3104041,20 @@
           },
           {
             "Chance": 20,
-            "Hash": "DHTU",
+            "Hash": "INTULP",
             "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSO",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSD",
+            "LevelMod": 27,
             "Repeats": 1
           }
         ],
@@ -3271456,7 +3271522,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "FWLO",
+            "Hash": "INLILP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "MYGR",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3271672,7 +3271744,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "FWLO",
+            "Hash": "INLILP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "MYGR",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3271888,7 +3271966,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "FWLO",
+            "Hash": "INLILP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "MYGR",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3657082,7 +3657166,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "OBSL",
+            "Hash": "INOBLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BTOI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3657299,7 +3657389,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "OBSL",
+            "Hash": "INOBLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BTOI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3657516,7 +3657612,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "OBSL",
+            "Hash": "INOBLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BTOI",
             "LevelMod": 25,
             "Repeats": 1
           }
