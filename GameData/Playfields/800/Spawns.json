@@ -20007,6 +20007,27 @@
       "radius": 0,
       "additionalPoints": [],
       "extensions": null
+    },
+    {
+      "districtIndex": 2,
+      "hash": 1380668493,
+      "hashText": "RKTM",
+      "manifestHash": 1297369938,
+      "minLevel": 200,
+      "maxLevel": 200,
+      "respawnChance": 100,
+      "flags": 1,
+      "respawnTime": 600,
+      "angle": 90,
+      "angleW": 0,
+      "position": [
+        667,
+        66.86,
+        597
+      ],
+      "radius": 0,
+      "additionalPoints": [],
+      "extensions": null
     }
   ]
 }

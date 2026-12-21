@@ -714,6 +714,33 @@ namespace ZoneEngine_New.Core.Inventory
         /// <summary>SpawnItem Flags: RelX/Y/Z is a playfield position, not an offset from the user.</summary>
         const int SpawnItemAbsolutePosition = 4;
 
+        static int InventorySpawnLifetime(ItemSpell spell)
+            => spell.Is(FunctionType.SpawnItem)
+                && spell.TryReadInt(4, out int flags) && (flags & SpawnItemIntoInventory) != 0
+                && spell.TryReadInt(3, out int seconds) && seconds > 0 ? seconds : 0;
+
+        // A ToUse 109 operand can be enforced for a temporary Unique granted by this very item.
+        // Require the same single native template in the action and the SpawnItem hash.
+        internal static bool? ResolveTemporarySpawnRequirement(Player player, ItemTemplate template, ItemRequirement requirement)
+        {
+            if ((Operator)requirement.Operator != RequirementPredicates.TemporaryUniqueItemCheck
+                || requirement.StatNumber != 0 || requirement.Value <= 0
+                || player.Playfield is not { } playfield || playfield.GetService<IGameData>() is not { } data
+                || playfield.GetService<IItemTemplateCatalog>() is not { } templates
+                || !templates.TryGet(requirement.Value, out ItemTemplate spawned) || !UniqueItems.IsUnique(spawned)
+                || !template.SpellList.TryGetValue(EventType.OnUse, out List<ItemSpell>? spells))
+                return null;
+
+            foreach (ItemSpell spell in spells)
+            {
+                if (InventorySpawnLifetime(spell) > 0 && spell.TryReadString(0, out string hash)
+                    && data.TryResolveHashInstance(hash, out HashInstance binding)
+                    && binding.TemplateIds.Length == 1 && binding.TemplateIds[0] == requirement.Value)
+                    return player.Inventory.IsHydrated && !UniqueItems.Holds(player, spawned.Id, spawned.Id);
+            }
+            return null;
+        }
+
         internal static bool TryReadInventoryExchangeReward(ItemSpell spell, out string hash, out int quality)
         {
             hash = string.Empty;
@@ -799,11 +826,12 @@ namespace ZoneEngine_New.Core.Inventory
         /// <summary>One SpawnItem result for a player: into the world, onto a stack, or into an inventory slot.</summary>
         static bool GrantSpawnedItem(Player player, Item item, ItemSpell spell, bool intoWorld, int spawnFlags)
         {
+            int lifetime = InventorySpawnLifetime(spell);
             // Other outcomes were possible (the use was not refused up front), but this roll is a Unique already held.
             if (Trade.TradeRules.IsUnique(item) && Trade.TradeRules.WouldDuplicateUnique(player, item.LowId, item.HighId))
             {
                 ClientFeedback.SendFormatted(player, ClientFeedback.AlreadyHaveUniqueItem, item.Name);
-                return true;
+                return lifetime == 0;
             }
 
             if (intoWorld)
@@ -812,13 +840,23 @@ namespace ZoneEngine_New.Core.Inventory
                 return true;
             }
 
-            if (InventoryStacking.TryGrantOntoStack(player, item, player.Playfield!.GetService<InventoryFlushService>()))
-                return true;
-            if (!player.Inventory.TryPlace(item, out Container page, out int slot))
-                return false;
-
-            player.Inventory.MarkDirty(item, page, slot);
-            player.Playfield!.GetService<InventoryFlushService>()?.NotifyDirty(player);
+            Container page;
+            if (lifetime > 0)
+            {
+                if (!player.Inventory.TryPlaceTemporary(item, DateTime.UtcNow.AddSeconds(lifetime)))
+                    return false;
+                page = player.Inventory.Inventory;
+                player.InvalidateOwnedItemCache();
+            }
+            else
+            {
+                if (InventoryStacking.TryGrantOntoStack(player, item, player.Playfield!.GetService<InventoryFlushService>()))
+                    return true;
+                if (!player.Inventory.TryPlace(item, out page, out int slot))
+                    return false;
+                player.Inventory.MarkDirty(item, page, slot);
+                player.Playfield!.GetService<InventoryFlushService>()?.NotifyDirty(player);
+            }
             Modules.ModuleHooks.ItemMoved(player, item, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.None),
                 Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory));
             if (ReferenceEquals(page, player.Inventory.Overflow))

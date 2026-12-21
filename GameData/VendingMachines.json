@@ -326,5 +326,27 @@
                 "PricePercent": 100
             }
         ]
+    },
+    "96157": {
+        "Inventory": [
+            {
+                "Hash": "RKGX",
+                "MinLevel": 1,
+                "MaxLevel": 1,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            },
+            {
+                "Hash": "RKFX",
+                "MinLevel": 1,
+                "MaxLevel": 1,
+                "Repeats": 1,
+                "Chance": 100,
+                "Flags": 0,
+                "PricePercent": 100
+            }
+        ]
     }
 }

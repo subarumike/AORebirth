@@ -81,6 +81,7 @@ namespace ZoneEngine_New.Core.Inventory
         // When each item entered overflow, so the oldest is the one a full window gives up.
         private readonly Dictionary<Item, long> _overflowArrival = new(ReferenceEqualityComparer.Instance);
         private long _overflowSequence;
+        private DateTime? _nextTemporaryExpiryUtc;
 
         public bool IsHydrated =>
             Inventory != null
@@ -106,6 +107,7 @@ namespace ZoneEngine_New.Core.Inventory
                 _dirty.Clear();
             _overflowArrival.Clear();
             _overflowSequence = 0;
+            _nextTemporaryExpiryUtc = null;
 
             var overflow = new List<(Item Item, int Placement)>();
             foreach (ItemInstanceRecord row in hydration.Items)
@@ -205,7 +207,7 @@ namespace ZoneEngine_New.Core.Inventory
             }
 
             if (slot.Type != IdentityType.Backpack)
-                return TryGetItem(slot.Type, slot.Instance, out item);
+                return TryGetItem(slot.Type, slot.Instance, out item) && !item.IsExpiredInInventory(DateTime.UtcNow);
 
             return TryGetCarriedBackpackItem(slot, out _, out _, out item);
         }
@@ -304,6 +306,42 @@ namespace ZoneEngine_New.Core.Inventory
             }
 
             return TryAddToOverflow(item, out page, out slot);
+        }
+
+        internal bool TryPlaceTemporary(Item item, DateTime expiresAtUtc)
+        {
+            if (!IsHydrated || item.IsPersisted || item.InventoryExpiryUtc.HasValue)
+                return false;
+
+            int slot = Inventory.FindFreeSlot();
+            if (slot < 0 || !Inventory.Add(slot, item))
+                return false;
+
+            item.InventoryExpiryUtc = expiresAtUtc;
+            if (!_nextTemporaryExpiryUtc.HasValue || expiresAtUtc < _nextTemporaryExpiryUtc.Value)
+                _nextTemporaryExpiryUtc = expiresAtUtc;
+            return true;
+        }
+
+        internal void ExpireTemporaryItems(Player player, DateTime nowUtc)
+        {
+            if (_nextTemporaryExpiryUtc is not DateTime next || next > nowUtc)
+                return;
+
+            _nextTemporaryExpiryUtc = null;
+            foreach ((int slot, Item item) in Inventory.Content.ToArray())
+            {
+                if (item.InventoryExpiryUtc is not DateTime deadline)
+                    continue;
+                if (deadline <= nowUtc && item.TakeFromStack(player, Inventory, slot, item.StackCount))
+                {
+                    player.InvalidateOwnedItemCache();
+                    Item.SendDeleteItem(player, IdentityType.Inventory, slot);
+                    continue;
+                }
+                if (!_nextTemporaryExpiryUtc.HasValue || deadline < _nextTemporaryExpiryUtc.Value)
+                    _nextTemporaryExpiryUtc = deadline;
+            }
         }
 
         /// <summary>Puts <paramref name="item"/> in the first free overflow slot, as the newest overflow item.</summary>
@@ -472,7 +510,7 @@ namespace ZoneEngine_New.Core.Inventory
         public bool IsLockedForTransfer(Item item)
         {
             ArgumentNullException.ThrowIfNull(item);
-            if (item.Locked)
+            if (item.Locked || item.InventoryExpiryUtc.HasValue)
                 return true;
             if (!InventoryMoveService.IsBagItem(item) || !TryGetBackpackPage(item.Identity, out Container page))
                 return false;
@@ -910,7 +948,7 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(page);
 
             // Dirty set is keyed by unique InstanceId. Skip unkeyed stubs.
-            if (item.InstanceId <= 0)
+            if (item.InstanceId <= 0 || item.InventoryExpiryUtc.HasValue)
                 return;
 
             var entry = new DirtyEntry(
