@@ -1982,6 +1982,7 @@ namespace ZoneEngine_New.Core.Entities
             }
 
             TickPerkLocks();
+            Inventory.ExpireTemporaryItems(this, DateTime.UtcNow);
             TickPerkPulses(DateTime.UtcNow);
             TickSelfTermination();
             SuppressionGas.Update(this, DateTime.UtcNow);

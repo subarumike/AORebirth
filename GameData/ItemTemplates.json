@@ -695400,5 +695400,20 @@
     "CorpseLoot": {
       "AcceptanceBasisPoints": 0
     }
+  },
+  "RKGX": {
+    "Templates": [
+      288822
+    ]
+  },
+  "RKFX": {
+    "Templates": [
+      296805
+    ]
+  },
+  "FIGI": {
+    "Templates": [
+      160978
+    ]
   }
 }

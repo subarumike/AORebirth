@@ -390,6 +390,8 @@ namespace ZoneEngine_New.Core.Inventory
             AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim? worldCorpseOpen = null,
             Action? publishPreviouslyOpenedCorpse = null)
         {
+            if (changes.Any(change => change.Item.InventoryExpiryUtc.HasValue && !change.Retired))
+                return false;
             bool committed = false;
             player.InvalidateOwnedItemCache();
             bool successful = false;
