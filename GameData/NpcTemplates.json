@@ -117742,6 +117742,12 @@
             "Hash": "IMFU",
             "LevelMod": 10,
             "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INANCT",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Anansi's Favorite",
@@ -586560,7 +586566,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "CSSS",
+            "Hash": "INCSLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "SSOE",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -2996803,7 +2996815,44 @@
           ]
         ],
         "Level": 240,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 38,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 50,
+            "Hash": "ARFLWV",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BRIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 100,
+            "Hash": "GUOP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 20,
+            "Hash": "FGDX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INPHBT",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Phatmos",
         "Stats": {
           "0": 2,
@@ -2997016,6 +2997065,12 @@
           {
             "Chance": 20,
             "Hash": "FGDX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INPHBT",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -2997232,6 +2997287,12 @@
           {
             "Chance": 20,
             "Hash": "FGDX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "INPHBT",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3103522,8 +3103583,20 @@
           },
           {
             "Chance": 20,
-            "Hash": "DHTU",
+            "Hash": "INTULP",
             "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSO",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSD",
+            "LevelMod": 27,
             "Repeats": 1
           }
         ],
@@ -3103712,7 +3103785,50 @@
           ]
         ],
         "Level": 210,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 38,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 73,
+            "Hash": "UIFL",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BRIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 100,
+            "Hash": "JPSJ",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 20,
+            "Hash": "INTULP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSO",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSD",
+            "LevelMod": 27,
+            "Repeats": 1
+          }
+        ],
         "Name": "Tuq'usk",
         "Stats": {
           "0": 2,
@@ -3103925,8 +3104041,20 @@
           },
           {
             "Chance": 20,
-            "Hash": "DHTU",
+            "Hash": "INTULP",
             "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSO",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "IFSD",
+            "LevelMod": 27,
             "Repeats": 1
           }
         ],
@@ -3271394,7 +3271522,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "FWLO",
+            "Hash": "INLILP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "MYGR",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3271610,7 +3271744,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "FWLO",
+            "Hash": "INLILP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "MYGR",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3271826,7 +3271966,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "FWLO",
+            "Hash": "INLILP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "MYGR",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3656993,7 +3657139,44 @@
           ]
         ],
         "Level": 205,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 38,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 73,
+            "Hash": "UNFL",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "AREJYE",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 100,
+            "Hash": "ASVR",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 20,
+            "Hash": "INOBLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BTOI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Obsolete Soul Dredge",
         "Stats": {
           "0": 2,
@@ -3657206,7 +3657389,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "OBSL",
+            "Hash": "INOBLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BTOI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3657423,7 +3657612,13 @@
           },
           {
             "Chance": 20,
-            "Hash": "OBSL",
+            "Hash": "INOBLP",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 5,
+            "Hash": "BTOI",
             "LevelMod": 25,
             "Repeats": 1
           }
