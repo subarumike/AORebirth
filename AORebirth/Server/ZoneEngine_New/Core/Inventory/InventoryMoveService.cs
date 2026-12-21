@@ -229,7 +229,6 @@ namespace ZoneEngine_New.Core.Inventory
             if (player.Inventory.IsLockedForTransfer(item))
                 return;
 
-            // TODO: Block temporary items on ClientContainerAddItem
             if (!TryResolveAddTarget(player, message.Target, out Container destPage))
                 return;
 
@@ -1021,6 +1020,8 @@ namespace ZoneEngine_New.Core.Inventory
             Item item, LootableDynel? lootSource)
         {
             Item? existingDest = destPage.Content.GetValueOrDefault(destSlot);
+            if (item.InventoryExpiryUtc.HasValue || existingDest?.InventoryExpiryUtc.HasValue == true)
+                return false;
             if (lootSource != null && existingDest != null)
                 return false;
             if (ReferenceEquals(sourcePage, destPage) && sourceSlot == destSlot)

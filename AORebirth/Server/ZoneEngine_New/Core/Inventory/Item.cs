@@ -77,6 +77,11 @@ namespace ZoneEngine_New.Core.Inventory
         /// </summary>
         public bool Locked { get; set; }
 
+        /// <summary>Inventory lifetime for a temporary SpawnItem grant, scoped to the live character.</summary>
+        internal DateTime? InventoryExpiryUtc { get; set; }
+
+        internal bool IsExpiredInInventory(DateTime nowUtc) => InventoryExpiryUtc <= nowUtc;
+
         /// <summary>
         /// Over-equipped level 0-4 (25% penalty per level) while worn, set by the wearer's rebase
         /// (<see cref="OverEquip"/>). Runtime only.
@@ -226,7 +231,8 @@ namespace ZoneEngine_New.Core.Inventory
             => CanStillUse(player)
                 && Definition.MeetsActionRequirements(
                     new RequirementSubject(stat => player.Stats.Get(stat),
-                        ItemTemplate.WithActionTarget(player.ResolvePerkRequirement, player, target ?? player),
+                        ItemTemplate.WithActionTarget(row => ItemUseFunctions.ResolveTemporarySpawnRequirement(player, Definition, row)
+                            ?? player.ResolvePerkRequirement(row), player, target ?? player),
                         stat => player.Stats.Get(stat, StatDetail.Base)), ActionType.ToUse,
                     target == null ? null : new RequirementSubject(stat => target.Stats.Get(stat),
                         ItemTemplate.WithActionTarget(target.ResolveRequirement, player, target),
@@ -266,6 +272,21 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(inventoryRepository);
             ArgumentNullException.ThrowIfNull(items);
+
+            // A delayed use may finish after a receptacle was granted by another source or its slot filled.
+            // Refuse before the OnUse sound and skill lock can make a failed grant count as a consumed use.
+            foreach (ItemAction action in Definition.Actions)
+            {
+                if (action.ActionType != (int)ActionType.ToUse)
+                    continue;
+                foreach (ItemRequirement requirement in action.Requirements)
+                {
+                    if (ItemUseFunctions.ResolveTemporarySpawnRequirement(player, Definition, requirement) is not bool allowed)
+                        continue;
+                    if (!allowed || player.Inventory.Inventory.FindFreeSlot() < 0)
+                        return false;
+                }
+            }
 
             // The user is the source: Fightingtarget functions resolve through it and damage is credited to it.
             if (!Definition.ExecuteOnUseSpells(
@@ -414,7 +435,7 @@ namespace ZoneEngine_New.Core.Inventory
         static Identity ConsumedGraveyard(Player player)
             => new() { Type = IdentityType.None, Instance = player.Identity.Instance };
 
-        static void SendDeleteItem(Player player, IdentityType pageType, int placement)
+        internal static void SendDeleteItem(Player player, IdentityType pageType, int placement)
         {
             if (player.Session == null)
                 return;

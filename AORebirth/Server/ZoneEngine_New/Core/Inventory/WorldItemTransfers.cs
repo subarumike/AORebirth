@@ -221,7 +221,7 @@ namespace ZoneEngine_New.Core.Inventory
             if (!item.Can(CanFlags.Carry) || (flags & (int)ItemFlags.Stationary) == 0
                 || (flags & (int)ItemFlags.Unique) != 0)
                 return "Feedback_ItemCantBeDroppedAtThatLocation";
-            if ((flags & (int)ItemFlags.NoDrop) != 0)
+            if ((flags & (int)ItemFlags.NoDrop) != 0 || item.InventoryExpiryUtc.HasValue)
                 return "Feedback_ThisIsANoDropItem";
             return null;
         }
