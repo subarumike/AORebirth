@@ -1,0 +1,30 @@
+{
+  "Npcs": [
+    "CAGD"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "clan": {
+      "Text": "Who can I talk to about joining the Clans?",
+      "Goto": "clan"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I am here to speak with newcomers about joining the Clans.",
+      "Replies": [
+        "clan"
+      ]
+    },
+    "clan": {
+      "Text": "Field Commander Ericson is north of the Omni building. Ask him what his recruits do.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

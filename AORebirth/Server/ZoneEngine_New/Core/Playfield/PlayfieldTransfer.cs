@@ -97,6 +97,8 @@ namespace ZoneEngine_New.Core.Playfield
                     // Resolve/encode both existing messages before changing destination ownership.
                     byte[][] packets = Session.PrepareTransferPackets(Player, Landing, Heading, Destination.ClientPlayfieldId);
                     Destination.ArriveTransferredPlayer(Player, Landing);
+                    if (Source.GetService<GameData.IGameData>()?.SavesOnEffectArrival(Source.ResourceId, Destination.ResourceId, Landing) == true)
+                        Player.StoreSavePoint(Destination.Identity.Instance, Player.Position);
                     Player.Rotation = Heading;
                     // An aborted handoff leaves the source character and its recorded entrance intact.
                     _returnEntrance?.Apply(Player);

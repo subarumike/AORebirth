@@ -1,0 +1,92 @@
+{
+  "Npcs": [
+    "GADP"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "offer": {
+      "Text": "Can I recover your stolen treasure?",
+      "Goto": "offer",
+      "If": [
+        "!HasQuest A7K1",
+        "!quest A7K1 done"
+      ]
+    },
+    "treasure": {
+      "Text": "I lost your hammer.",
+      "Goto": "treasure",
+      "If": [
+        "HasAnyQuest LL7T,A7K2",
+        "!holds 7HMR"
+      ]
+    },
+    "return": {
+      "Text": "I have your hammer.",
+      "Goto": "return",
+      "If": [
+        "HasQuest A7K2",
+        "holds 7HMR"
+      ]
+    },
+    "gifts": {
+      "Text": "Where should I take the gifts?",
+      "Goto": "gifts",
+      "If": [
+        "HasQuest A7K3"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "My treasure is gone. A desert reet ran off with it.",
+      "Replies": [
+        "offer",
+        "treasure",
+        "return",
+        "gifts"
+      ]
+    },
+    "offer": {
+      "Text": "{givequest A7K1}Find the Greedy Desert Reet and recover the hammer. Use it on the stash beside the reet, then bring the hammer back.",
+      "Replies": []
+    },
+    "treasure": {
+      "Text": "{spawn 7HMR 1}Try not to misplace this one.",
+      "Replies": []
+    },
+    "return": {
+      "Text": "{opentrade}Hand me the hammer.",
+      "Replies": []
+    },
+    "send": {
+      "Text": "Thank you. Find the flowers and chocolates near Barry’s stall and offer both to Princess Leet.",
+      "Replies": [
+        "gifts"
+      ]
+    },
+    "gifts": {
+      "Text": "Both gifts are on the market table near Barry. Princess Leet is farther south in the desert.",
+      "Replies": []
+    }
+  },
+  "Trades": {
+    "hammer": {
+      "If": [
+        "HasQuest A7K2"
+      ],
+      "Items": [
+        {
+          "Hash": "7HMR",
+          "Count": 1
+        }
+      ],
+      "Goto": "send",
+      "CompletesQuest": "A7K2"
+    }
+  }
+}

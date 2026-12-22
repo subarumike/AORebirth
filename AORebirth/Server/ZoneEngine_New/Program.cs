@@ -362,6 +362,7 @@ namespace ZoneEngine_New
                     new ZoneEngine_New.Core.DailyLogin.DailyLoginClaimFiles(paths.ClaimsRoots), provider.GetRequiredService<IZoneLogger>());
             }));
             services.AddSingleton<InventoryActionService>();
+            services.AddSingleton<IInventoryItemRetirement>(provider => provider.GetRequiredService<InventoryActionService>());
             services.AddSingleton(provider =>
             {
                 var logger = provider.GetRequiredService<IZoneLogger>();
@@ -381,7 +382,12 @@ namespace ZoneEngine_New
             services.AddSingleton<IGeneratedMissionDao>(provider => provider.GetRequiredService<MySqlMissionDao>());
             services.AddSingleton<IGeneratedMissionOfferReader>(provider => provider.GetRequiredService<MySqlMissionDao>());
             services.AddSingleton<GeneratedMissionService>();
-            services.AddSingleton(_ => AuthoredQuestCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Content")));
+            services.AddSingleton(sp =>
+            {
+                _ = sp.GetRequiredService<ContentSnapshot<MissionContent>>();
+                return AuthoredQuestCatalog.Register(sp.GetRequiredService<GameDataContentProvider>(),
+                    Path.Combine(AppContext.BaseDirectory, "Content"), sp.GetRequiredService<IItemTemplateCatalog>()).Current.Value;
+            });
             services.AddSingleton<AuthoredQuestService>();
             services.AddSingleton<InventoryMoveService>();
             services.AddSingleton<ITradePersistence, MySqlTradePersistence>();

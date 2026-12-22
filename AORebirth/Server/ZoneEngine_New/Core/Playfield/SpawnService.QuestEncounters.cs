@@ -213,5 +213,10 @@ public sealed partial class SpawnService
         }
     }
 
-    internal void ClearQuestEncounters() => _questEncounters?.Clear();
+    internal void ClearQuestEncounters()
+    {
+        _questEncounters?.Clear();
+        _questActors.Clear();
+        _challenges.Clear();
+    }
 }

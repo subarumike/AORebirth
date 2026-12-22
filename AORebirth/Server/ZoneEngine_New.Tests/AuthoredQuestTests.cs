@@ -921,6 +921,45 @@ public sealed class AuthoredQuestTests
         Assert.IsTrue(w.Player.Inventory.Inventory.Content.Values.Any(item => item.LowId == 296572));
     }
 
+    [TestMethod]
+    public void AuthoredCarriedRulesIncludeItemsInsideCarriedBags()
+    {
+        const int questItemId = 900010;
+        const int bagSlot = 65;
+        const int itemSlot = 3;
+        var content = new InteractionContent
+        {
+            Actions =
+            {
+                ["offer"] = new() { RejectCarried = [questItemId] },
+                ["inspect"] = new() { AnyCarried = [questItemId] },
+                ["recover"] = new() { Grants = [new() { ItemId = questItemId, SkipIfCarried = true }] }
+            }
+        };
+        using var w = new World(content: content);
+        var item = w.Add(questItemId);
+        Assert.IsTrue(w.Player.Inventory.Inventory.Content.Remove(Slot.Instance));
+        var bag = TestWorld.CreateItem(instanceId: 11);
+        bag.Identity = new Identity { Type = IdentityType.Container, Instance = 11 };
+        Assert.IsTrue(w.Player.Inventory.Inventory.Add(bagSlot, bag));
+        var page = w.Player.Inventory.GetOrCreateBackpackPage(bag, bag.Identity,
+            new Identity { Type = IdentityType.Inventory, Instance = bagSlot });
+        Assert.IsTrue(page.Add(itemSlot, item));
+        page.IsHydrated = true;
+        var row = w.Dao.Items[item.InstanceId];
+        row.ContainerType = (int)page.Identity.Type;
+        row.ContainerInstance = page.Identity.Instance;
+        row.ContainerPlacement = itemSlot;
+
+        Assert.IsFalse(w.Service.TryExecuteAction(w.Player, "offer"));
+        Assert.IsTrue(w.Service.TryExecuteAction(w.Player, "inspect"));
+        Assert.IsTrue(w.Service.TryExecuteAction(w.Player, "recover"));
+        Assert.IsTrue(w.Service.TryExecuteAction(w.Player, "recover"));
+        Assert.AreSame(item, page.Content[itemSlot]);
+        Assert.AreEqual(1, w.Dao.Items.Values.Count(x => x.LowId == questItemId));
+        Assert.AreEqual(1, w.Player.Inventory.EnumerateHeldItems().Count(x => x.LowId == questItemId));
+    }
+
     static Identity Slot => new() { Type = IdentityType.Inventory, Instance = 64 };
     static AuthoredQuestCatalog LoadCatalog() => AuthoredQuestCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Content"));
     static byte[] JournalBody(MessageBody message) => new ZoneMessageCodec().Serialize(message, 0, 111)[16..];

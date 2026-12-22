@@ -199,14 +199,26 @@ namespace ZoneEngine_New.Core.Entities
                     if (into.Count - start >= capacity)
                         return;
 
-                    if (!RollChance(entry.Chance, random))
+                    if (entry.Chance <= 0 || (entry.Chance < entry.ChanceOutOf && random.Next(entry.ChanceOutOf) >= entry.Chance))
                         continue;
 
                     spawned.Clear();
-                    (int minQuality, int maxQuality) = QualityWindow(
-                        level, entry.LevelMod > 0 ? entry.LevelMod : qualityVariancePercent);
-                    minter.RollSpawnIds(
-                        entry.Hash, minQuality, maxQuality, random.Next(minQuality, maxQuality + 1), spawned, random);
+                    (int minQuality, int maxQuality) = entry.FixedQuality is int fixedQuality
+                        ? (fixedQuality, fixedQuality)
+                        : QualityWindow(level, entry.LevelMod > 0 ? entry.LevelMod : qualityVariancePercent);
+                    int desired = random.Next(minQuality, maxQuality + 1);
+                    if (entry.WeightedPool)
+                    {
+                        var members = minter.GetEquipmentLootMembers(entry.Hash);
+                        if (members == null || !minter.TryRollEquipmentLoot(members, level, desired, random,
+                                out int low, out int high, out int quality))
+                            throw new InvalidOperationException($"Cannot resolve weighted loot {entry.Hash} at level {level}.");
+                        spawned.Add((low, high, quality));
+                    }
+                    else
+                    {
+                        minter.RollSpawnIds(entry.Hash, minQuality, maxQuality, desired, spawned, random);
+                    }
                     for (int i = 0; i < spawned.Count; i++)
                     {
                         if (into.Count - start >= capacity)
@@ -384,15 +396,6 @@ namespace ZoneEngine_New.Core.Entities
             }
         }
 
-        static bool RollChance(int chance, Random random)
-        {
-            if (chance >= 100)
-                return true;
-            if (chance <= 0)
-                return false;
-
-            return random.Next(1, 101) <= chance;
-        }
 
         /// <summary>The QL window a drop centred on <paramref name="level"/> rolls in: ± <paramref name="percent"/>.</summary>
         internal static (int Min, int Max) QualityWindow(int level, int percent)

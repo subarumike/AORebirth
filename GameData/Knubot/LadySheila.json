@@ -1,0 +1,272 @@
+{
+  "Npcs": [
+    "LDSH"
+  ],
+  "Openers": [
+    {
+      "Say": "id",
+      "If": [
+        "authored Mission:6A505004 active"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "equip",
+      "If": [
+        "authored Mission:6A505003 active"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "collect",
+      "If": [
+        "authored Mission:6A505002 active"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "learn",
+      "If": [
+        "authored Mission:6A505001 active"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "lorelei",
+      "If": [
+        "authored Mission:6A505004 done"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "offer",
+      "If": [
+        "authored Mission:555BE9FB done"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "wait",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "begin": {
+      "Text": "Teach me to work with spirits.",
+      "Goto": "start",
+      "If": [
+        "authored Mission:555BE9FB done",
+        "!authored Mission:6A505001 started"
+      ]
+    },
+    "uploaded": {
+      "Text": "I uploaded Spirit Siphon.",
+      "Goto": "uploaded",
+      "If": [
+        "authored Mission:6A505001 active"
+      ]
+    },
+    "crystal": {
+      "Text": "I lost the siphon crystal.",
+      "Goto": "crystal",
+      "If": [
+        "authored Mission:6A505001 active",
+        "!holds SSNC"
+      ]
+    },
+    "capsule": {
+      "Text": "I brought a soul capsule.",
+      "Goto": "capsule-trade",
+      "If": [
+        "authored Mission:6A505002 active",
+        "has IERC"
+      ]
+    },
+    "spirit": {
+      "Text": "I need a replacement spirit.",
+      "Goto": "spirit",
+      "If": [
+        "authored Mission:6A505003 active",
+        "!holds SHSP"
+      ]
+    },
+    "give": {
+      "Text": "I brought both ID materials.",
+      "Goto": "trade",
+      "If": [
+        "authored Mission:6A505004 active",
+        "has BIDC",
+        "has A5BN"
+      ]
+    },
+    "restore": {
+      "Text": "I need to replace one of the ID materials.",
+      "Goto": "restore",
+      "If": [
+        "authored Mission:6A505004 active"
+      ]
+    },
+    "worn": {
+      "Text": "I have it equipped now.",
+      "Goto": "worn",
+      "If": [
+        "authored Mission:6A505003 active"
+      ]
+    }
+  },
+  "Lines": {
+    "wait": {
+      "Text": "I teach the use of spirits. Come back if your assignment sends you to me.",
+      "Replies": []
+    },
+    "offer": {
+      "Text": "A Shade learns to work with spirits. Are you ready to learn the siphon?",
+      "Replies": [
+        "begin"
+      ]
+    },
+    "start": {
+      "Text": "{interaction sheila-start}Upload the crystal, then speak to me.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "learn": {
+      "Text": "Upload Spirit Siphon from the crystal first.",
+      "Replies": [
+        "uploaded",
+        "crystal"
+      ]
+    },
+    "uploaded": {
+      "Text": "{interaction sheila-check-upload}Siphon a foe below twenty-one percent health. Defeat it, then collect and return its soul capsule.",
+      "Replies": [],
+      "Fail": "learn"
+    },
+    "crystal": {
+      "Text": "{interaction sheila-replace-crystal}Check your inventory. The crystal is replaced only if the nano has not been learned.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "collect": {
+      "Text": "Use the siphon before defeating the foe. If it resists, train Dimach or try again after recharging. Bring me the soul capsule.",
+      "Replies": [
+        "capsule"
+      ]
+    },
+    "capsule-trade": {
+      "Text": "{opentrade}Place the soul capsule in the exchange.",
+      "Replies": []
+    },
+    "wear": {
+      "Text": "Try the defensive spirit in the appropriate implant slot.",
+      "Replies": []
+    },
+    "equip": {
+      "Text": "Equip the spirit, then return here.",
+      "Replies": [
+        "spirit",
+        "worn"
+      ]
+    },
+    "spirit": {
+      "Text": "{interaction sheila-replace-spirit}Try the replacement spirit in your implants.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "id": {
+      "Text": "You are ready to personalize your chip. Give me the blank chip and the survey nanobots.",
+      "Replies": [
+        "give",
+        "restore"
+      ]
+    },
+    "trade": {
+      "Text": "{opentrade}Put both ID materials in the exchange.",
+      "Replies": []
+    },
+    "restore": {
+      "Text": "{interaction sheila-restore-id-materials}Check your inventory for the replacement.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "lorelei": {
+      "Text": "That completes your practice. Speak to Lorelei with the personalized chip.",
+      "Replies": []
+    },
+    "refused": {
+      "Text": "That doesn’t match the current assignment.",
+      "Replies": []
+    },
+    "worn": {
+      "Text": "{interaction sheila-equip}Good. We can prepare your ID now.",
+      "Fail": "equip"
+    }
+  },
+  "Trades": {
+    "capsule": {
+      "If": [
+        "authored Mission:6A505002 active"
+      ],
+      "Items": [
+        {
+          "Hash": "IERC"
+        }
+      ],
+      "InteractionAction": "sheila-capsule",
+      "Goto": "wear"
+    },
+    "id": {
+      "If": [
+        "authored Mission:6A505004 active"
+      ],
+      "Items": [
+        {
+          "Hash": "BIDC"
+        },
+        {
+          "Hash": "A5BN"
+        }
+      ],
+      "InteractionAction": "sheila-identify",
+      "Goto": "lorelei"
+    }
+  },
+  "TradeButtonEnabled": false,
+  "TradeRefused": "refused"
+}

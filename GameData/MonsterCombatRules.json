@@ -239,6 +239,15 @@
       "Guard"
     ]
   },
+  "UNAF": {
+    "Reinforcement": {
+      "Hash": "ALJA",
+      "Level": 5,
+      "DelaySeconds": 3,
+      "HealthBelowPercent": 90,
+      "Evidence": "AO-Universe documents one Bruiser in a prolonged fight. Retained actor-linked Event Loop 295721 repeats every 3 seconds; its first native call is below 90 percent health. This binding uses that cadence and first threshold as reconstruction parameters."
+    }
+  },
   "UOTP": {
     "Features": [
       "Guard"

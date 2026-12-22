@@ -1,0 +1,82 @@
+{
+  "Npcs": [
+    "FDCS"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "task": {
+      "Text": "Elina sent me. Is there work for a recruit?",
+      "Goto": "task",
+      "If": [
+        "!HasQuest SP7Z",
+        "!quest SP7Z done",
+        "!HasQuest WFLZ",
+        "!quest WFLZ done"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Side",
+          "Operator": "Unequal",
+          "Value": 2
+        }
+      ]
+    },
+    "replace": {
+      "Text": "I lost the device.",
+      "Goto": "replace",
+      "If": [
+        "HasQuest SP7Z",
+        "!holds 7CDV"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Side",
+          "Operator": "Unequal",
+          "Value": 2
+        }
+      ]
+    },
+    "report": {
+      "Text": "I marked the cruiser.",
+      "Goto": "report",
+      "If": [
+        "HasQuest A7C1"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Side",
+          "Operator": "Unequal",
+          "Value": 2
+        }
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "If you are here about the Clans, tell me what brought you here.",
+      "Replies": [
+        "task",
+        "replace",
+        "report"
+      ]
+    },
+    "task": {
+      "Text": "{givequest SP7Z}Tag Milne’s parked cruiser with this device, then come straight back.",
+      "Replies": []
+    },
+    "replace": {
+      "Text": "{spawn 7CDV 1}Take another device. It only works on Milne’s cruiser.",
+      "Replies": []
+    },
+    "report": {
+      "Text": "{completequest A7C1}Good work. If you decide to join the Clans, the form is yours to use.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

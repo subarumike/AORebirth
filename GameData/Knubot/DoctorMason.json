@@ -1,0 +1,314 @@
+{
+  "Npcs": [
+    "RAOH"
+  ],
+  "Openers": [
+    {
+      "Say": "id",
+      "If": [
+        "authored Mission:555BEA02 active"
+      ]
+    },
+    {
+      "Say": "equip",
+      "If": [
+        "authored Mission:555BEA01 active"
+      ]
+    },
+    {
+      "Say": "inspection",
+      "If": [
+        "authored Mission:555BEA00 active"
+      ]
+    },
+    {
+      "Say": "third",
+      "If": [
+        "authored Mission:555BE9FF active"
+      ]
+    },
+    {
+      "Say": "second",
+      "If": [
+        "authored Mission:555BE9FE active"
+      ]
+    },
+    {
+      "Say": "first",
+      "If": [
+        "authored Mission:555BE9FD active"
+      ]
+    },
+    {
+      "Say": "lorelei",
+      "If": [
+        "authored Mission:555BEA02 done"
+      ]
+    },
+    {
+      "Say": "offer",
+      "If": [
+        "authored Mission:555BE9FC active"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "Unequal",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "wait",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "begin": {
+      "Text": "Show me how to assemble an implant.",
+      "Goto": "start",
+      "If": [
+        "authored Mission:555BE9FC active"
+      ]
+    },
+    "finished": {
+      "Text": "Here is my finished implant.",
+      "Goto": "inspect",
+      "If": [
+        "authored Mission:555BEA00 active",
+        "holds IL3A"
+      ]
+    },
+    "give": {
+      "Text": "I brought both ID materials.",
+      "Goto": "trade",
+      "If": [
+        "authored Mission:555BEA02 active",
+        "has BIDC",
+        "has A5BN"
+      ]
+    },
+    "restore": {
+      "Text": "I need to replace one of the ID materials.",
+      "Goto": "restore",
+      "If": [
+        "authored Mission:555BEA02 active"
+      ]
+    },
+    "repair1": {
+      "Text": "I need a replacement. ",
+      "Goto": "repair1",
+      "If": [
+        "authored Mission:555BE9FD active",
+        "!holds IL1A"
+      ]
+    },
+    "check1": {
+      "Text": "I have the result of this step.",
+      "Goto": "check1",
+      "If": [
+        "authored Mission:555BE9FD active",
+        "holds IL1A"
+      ]
+    },
+    "repair2": {
+      "Text": "I need a replacement. ",
+      "Goto": "repair2",
+      "If": [
+        "authored Mission:555BE9FE active",
+        "!holds IL2A"
+      ]
+    },
+    "check2": {
+      "Text": "I have the result of this step.",
+      "Goto": "check2",
+      "If": [
+        "authored Mission:555BE9FE active",
+        "holds IL2A"
+      ]
+    },
+    "repair3": {
+      "Text": "I need a replacement. ",
+      "Goto": "repair3",
+      "If": [
+        "authored Mission:555BE9FF active",
+        "!holds IL3A"
+      ]
+    },
+    "check3": {
+      "Text": "I have the result of this step.",
+      "Goto": "check3",
+      "If": [
+        "authored Mission:555BE9FF active",
+        "holds IL3A"
+      ]
+    },
+    "repair4": {
+      "Text": "I need a replacement. ",
+      "Goto": "repair4",
+      "If": [
+        "authored Mission:555BEA00 active",
+        "!holds IL3A"
+      ]
+    },
+    "repair5": {
+      "Text": "I need a replacement. ",
+      "Goto": "repair5",
+      "If": [
+        "authored Mission:555BEA01 active",
+        "!holds ILPR"
+      ]
+    },
+    "worn": {
+      "Text": "I have it equipped now.",
+      "Goto": "worn",
+      "If": [
+        "authored Mission:555BEA01 active"
+      ]
+    }
+  },
+  "Lines": {
+    "wait": {
+      "Text": "Come back when you have the assignment or the requested item.",
+      "Replies": []
+    },
+    "offer": {
+      "Text": "I can help you fit an implant. Let’s start by assembling a simple one.",
+      "Replies": [
+        "begin"
+      ]
+    },
+    "start": {
+      "Text": "{interaction mason-start}Add the shiny Agility cluster to the basic leg implant.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "first": {
+      "Text": "Use the shiny Agility cluster on the basic implant.",
+      "Replies": [
+        "repair1",
+        "check1"
+      ]
+    },
+    "second": {
+      "Text": "Now add the bright Stamina cluster.",
+      "Replies": [
+        "repair2",
+        "check2"
+      ]
+    },
+    "third": {
+      "Text": "Finish it with the faded Max Health cluster.",
+      "Replies": [
+        "repair3",
+        "check3"
+      ]
+    },
+    "inspection": {
+      "Text": "Let me see the implant you’ve assembled.",
+      "Replies": [
+        "finished",
+        "repair4"
+      ]
+    },
+    "inspect": {
+      "Text": "{interaction mason-inspection}Wear the leg implant you made, or fit this practice implant once you meet its requirements.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "equip": {
+      "Text": "Equip the finished leg implant or the practice implant. You can raise Treatment and Stamina in the skill window.",
+      "Replies": [
+        "repair5",
+        "worn"
+      ]
+    },
+    "id": {
+      "Text": "I can personalize your chip now. Bring the blank chip and the Biological Survey Nanobots.",
+      "Replies": [
+        "give",
+        "restore"
+      ]
+    },
+    "trade": {
+      "Text": "{opentrade}Put both ID materials in the exchange.",
+      "Replies": []
+    },
+    "restore": {
+      "Text": "{interaction mason-restore-id-materials}Check your inventory for the replacement.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "lorelei": {
+      "Text": "Your personalized chip is ready. Speak to Lorelei next.",
+      "Replies": []
+    },
+    "refused": {
+      "Text": "Please offer both the blank chip and the survey nanobots.",
+      "Replies": []
+    },
+    "repair1": {
+      "Text": "{interaction mason-parts-one}Check your inventory. Continue from the step in your journal.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "check1": {
+      "Text": "{interaction mason-assembled-one}That completes this assembly step.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "repair2": {
+      "Text": "{interaction mason-parts-two}Check your inventory. Continue from the step in your journal.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "check2": {
+      "Text": "{interaction mason-assembled-two}That completes this assembly step.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "repair3": {
+      "Text": "{interaction mason-parts-three}Check your inventory. Continue from the step in your journal.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "check3": {
+      "Text": "{interaction mason-assembled-three}That completes this assembly step.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "repair4": {
+      "Text": "{interaction mason-replace-finished}Check your inventory. Continue from the step in your journal.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "repair5": {
+      "Text": "{interaction mason-replace-practice}Check your inventory. Continue from the step in your journal.",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "worn": {
+      "Text": "{interaction mason-install}Good. We can prepare your ID now.",
+      "Fail": "equip"
+    }
+  },
+  "Trades": {
+    "id": {
+      "If": [
+        "authored Mission:555BEA02 active"
+      ],
+      "Items": [
+        {
+          "Hash": "BIDC"
+        },
+        {
+          "Hash": "A5BN"
+        }
+      ],
+      "InteractionAction": "mason-identify",
+      "Goto": "lorelei"
+    }
+  },
+  "TradeButtonEnabled": false,
+  "TradeRefused": "refused"
+}

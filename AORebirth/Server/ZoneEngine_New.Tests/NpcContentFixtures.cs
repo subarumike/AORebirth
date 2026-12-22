@@ -88,7 +88,9 @@ internal static class AreteVendorFixture
         internal float HeadingX => Data.HeadingX; internal float HeadingY => Data.HeadingY; internal float HeadingZ => Data.HeadingZ; internal float HeadingW => Data.HeadingW;
         internal IReadOnlyList<CapturedAreteAlexAreaVendorStockDefinition> Stock => Data.Stock;
     }
-    internal static IReadOnlyList<SocialNpcFixture.Definition> Definitions { get; } = SocialNpcFixture.Definitions.Where(n => n.Binding.PlayfieldId == 6553 && n.Binding.HasVendor).ToArray();
+    internal static IReadOnlyList<SocialNpcFixture.Definition> Definitions { get; } = SocialNpcFixture.Definitions
+        .Where(n => n.Binding.PlayfieldId == 6553 && n.Content.InstanceId is
+            CapturedAreteMarcoSpidaVendorContentProvider.SourceNpcInstance or CapturedAreteLoreleiVendorContentProvider.SourceNpcInstance).ToArray();
     internal static IReadOnlyList<StandaloneDefinition> StandaloneDefinitions { get; } = CapturedAreteAlexAreaVendorContentProvider.Vendors.Select(n => new StandaloneDefinition(n)).ToArray();
     internal static bool TryAttachShop(NpcCharacter npc, IItemBuilder items, IItemTemplateCatalog catalog, out string failure) => NpcContentFixtures.Attach(npc, items, catalog, out failure);
     internal static bool TryCreateStandaloneShop(StandaloneDefinition definition, Playfield playfield, IItemTemplateCatalog catalog, out VendingMachine shop, out string failure)

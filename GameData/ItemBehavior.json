@@ -1,4 +1,13 @@
 {
+  "NcuExemptServiceNanos": [157490],
+  "ServiceDurationMessages": [
+    {
+      "TemplateId": 295742,
+      "NanoId": 157490,
+      "ExpectedText": "You have 5 minutes (or until you leave the playfield) to swap implants.",
+      "Text": "You have {minutes} minutes (or until you leave the playfield) to swap implants."
+    }
+  ],
   "ContactSamples": [
     {
       "Playfield": 6123,
@@ -232,6 +241,7 @@
     }
   ],
   "Provenance": [
+    "Stationary Surgery Clinic Effect is a self-targeted Treatment service. It retains the canonical zone-bound lifetime and uses no player NCU.",
     "Merlin corpse loot historically paired two entries at the same QL. The longer-standing tradable template is the single intended endpoint for the exact mixed pair. Original NoDrop variants retain their own flags and identities.",
     "Permanent passage-item bindings preserved from the former InventoryActionService compiled bridge.",
     "Package content preserved from capture 20260806-rabbit and existing durable transactional grant behavior.",

@@ -140,7 +140,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
             npc.Brain?.BeginConversation(player);
             conversation.Packets.Enqueue(Outgoing.Packet(new KnuBotOpenChatWindowMessage
             {
-                Identity = player.Identity, Target = npc.Identity, Unknown1 = 2, Unknown2 = 1
+                Identity = player.Identity, Target = npc.Identity, Unknown1 = 2, Unknown2 = script.TradeButtonEnabled == false ? 0 : 1
             }, 0));
             Say(conversation, opener.Say!, 0);
             Pump(conversation);
@@ -265,7 +265,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                 npc.Brain?.BeginConversation(player);
                 conversation.Packets.Enqueue(Outgoing.Packet(new KnuBotOpenChatWindowMessage
                 {
-                    Identity = player.Identity, Target = npc.Identity, Unknown1 = 2, Unknown2 = 1
+                    Identity = player.Identity, Target = npc.Identity, Unknown1 = 2, Unknown2 = script.TradeButtonEnabled == false ? 0 : 1
                 }, 0));
                 Pump(conversation);
                 FaceSpeaker(conversation);
@@ -375,7 +375,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
             KnubotContext context = Context(conversation);
             ZoneEngine_New.Core.Inventory.Item[] offered = session.InitiatorOffer.Items.Values.ToArray();
             KnubotTrade? trade = conversation.Script.Trades.FirstOrDefault(x => KnubotCondition.All(x.If, context) && x.Matches(offered, credits));
-            if (trade == null || (!trade.InspectItems && !CommitTrade(conversation, trade, credits)))
+            if (trade == null || (!trade.InspectItems && !CommitTrade(context, trade, credits)))
             {
                 if (player.IsPersistenceQuarantined)
                 {
@@ -385,7 +385,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                 }
 
                 effects.Trades.EndKnubot(player, npc, refund, trade == null ? "no matching trade" : "commit failed");
-                if (trade == null || trade.TimedTurnIn != null || trade.CompletesQuest != null)
+                if (trade == null || trade.TimedTurnIn != null || trade.HasTransactionalTurnIn)
                     ResumeAfterTrade(conversation, conversation.Script.TradeRefused);
 
                 return true;
@@ -417,17 +417,21 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
         Pump(conversation);
     }
 
-    bool CommitTrade(Conversation conversation, KnubotTrade trade, int credits)
+    bool CommitTrade(KnubotContext context, KnubotTrade trade, int credits)
     {
-        Player player = conversation.Player;
-        NpcCharacter npc = conversation.Npc;
+        Player player = context.Player;
+        NpcCharacter npc = context.Npc;
         if (trade.CompletesQuest is { } hash)
             return effects.Trades.TryCommitAuthoredKnubotItems(player, npc, (items, acknowledge) =>
                 effects.Quests.TryTurnInTemplateItems(player, npc, hash, items, acknowledge));
+        if (trade.InteractionAction is { } actionKey)
+            return effects.Trades.TryCommitAuthoredKnubotItems(player, npc, (items, acknowledge) =>
+                context.AuthoredQuests?.TryTradeAction(player, actionKey, items, credits, acknowledge) == true,
+                allowCreditOnly: credits > 0);
         if (trade.TimedTurnIn == null)
             return effects.Trades.TryCommitKnubot(player, npc, credits);
 
-        return effects.AuthoredQuests?.ResolveNpcTimedTurnIn(player, npc, conversation.Script) is { } rule
+        return effects.AuthoredQuests?.ResolveNpcTimedTurnIn(player, npc, context.Script) is { } rule
             && effects.Trades.TryCommitAuthoredKnubot(player, npc, (item, acknowledge) =>
                 effects.AuthoredQuests.TryTurnInOfferedTimedItem(player, item, acknowledge, rule));
     }

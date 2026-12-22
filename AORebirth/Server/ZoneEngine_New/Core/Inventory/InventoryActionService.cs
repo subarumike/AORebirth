@@ -14,8 +14,14 @@ namespace ZoneEngine_New.Core.Inventory
     using ZoneEngine_New.Core.Modules;
     using ZoneEngine_New.Core.Network;
 
+    /// <summary>Retires a timed item through the owning character's inventory transaction.</summary>
+    public interface IInventoryItemRetirement
+    {
+        bool TryRetireOwnedTemplate(Player player, int templateId);
+    }
+
     /// <summary>Plan first, commit all durable rows, then publish one inventory mutation.</summary>
-    public sealed class InventoryActionService
+    public sealed class InventoryActionService : IInventoryItemRetirement
     {
         readonly IInventoryMutationPersistence _persistence;
         readonly InventoryFlushService _flush;
@@ -88,6 +94,55 @@ namespace ZoneEngine_New.Core.Inventory
             return TryDeleteCore(player, slot, expectedInstanceId, destination);
         }
 
+        public bool TryRetireOwnedTemplate(Player player, int templateId)
+        {
+            if (player.Playfield is not { } field)
+                return false;
+
+            var repository = field.GetRequiredService<IInventoryRepository>();
+            var items = field.GetRequiredService<IItemBuilder>();
+            lock (player.PersistenceGate)
+            {
+                var inventory = player.Inventory;
+                inventory.EnsureBankHydrated(player.Identity.Instance, repository, items);
+                if (!inventory.Bank.IsHydrated)
+                    return false;
+
+                Container[] pages = [inventory.Inventory, inventory.Equipment, inventory.Armor, inventory.Implant,
+                    inventory.Social, inventory.Overflow, inventory.Bank];
+                foreach (Container page in pages)
+                {
+                    if (!RetireFrom(page))
+                        return false;
+                    foreach (var (slot, bag) in page.EnumerateSlots())
+                    {
+                        if (!InventoryMoveService.IsBagItem(bag))
+                            continue;
+                        Identity parent = new() { Type = page.Identity.Type, Instance = slot };
+                        Container contents = inventory.GetOrCreateBackpackPage(bag, bag.Identity, parent);
+                        inventory.HydrateBackpack(contents, repository, items);
+                        if (!RetireFrom(contents, bagPage: true))
+                            return false;
+                    }
+                }
+                return true;
+
+                bool RetireFrom(Container page, bool bagPage = false)
+                {
+                    foreach (var (slot, item) in page.EnumerateSlots().Where(x => x.Value.LowId == templateId).ToArray())
+                    {
+                        if (item.Locked || !item.IsPersisted || !TryDeleteResolved(player, page, slot, item, loot: null))
+                            return false;
+                        if (!bagPage)
+                            Item.SendDeleteItem(player, page.Identity.Type, slot);
+                        else if (page.IsOpen && page.InventoryHandle != 0)
+                            Item.SendDeleteItem(player, IdentityType.Backpack, (page.InventoryHandle << 16) | slot);
+                    }
+                    return true;
+                }
+            }
+        }
+
         bool TryDeleteCore(Player player, Identity slot, int expectedInstanceId, ItemPlaceKind destination)
         {
             if (!TryResolveDeleteSlot(player, slot, out Container page, out int placement, out Item item, out LootableDynel? loot)
@@ -95,6 +150,13 @@ namespace ZoneEngine_New.Core.Inventory
             if (InventoryMoveService.IsBagItem(item)
                 && player.Inventory.TryGetBackpackPage(item.Identity, out Container bagPage)
                 && bagPage.Content.Count != 0) return false;
+            return TryDeleteResolved(player, page, placement, item, loot, destination);
+        }
+
+        bool TryDeleteResolved(Player player, Container page, int placement, Item item, LootableDynel? loot,
+            ItemPlaceKind destination = ItemPlaceKind.Destroyed)
+        {
+            int expectedInstanceId = item.InstanceId;
             var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
             ItemInstanceRecord[] expectedSources = loot != null && item.IsPersisted
                 ? [item.ToRecord(page.Identity, placement, item.StackCount)] : [];
@@ -111,7 +173,7 @@ namespace ZoneEngine_New.Core.Inventory
             if (result && page.Identity.Type.IsWearPage())
             {
                 player.Rebase();
-                player.OnEquipmentChanged(new EquipSlot(page.Identity.Type, slot.Instance));
+                player.OnEquipmentChanged(new EquipSlot(page.Identity.Type, placement));
             }
             return result;
         }

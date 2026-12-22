@@ -1,0 +1,2956 @@
+{
+  "Version": 1,
+  "Actions": {
+    "vernon-tool-work": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9F7",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9F7",
+          "Objective": "mission_555BE9F7_speak_vernon",
+          "Observation": "vernon-tool-work",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9F7"
+      ],
+      "Accept": [
+        "Mission:555BE9F8"
+      ],
+      "SendJournals": [
+        "Mission:555BE9F8"
+      ],
+      "Grants": [
+        {
+          "ItemId": 248377,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "vernon-library-assembled": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9F8",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9F8",
+          "Objective": "mission_555BE9F8_hacking_skills",
+          "Observation": "vernon-library-assembled",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9F8"
+      ],
+      "Accept": [
+        "Mission:555BE9F9"
+      ],
+      "SendJournals": [
+        "Mission:555BE9F9"
+      ],
+      "AnyCarried": [
+        295756
+      ],
+      "AssemblyResult": 295756
+    },
+    "vernon-library-exchange": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9F9",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9F9",
+          "Objective": "mission_555BE9F9_give_hacked_library",
+          "Observation": "vernon-library-exchange",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9F9"
+      ],
+      "Accept": [
+        "Mission:555BE9FA"
+      ],
+      "SendJournals": [
+        "Mission:555BE9FA"
+      ],
+      "ItemIds": [
+        295756
+      ],
+      "Consume": true
+    },
+    "manifest-cargo": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FA",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9FA",
+          "Objective": "mission_555BE9FA_cargo_lifting",
+          "Observation": "manifest-cargo",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9FA"
+      ],
+      "Accept": [
+        "Mission:555BE9FB"
+      ],
+      "SendJournals": [
+        "Mission:555BE9FB"
+      ],
+      "AnyCarried": [
+        87810,
+        87814
+      ]
+    },
+    "vernon-chip-mason": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FB",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9FB",
+          "Objective": "mission_555BE9FB_return_vernon",
+          "Observation": "vernon-chip-mason",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9FB"
+      ],
+      "Accept": [
+        "Mission:555BE9FC"
+      ],
+      "SendJournals": [
+        "Mission:555BE9FC"
+      ],
+      "ItemIds": [
+        296572
+      ],
+      "Consume": true,
+      "Grants": [
+        {
+          "ItemId": 296575,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "vernon-chip-shade": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FB",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9FB",
+          "Objective": "mission_555BE9FB_return_vernon",
+          "Observation": "vernon-chip-shade",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9FB"
+      ],
+      "ItemIds": [
+        296572
+      ],
+      "Consume": true,
+      "Grants": [
+        {
+          "ItemId": 296575,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-start": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FC",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9FC",
+          "Objective": "mission_555BE9FC_talk_doctor_mason",
+          "Observation": "mason-start",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9FC"
+      ],
+      "Accept": [
+        "Mission:555BE9FD"
+      ],
+      "SendJournals": [
+        "Mission:555BE9FD"
+      ],
+      "Grants": [
+        {
+          "ItemId": 101261,
+          "HighId": 101262,
+          "Quality": 1,
+          "SkipIfCarried": true
+        },
+        {
+          "ItemId": 101781,
+          "HighId": 101782,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-assembled-one": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FD",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9FD",
+          "Objective": "mission_555BE9FD_assemble_1",
+          "Observation": "mason-assembled-one",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9FD"
+      ],
+      "Accept": [
+        "Mission:555BE9FE"
+      ],
+      "SendJournals": [
+        "Mission:555BE9FE"
+      ],
+      "AssemblyResult": 113127,
+      "AnyCarried": [
+        113127
+      ],
+      "Grants": [
+        {
+          "ItemId": 101785,
+          "HighId": 101786,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-assembled-two": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FE",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9FE",
+          "Objective": "mission_555BE9FE_assemble_2",
+          "Observation": "mason-assembled-two",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9FE"
+      ],
+      "Accept": [
+        "Mission:555BE9FF"
+      ],
+      "SendJournals": [
+        "Mission:555BE9FF"
+      ],
+      "AssemblyResult": 113186,
+      "AnyCarried": [
+        113186
+      ],
+      "Grants": [
+        {
+          "ItemId": 101807,
+          "HighId": 101808,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-assembled-three": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FF",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BE9FF",
+          "Objective": "mission_555BE9FF_assemble_3",
+          "Observation": "mason-assembled-three",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BE9FF"
+      ],
+      "Accept": [
+        "Mission:555BEA00"
+      ],
+      "SendJournals": [
+        "Mission:555BEA00"
+      ],
+      "AssemblyResult": 113440,
+      "AnyCarried": [
+        113440
+      ]
+    },
+    "mason-inspection": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA00",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BEA00",
+          "Objective": "mission_555BEA00_show_implant",
+          "Observation": "mason-inspection",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BEA00"
+      ],
+      "Accept": [
+        "Mission:555BEA01"
+      ],
+      "SendJournals": [
+        "Mission:555BEA01"
+      ],
+      "AnyCarried": [
+        113440
+      ],
+      "Grants": [
+        {
+          "ItemId": 295706,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-install": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA01",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BEA01",
+          "Objective": "mission_555BEA01_install_implant",
+          "Observation": "mason-install",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BEA01"
+      ],
+      "Accept": [
+        "Mission:555BEA02"
+      ],
+      "SendJournals": [
+        "Mission:555BEA02"
+      ],
+      "EquippedItems": [
+        295706,
+        113440
+      ]
+    },
+    "mason-identify": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA02",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BEA02",
+          "Objective": "mission_555BEA02_talk_mason_chip",
+          "Observation": "mason-identify",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BEA02"
+      ],
+      "Accept": [
+        "Mission:555BEA03"
+      ],
+      "SendJournals": [
+        "Mission:555BEA03"
+      ],
+      "Consume": true,
+      "TradeRequiresAllItems": true,
+      "ItemIds": [
+        296574,
+        296575
+      ],
+      "Grants": [
+        {
+          "ItemId": 296576,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-parts-one": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FD",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 101261,
+          "HighId": 101262,
+          "Quality": 1,
+          "SkipIfCarried": true
+        },
+        {
+          "ItemId": 101781,
+          "HighId": 101782,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-parts-two": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FE",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 113127,
+          "HighId": 113128,
+          "Quality": 1,
+          "SkipIfCarried": true
+        },
+        {
+          "ItemId": 101785,
+          "HighId": 101786,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-parts-three": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FF",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 113186,
+          "HighId": 113187,
+          "Quality": 1,
+          "SkipIfCarried": true
+        },
+        {
+          "ItemId": 101807,
+          "HighId": 101808,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-replace-finished": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA00",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 113440,
+          "HighId": 113441,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-replace-practice": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA01",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 295706,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "sheila-start": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BE9FB",
+          "States": [
+            "Completed"
+          ]
+        }
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:6A505001",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ],
+      "Accept": [
+        "Mission:6A505001"
+      ],
+      "SendJournals": [
+        "Mission:6A505001"
+      ],
+      "Grants": [
+        {
+          "ItemId": 297333,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "sheila-replace-crystal": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A505001",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 297333,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 297342
+        }
+      ]
+    },
+    "sheila-check-upload": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A505001",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A505001",
+          "Objective": "upload_spirit_siphon",
+          "Observation": "sheila-check-upload",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A505001"
+      ],
+      "Accept": [
+        "Mission:6A505002"
+      ],
+      "SendJournals": [
+        "Mission:6A505002"
+      ],
+      "RequiredNanos": [
+        297342
+      ]
+    },
+    "sheila-capsule": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A505002",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A505002",
+          "Objective": "collect_soul_capsule",
+          "Observation": "sheila-capsule",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A505002"
+      ],
+      "Accept": [
+        "Mission:6A505003"
+      ],
+      "SendJournals": [
+        "Mission:6A505003"
+      ],
+      "ItemIds": [
+        236635,
+        238946
+      ],
+      "Consume": true,
+      "Grants": [
+        {
+          "ItemId": 225171,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "sheila-equip": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A505003",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A505003",
+          "Objective": "wear_practice_spirit",
+          "Observation": "sheila-equip",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A505003"
+      ],
+      "Accept": [
+        "Mission:6A505004"
+      ],
+      "SendJournals": [
+        "Mission:6A505004"
+      ],
+      "EquippedItems": [
+        225171
+      ]
+    },
+    "sheila-identify": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A505004",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A505004",
+          "Objective": "personalize_shade_chip",
+          "Observation": "sheila-identify",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A505004"
+      ],
+      "Accept": [
+        "Mission:555BEA03"
+      ],
+      "SendJournals": [
+        "Mission:555BEA03"
+      ],
+      "ItemIds": [
+        296574,
+        296575
+      ],
+      "Consume": true,
+      "TradeRequiresAllItems": true,
+      "Grants": [
+        {
+          "ItemId": 296576,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "sheila-replace-spirit": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A505003",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 225171,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "mason-restore-id-materials": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA02",
+          "States": [
+            "Active"
+          ]
+        },
+        {
+          "Quest": "Mission:555BE9FB",
+          "States": [
+            "Completed"
+          ]
+        },
+        {
+          "Quest": "Mission:555BE9F6",
+          "States": [
+            "Completed"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 296574,
+          "Quality": 1,
+          "SkipIfCarried": true
+        },
+        {
+          "ItemId": 296575,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "sheila-restore-id-materials": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A505004",
+          "States": [
+            "Active"
+          ]
+        },
+        {
+          "Quest": "Mission:555BE9FB",
+          "States": [
+            "Completed"
+          ]
+        },
+        {
+          "Quest": "Mission:555BE9F6",
+          "States": [
+            "Completed"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 296574,
+          "Quality": 1,
+          "SkipIfCarried": true
+        },
+        {
+          "ItemId": 296575,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "unpack-starter-6": {
+      "ItemIds": [
+        248255
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 28742,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 26695
+        },
+        {
+          "ItemId": 55863,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 55812
+        },
+        {
+          "ItemId": 82838,
+          "Quality": 20,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 82834
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-5": {
+      "ItemIds": [
+        248256
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 29191,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 29153
+        },
+        {
+          "ItemId": 43383,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43367
+        },
+        {
+          "ItemId": 56238,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 56218
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-8": {
+      "ItemIds": [
+        248257
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 29625,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 29618
+        },
+        {
+          "ItemId": 43381,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43368
+        },
+        {
+          "ItemId": 46456,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 46397
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-3": {
+      "ItemIds": [
+        248260
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 29194,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 29188
+        },
+        {
+          "ItemId": 46034,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 45692
+        },
+        {
+          "ItemId": 43329,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43325
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-4": {
+      "ItemIds": [
+        248261
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 43380,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43370
+        },
+        {
+          "ItemId": 31436,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 31401
+        },
+        {
+          "ItemId": 297633,
+          "Quality": 10,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 297632
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-2": {
+      "ItemIds": [
+        248262
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 43382,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43369
+        },
+        {
+          "ItemId": 75354,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 75350
+        },
+        {
+          "ItemId": 28943,
+          "Quality": 4,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 28892
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-12": {
+      "ItemIds": [
+        248263
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 29193,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 29114
+        },
+        {
+          "ItemId": 43784,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43725
+        },
+        {
+          "ItemId": 43330,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43324
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-11": {
+      "ItemIds": [
+        248264
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 42111,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 42110
+        },
+        {
+          "ItemId": 45944,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 45879
+        },
+        {
+          "ItemId": 28815,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 28612
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-1": {
+      "ItemIds": [
+        248265
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 29092,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 29091
+        },
+        {
+          "ItemId": 75415,
+          "Quality": 4,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 75413
+        },
+        {
+          "ItemId": 70401,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 70320
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-7": {
+      "ItemIds": [
+        248266
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 43378,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 43374
+        },
+        {
+          "ItemId": 56259,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 56234
+        },
+        {
+          "ItemId": 78417,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 76742
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-14": {
+      "ItemIds": [
+        300892
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 210298,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 210297
+        },
+        {
+          "ItemId": 210590,
+          "Quality": 2,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 210589
+        },
+        {
+          "ItemId": 210529,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 210528
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "unpack-starter-15": {
+      "ItemIds": [
+        300893
+      ],
+      "DirectItemUse": true,
+      "Consume": true,
+      "UseProjection": true,
+      "Grants": [
+        {
+          "ItemId": 210354,
+          "Quality": 4,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 210353
+        },
+        {
+          "ItemId": 210733,
+          "Quality": 5,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 210732
+        },
+        {
+          "ItemId": 211155,
+          "Quality": 1,
+          "SkipIfCarried": true,
+          "SkipIfNanoKnown": 211154
+        }
+      ],
+      "OptionalActions": [
+        "finish-buy-nano"
+      ]
+    },
+    "lorelei-lost-pet": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA03",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BEA03",
+          "Objective": "mission_555BEA03_talk_lorelei",
+          "Observation": "arete-talk_lorelei",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BEA03"
+      ],
+      "Accept": [
+        "Mission:555BEA04"
+      ],
+      "SendJournals": [
+        "Mission:555BEA04"
+      ],
+      "AnyCarried": [
+        296576
+      ],
+      "Grants": [
+        {
+          "ItemId": 297366,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "lorelei-replace-chip": {
+      "Playfields": [
+        6553
+      ],
+      "AnyMissions": [
+        {
+          "Quest": "Mission:555BEA03",
+          "States": [
+            "Active"
+          ]
+        },
+        {
+          "Quest": "Mission:555BEA04",
+          "States": [
+            "Active"
+          ]
+        },
+        {
+          "Quest": "Mission:555BEA05",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "RejectCarried": [
+        296576,
+        296578
+      ],
+      "Grants": [
+        {
+          "ItemId": 296576,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "lorelei-replace-cage": {
+      "Playfields": [
+        6553
+      ],
+      "AnyMissions": [
+        {
+          "Quest": "Mission:555BEA04",
+          "States": [
+            "Active"
+          ]
+        },
+        {
+          "Quest": "Mission:555BEA05",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "RejectCarried": [
+        297366,
+        297367
+      ],
+      "Grants": [
+        {
+          "ItemId": 297366,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "lolly-capture": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA04",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BEA04",
+          "Objective": "mission_555BEA04_lost_pet",
+          "Observation": "arete-lost_pet",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BEA04"
+      ],
+      "Accept": [
+        "Mission:555BEA05"
+      ],
+      "SendJournals": [
+        "Mission:555BEA05"
+      ],
+      "RejectCarried": [
+        297367
+      ],
+      "Grants": [
+        {
+          "ItemId": 297367,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ],
+      "ItemIds": [
+        297366,
+        297370
+      ],
+      "Consume": true,
+      "TradeRequiresAllItems": true
+    },
+    "lolly-recapture": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA05",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "RejectCarried": [
+        297367
+      ],
+      "Grants": [
+        {
+          "ItemId": 297367,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ],
+      "ItemIds": [
+        297366,
+        297370
+      ],
+      "Consume": true,
+      "TradeRequiresAllItems": true
+    },
+    "lorelei-issue-id": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA05",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BEA05",
+          "Objective": "mission_555BEA05_deliver_reet",
+          "Observation": "arete-deliver_reet",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BEA05"
+      ],
+      "Accept": [
+        "Mission:555BEA06"
+      ],
+      "SendJournals": [
+        "Mission:555BEA06"
+      ],
+      "Grants": [
+        {
+          "ItemId": 296578,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ],
+      "ItemIds": [
+        297367,
+        296576
+      ],
+      "Consume": true,
+      "TradeRequiresAllItems": true
+    },
+    "lorelei-replace-id": {
+      "Playfields": [
+        6553
+      ],
+      "AnyMissions": [
+        {
+          "Quest": "Mission:555BEA06",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "RejectCarried": [
+        296578
+      ],
+      "Grants": [
+        {
+          "ItemId": 296578,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "hammond-register-id": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555BEA06",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555BEA06",
+          "Objective": "mission_555BEA06_talk_vaughn",
+          "Observation": "arete-talk_vaughn",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555BEA06"
+      ],
+      "StatReward": {
+        "Quest": "Mission:555BEA06",
+        "Key": "departure-authorization",
+        "MissionBit": 430
+      },
+      "ItemIds": [
+        296578
+      ],
+      "Consume": true
+    },
+    "hammond-paid-passage": {
+      "Playfields": [
+        6553
+      ],
+      "CreditTrade": true,
+      "Complete": [
+        {
+          "Quest": "Mission:6A506001",
+          "Objective": "register_paid_passage",
+          "Observation": "hammond-credit-offer",
+          "Event": "ContentAction"
+        }
+      ],
+      "StatReward": {
+        "Quest": "Mission:6A506001",
+        "Key": "departure-authorization",
+        "MissionBit": 430
+      },
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A506001",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "RejectCarried": [
+        296578
+      ]
+    },
+    "hammond-prepare-payment": {
+      "Playfields": [
+        6553
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:6A506001",
+          "States": [
+            "Completed"
+          ]
+        }
+      ],
+      "Accept": [
+        "Mission:6A506001"
+      ]
+    },
+    "arete-optional-brain-accept": {
+      "Playfields": [
+        6553
+      ],
+      "Accept": [
+        "Mission:555B4367"
+      ],
+      "SendJournals": [
+        "Mission:555B4367"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:555B4367",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ]
+    },
+    "arete-optional-sensor": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555B4367",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555B4367",
+          "Objective": "mission_555B4367_assemble_nano_sensor",
+          "Observation": "arete-optional-sensor",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555B4367"
+      ],
+      "Accept": [
+        "Mission:555B4368"
+      ],
+      "SendJournals": [
+        "Mission:555B4368"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:555B4368",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ],
+      "AssemblyResult": 150923,
+      "AnyCarried": [
+        150923
+      ]
+    },
+    "arete-optional-basic-brain": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555B4368",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555B4368",
+          "Objective": "mission_555B4368_assemble_basic_brain",
+          "Observation": "arete-optional-basic-brain",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555B4368"
+      ],
+      "Accept": [
+        "Mission:555B4369"
+      ],
+      "SendJournals": [
+        "Mission:555B4369"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:555B4369",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ],
+      "AssemblyResult": 156022,
+      "AnyCarried": [
+        156022
+      ]
+    },
+    "arete-optional-personalized-brain": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555B4369",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555B4369",
+          "Objective": "mission_555B4369_assemble_personalized_brain",
+          "Observation": "arete-optional-personalized-brain",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555B4369"
+      ],
+      "Accept": [
+        "Mission:555B436A"
+      ],
+      "SendJournals": [
+        "Mission:555B436A"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:555B436A",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ],
+      "AssemblyResult": 156026,
+      "AnyCarried": [
+        156026
+      ]
+    },
+    "arete-optional-brain-inspect": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:555B436A",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:555B436A",
+          "Objective": "mission_555B436A_show_brain",
+          "Observation": "arete-optional-brain-inspect",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:555B436A"
+      ],
+      "AnyCarried": [
+        156026
+      ]
+    },
+    "arete-optional-food-accept": {
+      "Playfields": [
+        6553
+      ],
+      "Accept": [
+        "Mission:6A507701"
+      ],
+      "SendJournals": [
+        "Mission:6A507701"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:6A507701",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ],
+      "Grants": [
+        {
+          "ItemId": 297048,
+          "Quality": 1,
+          "SkipIfCarried": true
+        }
+      ]
+    },
+    "arete-optional-food-replace": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A507701",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "RejectCarried": [
+        297048
+      ],
+      "Grants": [
+        {
+          "ItemId": 297048,
+          "Quality": 1
+        }
+      ]
+    },
+    "arete-optional-food-deliver": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A507701",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A507701",
+          "Objective": "deliver_emiel_food",
+          "Observation": "arete-optional-food-deliver",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A507701"
+      ],
+      "Accept": [
+        "Mission:6A507702"
+      ],
+      "SendJournals": [
+        "Mission:6A507702"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:6A507702",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ],
+      "ItemIds": [
+        297048
+      ],
+      "Consume": true
+    },
+    "arete-optional-food-heavy": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A507702",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A507702",
+          "Objective": "choose_bio_mesh",
+          "Observation": "arete-optional-food-heavy",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A507702"
+      ],
+      "Grants": [
+        {
+          "ItemId": 246926,
+          "Quality": 1
+        }
+      ]
+    },
+    "arete-optional-food-light": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A507702",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A507702",
+          "Objective": "choose_bio_mesh",
+          "Observation": "arete-optional-food-light",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A507702"
+      ],
+      "Grants": [
+        {
+          "ItemId": 246925,
+          "Quality": 1
+        }
+      ]
+    },
+    "arete-optional-card-recover": {
+      "Playfields": [
+        6553
+      ],
+      "Grants": [
+        {
+          "ItemId": 297302,
+          "Quality": 1
+        }
+      ],
+      "RejectCarried": [
+        297302
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:6A507703",
+          "States": [
+            "Completed"
+          ]
+        }
+      ],
+      "OptionalActions": [
+        "arete-optional-card-start"
+      ],
+      "Feedback": "Credit card recovered. Return it to Leonora, or use it in inventory to withdraw the credits."
+    },
+    "arete-optional-card-start": {
+      "Playfields": [
+        6553
+      ],
+      "Accept": [
+        "Mission:6A507703"
+      ],
+      "SendJournals": [
+        "Mission:6A507703"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:6A507703",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ]
+    },
+    "arete-optional-card-return": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A507703",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A507703",
+          "Objective": "resolve_lost_credit_card",
+          "Observation": "arete-optional-card-return",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A507703"
+      ],
+      "ItemIds": [
+        297302
+      ],
+      "Consume": true,
+      "Grants": [
+        {
+          "ItemId": 297054,
+          "Quality": 1
+        }
+      ],
+      "StatReward": {
+        "Quest": "Mission:6A507703",
+        "Key": "return-lost-card",
+        "Cash": 0,
+        "Xp": 2080,
+        "Evidence": "arete-observed-credit-card-return",
+        "EffectReference": "arete-observed-credit-card-return"
+      }
+    },
+    "arete-optional-card-redeem": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A507703",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A507703",
+          "Objective": "resolve_lost_credit_card",
+          "Observation": "arete-optional-card-redeem",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A507703"
+      ],
+      "ItemIds": [
+        297302
+      ],
+      "Consume": true,
+      "UseProjection": true,
+      "DirectItemUse": true,
+      "NativeQuestRequirements": {
+        "1264137796": "Mission:6A507703",
+        "1363692595": "Mission:6A507703"
+      },
+      "StatReward": {
+        "Quest": "Mission:6A507703",
+        "Key": "withdraw-lost-card-funds",
+        "Cash": 15000,
+        "Xp": 0,
+        "Evidence": "arete-observed-credit-card-withdrawal",
+        "EffectReference": "arete-observed-credit-card-withdrawal"
+      }
+    },
+    "arete-optional-shiny-sword-start": {
+      "Playfields": [
+        6553
+      ],
+      "Accept": [
+        "Mission:6A507704"
+      ],
+      "SendJournals": [
+        "Mission:6A507704"
+      ],
+      "RejectMissions": [
+        {
+          "Quest": "Mission:6A507704",
+          "States": [
+            "Active",
+            "Completed"
+          ]
+        }
+      ],
+      "DirectItemUse": true,
+      "ItemIds": [
+        297289
+      ]
+    },
+    "arete-optional-shiny-sword-deliver": {
+      "Playfields": [
+        6553
+      ],
+      "RequireMissions": [
+        {
+          "Quest": "Mission:6A507704",
+          "States": [
+            "Active"
+          ]
+        }
+      ],
+      "Complete": [
+        {
+          "Quest": "Mission:6A507704",
+          "Objective": "give_greedy_reet_sword",
+          "Observation": "arete-optional-shiny-sword-deliver",
+          "Event": "ContentAction"
+        }
+      ],
+      "DeleteJournals": [
+        "Mission:6A507704"
+      ],
+      "ItemIds": [
+        297289
+      ],
+      "Consume": true,
+      "Grants": [
+        {
+          "ItemId": 223381,
+          "Quality": 25
+        }
+      ]
+    }
+  },
+  "Journals": {
+    "Mission:555BE9F8": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Hacking Skills",
+        "Description": "Hacking Skills<BR><BR>Combine a Hacker Tool with the technical library. Bring the result back to Vernon.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "VRTR"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3434,
+            0,
+            826
+          ]
+        }
+      }
+    },
+    "Mission:555BE9F9": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Give the Hacked Technical Library",
+        "Description": "Give the Hacked Technical Library<BR><BR>Give Vernon the hacked library. Keep the Hacker Tool for your next objective.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "VRTR"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3434,
+            0,
+            826
+          ]
+        }
+      }
+    },
+    "Mission:555BE9FA": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Cargo Lifting",
+        "Description": "Cargo Lifting<BR><BR>Use your Hacker Tool at the Shipping Manifest Terminal.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "SPMF"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3551,
+            0,
+            833
+          ]
+        }
+      }
+    },
+    "Mission:555BE9FB": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Return to Vernon Godfray",
+        "Description": "Return to Vernon Godfray<BR><BR>Give Vernon the unprogrammed identification chip issued earlier.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "VRTR"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3434,
+            0,
+            826
+          ]
+        }
+      }
+    },
+    "Mission:555BE9FC": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Talk to Doctor Mason",
+        "Description": "Talk to Doctor Mason<BR><BR>Speak to Doctor Mason about the implant tutorial.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "RAOH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3430.8,
+            0,
+            796.3
+          ]
+        }
+      }
+    },
+    "Mission:555BE9FD": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Assemble an Implant (1/3)",
+        "Description": "Assemble an Implant (1/3)<BR><BR>Add the shiny Agility cluster to the basic leg implant.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "RAOH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "RAOH",
+          "Position": [
+            3430.8,
+            0,
+            796.3
+          ]
+        }
+      }
+    },
+    "Mission:555BE9FE": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Assemble an Implant (2/3)",
+        "Description": "Assemble an Implant (2/3)<BR><BR>Add the bright Stamina cluster to your leg implant.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "RAOH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "RAOH",
+          "Position": [
+            3430.8,
+            0,
+            796.3
+          ]
+        }
+      }
+    },
+    "Mission:555BE9FF": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Assemble an Implant (3/3)",
+        "Description": "Assemble an Implant (3/3)<BR><BR>Add the faded Max Health cluster to finish the implant.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "RAOH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "RAOH",
+          "Position": [
+            3430.8,
+            0,
+            796.3
+          ]
+        }
+      }
+    },
+    "Mission:555BEA00": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Show Doctor Mason the Implant",
+        "Description": "Show Doctor Mason the Implant<BR><BR>Show Doctor Mason the finished leg implant.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "RAOH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "RAOH",
+          "Position": [
+            3430.8,
+            0,
+            796.3
+          ]
+        }
+      }
+    },
+    "Mission:555BEA01": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Install the implant",
+        "Description": "Install the implant<BR><BR>Equip the completed leg implant you made, or fit the practice implant. Check its Treatment and Stamina requirements before equipping.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "RAOH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "RAOH",
+          "Position": [
+            3430.8,
+            0,
+            796.3
+          ]
+        }
+      }
+    },
+    "Mission:555BEA02": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Talk to Doctor Mason",
+        "Description": "Talk to Doctor Mason<BR><BR>Bring your blank ICC ID chip and the Biological Survey Nanobots to Doctor Mason.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "RAOH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "RAOH",
+          "Position": [
+            3430.8,
+            0,
+            796.3
+          ]
+        }
+      }
+    },
+    "Mission:555BEA03": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Talk to Lorelei",
+        "Description": "Talk to Lorelei<BR><BR>With your personalized chip, speak to Lorelei the Bartender.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "LRTH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "LRTH",
+          "Position": [
+            3369.1,
+            0,
+            794.5
+          ]
+        }
+      }
+    },
+    "Mission:6A505001": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Learn Spirit Siphon",
+        "Description": "Learn Spirit Siphon<BR><BR>Upload the Spirit Siphon crystal and report back to Sheila.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "LDSH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "LDSH",
+          "Position": [
+            3411.5,
+            0,
+            903.8
+          ]
+        }
+      }
+    },
+    "Mission:6A505002": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Collect a soul capsule",
+        "Description": "Collect a soul capsule<BR><BR>Use Spirit Siphon on a foe below 21% health. Defeat it and return a soul capsule to Sheila.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "LDSH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "LDSH",
+          "Position": [
+            3411.5,
+            0,
+            903.8
+          ]
+        }
+      }
+    },
+    "Mission:6A505003": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Equip a defensive spirit",
+        "Description": "Equip a defensive spirit<BR><BR>Equip the spirit Sheila supplied in its implant slot.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "LDSH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "LDSH",
+          "Position": [
+            3411.5,
+            0,
+            903.8
+          ]
+        }
+      }
+    },
+    "Mission:6A505004": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Report to Lady Sheila",
+        "Description": "Report to Lady Sheila<BR><BR>Give Sheila the blank ICC ID chip and the Biological Survey Nanobots.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "LDSH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "LDSH",
+          "Position": [
+            3411.5,
+            0,
+            903.8
+          ]
+        }
+      }
+    },
+    "Mission:555BEA04": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Lorelei's Lost Pet",
+        "Description": "Lorelei's Lost Pet<BR><BR>Buy a peanut butter cookie from Lorelei. Offer the cookie and the empty cage to Lolly.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "REPT"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "REPT",
+          "Position": [
+            3335.4,
+            0.8,
+            611.3
+          ]
+        }
+      }
+    },
+    "Mission:555BEA05": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Deliver the Reet to Lorelei",
+        "Description": "Deliver the Reet to Lorelei<BR><BR>Bring Lorelei the occupied cage and your personalized ICC ID chip.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "LRTH"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "LRTH",
+          "Position": [
+            3369.1,
+            17.5,
+            794.4
+          ]
+        }
+      }
+    },
+    "Mission:555BEA06": {
+      "DeletePackets": ["QuestDelete"],
+      "DurationSeconds": 172800,
+      "Display": {
+        "Name": "Talk to Vaughn Hammond",
+        "Description": "Talk to Vaughn Hammond<BR><BR>Give Vaughn your ICC Identification Card. Use the access terminal by the gate when you are ready to leave.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Npc": "VUHO"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Target": "VUHO",
+          "Position": [
+            3369.2,
+            18.2,
+            828.9
+          ]
+        }
+      }
+    },
+    "Mission:555B4367": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "Assemble a Nano Sensor",
+        "Description": "Assemble a Nano Sensor<BR><BR>Use a Screwdriver from the Junk Shop on Robot Junk from a junkyard robot.",
+        "Flags": "NoDelete",
+        "Action": "Assemble",
+        "Objective": {
+          "Playfield": 6553
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3518,
+            0,
+            854
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    },
+    "Mission:555B4368": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "Assemble a Basic Robot Brain",
+        "Description": "Assemble a Basic Robot Brain<BR><BR>Use a Bio Analyzing Computer from the Junk Shop on your Nano Sensor.",
+        "Flags": "NoDelete",
+        "Action": "Assemble",
+        "Objective": {
+          "Playfield": 6553
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3518,
+            0,
+            854
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    },
+    "Mission:555B4369": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "Assemble a Personalized Basic Robot Brain",
+        "Description": "Assemble a Personalized Basic Robot Brain<BR><BR>Use a MasterComm Personalization Device on your Basic Robot Brain.",
+        "Flags": "NoDelete",
+        "Action": "Assemble",
+        "Objective": {
+          "Playfield": 6553
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3518,
+            0,
+            854
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    },
+    "Mission:555B436A": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "Show the Personalized Basic Robot Brain to Alex",
+        "Description": "Show the Personalized Basic Robot Brain to Alex<BR><BR>Show Alex your finished brain. You can keep it after inspection.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Playfield": 6553,
+          "Npc": "ALGI"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3518,
+            0,
+            854
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    },
+    "Mission:6A507701": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "Deliver Emiel’s Food Parcel",
+        "Description": "Deliver Emiel’s Food Parcel<BR><BR>Take the food parcel to Logistics Manager Fausto in the market.",
+        "Flags": "NoDelete",
+        "Action": "FindItem2",
+        "Objective": {
+          "Playfield": 6553,
+          "Npc": "FACS",
+          "SpecItem": "7FOD"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3408,
+            0,
+            867
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    },
+    "Mission:6A507702": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "Choose a Bio Mesh",
+        "Description": "Choose a Bio Mesh<BR><BR>Ask Fausto for one mesh. Choose heavy for chestwear, legwear and shoes, or light for smaller pieces.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Playfield": 6553,
+          "Npc": "FACS"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3408,
+            0,
+            867
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    },
+    "Mission:6A507703": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "The Lost Credit Card",
+        "Description": "The Lost Credit Card<BR><BR>Return the card to Leonora Marty for a reward. Using it from your inventory instead withdraws 15,000 credits and ends the assignment.",
+        "Flags": "NoDelete",
+        "Action": "TalkTo",
+        "Objective": {
+          "Playfield": 6553,
+          "Npc": "LEMY"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3440,
+            0,
+            881
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    },
+    "Mission:6A507704": {
+      "DeletePackets": ["QuestDelete"],
+      "Display": {
+        "Name": "A Shiny Sword for the Greedy Reet",
+        "Description": "A Shiny Sword for the Greedy Reet<BR><BR>Offer the Shiny Sword to the Greedy Desert Reet in the southwest.",
+        "Flags": "NoDelete",
+        "Action": "FindItem2",
+        "Objective": {
+          "Playfield": 6553,
+          "Npc": "GRDS",
+          "SpecItem": "7SWD"
+        },
+        "Waypoint": {
+          "Playfield": 6553,
+          "Position": [
+            3377,
+            2,
+            570
+          ]
+        }
+      },
+      "DurationSeconds": 172800
+    }
+  },
+  "RequireObjectiveToAdvance": {
+    "open-sealed-lockpick": "Mission:555BD124"
+  },
+  "AdditionalMissionRequirements": {
+    "accept-sarah-job": [
+      {
+        "Quest": "Mission:555BE9F3",
+        "States": [
+          "Active"
+        ]
+      }
+    ],
+    "unlock-strongbox": [
+      {
+        "Quest": "Mission:555BE9C5",
+        "States": [
+          "Active",
+          "Completed"
+        ]
+      }
+    ]
+  },
+  "MissionDefinitions": [
+    {
+      "QuestId": "Mission:6A505001",
+      "InitialStepId": "upload_spirit_siphon",
+      "IsResolved": true,
+      "StepIds": [
+        "upload_spirit_siphon"
+      ],
+      "PrerequisiteQuestIds": [
+        "Mission:555BE9FB"
+      ],
+      "Objectives": [
+        {
+          "ObjectiveId": "upload_spirit_siphon",
+          "StepId": "upload_spirit_siphon",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    },
+    {
+      "QuestId": "Mission:6A505002",
+      "InitialStepId": "collect_soul_capsule",
+      "IsResolved": true,
+      "StepIds": [
+        "collect_soul_capsule"
+      ],
+      "PrerequisiteQuestIds": [
+        "Mission:6A505001"
+      ],
+      "Objectives": [
+        {
+          "ObjectiveId": "collect_soul_capsule",
+          "StepId": "collect_soul_capsule",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    },
+    {
+      "QuestId": "Mission:6A505003",
+      "InitialStepId": "wear_practice_spirit",
+      "IsResolved": true,
+      "StepIds": [
+        "wear_practice_spirit"
+      ],
+      "PrerequisiteQuestIds": [
+        "Mission:6A505002"
+      ],
+      "Objectives": [
+        {
+          "ObjectiveId": "wear_practice_spirit",
+          "StepId": "wear_practice_spirit",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    },
+    {
+      "QuestId": "Mission:6A505004",
+      "InitialStepId": "personalize_shade_chip",
+      "IsResolved": true,
+      "StepIds": [
+        "personalize_shade_chip"
+      ],
+      "PrerequisiteQuestIds": [
+        "Mission:6A505003"
+      ],
+      "Objectives": [
+        {
+          "ObjectiveId": "personalize_shade_chip",
+          "StepId": "personalize_shade_chip",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    },
+    {
+      "QuestId": "Mission:6A506001",
+      "Objectives": [
+        {
+          "ObjectiveId": "register_paid_passage",
+          "StepId": "paid_passage",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ],
+      "InitialStepId": "paid_passage",
+      "StepIds": [
+        "paid_passage"
+      ],
+      "IsResolved": true
+    },
+    {
+      "QuestId": "Mission:6A507701",
+      "InitialStepId": "deliver_emiel_food",
+      "IsResolved": true,
+      "StepIds": [
+        "deliver_emiel_food"
+      ],
+      "PrerequisiteQuestIds": [],
+      "Objectives": [
+        {
+          "ObjectiveId": "deliver_emiel_food",
+          "StepId": "deliver_emiel_food",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    },
+    {
+      "QuestId": "Mission:6A507702",
+      "InitialStepId": "choose_bio_mesh",
+      "IsResolved": true,
+      "StepIds": [
+        "choose_bio_mesh"
+      ],
+      "PrerequisiteQuestIds": [
+        "Mission:6A507701"
+      ],
+      "Objectives": [
+        {
+          "ObjectiveId": "choose_bio_mesh",
+          "StepId": "choose_bio_mesh",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    },
+    {
+      "QuestId": "Mission:6A507703",
+      "InitialStepId": "resolve_lost_credit_card",
+      "IsResolved": true,
+      "StepIds": [
+        "resolve_lost_credit_card"
+      ],
+      "PrerequisiteQuestIds": [],
+      "Objectives": [
+        {
+          "ObjectiveId": "resolve_lost_credit_card",
+          "StepId": "resolve_lost_credit_card",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    },
+    {
+      "QuestId": "Mission:6A507704",
+      "InitialStepId": "give_greedy_reet_sword",
+      "IsResolved": true,
+      "StepIds": [
+        "give_greedy_reet_sword"
+      ],
+      "PrerequisiteQuestIds": [],
+      "Objectives": [
+        {
+          "ObjectiveId": "give_greedy_reet_sword",
+          "StepId": "give_greedy_reet_sword",
+          "RequiredCount": 1,
+          "IsResolved": true
+        }
+      ]
+    }
+  ],
+  "PropEncounters": {
+    "1463912399": {
+      "NativeQuest": "7M1H",
+      "ActiveMission": "Mission:555BE9F5"
+    }
+  },
+  "Props": [
+    {
+      "Instance": 1111641923,
+      "Playfield": 6553,
+      "TemplateId": 297315,
+      "Position": [
+        3449.2864,
+        0.3950805,
+        889.0596
+      ],
+      "Rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "Action": "arete-optional-card-recover",
+      "WorldItem": true,
+      "SpawnPoint": "BBOC@3449.3,0.4,889.1"
+    },
+    {
+      "Instance": 1230255408,
+      "Playfield": 6553,
+      "TemplateId": 300813,
+      "Position": [
+        3464,
+        9.01,
+        811
+      ],
+      "Rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "InsuranceSave": true,
+      "InsuranceQuest": "IT50"
+    }
+  ]
+}

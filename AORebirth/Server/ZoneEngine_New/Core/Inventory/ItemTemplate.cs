@@ -47,6 +47,7 @@ namespace ZoneEngine_New.Core.Inventory
             ShopInventory = other.ShopInventory;
             CanCancel = other.CanCancel;
             ExcludedNanoStackingLine = other.ExcludedNanoStackingLine;
+            IsNcuExemptServiceNano = other.IsNcuExemptServiceNano;
         }
 
         public int Id { get; init; }
@@ -62,6 +63,8 @@ namespace ZoneEngine_New.Core.Inventory
         public int DynelType { get; init; }
 
         internal bool IsNanoProgram { get; init; }
+
+        internal bool IsNcuExemptServiceNano { get; set; }
 
         public int MultipleCount { get; init; }
 

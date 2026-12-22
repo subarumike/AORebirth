@@ -1,0 +1,52 @@
+{
+  "Npcs": [
+    "GRDS"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "sword": {
+      "Text": "I have a shiny sword for you.",
+      "Goto": "sword",
+      "If": [
+        "authored Mission:6A507704 active",
+        "holds 7SWD"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "The reet tilts its head and inspects anything that catches the light.",
+      "Replies": [
+        "sword"
+      ]
+    },
+    "sword": {
+      "Text": "{opentrade}Shiny! Let me have a look.",
+      "Replies": []
+    },
+    "reward": {
+      "Text": "The reet takes the sword and leaves a nano crystal in its place.",
+      "Replies": []
+    }
+  },
+  "Trades": {
+    "sword": {
+      "If": [
+        "authored Mission:6A507704 active"
+      ],
+      "Items": [
+        {
+          "Hash": "7SWD",
+          "Count": 1
+        }
+      ],
+      "Goto": "reward",
+      "InteractionAction": "arete-optional-shiny-sword-deliver"
+    }
+  }
+}

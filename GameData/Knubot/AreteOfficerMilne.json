@@ -1,0 +1,82 @@
+{
+  "Npcs": [
+    "OMCN"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "offer": {
+      "Text": "Is there a job for a new recruit?",
+      "Goto": "offer",
+      "If": [
+        "!HasQuest WFLZ",
+        "!quest WFLZ done",
+        "!HasQuest SP7Z",
+        "!quest SP7Z done"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Side",
+          "Operator": "Unequal",
+          "Value": 1
+        }
+      ]
+    },
+    "replace": {
+      "Text": "I lost the notice.",
+      "Goto": "replace",
+      "If": [
+        "HasQuest WFLZ",
+        "!holds 7OMN"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Side",
+          "Operator": "Unequal",
+          "Value": 1
+        }
+      ]
+    },
+    "report": {
+      "Text": "The guard reached Henri Zure.",
+      "Goto": "report",
+      "If": [
+        "HasQuest 2PZ7"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Side",
+          "Operator": "Unequal",
+          "Value": 1
+        }
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I handle Omni-Tek recruitment here. What do you need?",
+      "Replies": [
+        "offer",
+        "replace",
+        "report"
+      ]
+    },
+    "offer": {
+      "Text": "{givequest WFLZ}Show this notice to one of my privates. Lead the private to Henri Zure and select Zure while the guard is still with you.",
+      "Replies": []
+    },
+    "replace": {
+      "Text": "{spawn 7OMN 1}Take another notice. Its orders remain the same.",
+      "Replies": []
+    },
+    "report": {
+      "Text": "{completequest 2PZ7}Your report is filed. Take these supplies and the application form.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

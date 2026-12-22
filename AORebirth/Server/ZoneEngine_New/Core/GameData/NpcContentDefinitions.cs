@@ -25,6 +25,8 @@ public sealed class WorldNpcDefinition
     public bool Attackable { get; set; }
     public bool TickLiving { get; set; } = true;
     public WorldNpcPresentation Presentation { get; set; } = new();
+    /// <summary>Attach this vendor to one existing hash spawn, never a second actor.</summary>
+    public string? VendorSpawnPoint { get; set; }
     public WorldVendorDefinition? Vendor { get; set; }
 }
 
@@ -36,6 +38,8 @@ public sealed class WorldStandaloneShopDefinition
     public int PlayfieldId { get; set; }
     public float[] Position { get; set; } = [];
     public float[] Rotation { get; set; } = [];
+    /// <summary>Original placement instance from Dynels.dat. Runtime machine identities are allocated separately.</summary>
+    public int? NativeInstance { get; set; }
     public WorldVendorDefinition Vendor { get; set; } = new();
 }
 

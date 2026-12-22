@@ -4,6 +4,7 @@ namespace ZoneEngine_New.Core.Quests
     using System.Collections.Generic;
     using System.Globalization;
     using System.Text.Json;
+    using System.Linq;
 
     using AORebirth.Database.Domain.Quests;
     using AORebirth.Enums;
@@ -221,7 +222,15 @@ namespace ZoneEngine_New.Core.Quests
         {
             ArgumentNullException.ThrowIfNull(player);
             RetryPendingRewards(player, force: true);
-            foreach (PlayerQuest quest in GetLog(player).Quests.Values)
+            var log = GetLog(player);
+            // Delivery is durable before the next assignment. Repair only the missing half of a
+            // declared one-shot edge on reconnect, never replace an existing run or repay its parent.
+            foreach (var parent in log.Quests.Values.Where(q => q.Source == QuestSource.Template
+                && q.State == QuestState.Completed && q.Template.Once && q.Template.NextStep != null).ToArray())
+                if (!log.Quests.ContainsKey(parent.Template.NextStep!))
+                    TryAssignTemplate(player, parent.Template.NextStep!, out _);
+
+            foreach (PlayerQuest quest in log.Quests.Values)
             {
                 if (quest.IsActive)
                     QuestJournal.Send(player, quest, announce: false);
@@ -232,7 +241,7 @@ namespace ZoneEngine_New.Core.Quests
         }
 
         /// <summary>
-        /// Gives a Quests.json quest. A completed or closed one is started over; an active one is refused. One with
+        /// Gives a Quests.json quest. Only repeatable closed quests may be started over. One with
         /// <see cref="QuestTemplate.ExpiresAfterHours"/> starts its timer now.
         /// </summary>
         public bool TryAssignTemplate(Player player, string hash, out string result)
@@ -245,7 +254,13 @@ namespace ZoneEngine_New.Core.Quests
             }
 
             QuestLog log = GetLog(player);
-            if (log.Quests.TryGetValue(template.Hash, out PlayerQuest? held) && held.IsActive)
+            if (template.PreviousStep is { } previous && (!log.Quests.TryGetValue(previous, out var parent)
+                || parent.Source != QuestSource.Template || parent.State != QuestState.Completed))
+            {
+                result = "The previous mission has not been completed.";
+                return false;
+            }
+            if (log.Quests.TryGetValue(template.Hash, out PlayerQuest? held) && (held.IsActive || template.Once))
             {
                 result = string.Format(CultureInfo.InvariantCulture, "{0} already has quest {1} ({2}).", player.Name, template.Hash, template.Name);
                 return false;
@@ -269,7 +284,9 @@ namespace ZoneEngine_New.Core.Quests
                 return false;
             }
 
-            if (RequiresBoundObjective(quest) && !quest.IsRewardPending)
+            if ((RequiresBoundObjective(quest) || quest.Source == QuestSource.Template
+                && (quest.Template.Objective.Interaction != null || quest.Template.Once && (quest.Template.IsKill || quest.Template.IsReturnItem)))
+                && !quest.IsRewardPending)
             {
                 result = "The accepted mission's exact objective must be completed first.";
                 return false;
@@ -417,7 +434,8 @@ namespace ZoneEngine_New.Core.Quests
                         _missionObjectives.AdvanceKill(player, quest, npc);
                         continue;
                     }
-                    if (!quest.IsActive || !quest.Template.IsKill || !Matches(npc, quest.Template.Objective.Npc))
+                    if (!quest.IsActive || !quest.Template.IsKill || !MatchesKill(npc, quest.Template.Objective)
+                        || !MatchesKillingWeapon(npc, player, quest.Template.Objective))
                         continue;
                     if (frozen != null && quest.Source == QuestSource.Template)
                     {
@@ -443,6 +461,7 @@ namespace ZoneEngine_New.Core.Quests
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(npc);
 
+            _missionObjectives.TryFinishEscort(player, npc);
             List<PlayerQuest>? found = FindActiveOn(player, npc, QuestTemplate.TargetNpcAction);
             // Raycast only when something would complete.
             if (found != null && player.HasLineOfSightTo(npc))
@@ -525,6 +544,15 @@ namespace ZoneEngine_New.Core.Quests
                 Complete(player, quests[i]);
         }
 
+        static bool MatchesKill(NpcCharacter npc, QuestObjective objective)
+        {
+            if (objective.Playfield is int id && (npc.Playfield?.ResourceId != id || npc.SpawnSource != SpawnSource.HashSpawn))
+                return false;
+            return objective.SpawnPoints is { } points
+                ? npc.SpawnPointKey != null && Array.IndexOf(points, npc.SpawnPointKey) >= 0
+                : Matches(npc, objective.Npc);
+        }
+
         static bool Matches(NpcCharacter npc, string? objectiveNpc)
         {
             if (string.IsNullOrEmpty(objectiveNpc))
@@ -554,7 +582,7 @@ namespace ZoneEngine_New.Core.Quests
             {
                 Save(player, quest);
                 // Retail: category 110 id 204307477 with the remaining count and the NPC name as arguments.
-                ClientFeedback.SendFormatted(player, ClientFeedback.KillsRemaining, quest.Remaining, npc.Name ?? string.Empty);
+                ClientFeedback.SendFormatted(player, ClientFeedback.KillsRemaining, quest.Remaining, quest.Template.Objective.CounterName ?? npc.Name ?? string.Empty);
                 return;
             }
 
@@ -622,7 +650,12 @@ namespace ZoneEngine_New.Core.Quests
             DateTime now = _now();
             foreach (PlayerQuest quest in log.Quests.Values)
             {
-                if (!quest.IsActive || quest.IsRewardPending || quest.ExpiresAtUtc is not DateTime expires || now < expires)
+                if (quest.ExpiresAtUtc is not DateTime expires || now < expires)
+                    continue;
+
+                if (!quest.IsActive || quest.IsRewardPending)
+                    continue;
+                if (quest.Template.RetireItemOnExpiry != null && !_missionObjectives.TryRetireExpiredItem(player, quest))
                     continue;
 
                 if (quest.AcceptedTeam != null)

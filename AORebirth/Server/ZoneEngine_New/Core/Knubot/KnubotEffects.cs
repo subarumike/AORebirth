@@ -159,6 +159,19 @@ public sealed record KnubotStartEncounter(int Resource, QuestEncounterDefinition
         => Spawns(context)?.StartQuestEncounter(context.Player, context.Npc, Encounter) == true;
 }
 
+/// <summary>Starts an accepted, data-bound NPC encounter from dialogue.</summary>
+public sealed record KnubotConversationObjective(string Hash) : KnubotEffect
+{
+    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
+        => !context.Player.IsDead && plan.QuestState(context, Hash) == QuestState.Active;
+
+    public override void Apply(KnubotContext context, KnubotEffectServices services)
+        => ApplyChecked(context, services);
+
+    protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
+        => services.Quests.TryConversationObjective(context.Player, context.Npc, Hash);
+}
+
 /// <summary><c>{spawn ITEMHASH QL [count]}</c>: mints the item into the player's inventory.</summary>
 public sealed record KnubotSpawnItem(string Hash, int? Quality, int Count) : KnubotEffect
 {
@@ -248,6 +261,19 @@ public sealed record KnubotOpenShop(string? Category = null) : KnubotEffect
         if (FindShop(context) is { } shop)
             services.Trades.TryOpenShop(context.Player, shop);
     }
+}
+
+/// <summary>Runs an existing authored action from the currently bound conversation.</summary>
+public sealed record KnubotInteraction(string Key) : KnubotEffect
+{
+    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
+        => context.AuthoredQuests?.CanUseConversationAction(context.Player, Key) == true;
+
+    public override void Apply(KnubotContext context, KnubotEffectServices services)
+        => ApplyChecked(context, services);
+
+    protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
+        => context.AuthoredQuests?.TryExecuteAction(context.Player, Key) == true;
 }
 
 /// <summary><c>{opentrade}</c>: opens the NPC's Give Item window for the script's Trades.</summary>

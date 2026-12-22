@@ -2,6 +2,8 @@ namespace ZoneEngine_New.Core.Quests;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using AORebirth.Modules.Events;
 using AORebirth.Interfaces.Persistence.World;
 using ZoneEngine_New.Core.Entities;
 
@@ -22,7 +24,8 @@ public sealed partial class QuestService
                 if (quest.Source != QuestSource.Template || !quest.IsActive || quest.IsRewardPending
                     || quest.AssignedAtUtc > observedAtUtc
                     || quest.ExpiresAtUtc is DateTime expiry && expiry <= observedAtUtc
-                    || !quest.Template.IsKill || !Matches(npc, quest.Template.Objective.Npc))
+                    || !quest.Template.IsKill || !MatchesKill(npc, quest.Template.Objective)
+                    || !MatchesKillingWeapon(npc, player, quest.Template.Objective))
                     continue;
 
                 bool completion = quest.Remaining == 1
@@ -33,6 +36,21 @@ public sealed partial class QuestService
             }
         }
         return credits;
+    }
+
+    static bool MatchesKillingWeapon(NpcCharacter npc, Player player, QuestObjective objective)
+    {
+        if (objective.KillWeapon is not { } weapon)
+            return true;
+        var hit = npc.LethalHit;
+        if (hit.Attacker != player.Identity
+            || npc.Playfield?.GetService<GameData.IGameData>()?.TryGetHashInstance(weapon, out var item) != true
+            || item.TemplateIds is not [var template])
+            return false;
+
+        return hit.Source == CombatSource.AutoAttack && hit.TemplateId == template
+            || hit.Source == CombatSource.Nano && hit.TemplateId == objective.KillWeaponProc
+                && player.Inventory.Equipment.Content.Values.Any(worn => worn.LowId == template && worn.HighId == template);
     }
 
     // Called on the recipient's current playfield after commit. The existing online and login retry

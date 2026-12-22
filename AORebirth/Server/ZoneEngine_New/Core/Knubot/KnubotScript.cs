@@ -53,6 +53,9 @@ public sealed class KnubotScriptFile
 
     /// <summary>Open the Give Item window through a dialogue effect only.</summary>
     public bool? DialogueTradeOnly { get; set; }
+
+    public bool? TradeButtonEnabled { get; set; }
+    public int? TradeSlots { get; set; }
 }
 
 /// <summary>
@@ -61,6 +64,7 @@ public sealed class KnubotScriptFile
 /// </summary>
 public sealed class KnubotTradeFile
 {
+    public string? InteractionAction { get; set; }
     public string[] If { get; set; } = [];
     public KnubotRequirementFile[] Requirements { get; set; } = [];
     public KnubotTradeItemFile[] Items { get; set; } = [];
@@ -170,7 +174,7 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     KnubotTrade[] trades, string? tradeRefused = null, bool enabled = true, bool facePlayerOnOpen = false,
     WorldVendorDefinition? nanoServiceShop = null,
     IReadOnlyDictionary<string, WorldVendorDefinition>? nanoServiceShops = null,
-    string? tradeDeclined = null, bool dialogueTradeOnly = false)
+    string? tradeDeclined = null, bool dialogueTradeOnly = false, bool? tradeButtonEnabled = null, int? tradeSlots = null)
 {
     public const string CloseTarget = "close";
     public const string OpenerTarget = "opener";
@@ -194,7 +198,8 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     public string? TradeRefused { get; } = tradeRefused;
     public string? TradeDeclined { get; } = tradeDeclined;
     public bool DialogueTradeOnly { get; } = dialogueTradeOnly;
-    public bool HasQuestTurnIn { get; } = Array.Exists(trades, trade => trade.CompletesQuest != null);
+    public bool? TradeButtonEnabled { get; } = tradeButtonEnabled;
+    public bool HasQuestTurnIn { get; } = Array.Exists(trades, trade => trade.HasTransactionalTurnIn);
     public bool UsesAuthoredTurnIn => TimedTrade != null || HasQuestTurnIn;
 
     /// <summary>
@@ -202,7 +207,7 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     /// unstacked offer), at most the window's <see cref="Trade.TradeOffer.Capacity"/>. 0 when every trade takes only
     /// credits (live Perk-Reset Service Provider KnubotStartTrade slots=0); 1 for a script with no trades.
     /// </summary>
-    public int TradeSlots { get; } = Math.Clamp(
+    public int TradeSlots { get; } = tradeSlots ?? Math.Clamp(
         trades.Length == 0 ? 1 : trades.Max(trade => trade.TimedTurnIn == null
             ? trade.Items.Sum(item => Math.Max(1, item.Count)) : 1),
         0, Trade.TradeOffer.Capacity);
@@ -227,8 +232,10 @@ public sealed record KnubotReply(string Id, KnubotTextPiece[] Text, KnubotCondit
 /// nothing and hands everything back (<see cref="KnubotTradeFile.InspectItems"/>).
 /// </summary>
 public sealed record KnubotTrade(string Id, KnubotCondition[] If, KnubotTradeItem[] Items, int Credits, string Goto,
-    bool InspectItems, TimedTurnInDefinition? TimedTurnIn = null, string? Prompt = null, string? CompletesQuest = null)
+    bool InspectItems, TimedTurnInDefinition? TimedTurnIn = null, string? Prompt = null, string? CompletesQuest = null,
+    string? InteractionAction = null)
 {
+    public bool HasTransactionalTurnIn => CompletesQuest != null || InteractionAction != null;
     /// <summary>
     /// True when <paramref name="offered"/> is exactly this trade: every item counts toward one wanted hash, every
     /// count is met, nothing is left over, and the credits are exact.

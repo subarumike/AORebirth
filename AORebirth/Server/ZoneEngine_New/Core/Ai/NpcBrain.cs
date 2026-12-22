@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Core.Ai
 {
     using System;
     using System.Collections.Generic;
+    using AORebirth.Enums;
 
     using GroveGames.BehaviourTree.Collections;
     using GroveGames.BehaviourTree.Nodes;
@@ -11,6 +12,9 @@ namespace ZoneEngine_New.Core.Ai
     using SmokeLounge.AOtomation.Messaging.GameData;
 
     using ZoneEngine_New.Core.Entities;
+    using ZoneEngine_New.Core.GameData;
+    using ZoneEngine_New.Core.Helpers;
+    using ZoneEngine_New.Core.Mobs;
     using ZoneEngine_New.Core.Metrics;
     using ZoneEngine_New.Core.Movement;
     using ZoneEngine_New.Core.Playfield;
@@ -83,11 +87,21 @@ namespace ZoneEngine_New.Core.Ai
             _isEngageable = IsEngageable;
             _thinkElapsed = ThinkPhase(npc);
             if (npc.Playfield?.GetService<GameData.IGameData>() is { RootPath.Length: > 0 } gameData)
+            {
                 _petSummons = NpcPetSummons.TryCreate(npc, gameData);
+                var catalog = MonsterCombatRulesCatalog.For(gameData.RootPath);
+                if (catalog.TryGet(npc.SpawnHash, out var rule) && rule.Reinforcement != null)
+                    _reinforcement = rule.Reinforcement;
+                else if (catalog.TryGet(npc.MobTemplate?.Hash, out rule))
+                    _reinforcement = rule.Reinforcement;
+            }
         }
 
         /// <summary>Combat pets from GameData MonsterCombatRules.json; null for NPCs without a pet rule.</summary>
         readonly NpcPetSummons? _petSummons;
+        readonly MonsterTimedReinforcement? _reinforcement;
+        double _reinforcementElapsed;
+        NpcCharacter? _spawnedReinforcement;
 
         /// <summary>A summoned pet's brain: the pet tree instead of the roaming-NPC one, and no home to leash to.</summary>
         NpcBrain(NpcCharacter npc, Pets.PetController pet)
@@ -609,6 +623,8 @@ namespace ZoneEngine_New.Core.Ai
 
             // Before the casting check: a cast roots the NPC but does not hold back its pets.
             _petSummons?.Tick(Npc.FightingTarget.Instance != 0 && !_evading, DateTime.UtcNow);
+
+            TickReinforcement(deltaTime);
 
             // Channelling a cast roots the caster (pets too): no chasing or following until the cast ends.
             if (Npc.IsCastingNano)
@@ -1929,10 +1945,46 @@ namespace ZoneEngine_New.Core.Ai
 
         internal void ObserveNanoHealth() => _nanos.ObserveHealth();
 
+        internal void TickReinforcement(double elapsed)
+        {
+            if (_reinforcement is not { } timed || _spawnedReinforcement != null
+                || Npc.IsDead || Npc.IsEvading || Npc.IsPacified || Npc.IsStunned
+                || Npc.Playfield is not { } field || Npc.TryResolveFightingTarget() is not { } target
+                || !CombatRules.CanAttack(Npc, target))
+                return;
+
+            int maximum = Npc.Stats.GetOrZero(CharacterStat.MaxHealth);
+            int current = Npc.Stats.GetOrZero(CharacterStat.Health);
+            if (maximum <= 0 || (long)current * 100 >= (long)maximum * timed.HealthBelowPercent)
+                return;
+
+            _reinforcementElapsed += elapsed;
+            if (_reinforcementElapsed < timed.DelaySeconds
+                || !field.GetRequiredService<IGameData>().TryResolveMobTemplate(timed.Hash, timed.Level, out var template)
+                || template.Hash != timed.Hash || !NpcTemplateValidation.CanSpawn(template) || template.Has(NpcFeature.NoCombat))
+                return;
+
+            var spawns = field.GetRequiredService<SpawnService>();
+            _spawnedReinforcement = spawns.SpawnMob(template, Npc.Position, Npc.Rotation, timed.Level,
+                SpawnSource.Summoned, timed.Hash);
+            _spawnedReinforcement.Brain?.AddThreatFrom(target, NpcAiRules.ProximityHate);
+            _spawnedReinforcement.StartFighting(target.Identity, 0);
+        }
+
+        internal void ResetReinforcement()
+        {
+            NpcCharacter? actor = _spawnedReinforcement;
+            _reinforcementElapsed = 0;
+            _spawnedReinforcement = null;
+            if (actor is { IsDead: false } && Npc.Playfield is { } field && ReferenceEquals(actor.Playfield, field))
+                field.GetRequiredService<SpawnService>().DespawnNpc(actor);
+        }
+
         internal void ResetEncounterAbilities()
         {
             _nanos.ResetFight();
             _petSummons?.Reset();
+            ResetReinforcement();
         }
 
         internal void OnSelfNanoExecuted(int nanoId, DateTime nowUtc) => _nanos.OnSelfNanoExecuted(nanoId, nowUtc);

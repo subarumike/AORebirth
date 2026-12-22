@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Core.Inventory;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -33,6 +34,8 @@ public sealed class ItemBehaviorContent
     public NanoStackingOverrideContent[] NanoStackingOverrides { get; set; } = [];
     public HolderProcContent[] HolderProcs { get; set; } = [];
     public TradableLootEndpointRepair[] TradableLootEndpointRepairs { get; set; } = [];
+    public int[] NcuExemptServiceNanos { get; set; } = [];
+    public ServiceDurationText[] ServiceDurationMessages { get; set; } = [];
     public string[] Provenance { get; set; } = [];
 
     public static ItemBehaviorContent Load(string? gameDataRoot = null)
@@ -86,6 +89,14 @@ public sealed class ItemBehaviorContent
             || result.TradableLootEndpointRepairs.DistinctBy(row => (row.LowId, row.HighId)).Count()
                 != result.TradableLootEndpointRepairs.Length)
             throw new InvalidDataException("Invalid or ambiguous tradable loot endpoint repair.");
+        if (result.NcuExemptServiceNanos == null || result.NcuExemptServiceNanos.Any(id => id <= 0)
+            || result.NcuExemptServiceNanos.Distinct().Count() != result.NcuExemptServiceNanos.Length)
+            throw new InvalidDataException("Invalid or duplicate NCU-exempt service nano.");
+        if (result.ServiceDurationMessages == null || result.ServiceDurationMessages.Any(message => message == null
+                || message.TemplateId <= 0 || !result.NcuExemptServiceNanos.Contains(message.NanoId)
+                || string.IsNullOrWhiteSpace(message.ExpectedText) || message.Text?.Contains("{minutes}", StringComparison.Ordinal) != true)
+            || result.ServiceDurationMessages.Select(message => message.TemplateId).Distinct().Count() != result.ServiceDurationMessages.Length)
+            throw new InvalidDataException("Invalid or duplicate service duration message.");
         return result;
     }
 
@@ -110,6 +121,35 @@ public sealed class ItemBehaviorContent
 
     internal void ApplyNanoOverrides(IReadOnlyDictionary<int, ItemTemplate> templates)
     {
+        foreach (int id in NcuExemptServiceNanos)
+        {
+            if (!templates.TryGetValue(id, out ItemTemplate? template) || !template.IsNanoProgram)
+                throw new InvalidDataException($"Service nano {id} does not resolve to a nano program.");
+            NanoSpell nano = NanoSpell.From(template);
+            if (!nano.IsBuff || !nano.RemovesOnZone || !nano.IsSelfOnly
+                || nano.DurationCentiseconds <= 0 || template.Actions.Count != 0)
+                throw new InvalidDataException($"Service nano {id} must be a zone-bound self buff without item actions.");
+            template.IsNcuExemptServiceNano = true;
+        }
+
+        foreach (ServiceDurationText message in ServiceDurationMessages)
+        {
+            if (!templates.TryGetValue(message.TemplateId, out ItemTemplate? service)
+                || !service.SpellList.TryGetValue(EventType.OnUse, out var effects)
+                || !effects.Any(spell => spell.Is(FunctionType.CastNano)
+                    && spell.TryReadInt(0, out int id) && id == message.NanoId))
+                throw new InvalidDataException($"Service template {message.TemplateId} must cast the configured duration nano.");
+
+            ItemSpell[] notices = effects.Where(spell => spell.Is(FunctionType.SystemText)
+                && spell.TryReadString(0, out string text) && text == message.ExpectedText).ToArray();
+            if (notices.Length != 1)
+                throw new InvalidDataException($"Service template {message.TemplateId} requires exactly one matching duration message.");
+
+            decimal minutes = NanoSpell.From(templates[message.NanoId]).DurationCentiseconds / 6000m;
+            notices[0].Arguments[0] = message.Text.Replace("{minutes}", minutes.ToString("0.##", CultureInfo.InvariantCulture),
+                StringComparison.Ordinal);
+        }
+
         foreach (NanoStackingOverrideContent value in NanoStackingOverrides)
         {
             if (!templates.TryGetValue(value.NanoId, out ItemTemplate? template))
@@ -227,3 +267,5 @@ public sealed class NanoStackingOverrideContent
     public int NanoId { get; set; }
     public int ExcludedLine { get; set; }
 }
+
+public sealed record ServiceDurationText(int TemplateId, int NanoId, string ExpectedText, string Text);

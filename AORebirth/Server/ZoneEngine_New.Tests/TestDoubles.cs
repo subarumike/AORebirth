@@ -503,8 +503,9 @@ namespace ZoneEngine_New.Tests
         public bool TransferToPlayfield(Playfield destination, Vector3 landing)
             => throw new NotSupportedException();
 
-        public void SendSamePlayfieldRespawnTeleport(Vector3 landing)
-            => throw new NotSupportedException();
+        public Vector3? SamePlayfieldRespawn { get; private set; }
+
+        public void SendSamePlayfieldRespawnTeleport(Vector3 landing) => SamePlayfieldRespawn = landing;
 
         public void SendIntrazoneTeleport(Vector3 landing, AORebirth.Core.Vector.Quaternion heading, int destinationKey)
             => Send(ZoneSession.BuildIntrazoneTeleport(

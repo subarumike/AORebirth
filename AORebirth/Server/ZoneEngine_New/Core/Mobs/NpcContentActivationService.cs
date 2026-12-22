@@ -31,6 +31,7 @@ internal sealed class NpcContentActivationService(Playfield playfield, DynelRegi
     readonly HashSet<string> _activated = new(StringComparer.Ordinal);
     readonly Dictionary<string, string> _unavailableVendorEndpoints = new(StringComparer.Ordinal);
     internal IReadOnlyDictionary<string, string> UnavailableVendorEndpoints => _unavailableVendorEndpoints;
+    readonly Dictionary<string, WorldNpcDefinition> _vendorPoints = new(StringComparer.Ordinal);
     bool _stopped;
 
     internal bool TryGetStandaloneShop(string key, out VendingMachine shop)
@@ -53,8 +54,11 @@ internal sealed class NpcContentActivationService(Playfield playfield, DynelRegi
         PlayfieldNpcContentCatalog playfieldContent = gameData?.GetPlayfieldNpcs(playfield.ResourceId)
             ?? PlayfieldNpcContentCatalog.Load(GameDataPaths.ResolveRuntimeRoot(), playfield.ResourceId);
 
-        // NPCs come from the playfield's hash spawns (Spawns.json); the Npcs.json list is not placed, or every
-        // vendor it shares with a spawn point stands there twice. Only its standalone shops are activated.
+        // Spawns.json owns actors. Index only explicit capabilities, including for later respawns.
+        _vendorPoints.Clear();
+        foreach (var npc in playfieldContent.Npcs)
+            if (npc.VendorSpawnPoint is { } point)
+                _vendorPoints.Add(point, npc);
         ActivateStandaloneShops(playfieldContent);
         ActivateDatabaseShops();
     }
@@ -76,7 +80,26 @@ internal sealed class NpcContentActivationService(Playfield playfield, DynelRegi
 
             bool registered = false;
             VendingMachine bound = shop;
-            if (registry.TryGet(shop.Identity, out var current))
+            if (definition.NativeInstance is int instance)
+            {
+                var candidates = registry.Dynels().OfType<VendingMachine>()
+                    .Where(x => x.SpawnSource == SpawnSource.StaticDynel && x.PlacementIdentity.Instance == instance)
+                    .Take(2).ToArray();
+                if (candidates.Length != 1 || candidates[0].OwnerNpc != null || !ReferenceEquals(candidates[0].Playfield, playfield)
+                    || candidates[0].Template.Id != shop.Template.Id || candidates[0].Stock.IsConfiguredSnapshot
+                    || candidates[0].Position.xf != shop.Position.xf || candidates[0].Position.yf != shop.Position.yf
+                    || candidates[0].Position.zf != shop.Position.zf)
+                {
+                    _unavailableVendorEndpoints[definition.Key] = "Missing, conflicting or ambiguous native shop placement.";
+                    continue;
+                }
+                bound = candidates[0];
+                bound.Stock.SetConfiguredSnapshot(ToStockSlots(definition.Vendor.Stock));
+                if (definition.Vendor.SellModifier is int modifier)
+                    bound.Stats.Set(CharacterStat.SellModifier, modifier);
+                _unavailableVendorEndpoints.Remove(definition.Key);
+            }
+            else if (registry.TryGet(shop.Identity, out var current))
             {
                 if (current is not VendingMachine existing || !ReferenceEquals(existing.Playfield, playfield)
                     || existing.Template.Id != definition.Vendor.TemplateId || existing.OwnerNpc != null)
@@ -268,6 +291,36 @@ internal sealed class NpcContentActivationService(Playfield playfield, DynelRegi
             ? instance.TemplateIds[0] == lowId && lowId == highId
             : instance.TemplateIds.Length == 2
                 && instance.TemplateIds[0] == lowId && instance.TemplateIds[1] == highId;
+    internal bool TryPreparePlacementShop(NpcCharacter npc, out NpcContentBinding? binding)
+    {
+        binding = null;
+        if (_stopped || npc.SpawnSource != SpawnSource.HashSpawn || npc.SpawnPointKey is not { } point
+            || !_vendorPoints.TryGetValue(point, out var definition))
+            return false;
+
+        // A rejected binding must not fall through to another source of stock.
+        if (npc.Name != definition.Name
+            || npc.Stats.GetOrZero(CharacterStat.MonsterData) != definition.Stats[(int)CharacterStat.MonsterData])
+        {
+            _unavailableVendorEndpoints[definition.Key] = "Spawn identity does not match this vendor.";
+            return true;
+        }
+        if (!WorldNpcFactory.TryCreateShop(definition.Vendor!, catalog, out var shop, out string failure,
+            registry.AllocateVendingMachineIdentity()))
+        {
+            _unavailableVendorEndpoints[definition.Key] = failure;
+            return true;
+        }
+        shop.Playfield = playfield;
+        shop.Position = npc.Position;
+        shop.Rotation = npc.Rotation;
+        npc.AttachShop(shop);
+        _unavailableVendorEndpoints.Remove(definition.Key);
+        binding = new NpcContentBinding($"hash:{point}:{npc.Identity.Instance}", definition.Key,
+            npc.SpawnHash ?? string.Empty, playfield.ResourceId, HasVendor: true);
+        return true;
+    }
+
     /// <summary>Prepares the NPC's native shop before the NPC's first appearance is sent.</summary>
     internal bool TryPrepareNanoServiceShop(NpcCharacter npc, out NpcContentBinding? binding)
     {

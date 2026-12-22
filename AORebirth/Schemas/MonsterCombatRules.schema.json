@@ -46,6 +46,86 @@
         ],
         "additionalProperties": false
       },
+      "HealthRegeneration": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "Idle": {
+            "type": "object",
+            "properties": {
+              "Enabled": {
+                "type": "boolean"
+              },
+              "HealthPerTick": {
+                "type": "integer"
+              },
+              "IntervalSeconds": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "Enabled"
+            ],
+            "additionalProperties": false
+          },
+          "InCombat": {
+            "type": "object",
+            "properties": {
+              "Enabled": {
+                "type": "boolean"
+              },
+              "HealthPerTick": {
+                "type": "integer"
+              },
+              "IntervalSeconds": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "Enabled"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "Idle",
+          "InCombat"
+        ],
+        "additionalProperties": false
+      },
+      "Reinforcement": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "Hash": {
+            "type": "string"
+          },
+          "Level": {
+            "type": "integer"
+          },
+          "DelaySeconds": {
+            "type": "number"
+          },
+          "HealthBelowPercent": {
+            "type": "integer"
+          },
+          "Evidence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "Hash",
+          "Level",
+          "DelaySeconds",
+          "HealthBelowPercent",
+          "Evidence"
+        ],
+        "additionalProperties": false
+      },
       "TriggeredSelfNanos": {
         "type": [
           "array",
@@ -98,6 +178,15 @@
             "Social"
           ]
         }
+      },
+      "ExcludedProximityAggroTargetGender": {
+        "enum": [
+          "None",
+          "Neutral",
+          "Male",
+          "Female",
+          null
+        ]
       },
       "Hates": {
         "type": [

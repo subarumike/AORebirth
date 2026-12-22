@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.Knubot;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 using AORebirth.Enums;
 
@@ -13,6 +14,7 @@ using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Quests;
+using MissionState = AORebirth.Interfaces.Persistence.Missions.MissionLifecycleState;
 
 /// <summary>The player and NPC one conversation step is evaluated for.</summary>
 public sealed class KnubotContext(Player player, NpcCharacter npc, KnubotScript script, bool met, QuestService quests)
@@ -25,6 +27,7 @@ public sealed class KnubotContext(Player player, NpcCharacter npc, KnubotScript 
     public bool Met { get; } = met;
 
     public QuestService Quests { get; } = quests;
+    internal AuthoredQuestService? AuthoredQuests => Player.Playfield?.GetService<AuthoredQuestService>();
 }
 
 /// <summary>Catalogs a script is resolved against when it loads.</summary>
@@ -68,6 +71,7 @@ public sealed class KnubotLoadContext(QuestCatalog quests, IGameData gameData, I
 /// else a completed journal entry), <c>HasQuest HASH</c> (in the journal now),
 /// <c>HasAnyQuest HASH,HASH,...</c> (any of them in the journal now),
 /// <c>HasCompletedQuest HASH</c> (the quest's mission bit), <c>has ITEMHASH [count]</c>, <c>met</c>.
+/// <c>holds ITEMHASH [count]</c> includes storage and fails closed during a trade.
 /// Stat checks are <c>Requirements</c> rows, compiled by <see cref="TryParseRequirements"/>.
 /// </summary>
 public abstract record KnubotCondition(bool Negated)
@@ -120,6 +124,16 @@ public abstract record KnubotCondition(bool Negated)
                     : new KnubotQuestCondition(negated, words[1], state);
                 return true;
 
+            case "authored":
+                if (words.Length != 3 || load.AuthoredQuests?.Definitions.Any(d => d.QuestId == words[1]) != true
+                    || words[2] is not ("active" or "done" or "started"))
+                {
+                    error = "expected 'authored QUEST active|done|started' with a known authored quest";
+                    return false;
+                }
+                condition = new KnubotAuthoredCondition(negated, words[1], words[2]);
+                return true;
+
             case "hasquest":
                 if (words.Length != 2 || !load.Quests.TryGet(words[1], out _))
                 {
@@ -167,6 +181,7 @@ public abstract record KnubotCondition(bool Negated)
                 condition = new KnubotMissionBitCondition(negated, bit);
                 return true;
 
+            case "holds":
             case "has":
                 int count = 1;
                 if (words.Length < 2 || words.Length > 3 || !load.TryItemTemplates(words[1], out HashSet<int> templates)
@@ -176,7 +191,9 @@ public abstract record KnubotCondition(bool Negated)
                     return false;
                 }
 
-                condition = new KnubotHasCondition(negated, templates, count);
+                condition = words[0].Equals("holds", StringComparison.OrdinalIgnoreCase)
+                    ? new KnubotHoldsCondition(negated, templates, count)
+                    : new KnubotHasCondition(negated, templates, count);
                 return true;
 
             case "inteam":
@@ -347,6 +364,38 @@ public sealed record KnubotTeamCondition(bool Negated) : KnubotCondition(Negated
 public sealed record KnubotMissionBitCondition(bool Negated, int Bit) : KnubotCondition(Negated)
 {
     protected override bool Test(KnubotContext context) => MissionBits.Has(context.Player.Stats, Bit);
+}
+
+/// <summary>Reads an owner-scoped authored mission when evaluating an opener, reply or trade.</summary>
+public sealed record KnubotAuthoredCondition(bool Negated, string Quest, string State) : KnubotCondition(Negated)
+{
+    protected override bool Test(KnubotContext context)
+    {
+        if (context.AuthoredQuests is not { } service || !service.TryReadState(context.Player, Quest, out var actual))
+            return Negated;
+        return State switch
+        {
+            "active" => actual == MissionState.Active,
+            "done" => actual == MissionState.Completed,
+            "started" => actual is MissionState.Offered or MissionState.Active or MissionState.Completed,
+            _ => false
+        };
+    }
+}
+
+/// <summary>Replacement offers also check overflow, bags and items parked in an open trade.</summary>
+public sealed record KnubotHoldsCondition(bool Negated, HashSet<int> TemplateIds, int Count) : KnubotCondition(Negated)
+{
+    protected override bool Test(KnubotContext context)
+    {
+        var player = context.Player;
+        if (!player.Inventory.IsHydrated || player.Playfield?.GetService<Trade.TradeService>() is not { } trades
+            || trades.TryGetSession(player, out _))
+            return Negated; // Neither positive nor negated predicates may pass without a stable view.
+        return player.Inventory.EnumerateHeldItems().Concat(player.Inventory.Bank.Content.Values)
+            .Where(item => TemplateIds.Contains(item.LowId) || TemplateIds.Contains(item.HighId))
+            .Sum(item => (long)Math.Max(1, item.StackCount)) >= Count;
+    }
 }
 
 public sealed record KnubotHasCondition(bool Negated, HashSet<int> TemplateIds, int Count) : KnubotCondition(Negated)

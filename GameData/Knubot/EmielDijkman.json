@@ -1,0 +1,52 @@
+{
+  "Npcs": [
+    "ALPG"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "work": {
+      "Text": "Do you have work for a courier?",
+      "Goto": "work",
+      "If": [
+        "!authored Mission:6A507701 started"
+      ]
+    },
+    "replace": {
+      "Text": "I lost the parcel.",
+      "Goto": "replace",
+      "If": [
+        "authored Mission:6A507701 active",
+        "!holds 7FOD"
+      ]
+    }
+  },
+  "Lines": {
+    "optional_wait": {
+      "Text": "Check your inventory and journal. We can try again when you are ready.",
+      "Replies": []
+    },
+    "welcome": {
+      "Text": "Hello. Are you heading back to the market?",
+      "Replies": [
+        "work",
+        "replace"
+      ]
+    },
+    "work": {
+      "Text": "{interaction arete-optional-food-accept}Take this box of food to Logistics Manager Fausto.",
+      "Replies": [],
+      "Fail": "optional_wait"
+    },
+    "replace": {
+      "Text": "{interaction arete-optional-food-replace}Here is a fresh box. Fausto is still expecting it.",
+      "Replies": [],
+      "Fail": "optional_wait"
+    }
+  },
+  "Trades": {}
+}

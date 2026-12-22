@@ -1,0 +1,30 @@
+{
+  "Npcs": [
+    "TPIB"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "where": {
+      "Text": "How do I get back to the landing?",
+      "Goto": "where"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I handle dispatch for the shuttle. If you are headed to ICC, the desk at the Holo Deck tower handles deliveries.",
+      "Replies": [
+        "where"
+      ]
+    },
+    "where": {
+      "Text": "Use the marked exit at the front of the shuttle. It takes you back to Arete Landing.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

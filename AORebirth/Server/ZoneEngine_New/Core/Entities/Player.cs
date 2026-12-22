@@ -1987,7 +1987,9 @@ namespace ZoneEngine_New.Core.Entities
             TickSelfTermination();
             SuppressionGas.Update(this, DateTime.UtcNow);
             if (QuestLog?.Quests.Values.Any(quest => quest.IsRewardPending
-                || quest.IsActive && quest.NpcObjectiveCommitPending) == true)
+                || quest.IsActive && quest.NpcObjectiveCommitPending
+                || quest.IsActive && quest.Template.RetireItemOnExpiry != null
+                    && quest.ExpiresAtUtc <= DateTime.UtcNow) == true)
                 Playfield?.GetService<Quests.IGeneratedMissionLifecycleModule>()?.RetryPendingRewards(this);
             if (!_respawnPending)
                 return;
@@ -3153,7 +3155,11 @@ namespace ZoneEngine_New.Core.Entities
         {
             // Equip quests (Install the implant). Social clothing is cosmetic and does not count.
             if (slot.Page != IdentityType.SocialPage && Inventory.TryGetItem(slot.Page, slot.Placement, out Item worn))
+            {
                 Playfield?.GetService<Quests.QuestService>()?.OnItemEquipped(this, worn);
+                if (slot.Page == IdentityType.ImplantPage)
+                    Playfield?.GetService<Missions.AuthoredQuestService>()?.OnItemEquipped(this, worn);
+            }
 
             if (slot.Page != IdentityType.WeaponPage)
                 return;

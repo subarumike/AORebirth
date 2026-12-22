@@ -1664,6 +1664,10 @@ namespace ZoneEngine_New.Core.Trade
                 return;
             }
 
+            // A replacement may have been issued in this conversation. Park only a durable row.
+            if (session.UsesAuthoredTurnIn && !item.IsPersisted)
+                _flush.HardFlush(player);
+
             // No-drop items are allowed: the NPC only consumes them, they never reach another player.
             string? refusal = InventoryMoveService.IsBagItem(item)
                 || (session.UsesAuthoredTurnIn && (!item.IsPersisted || item.InstanceId <= 0 || item.StackCount != 1))
@@ -1790,12 +1794,12 @@ namespace ZoneEngine_New.Core.Trade
         }
 
         internal bool TryCommitAuthoredKnubotItems(Player player, NpcCharacter npc,
-            Func<IReadOnlyList<Item>, Action, bool> commit)
+            Func<IReadOnlyList<Item>, Action, bool> commit, bool allowCreditOnly = false)
         {
             if (!TryGetKnubot(player, npc, out TradeSession session) || !session.UsesAuthoredTurnIn)
                 return false;
             Item[] items = session.InitiatorOffer.Items.OrderBy(entry => entry.Key).Select(entry => entry.Value).ToArray();
-            if (items.Length == 0 || items.Any(item => !item.Locked))
+            if ((items.Length == 0 && !allowCreditOnly) || items.Any(item => !item.Locked))
                 return false;
 
             session.Committing = true;

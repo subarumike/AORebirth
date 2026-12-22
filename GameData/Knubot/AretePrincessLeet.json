@@ -1,0 +1,60 @@
+{
+  "Npcs": [
+    "CMVE"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "gifts": {
+      "Text": "I have flowers and chocolates for you.",
+      "Goto": "gifts",
+      "If": [
+        "HasQuest A7K3"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "Have you come all the way from the market?",
+      "Replies": [
+        "gifts"
+      ]
+    },
+    "gifts": {
+      "Text": "{opentrade}May I see both gifts?",
+      "Replies": []
+    },
+    "thanks": {
+      "Text": "These were worth the trip. Take this biomesh with you.",
+      "Replies": []
+    },
+    "missing": {
+      "Text": "Please bring both the flowers and the chocolates.",
+      "Replies": []
+    }
+  },
+  "Trades": {
+    "both": {
+      "If": [
+        "HasQuest A7K3"
+      ],
+      "Items": [
+        {
+          "Hash": "TIDR",
+          "Count": 1
+        },
+        {
+          "Hash": "RHBA",
+          "Count": 1
+        }
+      ],
+      "Goto": "thanks",
+      "CompletesQuest": "A7K3"
+    }
+  },
+  "TradeRefused": "missing"
+}

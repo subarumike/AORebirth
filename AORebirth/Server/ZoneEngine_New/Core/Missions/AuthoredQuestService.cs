@@ -8,6 +8,7 @@ using AORebirth.Interfaces.Persistence.Missions;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine.Core.Missions;
+using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Helpers;
@@ -45,24 +46,119 @@ public sealed partial class AuthoredQuestService
         if (timed != null) return TryUseTimedItem(player, slot, item, timed);
         // NPC and prop interactions require their bound owner route; carrying an item is not authority to turn it in.
         var action = Content.Actions.FirstOrDefault(x => x.Value.DirectItemUse && x.Value.ItemIds.Any(id => id == item.LowId || id == item.HighId));
-        return action.Key != null && TryExecuteAction(player, action.Key, slot, item);
+        // Direct grants bypass the queued item-use path, but the actual container still owns
+        // its ToUse program (including profession). Never consume an ineligible container.
+        return action.Key != null
+            && item.Definition.MeetsActionRequirements(stat => player.Stats.Get(stat), ActionType.ToUse,
+                ItemTemplate.WithActionTarget(requirement => ResolveUseRequirement(player, action.Value, requirement), player, player))
+            && TryExecuteAction(player, action.Key, slot, item);
+    }
+
+    static bool? ResolveUseRequirement(Player player, InteractionAction action, ItemRequirement requirement)
+    {
+        // The packed quest hash on a native item can refer to an authored assignment.
+        // Its corresponding active state is checked under the same transaction as the item use.
+        return (Operator)requirement.Operator == Operator.HasActiveQuest && action.NativeQuestRequirements.ContainsKey(requirement.Value)
+            ? true : player.ResolvePerkRequirement(requirement);
     }
 
     public bool TryExecuteAction(Player player, string key, Identity slot = default, Item? item = null, Action? acknowledge = null)
     {
         if (Content.TimedTurnIns.FirstOrDefault(x => x.Key == key) is { } timed)
             return item != null && TryTurnInTimedItem(player, slot, item, acknowledge ?? (() => { }), timed);
-        if (!Content.Actions.TryGetValue(key, out var action)) return false;
+        return Content.Actions.TryGetValue(key, out var action)
+            && ExecuteAction(player, key, action, slot, item, acknowledge);
+    }
+
+    DaoState? State(Player player, string quest)
+        => _dao.GetMission(new(player.Identity.Instance, quest))?.State;
+
+    internal bool TryReadState(Player player, string quest, out DaoState? state)
+    {
+        state = null;
+        if (!IsCurrent(player)) return false;
+        try
+        {
+            state = State(player, quest);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            _logger.Error(exception, "Authored quest state could not be read.");
+            return false;
+        }
+    }
+
+    internal bool CanUseConversationAction(Player player, string key)
+    {
+        if (!IsCurrent(player) || !Content.Actions.TryGetValue(key, out var action)
+            || action.DirectItemUse || action.CreditTrade || action.Consume || action.ItemIds.Length != 0)
+            return false;
+        try { return Conditions(player, action, quest => State(player, quest)); }
+        catch (Exception exception)
+        {
+            _logger.Error(exception, "Authored interaction prerequisites could not be read.");
+            return false;
+        }
+    }
+
+    internal bool TryTradeAction(Player player, string key, IReadOnlyList<Item> items, int credits, Action accepted)
+    {
+        if (!Content.Actions.TryGetValue(key, out var action) || action.DirectItemUse)
+            return false;
+        if (action.CreditTrade)
+            return credits > 0 && items.Count == 0
+                && ExecuteAction(player, key, action, Identity.None, null, accepted, debit: credits);
+        if (credits != 0 || !action.Consume
+            || action.ItemIds.Length == 0 || items.Count != (action.TradeRequiresAllItems ? action.ItemIds.Length : 1)
+            || !items.All(item => action.ItemIds.Any(id => MatchesTemplate(item, id)))
+            || action.TradeRequiresAllItems && !action.ItemIds.All(id => items.Count(item => MatchesTemplate(item, id)) == 1))
+            return false;
+        return ExecuteAction(player, key, action, Identity.None, items[0], accepted, parked: items);
+    }
+
+    internal void OnItemAssembled(Player player, Item result)
+    {
+        foreach (var (key, action) in Content.Actions)
+            if (action.AssemblyResult is int id && MatchesTemplate(result, id)
+                && CanUseConversationAction(player, key))
+                ExecuteAction(player, key, action, Identity.None, null, null);
+    }
+
+    internal void OnItemEquipped(Player player, Item item)
+    {
+        foreach (var (key, action) in Content.Actions)
+            if (action.EquippedItems.Any(id => MatchesTemplate(item, id))
+                && CanUseConversationAction(player, key))
+                ExecuteAction(player, key, action, Identity.None, null, null);
+    }
+
+    static bool MatchesTemplate(Item item, int id) => item.LowId == id || item.HighId == id;
+
+    bool ExecuteAction(Player player, string key, InteractionAction action, Identity slot, Item? item,
+        Action? acknowledge, IReadOnlyList<Item>? parked = null, int debit = 0)
+    {
         return Mutate(player, null, tx =>
         {
-            if (!Conditions(player, action, tx)) throw new InvalidOperationException("Interaction conditions are not satisfied.");
+            DaoState? StateInTransaction(string quest) => tx.GetMission(new(player.Identity.Instance, quest))?.State;
+            if (!Conditions(player, action, StateInTransaction) || action.CreditTrade != (debit > 0)
+                || debit > player.Stats.GetOrZero(CharacterStat.Cash, StatDetail.Base))
+                throw new InvalidOperationException("Interaction conditions are not satisfied.");
             if (action.ItemIds.Length != 0)
             {
                 if (item == null || !action.ItemIds.Any(id => id == item.LowId || id == item.HighId)) throw new InvalidOperationException("Wrong source item.");
-                RequireSource(player, slot, item);
+                if (parked != null)
+                {
+                    if (parked.Any(offered => !offered.Locked || !offered.IsPersisted || offered.InstanceId <= 0
+                        || offered.StackCount != 1 || InventoryMoveService.IsBagItem(offered)))
+                        throw new InvalidOperationException("The offered item is not eligible for retirement.");
+                }
+                else RequireSource(player, slot, item);
             }
-            var actions = new[] { action }.Concat(action.OptionalActions.Select(x => Content.Actions[x]).Where(x => Conditions(player, x, tx))).ToArray();
-            var grantPairs = actions.SelectMany(x => x.Grants).Select(x => (Definition: x, Item: CreateItem(x.ItemId, x.Quality))).ToArray();
+            var actions = new[] { action }.Concat(action.OptionalActions.Select(x => Content.Actions[x]).Where(x => Conditions(player, x, StateInTransaction))).ToArray();
+            var grantPairs = actions.SelectMany(x => x.Grants)
+                .Where(x => x.SkipIfNanoKnown is not int nano || !player.UploadedNanoIds.Contains(nano))
+                .Select(x => (Definition: x, Item: CreateItem(x.ItemId, x.Quality, x.HighId))).ToArray();
             // Unique is always honoured (HonorUnique no longer opts out): a held Unique, or a second copy in this grant, is left out.
             var granted = new List<(ItemGrant Definition, Item Item)>();
             foreach (var pair in grantPairs)
@@ -76,16 +172,54 @@ public sealed partial class AuthoredQuestService
                 granted.Add(pair);
             }
             var plan = Plan(player, granted.Select(x => x.Item).ToArray());
-            var stats = new List<MissionStatValueData>();
-            foreach (var entry in actions)
+            var stats = new Dictionary<CharacterStat, MissionStatValueData>();
+            var earnedXp = new List<int>();
+            DirectXpRewardPlan? experience = null;
+            var progression = Content.RequireObjectiveToAdvance.TryGetValue(key, out var required)
+                && StateInTransaction(required) != DaoState.Active ? actions.Skip(1).ToArray() : actions;
+            foreach (var entry in progression)
             {
                 foreach (var completion in entry.Complete) CompleteIfPresent(tx, completion.Quest,
                     completion.Objective, completion.Observation, completion.Event);
                 foreach (var quest in entry.Accept) Accept(tx, quest);
-                if (entry.StatReward is { } reward) stats.AddRange(ApplyStatReward(tx, player, reward.Quest, reward.Key, reward.Xp, reward.Cash,
-                    string.IsNullOrWhiteSpace(reward.EffectReference) ? "content-action:" + reward.Quest + ":" + reward.Key : reward.EffectReference, _now().Ticks));
+                if (entry.StatReward is not { } reward)
+                    continue;
+
+                DirectXpRewardPlan? candidate = null;
+                if (reward.Xp > 0)
+                {
+                    if (player.SaveState.ProgressionPending || player.SaveState.WorldKillXpDraining)
+                        throw new InvalidOperationException("Progression is settling another award.");
+                    earnedXp.Add(reward.Xp);
+                    candidate = DirectXpRewardPlan.CreateAuthoredRewards(player, earnedXp);
+                }
+                var result = ApplyStatReward(tx, player, reward, ReferenceEquals(entry, action) ? debit : 0,
+                    _now().Ticks, stats, candidate);
+                if (result.Status == MissionAtomicRewardStatus.AlreadyApplied)
+                {
+                    if (candidate != null)
+                        earnedXp.RemoveAt(earnedXp.Count - 1);
+                    continue;
+                }
+                foreach (var value in result.StatValues)
+                {
+                    var stat = (CharacterStat)value.StatId;
+                    if (candidate?.Stats.ContainsKey(stat) != true && !(candidate != null && stat == CharacterStat.XP))
+                        stats[stat] = value;
+                }
+                experience = candidate ?? experience;
             }
-            if (action.Consume) ApplyRows(tx, plan, player, slot, item!);
+            experience?.SaveComposite(tx);
+            if (parked != null)
+            {
+                if (tx is not IMissionInventoryMutationTransaction inventory)
+                    throw new InvalidOperationException("Mission DAO lacks atomic item effects.");
+                var parking = new Identity { Type = IdentityType.OverflowWindow, Instance = player.Identity.Instance };
+                foreach (Item offered in parked)
+                    inventory.RetireNpcTradeOffer(ToMissionItem(offered.ToRecord(parking, offered.InstanceId, offered.StackCount)));
+                inventory.ApplyInventoryMutation(plan.Rows.Select(ToMissionItem).ToArray(), []);
+            }
+            else if (action.Consume) ApplyRows(tx, plan, player, slot, item!);
             else
             {
                 if (tx is not IMissionInventoryMutationTransaction inventory) throw new InvalidOperationException("Mission DAO lacks atomic item effects.");
@@ -97,7 +231,7 @@ public sealed partial class AuthoredQuestService
                 var notifications = grantPairs.Where(x => granted.Any(y => ReferenceEquals(y.Item, x.Item)) || x.Definition.NotifyIfCarried).ToArray();
                 if (action.AcknowledgementBeforeConsumption) acknowledge?.Invoke();
                 foreach (var grant in notifications.Where(x => x.Definition.PublishBeforeConsumption)) SendOverflowGrant(player, grant.Item);
-                if (action.Consume)
+                if (action.Consume && parked == null)
                 {
                     if (action.UseProjection) PublishConsumption(player, slot, item!);
                     else { player.Inventory.Inventory.Content.Remove(slot.Instance); player.Session?.Send(new CharacterActionMessage { Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = slot }); }
@@ -105,13 +239,14 @@ public sealed partial class AuthoredQuestService
                         Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Destroyed));
                 }
                 if (!action.AcknowledgementBeforeConsumption) acknowledge?.Invoke();
-                PublishStats(player, stats);
+                PublishStats(player, stats.Values);
+                experience?.PublishAfterCommit(player);
                 foreach (var entry in actions)
                     if (!string.IsNullOrEmpty(entry.Feedback)) player.Session?.Send(new FormatFeedbackMessage { Identity = player.Identity, Unknown = 1, Unknown1 = 0, FormattedMessage = entry.Feedback });
                 foreach (var grant in notifications.Where(x => !x.Definition.PublishBeforeConsumption)) SendOverflowGrant(player, grant.Item);
                 // Grants that did not fit went to overflow; keep it to its capacity now the client has them.
                 OverflowGrants.Trim(player);
-                foreach (var entry in actions)
+                foreach (var entry in progression)
                 {
                     if (entry.FeedbackMessage != 0) player.Session?.Send(new FeedbackMessage { Identity = player.Identity, Unknown = 1, Unknown1 = 0, CategoryId = entry.FeedbackCategory, MessageId = entry.FeedbackMessage });
                     foreach (var quest in entry.DeleteJournals) AuthoredQuestJournal.Delete(player, quest, Content);
@@ -121,12 +256,16 @@ public sealed partial class AuthoredQuestService
         });
     }
 
-    bool Conditions(Player player, InteractionAction action, IMissionDaoTransaction tx)
+    bool Conditions(Player player, InteractionAction action, Func<string, DaoState?> state)
     {
-        bool Matches(MissionCondition c) => c.States.Contains(tx.GetMission(new(player.Identity.Instance, c.Quest))?.State.ToString(), StringComparer.Ordinal);
+        bool Matches(MissionCondition c) => c.States.Contains(state(c.Quest)?.ToString(), StringComparer.Ordinal);
         return (action.Playfields.Length == 0 || action.Playfields.Contains(player.Playfield!.Identity.Instance))
             && action.RequireMissions.All(Matches) && !action.RejectMissions.Any(Matches)
             && !action.RejectCarried.Any(x => HasCarried(player, x))
+            && (action.StatReward?.MissionBit is not int bit || !Quests.MissionBits.Has(player.Stats, bit))
+            && action.RequiredNanos.All(player.UploadedNanoIds.Contains)
+            && (action.EquippedItems.Length == 0 || player.Inventory.Implant.Content.Values
+                .Any(item => action.EquippedItems.Any(id => MatchesTemplate(item, id))))
             && (action.AnyMissions.Length + action.AnyCarried.Length == 0 || action.AnyMissions.Any(Matches) || action.AnyCarried.Any(x => HasCarried(player, x)));
     }
 
@@ -176,13 +315,14 @@ public sealed partial class AuthoredQuestService
             throw new InvalidOperationException("Authored use requires the exact durable owned main-inventory instance.");
     }
 
-    Item CreateItem(int id, int quality)
+    Item CreateItem(int id, int quality, int? high = null)
     {
         _templates.Require(id);
-        return _items.Create(id, id, quality, ItemSource.Other, 1, _ids.Allocate());
+        if (high is int endpoint) _templates.Require(endpoint);
+        return _items.Create(id, high ?? id, quality, ItemSource.Other, 1, _ids.Allocate());
     }
 
-    static bool HasCarried(Player player, int templateId) => player.Inventory.Inventory.Content.Values.Concat(player.Inventory.Overflow.Content.Values)
+    static bool HasCarried(Player player, int templateId) => player.Inventory.EnumerateHeldItems()
         .Any(item => item.LowId == templateId || item.HighId == templateId);
 
     static InventoryGrantPlan Plan(Player player, IReadOnlyList<Item> grants)
@@ -218,25 +358,44 @@ public sealed partial class AuthoredQuestService
         AuthoredMissionProgression.Complete(tx, definition, objective, observationKey, eventType, string.Empty, string.Empty, _now().Ticks);
     }
 
-    static IList<MissionStatValueData> ApplyStatReward(IMissionDaoTransaction tx, Player player, string quest, string rewardKey, int xp, int cash, string evidence, long now)
+    static MissionAtomicStatRewardResultData ApplyStatReward(IMissionDaoTransaction tx, Player player, StatReward reward,
+        int debit, long now, IReadOnlyDictionary<CharacterStat, MissionStatValueData> earlier, DirectXpRewardPlan? xp)
     {
-        // Use the owner-gated live values, not potentially older snapshot rows. The accepted
-        // AddClamped arithmetic is unchanged; its final values join the same ledger transaction.
-        var mutations = new[] { (StatIds.cash, cash), (StatIds.xp, xp), (StatIds.unsavedxp, xp), (StatIds.lastxp, xp) }
-            .Select(value => new MissionStatMutationData { StatIdentityType = (int)player.Identity.Type, StatId = (int)value.Item1,
-                Kind = AORebirth.Interfaces.Persistence.Missions.MissionStatMutationKind.Set,
-                Value = value.Item1 == StatIds.lastxp ? value.Item2 : Math.Min(uint.MaxValue,
-                    (long)unchecked((uint)player.Stats.GetOrZero((CharacterStat)value.Item1, StatDetail.Base)) + value.Item2),
-                MinimumValue = 0, MaximumValue = uint.MaxValue }).ToArray();
-        var result = tx.TryApplyCharacterStatReward(new(new(player.Identity.Instance, quest), rewardKey), "character-stats", mutations, evidence, now);
+        var values = new Dictionary<CharacterStat, int>();
+        if (reward.Cash != 0 || debit != 0 || reward.MissionBit == null && xp == null)
+            values[CharacterStat.Cash] = CashLimit.Clamp((long)Current(CharacterStat.Cash) + reward.Cash - debit);
+        if (xp != null)
+        {
+            foreach (var row in xp.Mutation.Stats)
+                values[(CharacterStat)row.StatId] = checked((int)row.StatValue);
+            // XP-off still settles an idempotent ledger stage without altering the experience projection.
+            if (values.Count == 0)
+                values[CharacterStat.XP] = xp.ExperienceAfter;
+        }
+        if (reward.MissionBit is int bit)
+        {
+            var (stat, mask) = Quests.MissionBits.Locate(bit);
+            values[stat] = Current(stat) | mask;
+        }
+
+        int Current(CharacterStat stat) => earlier.TryGetValue(stat, out var value)
+            ? checked((int)value.Value) : player.Stats.GetOrZero(stat, StatDetail.Base);
+
+        var mutations = values.Select(value => new MissionStatMutationData { StatIdentityType = (int)player.Identity.Type,
+            StatId = (int)value.Key, Kind = MissionStatMutationKind.Set, Value = value.Value,
+            MinimumValue = int.MinValue, MaximumValue = int.MaxValue }).ToArray();
+        string evidence = string.IsNullOrWhiteSpace(reward.EffectReference)
+            ? $"content-action:{reward.Quest}:{reward.Key}" : reward.EffectReference;
+        var result = tx.TryApplyCharacterStatReward(new(new(player.Identity.Instance, reward.Quest), reward.Key),
+            "character-stats", mutations, evidence, now);
         if (result.Status is not (AORebirth.Interfaces.Persistence.Missions.MissionAtomicRewardStatus.Applied
             or AORebirth.Interfaces.Persistence.Missions.MissionAtomicRewardStatus.AlreadyApplied)) throw new InvalidOperationException(result.Message);
-        return result.StatValues;
+        return result;
     }
 
     static void PublishStats(Player player, IEnumerable<MissionStatValueData> stats)
     {
-        foreach (var stat in stats) player.Stats.Set((CharacterStat)stat.StatId, unchecked((int)(uint)Math.Clamp(stat.Value, 0, uint.MaxValue)), StatDetail.Base, dirty: true);
+        foreach (var stat in stats) player.Stats.Set((CharacterStat)stat.StatId, checked((int)stat.Value), StatDetail.Base, dirty: true);
         player.FlushDirtyStats();
     }
 

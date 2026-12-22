@@ -62,6 +62,17 @@ public sealed class DirectXpRewardPlan
             ShadowEligible: true, FactionScaling: unit == ProgressionRewardUnit.ShadowKnowledge ? true : null,
             Uncapped: true, SideBonus: false));
 
+    internal static DirectXpRewardPlan CreateAuthoredRewards(Player player, IReadOnlyList<int> rewards)
+    {
+        var owner = player.Playfield ?? throw new InvalidOperationException("Progression requires its current playfield owner.");
+        var data = owner.GetRequiredService<IGameData>();
+        bool shadowlands = PlayfieldEntryFlags.ExpansionPlayfield(owner.MetaData) == 1;
+        var grants = rewards.Select(amount => new ProgressionReward(amount, XpSource.Quest,
+            ProgressionRewardUnit.Experience, Shadowlands: shadowlands,
+            Uncapped: true, SideBonus: false, NormalizeLegacyProgress: true)).ToArray();
+        return new(player, rewards[^1], player.PlanProgressionRewards(grants, data, owner.GetService<GameplaySettings>()));
+    }
+
     static DirectXpRewardPlan Plan(Player player, int reward, ProgressionReward input)
     {
         ArgumentNullException.ThrowIfNull(player);

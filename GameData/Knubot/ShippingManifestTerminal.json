@@ -1,0 +1,50 @@
+{
+  "Npcs": [
+    "SPMF"
+  ],
+  "Openers": [
+    {
+      "Say": "access",
+      "If": [
+        "authored Mission:555BE9FA active"
+      ]
+    },
+    {
+      "Say": "done",
+      "If": [
+        "authored Mission:555BE9FA done"
+      ]
+    },
+    {
+      "Say": "locked"
+    }
+  ],
+  "Replies": {
+    "tool": {
+      "Text": "Use my Hacker Tool.",
+      "Goto": "apply",
+      "If": [
+        "authored Mission:555BE9FA active",
+        "has ARDSEK"
+      ]
+    }
+  },
+  "Lines": {
+    "locked": {
+      "Text": "Manifest access is restricted."
+    },
+    "access": {
+      "Text": "Cargo manifest access denied.",
+      "Replies": [
+        "tool"
+      ]
+    },
+    "apply": {
+      "Text": "{interaction manifest-cargo}Manifest checked. Return to Vernon with your identification chip.",
+      "Fail": "access"
+    },
+    "done": {
+      "Text": "Manifest check complete. No further cargo action is required."
+    }
+  }
+}

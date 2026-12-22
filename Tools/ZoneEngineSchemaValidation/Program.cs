@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using AORebirth.Core.GameData;
 using AORebirth.Database.Migrations;
 using AORebirth.Database.Schema;
 using MySqlConnector;
@@ -68,7 +69,8 @@ try
 {
 #if !LOGIN_CHARACTER_CREATION_TESTS
     if (connectedBackpack || connectedTradeskills || connectedEncounters || connectedArete)
-        ConnectedAcceptanceSmoke.VerifyOwnedEnginePaths(args[2], args[4], args[6], useValidationZone: connectedArete);
+        ConnectedAcceptanceSmoke.VerifyOwnedEnginePaths(args[2], args[4], args[6],
+            useValidationZone: connectedArete && GameDataPaths.ResolveOverrideRoot() != null);
 #if !MISSION_CHEST_CONNECTED_TESTS
     if (connectedEncounters)
         throw new FixtureFailure("connected-encounters-requires-the-focused-connected-build");
@@ -669,16 +671,9 @@ sealed class DisposableSchemaDatabase : IDisposable
         RequireDockerId(containerId);
         created = true;
         File.Delete(environment);
-        string mapping = Docker("port", name, "3306/tcp").Trim();
-        if (!mapping.StartsWith("127.0.0.1:", StringComparison.Ordinal) || !uint.TryParse(mapping[10..], out uint port)) throw new FixtureFailure("unexpected-docker-port-binding");
+        uint port = MappedMysqlPort();
         ConnectionString = new MySqlConnectionStringBuilder { Server = "127.0.0.1", Port = port, Database = DatabaseName, UserID = "zone_schema_fixture", Password = password, SslMode = MySqlSslMode.Disabled, AllowPublicKeyRetrieval = true, ConnectionTimeout = 2, AllowUserVariables = true }.ConnectionString;
-        bool ready = false;
-        for (int attempt = 0; attempt < 60; attempt++)
-        {
-            try { using var connection = Open(); ready = true; break; }
-            catch (MySqlException) { Thread.Sleep(1000); }
-        }
-        if (!ready) throw new FixtureFailure("disposable-mysql-timeout");
+        WaitForMysql();
         // Config is an isolated copy of nonsecret runtime defaults; endpoints are loopback-only.
         int[] ports = AvailablePorts(3, (int)port);
         ZonePort = ports[0];
@@ -687,6 +682,42 @@ sealed class DisposableSchemaDatabase : IDisposable
         File.WriteAllText(ConfigPath, "<?xml version=\"1.0\"?><Config><SQLType>MySql</SQLType><MysqlConnection>REPLACE_WITH_DISPOSABLE_RUNTIME_SECRET</MysqlConnection><ListenIP>127.0.0.1</ListenIP><ChatIP>127.0.0.1</ChatIP><ISCommLocalIP>127.0.0.1</ISCommLocalIP><ZoneIP>127.0.0.1</ZoneIP><ZonePort>" + ZonePort.ToString(CultureInfo.InvariantCulture) + "</ZonePort><LoginPort>17500</LoginPort><CommPort>" + communicationPort.ToString(CultureInfo.InvariantCulture) + "</CommPort><ChatPort>17512</ChatPort><DefaultPlayfield>4582</DefaultPlayfield></Config>");
     }
     public MySqlConnection Open() { var connection = new MySqlConnection(ConnectionString); connection.Open(); return connection; }
+
+    // Used only after the owned engines and their live database connections have been stopped.
+    public void RestartOwnedMysql()
+    {
+        if (!created || Docker("inspect", "--format", "{{index .Config.Labels \"org.aorebirth.purpose\"}}", containerId).Trim()
+                != "zone-schema-disposable")
+            throw new FixtureFailure("disposable-restart-ownership-mismatch");
+        string startedAt = Docker("inspect", "--format", "{{.State.StartedAt}}", containerId).Trim();
+        Docker("restart", "--time", "15", containerId);
+        string restartedAt = Docker("inspect", "--format", "{{.State.StartedAt}}", containerId).Trim();
+        if (string.IsNullOrWhiteSpace(restartedAt) || restartedAt == startedAt)
+            throw new FixtureFailure("disposable-restart-process-identity");
+        // Docker can allocate a new host port on restart for an ephemeral loopback mapping.
+        var connection = new MySqlConnectionStringBuilder(ConnectionString) { Port = MappedMysqlPort() };
+        ConnectionString = connection.ConnectionString;
+        WaitForMysql();
+        Console.WriteLine($"DISPOSABLE_MYSQL_RESTART=PASS PREVIOUS_START={startedAt} NEW_START={restartedAt}");
+    }
+
+    uint MappedMysqlPort()
+    {
+        string mapping = Docker("port", containerId, "3306/tcp").Trim();
+        if (!mapping.StartsWith("127.0.0.1:", StringComparison.Ordinal) || !uint.TryParse(mapping[10..], out uint port))
+            throw new FixtureFailure("unexpected-docker-port-binding");
+        return port;
+    }
+
+    void WaitForMysql()
+    {
+        for (int attempt = 0; attempt < 60; attempt++)
+        {
+            try { using var connection = Open(); return; }
+            catch (MySqlException) { Thread.Sleep(1000); }
+        }
+        throw new FixtureFailure("disposable-mysql-timeout");
+    }
 
     public void ConfigureOwnedWorld(bool multiplayer = false)
     {

@@ -5,6 +5,36 @@
   ],
   "Openers": [
     {
+      "Say": "arete_member",
+      "Requirements": [
+        {
+          "Stat": "PlayfieldProxy",
+          "Operator": "EqualTo",
+          "Value": 6553
+        },
+        {
+          "Stat": "Side",
+          "Operator": "EqualTo",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Say": "arete_visitor",
+      "Requirements": [
+        {
+          "Stat": "PlayfieldProxy",
+          "Operator": "EqualTo",
+          "Value": 6553
+        },
+        {
+          "Stat": "Side",
+          "Operator": "Unequal",
+          "Value": 1
+        }
+      ]
+    },
+    {
       "Say": "hello"
     }
   ],
@@ -27,7 +57,14 @@
     },
     "no_armor": {
       "Text": "I don't have any Newcomer's Armor yet.",
-      "Goto": "get_armor"
+      "Goto": "get_armor",
+      "Requirements": [
+        {
+          "Stat": "PlayfieldProxy",
+          "Operator": "Unequal",
+          "Value": 6553
+        }
+      ]
     },
     "appreciate": {
       "Text": "Appreciate the help, thanks a lot.",
@@ -36,6 +73,17 @@
     "sounds_great": {
       "Text": "Sounds great! I'll be back a little bit later.",
       "Goto": "wonderful"
+    },
+    "arete_no_armor": {
+      "Text": "I don't have any Newcomer's Armor yet.",
+      "Goto": "arete_get_armor",
+      "Requirements": [
+        {
+          "Stat": "PlayfieldProxy",
+          "Operator": "EqualTo",
+          "Value": 6553
+        }
+      ]
     }
   },
   "Lines": {
@@ -61,6 +109,7 @@
       ],
       "Replies": [
         "got_armor",
+        "arete_no_armor",
         "no_armor",
         "no_thanks"
       ]
@@ -102,6 +151,28 @@
     },
     "fair_enough": {
       "Text": "Alright, fair enough."
+    },
+    "arete_member": {
+      "Text": "Welcome, Clan member. I carry equipment and armor upgrades for Arete recruits.",
+      "Replies": [
+        "upgrades",
+        "new_equipment",
+        "no_thanks"
+      ]
+    },
+    "arete_visitor": {
+      "Text": "Welcome to Arete. Anyone can browse. The Joint Clans Badge upgrades Newcomer armor for Clan members.",
+      "Replies": [
+        "upgrades",
+        "new_equipment",
+        "no_thanks"
+      ]
+    },
+    "arete_get_armor": {
+      "Text": "Talk to Sarah Greene at the market for Newcomer armor. Attach a Joint Clans Badge to each armor piece you want to upgrade.",
+      "Replies": [
+        "sounds_great"
+      ]
     }
   }
 }

@@ -72237,5 +72237,1102 @@
     "Reward": null,
     "Scope": "Solo",
     "Summary": "kill the target NPC"
+  },
+  {
+    "Hash": "B18C",
+    "Name": "Terminate 5 Malfunctioning Cleaning Robots",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "KillMultiple",
+    "Flags": "NoDelete",
+    "QasInstance": 0,
+    "Description": "Terminate 5 Malfunctioning Cleaning Robots<BR><BR>Rex needs help cleaning up the landing site.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Kill 5 Malfunctioning Cleaning Robots.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "MLCE",
+      "Count": 5
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3611,
+        0,
+        785
+      ]
+    },
+    "NextStep": "B18D"
+  },
+  {
+    "Hash": "B18D",
+    "Name": "Open the Cargo Box",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "ReturnToQuestGiver",
+    "Flags": "NoDelete",
+    "QasInstance": 105103,
+    "Description": "Open the Cargo Box<BR><BR>Rex Larsson considers himself too lazy to clean up his cleaning business. Since you need his help, he wanted a favor in return. You have to terminate 5 of his Malfunctioning Cleaning Robots then open the Cargo Box with brand new cleaning robots and set them to work.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Use (Right Click) the Cargo Box to open it.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "WorldItem": "CABX",
+      "Interaction": "UseWorld"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3621,
+        0,
+        782
+      ]
+    },
+    "LinkHash": "DHGN",
+    "PreviousStep": "B18C",
+    "NextStep": "B18E"
+  },
+  {
+    "Hash": "B18E",
+    "Name": "Return to Rex Larsson",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "TalkTo",
+    "Flags": "NoDelete",
+    "QasInstance": 105104,
+    "Description": "Return to Rex Larsson<BR><BR>Return to Rex Larsson to inform him of the great cleaning success.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Talk to Rex Larsson.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "RELS"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3621,
+        0,
+        790
+      ]
+    },
+    "LinkHash": "3YL9",
+    "Reward": {
+      "Hash": "5UFZ",
+      "Credits": 1040,
+      "Xp": 1281
+    },
+    "PreviousStep": "B18D",
+    "NextStep": "B18F"
+  },
+  {
+    "Hash": "B18F",
+    "Name": "Talk to Marcus Stone",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "ReturnToQuestGiver",
+    "Flags": "NoDelete",
+    "QasInstance": 105040,
+    "Description": "Talk to Marcus Stone<BR><BR><font color=\"#63ad63\">Identity Crisis:</font><BR>In order to leave Arete Landing and become a citizen of Rubi-Ka, you need an identity. Your mission is to create a fake ID Card to you can leave this place..<BR><BR>Rex Larsson told you to spreak with Marcus Stone, an overseer for arriving cargo in the area, might be able to aid in getting your license issue settled.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Talk to Marcus Stone.</font>",
+    "Objective": {
+      "Playfield": 6553
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3638,
+        0,
+        830
+      ]
+    },
+    "LinkHash": "HDOG",
+    "PreviousStep": "B18E",
+    "NextStep": "B194"
+  },
+  {
+    "Hash": "B194",
+    "Name": "Extinguish the Gas Fire",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "ReturnToQuestGiver",
+    "Flags": "NoDelete",
+    "QasInstance": 104939,
+    "Description": "Extinguish the Gas Fire<BR><BR>Marcus Stone mentioned that he may be able to assist you with your lack of identity on Rubi-Ka, but at a price. A recent accident on one of his landing pads has left cargo damaged and people injured. Bodies can heal while cargo cannot. Extinguish one of the Gas Fires that has errupted on the landing pad.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>(Left Click) the <a href='itemref://296780/296780/1'>Compact Fire Suppressant Container</a> in your inventory to lift it up, then Left Click the Gas Fire to apply the fire suppressant.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "SpecItem": "COFE",
+      "WorldItem": "FOJN",
+      "Interaction": "ItemOnWorld"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3604,
+        0,
+        833
+      ]
+    },
+    "LinkHash": "IB6V",
+    "StartItems": [
+      {
+        "Hash": "COFE",
+        "Quality": 1
+      }
+    ],
+    "PreviousStep": "B18F",
+    "NextStep": "B196"
+  },
+  {
+    "Hash": "B196",
+    "Name": "Return to Marcus",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "FindItem2",
+    "Flags": "NoDelete",
+    "QasInstance": 105037,
+    "Description": "Return to Marcus<BR><BR>After extinguishing one of the Gas Fires on Marcus' landing platform, he may be more willing to help you with your lack of identity.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Talk to Marcus Stone and hand him the <a href='itemref://296780/296780/1'>Compact Fire Suppressant Container</a>.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "SpecItem": "COFE",
+      "Npc": "MUSN"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3638,
+        0,
+        830
+      ]
+    },
+    "LinkHash": "C3K3",
+    "Reward": {
+      "Hash": "XX76",
+      "Credits": 1080,
+      "Xp": 1281
+    },
+    "PreviousStep": "B194",
+    "NextStep": "B197"
+  },
+  {
+    "Hash": "B197",
+    "Name": "Talk to Flint Novak",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "ReturnToQuestGiver",
+    "Flags": "NoDelete",
+    "QasInstance": 105041,
+    "Description": "Talk to Flint Novak<BR><BR><font color=\"#63ad63\">Identity Crisis:</font><BR>In order to leave Arete Landing and become a citizen of Rubi-Ka, you need an identity. Your mission is to create a fake ID Card to you can leave this place..<BR><BR>Marcus Stone told you to speak with Flint Novak, who oversees the local junkyard. He should be able to help with aquiring the parts for an ID card.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Talk to Flint Novak.</font>",
+    "Objective": {
+      "Playfield": 6553
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3598,
+        0,
+        862
+      ]
+    },
+    "LinkHash": "T34G",
+    "PreviousStep": "B196",
+    "NextStep": "B19B"
+  },
+  {
+    "Hash": "B19B",
+    "Name": "Find a Bio Analyzing Computer",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "KillMultiple",
+    "Flags": "NoDelete",
+    "QasInstance": 105042,
+    "Description": "Find a Bio Analyzing Computer<BR><BR>At the request of Flint Novak you must  find a Bio Analyzing Computer. You may find one of these computers by taking out the malfunctioning robots in the nearby junkyard.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Kill 7 Robots in the junkyard.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "MBIW",
+      "SpawnPoints": [
+        "PRC2@3544.7,5.3,865.3",
+        "JUCO@3550.1,5.5,855.6",
+        "JUCO@3578.6,5.5,862.7",
+        "JUCO@3576.0,5.5,873.4",
+        "JUCO@3553.8,5.5,877.7",
+        "JUCO@3555.4,5.5,862.2",
+        "JUCO@3561.2,5.5,871.4",
+        "JUCO@3538.9,5.5,878.1",
+        "JUCO@3562.4,9.0,889.9",
+        "JUCO@3586.8,5.5,862.5",
+        "JUCO@3575.2,5.5,886.1",
+        "JUCO@3589.0,5.5,884.7",
+        "JNME@3544.4,5.5,889.5",
+        "JNME@3542.7,8.2,890.5"
+      ],
+      "Count": 7,
+      "CounterName": "Junkyard Robots"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3554,
+        0,
+        874
+      ]
+    },
+    "LinkHash": "GGIV",
+    "Reward": {
+      "Hash": "N6MO",
+      "Credits": 0,
+      "Xp": 0
+    },
+    "PreviousStep": "B197",
+    "NextStep": "B19C"
+  },
+  {
+    "Hash": "B19C",
+    "Name": "Deliver the Bio Analyzing Computer to Alex Gibbs",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "FindItem2",
+    "Flags": "NoDelete",
+    "QasInstance": 105105,
+    "Description": "Deliver the Bio Analyzing Computer to Alex Gibbs<BR><BR>After killing a few junk robots you finally found a Bio Analyzing Computer. Flint Novak told you to give this to Alex Gibbs, a local roboticist.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Give the <a href='itemref://156020/156021/1'>Bio Analyzing Computer</a> to Alex Gibbs.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "SpecItem": "BIAN",
+      "Npc": "ALGI"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3520,
+        0,
+        856
+      ]
+    },
+    "LinkHash": "V9LK",
+    "Reward": {
+      "Hash": "58YD",
+      "Credits": 1120,
+      "Xp": 2229
+    },
+    "PreviousStep": "B19B",
+    "NextStep": "B19D"
+  },
+  {
+    "Hash": "B19D",
+    "Name": "Surveillance Uplink",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "ReturnToQuestGiver",
+    "Flags": "NoDelete",
+    "QasInstance": 104915,
+    "Description": "Surveillance Uplink<BR><BR>Alex Gibbs has provided you with a contraption that will be able to hook into the video feed one of Desmond Calitri's Surveillance Droids.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Target the Surveillance Droid and use (Right Click) the <a href='itemref://295800/295800/1'>Rebuilt HC-12 SecTec Monitor in your inventory.</a></font>",
+    "Objective": {
+      "Playfield": 6553,
+      "SpecItem": "REHC",
+      "Npc": "SRDO",
+      "Interaction": "UseOnSelectedNpc"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3563,
+        0,
+        824
+      ]
+    },
+    "LinkHash": "JK8P",
+    "StartItems": [
+      {
+        "Hash": "REHC",
+        "Quality": 1
+      }
+    ],
+    "PreviousStep": "B19C",
+    "NextStep": "B19E"
+  },
+  {
+    "Hash": "B19E",
+    "Name": "Plant a Bug",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "UseItemOnItem",
+    "Flags": "NoDelete",
+    "QasInstance": 104916,
+    "Description": "Plant a Bug<BR><BR>To further incriminate Desmond Calitri, a remote audio recording device is to be placed within his office.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Find a suitable location in Desmond Calitri's office to hide the bug. Pick up (Left Click) the <a href='itemref://295801/295801/1'>RC-P Audio Recording Device</a> in your inventory and drop it (Left Click) it in a suitable location.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "SpecItem": "RCAD",
+      "WorldItem": "PRHO",
+      "Interaction": "ItemOnWorld",
+      "Consume": true
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3612,
+        0,
+        815
+      ]
+    },
+    "LinkHash": "CD1Q",
+    "StartItems": [
+      {
+        "Hash": "RCAD",
+        "Quality": 1
+      }
+    ],
+    "PreviousStep": "B19D",
+    "NextStep": "B19F"
+  },
+  {
+    "Hash": "B19F",
+    "Name": "Deliver the Rebuilt HC-12 SecTec Monitor",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "FindItem2",
+    "Flags": "NoDelete",
+    "QasInstance": 104917,
+    "Description": "Deliver the Rebuilt HC-12 SecTec Monitor<BR><BR>With the Surveillance Droid feed uplink and a hidden audio recording device in Desmond Calitri's office, it is time to deliver this potential evidence to one of Alex's friend ICC Immigration Officer Bill.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Give the <a href='itemref://295800/295800/1'>Rebuilt HC-12 SecTec Monitor</a> to ICC Immigration Officer Bill.</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "SpecItem": "REHC",
+      "Npc": "ICIM"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3511,
+        0,
+        827
+      ]
+    },
+    "LinkHash": "PSPU",
+    "Reward": {
+      "Hash": "",
+      "Credits": 1160,
+      "Xp": 2569
+    },
+    "PreviousStep": "B19E",
+    "NextStep": "B1A0"
+  },
+  {
+    "Hash": "B1A0",
+    "Name": "Kneecapping a Kneebreaker",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "KillOne",
+    "Flags": "NoDelete",
+    "QasInstance": 104934,
+    "Description": "Kneecapping a Kneebreaker<BR><BR>While monitoring the audio and video feeds of Desmond Calitri, it became clear that he intends to send \"The Kneebreaker\", Alfonzo Rizzolo, to deal with an upstart Dockworker who is fighting for fair working conditions.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Kill \"The Kneebreaker\".</font>",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "UNAF"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3580,
+        0,
+        833
+      ]
+    },
+    "LinkHash": "VK1X",
+    "PreviousStep": "B19F",
+    "NextStep": "4365"
+  },
+  {
+    "Hash": "4365",
+    "Name": "Report to Alex",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "ReturnToQuestGiver",
+    "Flags": "NoDelete",
+    "QasInstance": 105059,
+    "Description": "Report to Alex<BR><BR>You have put a major dent in Demond Caltiri's plans. Since Bill doesn't want to talk to you about this matter, you decided to update Alex on your progress. She did promise you a reward for your efforts...<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Talk to Alex Gibbs.</font>",
+    "Objective": {
+      "Playfield": 6553
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3518,
+        0,
+        854
+      ]
+    },
+    "LinkHash": "2OAF",
+    "Reward": {
+      "Hash": "925D",
+      "Credits": 1200,
+      "Xp": 2569
+    },
+    "PreviousStep": "B1A0",
+    "NextStep": "4366"
+  },
+  {
+    "Hash": "4366",
+    "Name": "Talk to Stan Goodman",
+    "Scope": "Solo",
+    "Once": true,
+    "Action": "ReturnToQuestGiver",
+    "Flags": "NoDelete",
+    "QasInstance": 105052,
+    "Description": "Talk to Stan Goodman<BR><BR><font color=\"#63ad63\">Identity Crisis:</font><BR>In order to leave Arete Landing and become a citizen of Rubi-Ka, you need an identity. Your mission is to create a fake ID Card to you can leave this place..<BR><BR>Alex told you to go talk to Stan Goodman, a local 'purveyer of recently used merchandise'. He should be able to help with aquiring more parts for your ID card.<BR><BR><font color=\"#FF0000\">Mission Objective:<BR>Talk to Stan Goodman.</font>",
+    "Objective": {
+      "Playfield": 6553
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3462,
+        0,
+        880
+      ]
+    },
+    "LinkHash": "X5ID",
+    "PreviousStep": "4365"
+  },
+  {
+    "Hash": "B199",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Use the Stim on a Wounded Dockworker",
+    "Description": "Use the Stim on a Wounded Dockworker<BR><BR>Select a wounded dockworker, then use the Health Regeneration Stim from your inventory.",
+    "Flags": "NoDelete",
+    "Action": "UseItemOnCharacter",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "WODO",
+      "SpecItem": "7STM",
+      "Interaction": "UseOnSelectedNpc"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3547,
+        0,
+        809
+      ]
+    },
+    "ExpiresAfterHours": 8,
+    "StartItems": [
+      {
+        "Hash": "7STM",
+        "Quality": 1
+      }
+    ],
+    "NextStep": "B19A"
+  },
+  {
+    "Hash": "B19A",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Return to Marcus Stone",
+    "Description": "Return to Marcus Stone<BR><BR>Give Marcus the stim after helping one of his workers.",
+    "Flags": "NoDelete",
+    "Action": "FindItem2",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "MUSN",
+      "SpecItem": "7STM"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3638,
+        0,
+        830
+      ]
+    },
+    "PreviousStep": "B199",
+    "Reward": {
+      "Hash": "A7R1",
+      "Credits": 1040,
+      "Xp": 1281
+    }
+  },
+  {
+    "Hash": "A7D1",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "A Plain Bronto Burger",
+    "Description": "A Plain Bronto Burger<BR><BR>Buy a plain Bronto Burger from Barry and bring it to Desmond.",
+    "Flags": "NoDelete",
+    "Action": "FindItem2",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "DNCI",
+      "SpecItem": "7BGR"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3605,
+        0,
+        827
+      ]
+    },
+    "NextStep": "A7D2"
+  },
+  {
+    "Hash": "A7D2",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Clear the Picket",
+    "Description": "Clear the Picket<BR><BR>Defeat two Protesters near Desmond\u2019s yard.",
+    "Flags": "NoDelete",
+    "Action": "KillMultiple",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "ROTE",
+      "Count": 2
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3592,
+        0,
+        824
+      ]
+    },
+    "PreviousStep": "A7D1",
+    "NextStep": "A7D3"
+  },
+  {
+    "Hash": "A7D3",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Report to Desmond",
+    "Description": "Report to Desmond<BR><BR>Tell Desmond you have dealt with the two Protesters.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "DNCI"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3605,
+        0,
+        827
+      ]
+    },
+    "PreviousStep": "A7D2",
+    "NextStep": "A7D4"
+  },
+  {
+    "Hash": "A7D4",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Deal with Cedric Harding",
+    "Description": "Deal with Cedric Harding<BR><BR>Speak to Cedric Harding near the market, then defeat him and his reinforcement.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "CEHA",
+      "Interaction": "ConversationEncounter",
+      "Reinforcement": "V7CP",
+      "ReinforcementLevel": 2
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3502,
+        0,
+        826
+      ]
+    },
+    "PreviousStep": "A7D3",
+    "Reward": {
+      "Hash": "A7R3",
+      "Credits": 1120,
+      "Xp": 2229
+    }
+  },
+  {
+    "Hash": "A7D5",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Report on Cedric Harding",
+    "Description": "Report on Cedric Harding<BR><BR>Return to Desmond after defeating Cedric.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "DNCI"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3605,
+        0,
+        827
+      ]
+    },
+    "Reward": {
+      "Hash": "A7R3",
+      "Credits": 1120,
+      "Xp": 2229
+    }
+  },
+  {
+    "Hash": "IT50",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Learn to Use the Insurance Scanner",
+    "Description": "Learn to Use the Insurance Scanner<BR><BR>Pay to save at the ICC Cell Structure Scanner next to Patrick Sun.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "OFTP",
+      "Interaction": "InsuranceSave"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3463,
+        0,
+        812
+      ]
+    },
+    "NextStep": "A7PR"
+  },
+  {
+    "Hash": "A7PR",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Complete the Insurance Demonstration",
+    "Description": "Complete the Insurance Demonstration<BR><BR>Return to Patrick Sun after saving. Take part in his demonstration and report back after returning to the scanner.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "OFTP"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3463,
+        0,
+        812
+      ]
+    },
+    "Reward": {
+      "Hash": "A7R2",
+      "Credits": 0,
+      "Xp": 0
+    },
+    "PreviousStep": "IT50"
+  },
+  {
+    "Hash": "A7K1",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Recover the King\u2019s Hammer",
+    "Description": "Recover the King\u2019s Hammer<BR><BR>Defeat the Greedy Desert Reet near its stash.",
+    "Flags": "NoDelete",
+    "Action": "KillOne",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "GRDS"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3377,
+        0,
+        570
+      ]
+    },
+    "NextStep": "LL7T",
+    "Reward": {
+      "Hash": "7KB1",
+      "Credits": 0,
+      "Xp": 0
+    }
+  },
+  {
+    "Hash": "LL7T",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Break Open the Stolen Treasure",
+    "Description": "Break Open the Stolen Treasure<BR><BR>Use the recovered Sledgehammer on the Stolen Treasure beside the reet.",
+    "Flags": "NoDelete",
+    "Action": "UseItemOnItem",
+    "Objective": {
+      "Playfield": 6553,
+      "WorldItem": "EJVC",
+      "SpecItem": "7HMR",
+      "Interaction": "ItemOnWorld"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3376,
+        0,
+        568
+      ]
+    },
+    "PreviousStep": "A7K1",
+    "NextStep": "A7K2"
+  },
+  {
+    "Hash": "A7K2",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Return the King\u2019s Hammer",
+    "Description": "Return the King\u2019s Hammer<BR><BR>Bring the Sledgehammer back to the Leet King.",
+    "Flags": "NoDelete",
+    "Action": "FindItem2",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "GADP",
+      "SpecItem": "7HMR"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3717,
+        0,
+        644
+      ]
+    },
+    "PreviousStep": "LL7T",
+    "NextStep": "A7K3"
+  },
+  {
+    "Hash": "A7K3",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Gifts for Princess Leet",
+    "Description": "Gifts for Princess Leet<BR><BR>Collect flowers and chocolates from the market stall near Barry. Give both to Princess Leet.",
+    "Flags": "NoDelete",
+    "Action": "FindItem2",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "CMVE",
+      "SpecItem": "TIDR"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3707,
+        0,
+        454
+      ]
+    },
+    "PreviousStep": "A7K2",
+    "Reward": {
+      "Hash": "7KB2",
+      "Credits": 0,
+      "Xp": 0
+    }
+  },
+  {
+    "Hash": "SP7Z",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Tag Officer Milne\u2019s Cruiser",
+    "Description": "Tag Officer Milne\u2019s Cruiser<BR><BR>Use the Unknown Device on the parked cruiser south of the market.",
+    "Flags": "NoDelete",
+    "Action": "UseItemOnItem",
+    "Objective": {
+      "Playfield": 6553,
+      "WorldItem": "OIMS",
+      "SpecItem": "7CDV",
+      "Interaction": "ItemOnWorld",
+      "SpawnNativeEncounter": true,
+      "Consume": true
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3390,
+        0,
+        768
+      ]
+    },
+    "StartItems": [
+      {
+        "Hash": "7CDV",
+        "Quality": 1
+      }
+    ],
+    "NextStep": "A7C1"
+  },
+  {
+    "Hash": "A7C1",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Report to Field Commander Ericson",
+    "Description": "Report to Field Commander Ericson<BR><BR>Return to Ericson after applying the device.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "FDCS"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3372,
+        0,
+        934
+      ]
+    },
+    "PreviousStep": "SP7Z",
+    "Reward": {
+      "Hash": "7CR1",
+      "Credits": 0,
+      "Xp": 0
+    }
+  },
+  {
+    "Hash": "A7M1",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Draw Out Mario Carles",
+    "Description": "Draw Out Mario Carles<BR><BR>Select Mario\u2019s vehicle and use the Crowbar from your inventory.",
+    "Flags": "NoDelete",
+    "Action": "UseItemOnCharacter",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "FRAG",
+      "SpecItem": "7CBR",
+      "Interaction": "UseOnSelectedNpc",
+      "ProvokeTarget": true
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3533,
+        0,
+        734
+      ]
+    },
+    "StartItems": [
+      {
+        "Hash": "7CBR",
+        "Quality": 1
+      }
+    ],
+    "NextStep": "A7M2"
+  },
+  {
+    "Hash": "A7M2",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Recover the Vehicle",
+    "Description": "Recover the Vehicle<BR><BR>Defeat Mario Carles to recover the vehicle.",
+    "Flags": "NoDelete",
+    "Action": "KillOne",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "FRAG"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3533,
+        0,
+        734
+      ]
+    },
+    "PreviousStep": "A7M1",
+    "NextStep": "A7M3",
+    "Reward": {
+      "Hash": "7MB1",
+      "Credits": 0,
+      "Xp": 0
+    }
+  },
+  {
+    "Hash": "A7M3",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Return the Recovered Vehicle",
+    "Description": "Return the Recovered Vehicle<BR><BR>Give the Shady Guy both the vehicle and the crowbar.",
+    "Flags": "NoDelete",
+    "Action": "FindItem2",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "ICTA",
+      "SpecItem": "7VEH"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3541,
+        0,
+        748
+      ]
+    },
+    "PreviousStep": "A7M2",
+    "Reward": {
+      "Hash": "7MB2",
+      "Credits": 5000,
+      "Xp": 1540
+    }
+  },
+  {
+    "Hash": "A7P0",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Patrick's Insurance Demonstration",
+    "Description": "Patrick's Insurance Demonstration<BR><BR>Let Patrick demonstrate your insurance save, then return to him after reclaim.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "OFTP",
+      "Interaction": "DefeatedByNpc",
+      "MinimumAgeSeconds": 120
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3463,
+        0,
+        812
+      ]
+    }
+  },
+  {
+    "Hash": "7RM1",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Field Test the Hellfyre",
+    "Description": "Field Test the Hellfyre<BR><BR>Use the experimental launcher against a SANDSTORM Marauder in the eastern compound. A kill with other equipment does not qualify.",
+    "Flags": "NoDelete",
+    "Action": "KillOne",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "CMDI",
+      "KillWeapon": "7HLF",
+      "KillWeaponProc": 295887
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        4033,
+        0,
+        668
+      ]
+    },
+    "StartItems": [
+      {
+        "Hash": "7HLF",
+        "Quality": 1
+      }
+    ],
+    "NextStep": "7RM2",
+    "Reward": {
+      "Hash": "7RB1",
+      "Credits": 0,
+      "Xp": 0
+    }
+  },
+  {
+    "Hash": "7RM2",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Report the Launcher Test",
+    "Description": "Report the Launcher Test<BR><BR>Report the launcher test to Remi Gallois.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "RMGL"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3434,
+        0,
+        833
+      ]
+    },
+    "PreviousStep": "7RM1",
+    "NextStep": "7RM3"
+  },
+  {
+    "Hash": "7RM3",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Return of the Prototype",
+    "Description": "Return of the Prototype<BR><BR>The experimental launcher will be retired shortly.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Playfield": 6553,
+      "Npc": "RMGL"
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3434,
+        0,
+        833
+      ]
+    },
+    "PreviousStep": "7RM2",
+    "ExpiresAfterSeconds": 60,
+    "RetireItemOnExpiry": "7HLF"
+  },
+  {
+    "Hash": "WFLZ",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Deliver the OTAF Official Notice",
+    "Description": "Deliver the OTAF Official Notice<BR><BR>Select an Omni-AF Private and use the official notice. Lead the private to Vanguard Henri Zure and select Zure while the private is close by.",
+    "Flags": "NoDelete",
+    "Action": "UseItemOnCharacter",
+    "Objective": {
+      "Npc": "OIUR",
+      "Playfield": 6553,
+      "SpecItem": "7OMN",
+      "Interaction": "EscortNpc",
+      "Consume": true,
+      "EscortDestination": "VAHE",
+      "EscortNano": 297247,
+      "EscortRange": 15
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3390,
+        0,
+        856
+      ]
+    },
+    "StartItems": [
+      {
+        "Hash": "7OMN",
+        "Quality": 1
+      }
+    ],
+    "NextStep": "2PZ7"
+  },
+  {
+    "Hash": "2PZ7",
+    "Scope": "Solo",
+    "Once": true,
+    "Name": "Report the Arrest",
+    "Description": "Report the Arrest<BR><BR>Return to Omni-AF Officer Milne and report the arrest.",
+    "Flags": "NoDelete",
+    "Action": "TalkTo",
+    "Objective": {
+      "Npc": "OMCN",
+      "Playfield": 6553
+    },
+    "Waypoint": {
+      "Playfield": 6553,
+      "Position": [
+        3390,
+        0,
+        856
+      ]
+    },
+    "PreviousStep": "WFLZ",
+    "Reward": {
+      "Hash": "7OB1",
+      "Credits": 0,
+      "Xp": 0
+    }
   }
 ]

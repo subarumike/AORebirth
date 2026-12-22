@@ -17,6 +17,15 @@ namespace ZoneEngine_New.Core.Mobs
 
         public int Chance { get; set; }
 
+        // Use measured counts without rounding to integer percentages.
+        public int ChanceOutOf { get; set; } = 100;
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? FixedQuality { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool WeightedPool { get; set; }
+
         public int LevelMod { get; set; }
 
         /// <summary>Fixed item templates drawn without replacement. Repeats is the guaranteed quantity.</summary>

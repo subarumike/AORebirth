@@ -1,0 +1,92 @@
+{
+  "Npcs": [
+    "RMGL"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "shop": {
+      "Text": "Show me your weapons.",
+      "Goto": "shop"
+    },
+    "work": {
+      "Text": "Could I field-test one of your designs?",
+      "Goto": "work",
+      "If": [
+        "!HasQuest 7RM1",
+        "!quest 7RM1 done"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Expansion",
+          "Operator": "BitAnd",
+          "Value": 32
+        },
+        {
+          "Stat": "Level",
+          "Operator": "LessThan",
+          "Value": 21
+        }
+      ]
+    },
+    "replacement": {
+      "Text": "I lost the prototype launcher.",
+      "Goto": "replacement",
+      "If": [
+        "HasQuest 7RM1",
+        "!holds 7HLF"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Expansion",
+          "Operator": "BitAnd",
+          "Value": 32
+        },
+        {
+          "Stat": "Level",
+          "Operator": "LessThan",
+          "Value": 21
+        }
+      ]
+    },
+    "report": {
+      "Text": "I finished the Hellfyre field test.",
+      "Goto": "report",
+      "If": [
+        "HasQuest 7RM2"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "Need something with a little more range? Take a look at my weapons.",
+      "Replies": [
+        "shop",
+        "work",
+        "replacement",
+        "report"
+      ]
+    },
+    "shop": {
+      "Text": "{shop}Let me know if you see anything you like.",
+      "Replies": []
+    },
+    "work": {
+      "Text": "{givequest 7RM1}Take this Hellfyre prototype to the eastern compound. Use it on a SANDSTORM Marauder and come back after you have a confirmed kill.",
+      "Replies": []
+    },
+    "replacement": {
+      "Text": "{spawn 7HLF 1}Here is another prototype. Wait until you are in range before using it.",
+      "Replies": []
+    },
+    "report": {
+      "Text": "{completequest 7RM2}The field test is logged. The prototype’s service timer has started, so it will be retired shortly.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

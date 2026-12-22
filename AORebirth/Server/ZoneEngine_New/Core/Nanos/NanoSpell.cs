@@ -35,9 +35,9 @@ namespace ZoneEngine_New.Core.Nanos
 
             CanFlags can = (CanFlags)(uint)ReadStat(CharacterStat.Can);
             NanoFlags nanoFlags = (NanoFlags)Flags;
-            IsHostile = (nanoFlags & NanoFlags.IsHostile) != 0
+            IsHostile = !template.IsNcuExemptServiceNano && ((nanoFlags & NanoFlags.IsHostile) != 0
                 || ((can & CanFlags.ApplyOnHostile) != 0
-                    && (can & (CanFlags.ApplyOnFriendly | CanFlags.ApplyOnSelf)) == 0);
+                    && (can & (CanFlags.ApplyOnFriendly | CanFlags.ApplyOnSelf)) == 0));
 
             // Without the IsBuff flag a duration only makes an NCU entry when the nano does something that needs one. A
             // nano that just launches others (Phalanx 29245: TeamCastNano 162357, TimeExist 4 h) gives that duration to
@@ -46,7 +46,7 @@ namespace ZoneEngine_New.Core.Nanos
             CanCancel = template.CanCancel
                 && !IsHostile
                 && (nanoFlags & NanoFlags.NotRemovable) == 0;
-            IgnoresNcu = (nanoFlags & NanoFlags.NoRemoveNoNCUFriendly) != 0;
+            IgnoresNcu = template.IsNcuExemptServiceNano || (nanoFlags & NanoFlags.NoRemoveNoNCUFriendly) != 0;
             RemovesOnZone = (nanoFlags & NanoFlags.IsBuff) != 0
                 && (nanoFlags & NanoFlags.RemoveOnZone) == NanoFlags.RemoveOnZone;
             SurvivesDeath = (nanoFlags & NanoFlags.DontRemoveOnDeath) != 0;

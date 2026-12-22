@@ -46,6 +46,12 @@ namespace AORebirth.Enums
         /// </summary>
         OnFightingTarget = 110,
 
+        /// <summary>Checks participation in the active quest identified by the packed quest hash.</summary>
+        HasActiveQuest = 117,
+
+        /// <summary>Compares the target NPC's spawn hash with the packed resource hash.</summary>
+        HasSpawnHash = 104,
+
         /// <summary>
         /// </summary>
         And = 4,

@@ -25,6 +25,7 @@ using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Logging;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Mobs;
 using ZoneEngine_New.Core.Missions;
@@ -1107,7 +1108,7 @@ public sealed class PlayfieldTransferTests
 
     internal sealed class Fixture : IDisposable
     {
-        internal readonly PlayfieldManager Manager = Blank<PlayfieldManager>();
+        internal readonly PlayfieldManager Manager;
         internal readonly PersistStore Persist = new();
         internal readonly SnapshotStore Snapshots = new();
         Dictionary<int, Playfield>? _routedPlayfields;
@@ -1118,9 +1119,15 @@ public sealed class PlayfieldTransferTests
         readonly List<ZoneSession> _sessions = [];
         readonly ZoneRedirects _redirects = new();
         readonly bool _runPlayfieldShutdown;
-        internal Fixture(bool runPlayfieldShutdown = true, ICharacterCoalesceCommit? inventoryPersistence = null)
+        internal Fixture(bool runPlayfieldShutdown = true, ICharacterCoalesceCommit? inventoryPersistence = null, PlayfieldManager? manager = null)
         {
             _runPlayfieldShutdown = runPlayfieldShutdown;
+            Manager = manager ?? Blank<PlayfieldManager>();
+            if (manager != null)
+            {
+                _routedPlayfields = [];
+                Set(Manager, "_playfields", _routedPlayfields);
+            }
             Set(Manager, "_sync", new Lock()); Set(Manager, "_playersByCharacterId", new Dictionary<int, Player>());
             Set(Manager, "_pendingMoveByCharacter", new ConcurrentDictionary<int, int>());
             Set(Manager, "<Teams>k__BackingField", new TeamService(dispatchOnOwner: (player, action) =>
@@ -1175,7 +1182,11 @@ public sealed class PlayfieldTransferTests
             _simulations.Add(simulation);
             var minter = new HashItemMinter(contentData, itemCatalog, itemBuilder);
             var snapshot = new CharacterSnapshotService(Snapshots, Snapshots, logger);
-            var collection = new ServiceCollection().AddSingleton(registry).AddSingleton(locality)
+            var collection = new ServiceCollection().AddSingleton(world).AddSingleton(registry).AddSingleton(locality)
+                .AddSingleton<IZoneLogger>(logger)
+                .AddSingleton<IItemTemplateCatalog>(itemCatalog)
+                .AddSingleton<IItemBuilder>(itemBuilder)
+                .AddSingleton<IInventoryRepository>(new StubInventoryRepository())
                 .AddSingleton(provider => new SpawnService(provider, registry, logger, world, Manager, contentData,
                     itemBuilder, minter, _flush, _trades, snapshot, deathEventClock: clock, deathEventRandom: deathEventRandom))
                 .AddSingleton(provider => new HashSpawnSystem(world, provider.GetRequiredService<SpawnService>(),
@@ -1204,6 +1215,32 @@ public sealed class PlayfieldTransferTests
             world.GetRequiredService<DynelRegistry>().Register(player); world.GetRequiredService<PlayfieldLocality>().RegisterDynel(player);
             return player;
         }
+        internal void RegisterWorld(Playfield source, InventoryFlushService flush, TradeService trades)
+        {
+            Set(source, "_playfieldManager", Manager);
+            Set(source, "_inbound", new PlayfieldInboundQueue());
+            Set(source, "_outgoingTransfers", new ConcurrentDictionary<PlayfieldTransfer, byte>());
+            Set(source, "_incomingTransfers", new ConcurrentDictionary<PlayfieldTransfer, byte>());
+            Set(source, "_dynelRegistry", source.GetRequiredService<DynelRegistry>());
+            Set(source, "_logger", source.GetRequiredService<IZoneLogger>());
+            var spawn = source.GetRequiredService<SpawnService>();
+            Set(spawn, "_playfieldManager", Manager);
+            Set(spawn, "_flush", flush);
+            Set(spawn, "_trades", trades);
+            ((Dictionary<int, Playfield>)Get(Manager, "_playfields"))[source.Identity.Instance] = source;
+        }
+
+        internal ZoneSession TakeOver(Playfield source, Player player, InventoryFlushService flush, TradeService trades)
+        {
+            RegisterWorld(source, flush, trades);
+            Manager.RegisterPlayer(player);
+            player.Session?.UnbindPlayer();
+            var session = Session();
+            BindHandoff(session, player.Identity.Instance);
+            player.EnterOnline(session);
+            return session;
+        }
+
         internal ZoneSession Session()
         {
             var s = new ZoneSession(Guid.NewGuid(), new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp),

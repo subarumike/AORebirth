@@ -176,9 +176,15 @@ namespace ZoneEngine_New.Core.GameData
             HashSet<int>? identities = null;
             foreach (MobItemTableEntry row in band.LootTable ?? [])
             {
-                if (row == null || row.DistinctItems.IsDefault)
+                if (row == null)
+                    continue;
+                if (row.ChanceOutOf <= 0 || row.FixedQuality is <= 0
+                    || row.WeightedPool && string.IsNullOrEmpty(row.Hash))
+                    throw new JsonException($"NPC '{hash}' at level {band.Level} has invalid loot roll parameters.");
+                if (row.DistinctItems.IsDefault)
                     continue;
                 if (!string.IsNullOrEmpty(row.Hash) || row.LevelMod != 0 || row.Chance != 100
+                    || row.ChanceOutOf != 100 || row.FixedQuality.HasValue || row.WeightedPool
                     || row.Repeats < 1 || row.Repeats > row.DistinctItems.Length || row.Repeats > remaining)
                     throw new JsonException($"NPC '{hash}' at level {band.Level} has an invalid distinct loot quantity or selection policy.");
                 remaining -= row.Repeats;
@@ -672,6 +678,9 @@ namespace ZoneEngine_New.Core.GameData
                         Hash = entry.Hash,
                         Repeats = entry.Repeats,
                         Chance = entry.Chance,
+                        ChanceOutOf = entry.ChanceOutOf,
+                        FixedQuality = entry.FixedQuality,
+                        WeightedPool = entry.WeightedPool,
                         LevelMod = entry.LevelMod,
                         DistinctItems = entry.DistinctItems
                     });

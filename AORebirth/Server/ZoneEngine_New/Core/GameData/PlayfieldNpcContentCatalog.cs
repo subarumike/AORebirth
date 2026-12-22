@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 
 using AORebirth.Core.GameData;
+using SmokeLounge.AOtomation.Messaging.GameData;
 
 using ZoneEngine_New.Core.NpcScripts;
 
@@ -21,6 +22,8 @@ public sealed class PlayfieldNpcContentCatalog
     public WorldNpcDefinition[] Npcs { get; set; } = [];
 
     public WorldStandaloneShopDefinition[] StandaloneShops { get; set; } = [];
+    /// <summary>Authored quest prop instance to exact native terminal instance in this playfield.</summary>
+    public Dictionary<int, int> NativeQuestProps { get; set; } = new();
     public HashSpawnDeathSpawnDefinition[] DeathSpawns { get; set; } = [];
     public EquipmentDeathActionDefinition[] EquipmentDeathActions { get; set; } = [];
     public QuestEncounterDefinition[] QuestEncounters { get; set; } = [];
@@ -49,6 +52,12 @@ public sealed class PlayfieldNpcContentCatalog
             || DeathSpawns == null || EquipmentDeathActions == null || QuestEncounters == null || SelectedSummons == null)
             throw new InvalidDataException("Unsupported or incomplete playfield NPC content document.");
 
+        if (NativeQuestProps == null || NativeQuestProps.Any(x => x.Key <= 0 || x.Value >= 0)
+            || NativeQuestProps.Values.Distinct().Count() != NativeQuestProps.Count)
+            throw new InvalidDataException("Invalid or duplicate native quest prop placement.");
+
+        var vendorPoints = new HashSet<string>(StringComparer.Ordinal);
+        var nativeShops = new HashSet<int>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
         var identities = new HashSet<int>();
         var shopIdentities = new HashSet<int>();
@@ -65,6 +74,10 @@ public sealed class PlayfieldNpcContentCatalog
                 || npc.Meshes.Any(m => m == null))
                 throw new InvalidDataException("Invalid playfield NPC appearance: " + npc.Key);
 
+            if (npc.VendorSpawnPoint is { } point && (string.IsNullOrWhiteSpace(point)
+                || point != SpawnPointKey.Normalize(point) || !vendorPoints.Add(point)
+                || npc.Vendor == null || npc.Stats.GetValueOrDefault((int)CharacterStat.MonsterData) <= 0))
+                throw new InvalidDataException("Invalid or duplicate vendor spawn binding: " + npc.Key);
             if (npc.Vendor != null)
             {
                 RequireVendor(npc.Vendor);
@@ -80,6 +93,8 @@ public sealed class PlayfieldNpcContentCatalog
                 throw new InvalidDataException("Invalid or duplicate standalone shop definition.");
 
             RequireTransform(shop.Position, shop.Rotation, shop.Key);
+            if (shop.NativeInstance is int instance && (instance >= 0 || !nativeShops.Add(instance)))
+                throw new InvalidDataException("Invalid or duplicate native shop placement: " + shop.Key);
             RequireVendor(shop.Vendor);
             if (!shopIdentities.Add(shop.Vendor.InstanceId))
                 throw new InvalidDataException("Duplicate playfield shop identity.");

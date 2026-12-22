@@ -1,0 +1,162 @@
+{
+  "Npcs": [
+    "ICIM"
+  ],
+  "Openers": [
+    {
+      "Say": "leave",
+      "If": [
+        "HasAnyQuest B1A0,4365,4366"
+      ]
+    },
+    {
+      "Say": "bill_105157_001"
+    }
+  ],
+  "Replies": {
+    "bill_105157_001_0": {
+      "Text": "Alex Gibbs thought you may be interested in seeing this?",
+      "Goto": "bill_105157_trade",
+      "If": [
+        "HasQuest B19F",
+        "has REHC"
+      ]
+    },
+    "bill_105157_001_1": {
+      "Text": "My name is {name}. I am new to the planet.",
+      "Goto": "bill_intro"
+    },
+    "lost": {
+      "Text": "I lost the monitor.",
+      "Goto": "lost",
+      "If": [
+        "HasQuest B19F",
+        "!holds REHC"
+      ]
+    },
+    "bill_intro_0": {
+      "Text": "Alex Gibbs thought you may be interested in seeing this?",
+      "Goto": "bill_105157_trade",
+      "If": [
+        "HasQuest B19F",
+        "has REHC"
+      ]
+    },
+    "bill_intro_1": {
+      "Text": "What do you do around here?",
+      "Goto": "bill_what_do"
+    },
+    "bill_intro_2": {
+      "Text": "What locations are nearby?",
+      "Goto": "bill_locations"
+    },
+    "bill_what_do_0": {
+      "Text": "Alex Gibbs thought you may be interested in seeing this?",
+      "Goto": "bill_105157_trade",
+      "If": [
+        "HasQuest B19F",
+        "has REHC"
+      ]
+    },
+    "bill_what_do_1": {
+      "Text": "What locations are nearby?",
+      "Goto": "bill_locations"
+    },
+    "bill_locations_0": {
+      "Text": "Alex Gibbs thought you may be interested in seeing this?",
+      "Goto": "bill_105157_trade",
+      "If": [
+        "HasQuest B19F",
+        "has REHC"
+      ]
+    },
+    "volunteer": {
+      "Text": "I will take care of it.",
+      "Goto": "leave"
+    }
+  },
+  "Lines": {
+    "bill_105157_001": {
+      "Text": [
+        "There have been a number of accidents in my shuttleport recently. I am told they are just that, accidents. I have lived here long enough to know that there are no accidents on this planet. These are actions of terrorists...some probably aren't even documented citizens.\n\nSpeaking of which, who are you?"
+      ],
+      "Replies": [
+        "bill_105157_001_0",
+        "bill_105157_001_1",
+        "lost"
+      ]
+    },
+    "bill_intro": {
+      "Text": [
+        "Welcome to Rubi-Ka, {name}. I am Immigration Officer Bill. What can I do for you?"
+      ],
+      "Replies": [
+        "bill_intro_0",
+        "bill_intro_1",
+        "bill_intro_2"
+      ]
+    },
+    "bill_what_do": {
+      "Text": [
+        "Me? I am an Immigration Officer. I...don't have any actual power over who actually can become a citizen of Rubi-Ka, I just point people towards various locations. If you want to exit the gateway into ICC HQ, you'll have to talk to Vaughn Hammond."
+      ],
+      "Replies": [
+        "bill_what_do_0",
+        "bill_what_do_1"
+      ]
+    },
+    "bill_locations": {
+      "Text": [
+        "Down this main path, you'll find the market area. A few interesting characters are Remi Gallois, a weapons vendor, Sarah Greene, a trader of various armors, and of course, Antonio Stacklund, the owner of the General Store that is at the end of the strip.\n\nPast the end of the road, on top of the bridge, you'll find Dr. Mason's medical clinic...though he is more interested in selling his bodily augmentations than actually caring for patients. \n\nBeyond the clinic, you'll find an area where you may relax after your long voyage. Also, if you're still waiting for some final paperwork to finalize your citizenship on Rubi-Ka, that would be a good place to wait. Be careful though, I have heard that both Omni-Tek and the Clans have unofficially established themselves over there.\n\nAfter that, all that is left is the ICC Headquarters here on Rubi-Ka. Vaughn will be waiting at the gate."
+      ],
+      "Replies": [
+        "bill_locations_0"
+      ]
+    },
+    "lost": {
+      "Text": [
+        "Ask Alex Gibbs to replace the monitor."
+      ]
+    },
+    "bill_105157_trade": {
+      "Text": [
+        "Oh, please, the SecTec Monitor! Give it here at once! I have been waiting for this to arrive.",
+        "{opentrade}"
+      ]
+    },
+    "refused": {
+      "Text": [
+        "That is not what I asked for. Check your mission and bring me the right item."
+      ]
+    },
+    "feed": {
+      "Text": [
+        "This is just what she promised...oh wait...I am hearing something from Calitri's office.\n\nIt seems he wants to arrange an \"accident\" to befall one of the head workers, Cedric Harding. This is awful! I...I don't know what to do! I can't move forces, and by the time I find a superior officer, it could be all over."
+      ],
+      "Replies": [
+        "volunteer"
+      ]
+    },
+    "leave": {
+      "Text": [
+        "By yourself? That sounds dangerous.. Well, In that case you should take care of that guy he was talking to, \"Alfonzo Rizzolo.\"\n\nOh and by the way, I don't know you and I have not heard anything about these plans. Don't talk to me again, got it?"
+      ]
+    }
+  },
+  "Trades": {
+    "handoff": {
+      "If": [
+        "HasQuest B19F"
+      ],
+      "Items": [
+        {
+          "Hash": "REHC",
+          "Count": 1
+        }
+      ],
+      "CompletesQuest": "B19F",
+      "Goto": "feed"
+    }
+  },
+  "TradeRefused": "refused"
+}

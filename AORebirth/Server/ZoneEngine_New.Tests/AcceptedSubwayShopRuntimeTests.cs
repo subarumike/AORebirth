@@ -160,7 +160,7 @@ public sealed class AcceptedSubwayShopRuntimeTests
             var actions = new InventoryActionService(new NoInventoryMutation(), _flush, ids, new StubLogger());
             Trade = new TradeService(new StubLogger(), data, catalog, minter, ids, _flush, Persistence);
             Activation = new NpcContentActivationService(playfield, Registry, locality, items, catalog);
-            _services = new ServiceCollection().AddSingleton(Registry).AddSingleton(locality).AddSingleton(Activation).AddSingleton(Trade)
+            _services = new ServiceCollection().AddSingleton(Registry).AddSingleton(locality).AddSingleton(Activation).AddSingleton(Trade).AddSingleton<IShopTradeLifecycle>(Trade)
                 .AddSingleton<IGameData>(data)
                 .AddSingleton(new WorldSimulationAccess())
                 .AddSingleton(actions).AddSingleton(new InventoryMoveService(new StubLogger(), _flush, actions))
@@ -174,7 +174,16 @@ public sealed class AcceptedSubwayShopRuntimeTests
             Registry.Register(Player); // Match the real session's live playfield ownership.
             beforeActivate?.Invoke(Registry, playfield, catalog);
             Activation.Activate();
-            int merchantId = playfieldId == 6553 ? CapturedAreteMarcoSpidaVendorContentProvider.SourceNpcInstance : 0x79135F51;
+            // Standalone tests have no hash-spawn system. Supply their positioning actor explicitly.
+            if (playfieldId == 6553)
+            {
+                Merchant = AreteVendorFixture.Definitions.Single(n => n.Content.InstanceId ==
+                    CapturedAreteMarcoSpidaVendorContentProvider.SourceNpcInstance).Create(items);
+                Merchant.Playfield = playfield;
+                Player.Position = Merchant.Position;
+                return;
+            }
+            int merchantId = 0x79135F51;
             Assert.IsTrue(Registry.TryGet(new() { Type = IdentityType.CanbeAffected, Instance = merchantId }, out var actor));
             Merchant = (NpcCharacter)actor;
             Player.Position = new AORebirth.Core.Vector.Vector3(Merchant.Position.x, Merchant.Position.y, Merchant.Position.z);
@@ -196,6 +205,8 @@ public sealed class AcceptedSubwayShopRuntimeTests
             var playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             typeof(Playfield).GetField("<Identity>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(playfield, new Identity { Type = IdentityType.Playfield2, Instance = playfieldId });
+            typeof(Playfield).GetField("<ResourceId>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(playfield, playfieldId);
             return playfield;
         }
         public void Dispose()

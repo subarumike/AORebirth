@@ -1,0 +1,39 @@
+{
+  "Npcs": [
+    "VAHE"
+  ],
+  "Openers": [
+    {
+      "Say": "ready",
+      "If": [
+        "HasQuest WFLZ"
+      ]
+    },
+    {
+      "Say": "done",
+      "If": [
+        "HasQuest 2PZ7"
+      ]
+    },
+    {
+      "Say": "hello",
+      "If": []
+    }
+  ],
+  "Replies": {},
+  "Lines": {
+    "ready": {
+      "Text": "Bring the guard here and select me while the guard is close enough to hear.",
+      "Replies": []
+    },
+    "done": {
+      "Text": "I have heard your orders. Milne will be waiting for your report.",
+      "Replies": []
+    },
+    "hello": {
+      "Text": "I have business with the officers at the landing.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

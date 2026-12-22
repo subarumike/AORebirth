@@ -1,0 +1,198 @@
+{
+  "Npcs": [
+    "VRTR"
+  ],
+  "TradeButtonEnabled": false,
+  "Openers": [
+    {
+      "Say": "chip",
+      "If": [
+        "authored Mission:555BE9FB active"
+      ]
+    },
+    {
+      "Say": "library",
+      "If": [
+        "authored Mission:555BE9F9 active"
+      ]
+    },
+    {
+      "Say": "assemble",
+      "If": [
+        "authored Mission:555BE9F8 active"
+      ]
+    },
+    {
+      "Say": "offer",
+      "If": [
+        "authored Mission:555BE9F7 active"
+      ]
+    },
+    {
+      "Say": "manifest",
+      "If": [
+        "authored Mission:555BE9FA active"
+      ]
+    },
+    {
+      "Say": "mason",
+      "If": [
+        "authored Mission:555BE9FC active"
+      ]
+    },
+    {
+      "Say": "shade",
+      "If": [
+        "authored Mission:555BE9FB done"
+      ],
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    },
+    {
+      "Say": "wait"
+    }
+  ],
+  "Replies": {
+    "start": {
+      "Text": "I can work on the library.",
+      "Goto": "start",
+      "If": [
+        "authored Mission:555BE9F7 active"
+      ]
+    },
+    "result": {
+      "Text": "I have finished the combine.",
+      "Goto": "result",
+      "If": [
+        "authored Mission:555BE9F8 active",
+        "holds HKLB"
+      ]
+    },
+    "library": {
+      "Text": "Here is the hacked library.",
+      "Goto": "trade",
+      "If": [
+        "authored Mission:555BE9F9 active",
+        "has HKLB"
+      ]
+    },
+    "chip": {
+      "Text": "Here is the identification chip.",
+      "Goto": "trade",
+      "If": [
+        "authored Mission:555BE9FB active",
+        "has UIDC"
+      ]
+    }
+  },
+  "Lines": {
+    "wait": {
+      "Text": "Come back when your journal sends you to me."
+    },
+    "offer": {
+      "Text": "I can show you how to read the shipping records. First you need to modify a technical library.",
+      "Replies": [
+        "start"
+      ]
+    },
+    "start": {
+      "Text": "{interaction vernon-tool-work}Use a Hacker Tool on the library I’ve given you. The tech supplies vendor sells the tool.",
+      "Fail": "wait"
+    },
+    "assemble": {
+      "Text": "Combine the tool and the library. Keep the tool when you are done.",
+      "Replies": [
+        "result"
+      ]
+    },
+    "result": {
+      "Text": "{interaction vernon-library-assembled}{goto library}",
+      "Fail": "assemble"
+    },
+    "library": {
+      "Text": "Is the library ready?",
+      "Replies": [
+        "library"
+      ]
+    },
+    "trade": {
+      "Text": "{opentrade}Put the requested item in the exchange."
+    },
+    "manifest": {
+      "Text": "Head to the Shipping Manifest Terminal. Take your Hacker Tool."
+    },
+    "chip": {
+      "Text": "Once you have the manifest sorted out, give me the unprogrammed chip.",
+      "Replies": [
+        "chip"
+      ]
+    },
+    "mason": {
+      "Text": "You’re ready to speak to Doctor Mason about implants."
+    },
+    "shade": {
+      "Text": "Speak to Lady Sheila Black about spirits. Doctor Mason’s implant route is for other professions."
+    },
+    "refused": {
+      "Text": "That isn’t the item I asked for."
+    }
+  },
+  "Trades": {
+    "library": {
+      "If": [
+        "authored Mission:555BE9F9 active"
+      ],
+      "Items": [
+        {
+          "Hash": "HKLB"
+        }
+      ],
+      "InteractionAction": "vernon-library-exchange",
+      "Goto": "manifest"
+    },
+    "chip_mason": {
+      "If": [
+        "authored Mission:555BE9FB active"
+      ],
+      "Items": [
+        {
+          "Hash": "UIDC"
+        }
+      ],
+      "InteractionAction": "vernon-chip-mason",
+      "Goto": "mason",
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "Unequal",
+          "Value": 15
+        }
+      ]
+    },
+    "chip_shade": {
+      "If": [
+        "authored Mission:555BE9FB active"
+      ],
+      "Items": [
+        {
+          "Hash": "UIDC"
+        }
+      ],
+      "InteractionAction": "vernon-chip-shade",
+      "Goto": "shade",
+      "Requirements": [
+        {
+          "Stat": "Profession",
+          "Operator": "EqualTo",
+          "Value": 15
+        }
+      ]
+    }
+  },
+  "TradeRefused": "refused"
+}

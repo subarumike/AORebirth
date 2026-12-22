@@ -1,0 +1,95 @@
+{
+  "Npcs": [
+    "REPT"
+  ],
+  "Openers": [
+    {
+      "Say": "coax",
+      "If": [
+        "authored Mission:555BEA04 active"
+      ]
+    },
+    {
+      "Say": "coax",
+      "If": [
+        "authored Mission:555BEA05 active",
+        "!holds A6FC"
+      ]
+    },
+    {
+      "Say": "wait",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "offer": {
+      "Text": "Offer a cookie and the empty cage.",
+      "Goto": "offer",
+      "If": [
+        "has A6EC",
+        "has A6PB"
+      ]
+    }
+  },
+  "Lines": {
+    "coax": {
+      "Text": "Lolly tilts her head and looks at your hands.",
+      "Replies": [
+        "offer"
+      ]
+    },
+    "offer": {
+      "Text": "{opentrade}Offer the cookie and empty cage together.",
+      "Replies": []
+    },
+    "inside": {
+      "Text": "Lolly takes the cookie and hops inside. Bring the cage back to Lorelei.",
+      "Replies": []
+    },
+    "wait": {
+      "Text": "Lolly watches you from a safe distance.",
+      "Replies": []
+    },
+    "refused": {
+      "Text": "Lolly backs away. Offer a peanut butter cookie with the empty cage.",
+      "Replies": [
+        "offer"
+      ]
+    }
+  },
+  "Trades": {
+    "capture": {
+      "If": [
+        "authored Mission:555BEA04 active"
+      ],
+      "InteractionAction": "lolly-capture",
+      "Goto": "inside",
+      "Items": [
+        {
+          "Hash": "A6EC"
+        },
+        {
+          "Hash": "A6PB"
+        }
+      ]
+    },
+    "capture-again": {
+      "If": [
+        "authored Mission:555BEA05 active",
+        "!has A6FC"
+      ],
+      "InteractionAction": "lolly-recapture",
+      "Goto": "inside",
+      "Items": [
+        {
+          "Hash": "A6EC"
+        },
+        {
+          "Hash": "A6PB"
+        }
+      ]
+    }
+  },
+  "TradeButtonEnabled": false,
+  "TradeRefused": "refused"
+}

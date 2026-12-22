@@ -20,7 +20,12 @@ static partial class ConnectedAcceptanceSmoke
         string gameDataRoot = GameDataPaths.ResolveRuntimeRoot();
         Require(Directory.Exists(gameDataRoot), "arete-fixture-gamedata-root-missing");
         string? gameDataOverride = GameDataPaths.ResolveOverrideRoot();
-        Require(gameDataOverride != null && File.Exists(Path.Combine(gameDataOverride, "Playfields", "6553", "Spawns.json")),
+        if (gameDataOverride == null)
+        {
+            ValidateCanonicalArete(zoneBinary, loginBinary, worldBinary, fixture, connection, gameDataRoot);
+            return;
+        }
+        Require(File.Exists(Path.Combine(gameDataOverride, "Playfields", "6553", "Spawns.json")),
             "arete-fixture-requires-explicit-spawn-override");
         string? witnessPath = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_ARETE_WITNESS_PATH");
         if (witnessPath == null || !Path.IsPathFullyQualified(witnessPath) || !File.Exists(witnessPath))

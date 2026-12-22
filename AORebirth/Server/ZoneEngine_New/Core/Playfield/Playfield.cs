@@ -866,7 +866,7 @@ namespace ZoneEngine_New.Core.Playfield
                     return;
                 }
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("spawn.tick");
-                spawn.Tick();
+                spawn.Tick(deltaTime);
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("npc.activation");
                 GetRequiredService<NpcContentActivationService>().Tick();
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("inventory.moves");

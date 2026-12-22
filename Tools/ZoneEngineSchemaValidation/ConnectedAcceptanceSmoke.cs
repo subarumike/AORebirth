@@ -226,12 +226,7 @@ static partial class ConnectedAcceptanceSmoke
     static ZoneLoginMessage Authorize(DisposableSchemaDatabase fixture, string password, string account, int owner,
         Func<int, bool> ownedZonePort, out int issuedZonePort, bool awaitLoginOnlineClear)
     {
-        using var login = new ConnectedWireClient(fixture.LoginPort, paddedLoginFrames: true);
-        login.Send(new UserLoginMessage { UserName = account, ClientVersion = "18.8.53_EP1" });
-        var challenge = login.Wait<ServerSaltMessage>();
-        login.Send(new UserCredentialsMessage { UserName = account,
-            Credentials = DeterministicLoginKeyEncoder.Create(account, password, challenge.ServerSalt) });
-        var characters = login.Wait<CharacterListMessage>();
+        using var login = OpenAuthenticatedLogin(fixture, password, account, out var characters);
         Require(characters.Characters.Any(c => c.Id == owner), "authenticated-character-list");
         login.Send(new SelectCharacterMessage { CharacterId = owner });
         var zone = login.Wait<ZoneInfoMessage>();
@@ -251,6 +246,26 @@ static partial class ConnectedAcceptanceSmoke
             Until(() => FixtureSql.Scalar(connection, $"SELECT Online FROM characters WHERE Id={owner}") == 0, "login-disconnect-cleanup");
         }
         return new ZoneLoginMessage { CharacterId = owner, Cookie1 = zone.Cookie1, Cookie2 = zone.Cookie2 };
+    }
+
+    static ConnectedWireClient OpenAuthenticatedLogin(DisposableSchemaDatabase fixture, string password, string account,
+        out CharacterListMessage characters)
+    {
+        var login = new ConnectedWireClient(fixture.LoginPort, paddedLoginFrames: true);
+        try
+        {
+            login.Send(new UserLoginMessage { UserName = account, ClientVersion = "18.8.53_EP1" });
+            var challenge = login.Wait<ServerSaltMessage>();
+            login.Send(new UserCredentialsMessage { UserName = account,
+                Credentials = DeterministicLoginKeyEncoder.Create(account, password, challenge.ServerSalt) });
+            characters = login.Wait<CharacterListMessage>();
+            return login;
+        }
+        catch
+        {
+            login.Dispose();
+            throw;
+        }
     }
     static ConnectedWireClient EnterWithHandoff(DisposableSchemaDatabase fixture, ZoneLoginMessage handoff)
     {

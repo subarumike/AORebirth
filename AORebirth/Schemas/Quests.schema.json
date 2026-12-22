@@ -100,6 +100,90 @@
               "string",
               "null"
             ]
+          },
+          "Playfield": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "SpawnPoints": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "CounterName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "KillWeapon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "KillWeaponProc": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "Interaction": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "Consume": {
+            "type": "boolean"
+          },
+          "EscortDestination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "EscortNano": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "EscortRange": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ProvokeTarget": {
+            "type": "boolean"
+          },
+          "SpawnNativeEncounter": {
+            "type": "boolean"
+          },
+          "Reinforcement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ReinforcementLevel": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "MinimumAgeSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "additionalProperties": false
@@ -124,9 +208,30 @@
         ],
         "pattern": "^[0-9A-Z_]{4}$"
       },
+      "PreviousStep": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "Once": {
+        "type": "boolean"
+      },
       "ExpiresAfterHours": {
         "type": [
           "integer",
+          "null"
+        ]
+      },
+      "ExpiresAfterSeconds": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "RetireItemOnExpiry": {
+        "type": [
+          "string",
           "null"
         ]
       },
@@ -144,6 +249,25 @@
           },
           "Xp": {
             "type": "integer"
+          },
+          "ProgressionUnit": {
+            "enum": [
+              "Experience",
+              "ShadowKnowledge",
+              "LevelPercent"
+            ]
+          },
+          "ShadowKnowledgeEligible": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "FactionScaling": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "additionalProperties": false
