@@ -519,6 +519,7 @@ namespace ZoneEngine_New.Core.GameData
                 Stats = stats,
                 Features = ResolveFeatures(rules?.Features, stats, isFallback),
                 HealthRegeneration = rules?.HealthRegeneration ?? NpcHealthRegenerationPolicy.Compatibility,
+                Reinforcement = rules?.Reinforcement,
                 MinLevel = min,
                 MaxLevel = max,
                 UnresolvedPlaceholder = isFallback,

@@ -86,15 +86,9 @@ namespace ZoneEngine_New.Core.Ai
             _nanos = new NpcNanoCaster(this);
             _isEngageable = IsEngageable;
             _thinkElapsed = ThinkPhase(npc);
+            _reinforcement = npc.MobTemplate?.Reinforcement;
             if (npc.Playfield?.GetService<GameData.IGameData>() is { RootPath.Length: > 0 } gameData)
-            {
                 _petSummons = NpcPetSummons.TryCreate(npc, gameData);
-                var catalog = MonsterCombatRulesCatalog.For(gameData.RootPath);
-                if (catalog.TryGet(npc.SpawnHash, out var rule) && rule.Reinforcement != null)
-                    _reinforcement = rule.Reinforcement;
-                else if (catalog.TryGet(npc.MobTemplate?.Hash, out rule))
-                    _reinforcement = rule.Reinforcement;
-            }
         }
 
         /// <summary>Combat pets from GameData MonsterCombatRules.json; null for NPCs without a pet rule.</summary>

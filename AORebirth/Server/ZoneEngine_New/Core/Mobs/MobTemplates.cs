@@ -56,6 +56,8 @@ namespace ZoneEngine_New.Core.Mobs
 
         public NpcHealthRegenerationPolicy HealthRegeneration { get; init; } = NpcHealthRegenerationPolicy.Compatibility;
 
+        internal MonsterTimedReinforcement? Reinforcement { get; init; }
+
         /// <summary>
         /// Behaviour switches from the level entry's "Features" (plus NoCombat for the unresolved placeholder and for
         /// blue-named NPCs).
