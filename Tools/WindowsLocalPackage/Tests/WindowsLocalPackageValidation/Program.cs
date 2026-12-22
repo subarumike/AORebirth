@@ -32,6 +32,9 @@ namespace AORebirth.WindowsLocalLauncher
             {
                 var options = ReadOptions(args);
                 string launcher = RequiredFile(options, "--launcher");
+                string lifecycleRoot;
+                if (options.TryGetValue("--startup-lifecycle", out lifecycleRoot))
+                    return StartupLifecycleValidation.Run(launcher, lifecycleRoot);
                 string databaseSetup = RequiredFile(options, "--database-setup");
                 string dotnet = RequiredFile(options, "--dotnet");
                 Type controller = Assembly.LoadFrom(launcher).GetType("AORebirth.WindowsLocalLauncher.PackageController", true);
@@ -438,8 +441,8 @@ namespace AORebirth.WindowsLocalLauncher
 
         private static Dictionary<string, string> ReadOptions(string[] args)
         {
-            if (args.Length != 6)
-                throw new ArgumentException("Expected --launcher <exe> --database-setup <dll> --dotnet <exe>.");
+            if (args.Length != 6 && args.Length != 4)
+                throw new ArgumentException("Expected --launcher <exe> --database-setup <dll> --dotnet <exe>, or --launcher <exe> --startup-lifecycle <reserved-fixture-root>.");
             var result = new Dictionary<string, string>(StringComparer.Ordinal);
             for (int index = 0; index < args.Length; index += 2)
                 result.Add(args[index], Path.GetFullPath(args[index + 1]));

@@ -323,6 +323,53 @@ data, credentials, database files, captures, and build outputs must never be
 added to Git. Publish the ZIP only through Mike's authorized distribution
 channel.
 
+## Launcher and local registration patches
+
+Local accounts may share one email address; each account still needs a different
+username. This mode is enabled by the standalone launcher only for a loopback
+account service and local database. The public website retains its email rules.
+The launcher refreshes process ownership before checking ports and recovers
+verified leftover engines from this installation when reopening or restarting.
+Unrecognized listeners are preserved and continue to block startup.
+
+For a launcher/account-broker repair with unchanged engines, dependencies,
+configuration and GameData, use `build-patch.cmd` through the monitored operation.
+It verifies the installed package with the measured current launcher, reuses its
+complete manifest, and packages only the launcher, broker service/library and
+three updated inventory/provenance files. It requires a successful focused
+validation receipt whose exact three binary paths, sizes and SHA-256 values
+match the selected outputs. The receipt has `schemaVersion: 1`, `status: PASS`,
+`checks` containing `STARTUP_LIFECYCLE`, `LOCAL_REGISTRATION` and `OFFLINE_PACKAGE`
+all set to `PASS`, an `outputs` array of `{path, size, sha256}` records, and
+`basePackage.manifestSha256` identifying the baseline manifest.
+
+Pass `-BasePackageRoot`, `-Launcher`, `-BrokerService`, `-BrokerLibrary`,
+`-ValidationReceipt` and a fresh owned `-OutputRoot`. When omitted, the output
+uses `AO_REBIRTH_TEST_ARTIFACTS/standalone-patch`. The base engine and GameData
+identities remain intact; separate patch provenance records the actual source
+HEAD, branch, dirty state, source-file hashes and validation-receipt hash.
+Producing the ZIP does not attest that it has been installed and tested.
+If the retained unpacked baseline is incomplete, supply `-BaseArchive` and
+`basePackage.archiveSha256` in the receipt. The producer hashes the exact original
+ZIP and streams every member against the complete baseline manifest. It extracts
+only the six small files needed for this patch, preserving the original archive
+and avoiding another GameData extraction. This archive check is recorded
+separately from an actual installed-package verification.
+
+For the player: close AORebirth, extract the small update ZIP into the existing
+AORebirth folder beside `AORebirth.exe`, and double-click **Update AORebirth.cmd**.
+The updater checks the exact installed version, stops positively owned services,
+verifies the package, backs up only the six replaced files, replaces them
+atomically and verifies the complete result. Failure restores the previous files.
+Reapplying the same update verifies the installed result and reports a no-op.
+**Undo AORebirth update.cmd** restores the retained files. Accounts, characters,
+client selection and saved configuration are not part of the patch payload.
+
+Before distribution, apply, repeat, undo and reapply the patch to an owned test
+projection of its exact baseline and retain the measured results separately.
+Reuse immutable payloads with hardlinks; replacement must break links atomically.
+Never modify the accepted original package or re-copy GameData for this check.
+
 ## Acceptance still required
 
 For the producer's packaged startup/shutdown check, use a fresh extraction

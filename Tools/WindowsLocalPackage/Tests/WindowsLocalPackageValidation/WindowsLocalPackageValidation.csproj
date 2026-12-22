@@ -19,6 +19,7 @@
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xml.Linq" />
     <Compile Include="Program.cs" />
+    <Compile Include="StartupLifecycleValidation.cs" />
     <Compile Include="../../Launcher/PackageTopology.cs" Link="PackageTopology.cs" />
   </ItemGroup>
 </Project>

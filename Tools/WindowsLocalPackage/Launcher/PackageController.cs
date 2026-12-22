@@ -23,7 +23,7 @@ namespace AORebirth.WindowsLocalLauncher
     internal sealed class PackageController
     {
         private readonly string root;
-        private readonly PackageState state;
+        private PackageState state;
         private readonly Action<string> status;
         private readonly List<OwnedProcess> owned = new List<OwnedProcess>();
         private string adminPasswordInUse;
@@ -40,6 +40,7 @@ namespace AORebirth.WindowsLocalLauncher
             this.status = status;
             state = PackageState.Load(root);
             RecoverOwnedProcesses();
+            RecoverUnrecordedEngines();
         }
 
         internal string ClientFolder { get { return state.ClientFolder; } }
@@ -398,14 +399,10 @@ namespace AORebirth.WindowsLocalLauncher
         internal void Start()
         {
             EnsurePackage();
-            if (IsRunning)
-            {
-                EnsureServerReady();
+            if (PrepareStartup(PackageTopology.FixedPorts))
                 return;
-            }
 
             InitializeUserFiles();
-            RequireFreePorts(PackageTopology.FixedPorts);
             SelectDatabasePort();
             startupTimer = Stopwatch.StartNew();
             try
@@ -457,6 +454,58 @@ namespace AORebirth.WindowsLocalLauncher
             {
                 startupTimer = null;
             }
+        }
+
+        private bool PrepareStartup(int[] ports)
+        {
+            // A launcher can outlive the ownership/state snapshot read by its
+            // constructor. Refresh it before treating a listener as foreign.
+            state = PackageState.Load(root);
+            foreach (OwnedProcess item in owned.Where(item => item.Process.HasExited).ToArray())
+            {
+                owned.Remove(item);
+                item.Process.Dispose();
+            }
+            RecoverOwnedProcesses();
+            RecoverUnrecordedEngines();
+            if (IsRunning)
+            {
+                string[] required = { "MySQL", "WorldEngine", "ChatEngine", "LoginEngine", "ZoneEngine_New", PackageTopology.DailyPhp, "AccountBroker" };
+                if (required.All(name => owned.Any(item => item.Name == name && !item.Process.HasExited)))
+                {
+                    EnsureServerReady();
+                    return true;
+                }
+
+                // Restart an incomplete prior run only after all occupied fixed
+                // ports are attributable to positively identified owned hosts.
+                RequireOwnedListeners(ports);
+                status("Recovering the incomplete local server before restarting...");
+                Stop();
+            }
+
+            RequireFreePorts(ports);
+            return false;
+        }
+
+        private void RequireOwnedListeners(int[] ports)
+        {
+            IDictionary<int, int> listeners = ReadListenerOwners(ports);
+            foreach (IPEndPoint listener in IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners())
+            {
+                if (!ports.Contains(listener.Port))
+                    continue;
+
+                int pid = 0;
+                bool identified = listener.AddressFamily == AddressFamily.InterNetwork
+                    && listeners.TryGetValue(listener.Port, out pid)
+                    && (owned.Any(item => !item.Process.HasExited && item.Process.Id == pid)
+                        || listener.Port == 7510 && pid == 4 && owned.Any(item => item.Name == "AccountBroker" && !item.Process.HasExited));
+                if (!identified)
+                    throw new InvalidOperationException("Local port " + listener.Port + " is already in use by an unrecognized process. No processes were stopped.");
+            }
+            foreach (OwnedProcess item in owned)
+                VerifyOwnership(item);
         }
 
         internal void CreateAccount()
@@ -1040,6 +1089,7 @@ namespace AORebirth.WindowsLocalLauncher
             AccountUrlReservation.EnsureForCurrentUser();
             var environment = BaseEnvironment();
             environment["AOREBIRTH_ACCOUNT_BROKER_URL"] = "http://127.0.0.1:7510/";
+            environment["AOREBIRTH_ACCOUNT_BROKER_LOCAL_REGISTRATION"] = "1";
             OwnedProcess process = Launch("AccountBroker", "tools/AccountBroker/AORebirth.AccountBroker.Service.exe",
                 string.Empty, null, environment);
             // HttpListener uses HTTP.sys, whose listener PID is System rather than the broker PID.
@@ -1194,7 +1244,18 @@ namespace AORebirth.WindowsLocalLauncher
 
                     var item = new OwnedProcess(name, process, expected, signal);
                     VerifyOwnership(item);
-                    owned.Add(item);
+                    OwnedProcess existing = owned.SingleOrDefault(value => value.Name == name);
+                    if (existing != null)
+                    {
+                        if (existing.Process.Id != pid || existing.StartedUtc.Ticks != ticks
+                            || !string.Equals(existing.ShutdownFile, signal, StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidDataException("Conflicting local process identities were found. No processes were stopped.");
+                        process.Dispose();
+                    }
+                    else
+                    {
+                        owned.Add(item);
+                    }
                 }
                 catch (Exception exception) when ((exception is Win32Exception || exception is InvalidOperationException)
                     && IsRecordedProcessGone(pid, ticks))
@@ -1212,8 +1273,119 @@ namespace AORebirth.WindowsLocalLauncher
             if (owned.Count > 0 && state.AdminPassword == null)
                 throw new InvalidDataException("Local credentials for recovered services are missing. Restore the matching protected data backup before continuing.");
 
-            SaveOwnedProcesses();
+            // Observation must not replace a newer ledger written by a host.
+            // Launch/Stop remain the writers of the ownership document.
         }
+
+        private void RecoverUnrecordedEngines()
+        {
+            string expectedHost = PathOf("runtime/dotnet.exe");
+            foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(expectedHost)))
+            {
+                bool retained = false;
+                bool identified = false;
+                try
+                {
+                    if (owned.Any(existingProcess => existingProcess.Process.Id == process.Id))
+                        continue;
+                    if (process.HasExited || !Path.GetFullPath(process.MainModule.FileName).Equals(expectedHost, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    DateTime started = process.StartTime.ToUniversalTime();
+                    string[] arguments = ReadProcessArguments(process);
+                    if (arguments.Length != 6 || !Path.GetFullPath(arguments[0]).Equals(expectedHost, StringComparison.OrdinalIgnoreCase)
+                        || arguments[2] != "/autostart" || arguments[3] != "/headless" || arguments[4] != "/shutdown-file")
+                        continue;
+
+                    string name = new[] { "WorldEngine", "ChatEngine", "LoginEngine", "ZoneEngine_New" }
+                        .SingleOrDefault(value => Path.GetFullPath(arguments[1]).Equals(PathOf("server/" + value + "/" + value + ".dll"), StringComparison.OrdinalIgnoreCase));
+                    if (name == null)
+                        continue;
+                    string prefix = ShutdownSignalPath(name, string.Empty);
+                    string signal = Path.GetFullPath(arguments[5]);
+                    Guid nonce;
+                    if (!signal.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                        || !Path.GetDirectoryName(signal).Equals(Path.GetDirectoryName(prefix), StringComparison.OrdinalIgnoreCase)
+                        || !signal.EndsWith(".signal", StringComparison.OrdinalIgnoreCase)
+                        || !Guid.TryParseExact(signal.Substring(prefix.Length, signal.Length - prefix.Length - ".signal".Length), "N", out nonce))
+                        continue;
+                    signal = PathOf(signal.Substring(root.TrimEnd('\\').Length + 1));
+
+                    var item = new OwnedProcess(name, process, expectedHost, signal);
+                    if (item.StartedUtc != started)
+                        continue;
+                    VerifyOwnership(item);
+                    identified = true;
+                    if (owned.Any(value => value.Name == name))
+                        throw new InvalidDataException("Multiple verified local hosts claim " + name + ". No processes were stopped.");
+                    if (state.AdminPassword == null)
+                        throw new InvalidDataException("Protected local credentials for the recovered engine are missing. Existing hosts were left running.");
+                    owned.Add(item);
+                    retained = true;
+                    status("Recovered the existing local " + name + " host.");
+                }
+                catch (Exception error) when (!identified && (error is Win32Exception || error is InvalidOperationException
+                    || error is ArgumentException || error is IOException || error is NotSupportedException))
+                {
+                    // Inaccessible or mismatching processes have no ownership
+                    // authority. The port gate leaves them entirely untouched.
+                }
+                finally
+                {
+                    if (!retained)
+                        process.Dispose();
+                }
+            }
+        }
+
+        private static string[] ReadProcessArguments(Process process)
+        {
+            int size;
+            NtQueryInformationProcess(process.Handle, 60, IntPtr.Zero, 0, out size);
+            if (size <= 0 || size > 65536)
+                throw new InvalidOperationException("The local runtime command line cannot be verified.");
+            IntPtr buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                int returned;
+                if (NtQueryInformationProcess(process.Handle, 60, buffer, size, out returned) != 0)
+                    throw new InvalidOperationException("The local runtime command line cannot be read.");
+                UnicodeString command = (UnicodeString)Marshal.PtrToStructure(buffer, typeof(UnicodeString));
+                long start = buffer.ToInt64();
+                long text = command.Buffer.ToInt64();
+                if (command.Length % 2 != 0 || text < start || text - start > size - command.Length)
+                    throw new InvalidOperationException("The local runtime command line is invalid.");
+                string value = Marshal.PtrToStringUni(command.Buffer, command.Length / 2);
+                int count;
+                IntPtr argv = CommandLineToArgvW(value, out count);
+                if (argv == IntPtr.Zero)
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                try
+                {
+                    var arguments = new string[count];
+                    for (int index = 0; index < count; index++)
+                        arguments[index] = Marshal.PtrToStringUni(Marshal.ReadIntPtr(argv, index * IntPtr.Size));
+                    return arguments;
+                }
+                finally { LocalFree(argv); }
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct UnicodeString
+        {
+            internal ushort Length;
+            internal ushort MaximumLength;
+            internal IntPtr Buffer;
+        }
+
+        [DllImport("ntdll.dll")]
+        private static extern int NtQueryInformationProcess(IntPtr process, int informationClass, IntPtr information, int length, out int returned);
+        [DllImport("shell32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern IntPtr CommandLineToArgvW(string commandLine, out int count);
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr LocalFree(IntPtr memory);
 
         private static bool IsRecordedProcessGone(int pid, long expectedTicks)
         {

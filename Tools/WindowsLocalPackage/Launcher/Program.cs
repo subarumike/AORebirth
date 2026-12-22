@@ -2,6 +2,8 @@ namespace AORebirth.WindowsLocalLauncher
 {
     using System;
     using System.IO;
+    using System.Security.Cryptography;
+    using System.Text;
     using System.Threading;
     using System.Windows.Forms;
 
@@ -38,10 +40,9 @@ namespace AORebirth.WindowsLocalLauncher
             if (args.Length != 0)
                 return 2;
 
-            bool created;
-            using (var mutex = new Mutex(true, "Local\\AORebirthWindowsLocalLauncher", out created))
+            using (IDisposable guard = TryAcquireLifecycleGuard(root))
             {
-                if (!created)
+                if (guard == null)
                 {
                     MessageBox.Show("AORebirth is already open. Use the existing launcher window.", "AORebirth");
                     return 1;
@@ -56,10 +57,9 @@ namespace AORebirth.WindowsLocalLauncher
 
         private static int VerifyStartup(string root)
         {
-            bool created;
-            using (var mutex = new Mutex(true, "Local\\AORebirthWindowsLocalLauncher", out created))
+            using (IDisposable guard = TryAcquireLifecycleGuard(root))
             {
-                if (!created)
+                if (guard == null)
                 {
                     Console.Error.WriteLine("FOUR_ENGINE_STARTUP_REFUSED: close the existing launcher first.");
                     return 1;
@@ -110,10 +110,9 @@ namespace AORebirth.WindowsLocalLauncher
 
         private static int StopOwned(string root)
         {
-            bool created;
-            using (var mutex = new Mutex(true, "Local\\AORebirthWindowsLocalLauncher", out created))
+            using (IDisposable guard = TryAcquireLifecycleGuard(root))
             {
-                if (!created)
+                if (guard == null)
                 {
                     Console.Error.WriteLine("OWNED_SHUTDOWN_REFUSED: the existing launcher still owns its lifecycle.");
                     return 1;
@@ -132,6 +131,54 @@ namespace AORebirth.WindowsLocalLauncher
                     Console.Error.WriteLine("OWNED_SHUTDOWN_FAILED: " + exception.Message);
                     return 1;
                 }
+            }
+        }
+
+        private static string GlobalLifecycleMutexName(string root)
+        {
+            string canonical = Path.GetFullPath(root).TrimEnd('\\').ToUpperInvariant();
+            using (var hash = SHA256.Create())
+                return "Global\\AORebirthWindowsLocalLauncher-" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(canonical))).Replace("-", string.Empty).ToLowerInvariant();
+        }
+
+        private static IDisposable TryAcquireLifecycleGuard(string root)
+        {
+            var guard = new LifecycleGuard();
+            try
+            {
+                // Keep the existing session-local guard for older launchers and
+                // acquire the root-specific cross-session guard in that order.
+                guard.Local = new Mutex(false, "Local\\AORebirthWindowsLocalLauncher");
+                guard.LocalHeld = WaitForGuard(guard.Local);
+                if (!guard.LocalHeld) { guard.Dispose(); return null; }
+                guard.Global = new Mutex(false, GlobalLifecycleMutexName(root));
+                guard.GlobalHeld = WaitForGuard(guard.Global);
+                if (!guard.GlobalHeld) { guard.Dispose(); return null; }
+                return guard;
+            }
+            catch (UnauthorizedAccessException) { guard.Dispose(); return null; }
+            catch { guard.Dispose(); throw; }
+        }
+
+        private static bool WaitForGuard(Mutex mutex)
+        {
+            try { return mutex.WaitOne(0); }
+            catch (AbandonedMutexException) { return true; }
+        }
+
+        private sealed class LifecycleGuard : IDisposable
+        {
+            internal Mutex Local;
+            internal Mutex Global;
+            internal bool LocalHeld;
+            internal bool GlobalHeld;
+
+            public void Dispose()
+            {
+                if (GlobalHeld) { Global.ReleaseMutex(); GlobalHeld = false; }
+                if (Global != null) { Global.Dispose(); Global = null; }
+                if (LocalHeld) { Local.ReleaseMutex(); LocalHeld = false; }
+                if (Local != null) { Local.Dispose(); Local = null; }
             }
         }
     }
