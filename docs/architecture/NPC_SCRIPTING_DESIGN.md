@@ -152,6 +152,11 @@ and no `Script`; that configures the existing `PatrolNode` / `EnableWander` dire
 plain movement. Both may be present: a program's movement verbs take precedence while a handler holds the movement
 lease (below), and the plain patrol resumes when it is released.
 
+By default, a patrol starts again at waypoint zero after the NPC evades and returns home.
+Set `"ResumeAfterEvade": true` inside `Movement.Patrol` to keep the next waypoint instead.
+The NPC still returns home, clears its combat state and computes a fresh path to that waypoint.
+Dropping an engagement during a charm or zone change always resets the route.
+
 ### Compiled form
 
 ```csharp

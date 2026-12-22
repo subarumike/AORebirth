@@ -369,6 +369,7 @@ public sealed class NpcScriptCatalog
             {
                 brain.PatrolWaypoints = binding.Patrol.Waypoints;
                 brain.PatrolRun = binding.Patrol.Run;
+                brain.ResumePatrolAfterEvade = binding.Patrol.ResumeAfterEvade;
                 brain.PatrolEnabled = true;
             }
             else if (binding.Wander != null)

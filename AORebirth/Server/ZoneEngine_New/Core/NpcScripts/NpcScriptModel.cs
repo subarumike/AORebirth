@@ -275,6 +275,8 @@ public sealed class ScriptPatrol
     public Vector3[] Waypoints { get; }
 
     public bool Run { get; }
+
+    public bool ResumeAfterEvade { get; init; }
 }
 
 public sealed class ScriptWander
