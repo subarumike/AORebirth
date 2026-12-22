@@ -327,6 +327,7 @@ namespace ZoneEngine_New.Core.Helpers
 
             if (!result.IsHit || target.IsEvading)
             {
+                attacker.ProvokeMobOnMiss(target);
                 attacker.Cell?.Announce(new MissedAttackInfoMessage
                 {
                     Identity = attacker.Identity,

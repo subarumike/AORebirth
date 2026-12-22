@@ -2319,6 +2319,14 @@ namespace ZoneEngine_New.Core.Entities
             }
         }
 
+        /// <summary>A player's first miss starts a fight without damage, hit effects or repeated threat.</summary>
+        internal void ProvokeMobOnMiss(Character target)
+        {
+            if (this is Player && target is NpcCharacter { PetOwner: not Player, Brain: { } brain }
+                && !brain.Hate.Contains(Identity))
+                brain.AddThreatFrom(this, Ai.NpcAiRules.ProximityHate);
+        }
+
         void ProcessWeaponSwing(CharacterWeapon characterWeapon)
         {
             Character? target = TryResolveFightingTarget();
@@ -2356,6 +2364,7 @@ namespace ZoneEngine_New.Core.Entities
             // An evading NPC is untouchable on its way home: every swing is a miss.
             if (!result.IsHit || target.IsEvading)
             {
+                ProvokeMobOnMiss(target);
                 Cell?.Announce(
                     new MissedAttackInfoMessage
                     {
