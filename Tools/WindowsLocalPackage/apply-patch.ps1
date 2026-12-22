@@ -1,12 +1,13 @@
 [CmdletBinding()]
 param(
-    [string]$PackageRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$PackageRoot,
     [switch]$Rollback,
     [switch]$Quiet
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($PackageRoot)) { $PackageRoot = [IO.Path]::GetDirectoryName($PSScriptRoot) }
 $PackageRoot = [IO.Path]::GetFullPath($PackageRoot).TrimEnd('\')
 $allowed = @('AORebirth.exe', 'tools/AccountBroker/AORebirth.AccountBroker.Service.exe',
     'tools/AccountBroker/AORebirth.AccountBroker.dll', 'provenance.json', 'inventory.csv', 'package-manifest.json')
@@ -41,8 +42,8 @@ function Assert-File([string]$Path, [long]$Length, [string]$Hash) {
         throw 'An update file is missing or invalid. Download the update again.'
     }
     $file = Get-Item -LiteralPath $Path -Force
-    if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint -or $file.Length -ne $Length
-        -or (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ine $Hash) {
+    if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint -or $file.Length -ne $Length -or
+        (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ine $Hash) {
         throw ('An expected file differs: ' + [IO.Path]::GetFileName($Path) + '. No account or character data was changed.')
     }
 }
@@ -84,7 +85,8 @@ function Replace-File([string]$Source, [string]$Relative, [long]$Length, [string
         [IO.File]::Copy($Source, $temporary, $false)
         Assert-File $temporary $Length $Hash
         # Replace the directory entry rather than writing through any hardlink.
-        [IO.File]::Replace($temporary, $destination, $null)
+        # Windows PowerShell otherwise converts $null to an invalid empty filename.
+        [IO.File]::Replace($temporary, $destination, [System.Management.Automation.Language.NullString]::Value)
     }
     finally {
         if (Test-Path -LiteralPath $temporary -PathType Leaf) { Remove-Item -LiteralPath $temporary -Force }
@@ -130,13 +132,13 @@ try {
         throw 'Extract the update into your existing AORebirth folder, beside AORebirth.exe, then double-click Update AORebirth.cmd.'
     }
     $patch = Get-Content -LiteralPath (Get-SafePath $updateRoot 'patch.json') -Raw | ConvertFrom-Json
-    if ($patch.schemaVersion -ne 1 -or $patch.patchId -notmatch '^\d{8}-\d{6}-[0-9a-f]{8}$'
-        -or $patch.basePackageManifestSha256 -notmatch '^[0-9a-f]{64}$' -or $patch.targetPackageManifestSha256 -notmatch '^[0-9a-f]{64}$') {
+    if ($patch.schemaVersion -ne 1 -or $patch.patchId -notmatch '^\d{8}-\d{6}-[0-9a-f]{8}$' -or
+        $patch.basePackageManifestSha256 -notmatch '^[0-9a-f]{64}$' -or $patch.targetPackageManifestSha256 -notmatch '^[0-9a-f]{64}$') {
         throw 'The update descriptor is invalid. Download the update again.'
     }
     $paths = @($patch.files | ForEach-Object { $_.path })
-    if ($paths.Count -ne $allowed.Count -or @($paths | Sort-Object -Unique).Count -ne $allowed.Count
-        -or @(Compare-Object ($paths | Sort-Object) ($allowed | Sort-Object)).Count -ne 0) {
+    if ($paths.Count -ne $allowed.Count -or @($paths | Sort-Object -Unique).Count -ne $allowed.Count -or
+        @(Compare-Object ($paths | Sort-Object) ($allowed | Sort-Object)).Count -ne 0) {
         throw 'The update contains unexpected files. No installed files were changed.'
     }
     $payloadRoot = Get-SafePath $updateRoot 'payload'

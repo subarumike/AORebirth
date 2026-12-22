@@ -365,10 +365,14 @@ Reapplying the same update verifies the installed result and reports a no-op.
 **Undo AORebirth update.cmd** restores the retained files. Accounts, characters,
 client selection and saved configuration are not part of the patch payload.
 
-Before distribution, apply, repeat, undo and reapply the patch to an owned test
-projection of its exact baseline and retain the measured results separately.
-Reuse immutable payloads with hardlinks; replacement must break links atomically.
-Never modify the accepted original package or re-copy GameData for this check.
+Before distribution, run `Tests/apply_patch_validation.ps1` within the monitored
+reservation, supplying the compiled offline harness, original launcher, three
+candidate binaries, successful focused receipt and an owned `QaRoot`. It tests
+the actual producer, updater and package verifier on a small synthetic package:
+apply, repeat, undo, invalid inputs, automatic rollback and preserved user data.
+It does not start game engines or substitute for a complete startup check.
+Also verify the exact original archive and complete logical target inventory.
+Never modify the accepted original package or re-copy GameData for these checks.
 
 ## Acceptance still required
 

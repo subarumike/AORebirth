@@ -117,9 +117,9 @@ $BrokerService = [IO.Path]::GetFullPath($BrokerService)
 $BrokerLibrary = [IO.Path]::GetFullPath($BrokerLibrary)
 $receiptRecord = Get-Record $ValidationReceipt 'validation-receipt.json'
 $receipt = Get-Content -LiteralPath $ValidationReceipt -Raw | ConvertFrom-Json
-if ($receipt.schemaVersion -ne 1 -or $receipt.status -cne 'PASS'
-    -or $receipt.checks.STARTUP_LIFECYCLE -cne 'PASS' -or $receipt.checks.LOCAL_REGISTRATION -cne 'PASS'
-    -or $receipt.checks.OFFLINE_PACKAGE -cne 'PASS') { throw 'Successful focused startup, registration and offline-package evidence is required.' }
+if ($receipt.schemaVersion -ne 1 -or $receipt.status -cne 'PASS' -or
+    $receipt.checks.STARTUP_LIFECYCLE -cne 'PASS' -or $receipt.checks.LOCAL_REGISTRATION -cne 'PASS' -or
+    $receipt.checks.OFFLINE_PACKAGE -cne 'PASS') { throw 'Successful focused startup, registration and offline-package evidence is required.' }
 if ($receipt.basePackage.manifestSha256 -cne $baseRecord.sha256) { throw 'The baseline manifest differs from its validation receipt.' }
 foreach ($inputPath in @($Launcher, $BrokerService, $BrokerLibrary)) {
     $actual = Get-Record $inputPath 'input'
@@ -249,9 +249,9 @@ foreach ($item in @(@('Update AORebirth.cmd', ''), @('Undo AORebirth update.cmd'
 }
 [IO.File]::WriteAllText((Join-Path $distribution 'READ ME - Local update.txt'), "Close AORebirth. Extract these files into your existing AORebirth folder, beside AORebirth.exe. Double-click Update AORebirth.cmd, then open AORebirth.exe normally.`r`nYour accounts, characters, client selection and settings are preserved. Undo AORebirth update.cmd restores the previous files if needed.`r`n", [Text.Encoding]::UTF8)
 $finalSourceInventory = @($sourceFiles | ForEach-Object { Get-Record (Get-SafePath $repositoryRoot $_) $_ })
-if (($sourceInventory | ConvertTo-Json -Depth 5 -Compress) -cne ($finalSourceInventory | ConvertTo-Json -Depth 5 -Compress)
-    -or (Get-Record $baseManifestPath 'package-manifest.json').sha256 -cne $baseRecord.sha256
-    -or (Get-Record $ValidationReceipt 'validation-receipt.json').sha256 -cne $receiptRecord.sha256) { throw 'Source, baseline or validation evidence changed during patch production.' }
+if (($sourceInventory | ConvertTo-Json -Depth 5 -Compress) -cne ($finalSourceInventory | ConvertTo-Json -Depth 5 -Compress) -or
+    (Get-Record $baseManifestPath 'package-manifest.json').sha256 -cne $baseRecord.sha256 -or
+    (Get-Record $ValidationReceipt 'validation-receipt.json').sha256 -cne $receiptRecord.sha256) { throw 'Source, baseline or validation evidence changed during patch production.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = Join-Path $OutputRoot ('AORebirth-Local-Update-' + $patchId + '.zip')
 [IO.Compression.ZipFile]::CreateFromDirectory($distribution, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
