@@ -1,0 +1,81 @@
+{
+  "Npcs": [
+    "ICTA"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "offer": {
+      "Text": "What happened to your vehicle?",
+      "Goto": "offer",
+      "If": [
+        "!HasQuest A7M1",
+        "!quest A7M1 done"
+      ]
+    },
+    "replace": {
+      "Text": "I need a replacement crowbar.",
+      "Goto": "replace",
+      "If": [
+        "HasAnyQuest A7M1,A7M2,A7M3",
+        "!holds 7CBR"
+      ]
+    },
+    "vehicle": {
+      "Text": "I recovered the vehicle.",
+      "Goto": "vehicle",
+      "If": [
+        "HasQuest A7M3"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I could use a hand getting a vehicle back.",
+      "Replies": [
+        "offer",
+        "replace",
+        "vehicle"
+      ]
+    },
+    "offer": {
+      "Text": "{givequest A7M1}Take this crowbar. Find Mario’s vehicle and use it to get his attention.",
+      "Replies": []
+    },
+    "replace": {
+      "Text": "{spawn 7CBR 1}Here. Keep track of this one.",
+      "Replies": []
+    },
+    "vehicle": {
+      "Text": "{opentrade}Give me the vehicle and the crowbar.",
+      "Replies": []
+    },
+    "thanks": {
+      "Text": "We have a deal. The Kodaik program and payment are yours.",
+      "Replies": []
+    }
+  },
+  "Trades": {
+    "both": {
+      "If": [
+        "HasQuest A7M3"
+      ],
+      "Items": [
+        {
+          "Hash": "7VEH",
+          "Count": 1
+        },
+        {
+          "Hash": "7CBR",
+          "Count": 1
+        }
+      ],
+      "Goto": "thanks",
+      "CompletesQuest": "A7M3"
+    }
+  }
+}

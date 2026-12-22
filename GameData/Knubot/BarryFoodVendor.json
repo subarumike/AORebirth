@@ -1,0 +1,44 @@
+{
+  "Npcs": [
+    "VJTN"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "shop": {
+      "Text": "Show me the menu.",
+      "Goto": "shop"
+    },
+    "desmond": {
+      "Text": "Desmond sent me for a burger.",
+      "Goto": "desmond",
+      "If": [
+        "HasQuest A7D1"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "Hungry? I have food and something to drink.",
+      "Replies": [
+        "shop",
+        "desmond"
+      ]
+    },
+    "shop": {
+      "Text": "{shop}Take a look.",
+      "Replies": []
+    },
+    "desmond": {
+      "Text": "He orders a plain Bronto Burger. I have some ready.",
+      "Replies": [
+        "shop"
+      ]
+    }
+  },
+  "Trades": {}
+}

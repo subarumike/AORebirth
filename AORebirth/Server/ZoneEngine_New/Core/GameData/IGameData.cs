@@ -243,6 +243,9 @@ namespace ZoneEngine_New.Core.GameData
             return false;
         }
 
+        /// <summary>Whether a configured native effect route moves the insurance point on successful arrival.</summary>
+        bool SavesOnEffectArrival(int source, int destination, AORebirth.Core.Vector.Vector3 landing) => false;
+
         /// <summary>
         /// TeleportRoutes.json route that lands a placed statel's user on coordinates of another playfield, and whether
         /// the landing also becomes their save point. False when it has none.

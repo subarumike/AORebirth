@@ -1,0 +1,289 @@
+{
+  "Npcs": [
+    "MUSN"
+  ],
+  "Openers": [
+    {
+      "Say": "return",
+      "If": [
+        "HasQuest B196"
+      ]
+    },
+    {
+      "Say": "remind",
+      "If": [
+        "HasQuest B194"
+      ]
+    },
+    {
+      "Say": "start",
+      "If": [
+        "HasQuest B18F"
+      ]
+    },
+    {
+      "Say": "flint",
+      "If": [
+        "quest B196 done"
+      ]
+    },
+    {
+      "Say": "busy"
+    }
+  ],
+  "Replies": {
+    "who": {
+      "Text": "Who are you?",
+      "Goto": "who"
+    },
+    "where": {
+      "Text": "Where am I?",
+      "Goto": "where"
+    },
+    "again": {
+      "Text": "About that fire...",
+      "Goto": "opener"
+    },
+    "rex": {
+      "Text": "Actually, Rex said you could help me... I seem to have misplaced my Identity Card.",
+      "Goto": "help"
+    },
+    "fire": {
+      "Text": "So, let me guess... You need some help with the fire?",
+      "Goto": "suppress",
+      "If": [
+        "HasQuest B18F"
+      ]
+    },
+    "replace": {
+      "Text": "I lost the fire suppressant. Can I have another container?",
+      "Goto": "replace",
+      "If": [
+        "HasAnyQuest B194,B196",
+        "!holds COFE"
+      ]
+    },
+    "thanks": {
+      "Text": "Thanks.",
+      "Goto": "trade",
+      "If": [
+        "HasQuest B196",
+        "has COFE"
+      ]
+    },
+    "thanks_again": {
+      "Text": "Thanks again.",
+      "Goto": "flint"
+    },
+    "optional_worker": {
+      "Text": "Can I help the wounded dockworkers?",
+      "Goto": "optional_worker",
+      "If": [
+        "!HasQuest B199",
+        "!quest B199 done"
+      ]
+    },
+    "optional_stim": {
+      "Text": "I need a replacement stim.",
+      "Goto": "optional_stim",
+      "If": [
+        "HasQuest B199",
+        "!holds 7STM"
+      ]
+    },
+    "optional_return": {
+      "Text": "I treated a wounded worker.",
+      "Goto": "optional_return",
+      "If": [
+        "HasQuest B19A"
+      ]
+    },
+    "optional_return_stim": {
+      "Text": "I lost the stim before I could return it.",
+      "Goto": "optional_return_stim",
+      "If": [
+        "HasQuest B19A",
+        "!holds 7STM"
+      ]
+    }
+  },
+  "Lines": {
+    "who": {
+      "Text": [
+        "Marcus Stone. I supervise the dockworkers here. Right now I need to keep this place from burning down."
+      ],
+      "Replies": [
+        "where",
+        "again"
+      ]
+    },
+    "where": {
+      "Text": [
+        "Arete Landing. This is where the cargo ships unload. Keep clear of those gas fires."
+      ],
+      "Replies": [
+        "who",
+        "again"
+      ]
+    },
+    "busy": {
+      "Text": [
+        "Can't you see I'm busy? Talk to Rex over by the cargo ship."
+      ],
+      "Replies": [
+        "who",
+        "where",
+        "optional_worker",
+        "optional_stim",
+        "optional_return",
+        "optional_return_stim"
+      ]
+    },
+    "start": {
+      "Text": [
+        "As you might have noticed, I'm a little busy at the moment."
+      ],
+      "Replies": [
+        "rex",
+        "who",
+        "where",
+        "optional_worker",
+        "optional_stim",
+        "optional_return",
+        "optional_return_stim"
+      ]
+    },
+    "help": {
+      "Text": [
+        "Well now. Sounds like you got a problem. I'm not going to say I <i>can't</i> help you but, well, as you'll find out soon enough, everyone on Rubi-Ka needs <i>something</i>..."
+      ],
+      "Replies": [
+        "fire"
+      ]
+    },
+    "suppress": {
+      "Text": [
+        "{completequest B18F}",
+        "A little smirk crosses his lips as he nods his approval.\n\nYeah, now you're catching on. As you have already noticed, a few, small fires have erupted up on this landing platform. The appropriate authorities are on their way to deal with the wounded and property damage, but if you wouldn't mind helping me with a few of these fires, it would be appreciated. You do that, I'll see if I can't help you out with your little... identity issue."
+      ]
+    },
+    "replace": {
+      "Text": [
+        "{spawn COFE 1}",
+        "Here you go. Bring it back when the fire is out."
+      ]
+    },
+    "remind": {
+      "Text": [
+        "Use the suppressant on a gas fire, then bring the container back to me."
+      ],
+      "Replies": [
+        "replace",
+        "who",
+        "where",
+        "optional_worker",
+        "optional_stim",
+        "optional_return",
+        "optional_return_stim"
+      ]
+    },
+    "return": {
+      "Text": [
+        "You did a pretty good job there!"
+      ],
+      "Replies": [
+        "thanks",
+        "replace",
+        "optional_worker",
+        "optional_stim",
+        "optional_return",
+        "optional_return_stim"
+      ]
+    },
+    "trade": {
+      "Text": [
+        "Hand me the Compact Fire Suppressant Container, please.",
+        "{opentrade}"
+      ]
+    },
+    "refused": {
+      "Text": [
+        "That is not what I asked for. Check your mission and bring me the right item."
+      ]
+    },
+    "reward": {
+      "Text": [
+        "And, good to my word.... \n\nReaching into a small pouch by his side he produces a thin, flat, metallic disc, barely larger than a fingernail.\n\nThere. That's a generic nano transmitter, pretty standard equipment for... well, most everything. Same gizmo that lets you see things like data and information via your NCU's heads-up-display. Most of 'em are already programmed with something or another - Manufacturer's information, warning notes, care & use & feeding or whatever of whatever it is you're looking at. Typically blank ones aren't issued to the public - Supposed to make 'em hard to fake... Now, you go talk to Flint Novak. He runs the junkyard. Just head on down for the bottom of the ramp and look for a little shack. Can't miss it."
+      ],
+      "Replies": [
+        "thanks_again"
+      ]
+    },
+    "flint": {
+      "Text": [
+        "Flint Novak is down by the junkyard. Ask him about work."
+      ],
+      "Replies": [
+        "who",
+        "where",
+        "optional_worker",
+        "optional_stim",
+        "optional_return",
+        "optional_return_stim"
+      ]
+    },
+    "optional_worker": {
+      "Text": "{givequest B199}Take this stim to one of the wounded dockworkers, then bring it back to me.",
+      "Replies": []
+    },
+    "optional_stim": {
+      "Text": "{spawn 7STM 1}Use this on one of the wounded workers.",
+      "Replies": []
+    },
+    "optional_return": {
+      "Text": "{opentrade}Hand me the stim and I will replace it with fresh supplies.",
+      "Replies": [
+        "optional_return_stim"
+      ]
+    },
+    "optional_return_stim": {
+      "Text": "{spawn 7STM 1}Here is a replacement to close the assignment.",
+      "Replies": [
+        "optional_return"
+      ]
+    },
+    "optional_worker_reward": {
+      "Text": "Thanks for seeing to my crew. The medical supplies are yours.",
+      "Replies": []
+    }
+  },
+  "Trades": {
+    "handoff": {
+      "If": [
+        "HasQuest B196"
+      ],
+      "Items": [
+        {
+          "Hash": "COFE",
+          "Count": 1
+        }
+      ],
+      "CompletesQuest": "B196",
+      "Goto": "reward"
+    },
+    "optional_worker": {
+      "If": [
+        "HasQuest B19A"
+      ],
+      "Items": [
+        {
+          "Hash": "7STM",
+          "Count": 1
+        }
+      ],
+      "Goto": "optional_worker_reward",
+      "CompletesQuest": "B19A"
+    }
+  },
+  "TradeRefused": "refused"
+}

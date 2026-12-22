@@ -1,0 +1,213 @@
+{
+  "Npcs": [
+    "OFTP"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "offer": {
+      "Text": "How does the insurance scanner work?",
+      "Goto": "offer",
+      "If": [
+        "!HasQuest IT50",
+        "!quest IT50 done"
+      ]
+    },
+    "report": {
+      "Text": "I saved at your scanner.",
+      "Goto": "report",
+      "If": [
+        "HasQuest A7PR",
+        "!quest A7P0 done"
+      ],
+      "Requirements": [
+        {
+          "Stat": "ResurrectDest",
+          "Operator": "EqualTo",
+          "Value": 6553
+        },
+        {
+          "Stat": "SavePointX",
+          "Operator": "GreaterThan",
+          "Value": 345799
+        },
+        {
+          "Stat": "SavePointX",
+          "Operator": "LessThan",
+          "Value": 347001
+        },
+        {
+          "Stat": "SavePointY",
+          "Operator": "GreaterThan",
+          "Value": 300
+        },
+        {
+          "Stat": "SavePointY",
+          "Operator": "LessThan",
+          "Value": 1502
+        },
+        {
+          "Stat": "SavePointZ",
+          "Operator": "GreaterThan",
+          "Value": 80499
+        },
+        {
+          "Stat": "SavePointZ",
+          "Operator": "LessThan",
+          "Value": 81701
+        }
+      ]
+    },
+    "after": {
+      "Text": "I returned to the scanner after the demonstration.",
+      "Goto": "after",
+      "If": [
+        "HasQuest A7PR",
+        "quest A7P0 done"
+      ]
+    },
+    "confirm": {
+      "Text": "Yes, begin the demonstration.",
+      "Goto": "confirm",
+      "If": [
+        "HasQuest A7PR",
+        "!quest A7P0 done",
+        "!HasQuest A7P0"
+      ],
+      "Requirements": [
+        {
+          "Stat": "ResurrectDest",
+          "Operator": "EqualTo",
+          "Value": 6553
+        },
+        {
+          "Stat": "SavePointX",
+          "Operator": "GreaterThan",
+          "Value": 345799
+        },
+        {
+          "Stat": "SavePointX",
+          "Operator": "LessThan",
+          "Value": 347001
+        },
+        {
+          "Stat": "SavePointY",
+          "Operator": "GreaterThan",
+          "Value": 300
+        },
+        {
+          "Stat": "SavePointY",
+          "Operator": "LessThan",
+          "Value": 1502
+        },
+        {
+          "Stat": "SavePointZ",
+          "Operator": "GreaterThan",
+          "Value": 80499
+        },
+        {
+          "Stat": "SavePointZ",
+          "Operator": "LessThan",
+          "Value": 81701
+        }
+      ]
+    },
+    "cancel": {
+      "Text": "I’ll try another time.",
+      "Goto": "cancel"
+    },
+    "ready": {
+      "Text": "I am ready for the knockout.",
+      "Goto": "ready",
+      "If": [
+        "HasQuest A7PR",
+        "HasQuest A7P0"
+      ],
+      "Requirements": [
+        {
+          "Stat": "ResurrectDest",
+          "Operator": "EqualTo",
+          "Value": 6553
+        },
+        {
+          "Stat": "SavePointX",
+          "Operator": "GreaterThan",
+          "Value": 345799
+        },
+        {
+          "Stat": "SavePointX",
+          "Operator": "LessThan",
+          "Value": 347001
+        },
+        {
+          "Stat": "SavePointY",
+          "Operator": "GreaterThan",
+          "Value": 300
+        },
+        {
+          "Stat": "SavePointY",
+          "Operator": "LessThan",
+          "Value": 1502
+        },
+        {
+          "Stat": "SavePointZ",
+          "Operator": "GreaterThan",
+          "Value": 80499
+        },
+        {
+          "Stat": "SavePointZ",
+          "Operator": "LessThan",
+          "Value": 81701
+        }
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "The insurance scanner sets the place you return to when you die. There is a fee for saving.",
+      "Replies": [
+        "offer",
+        "report",
+        "after",
+        "ready"
+      ]
+    },
+    "offer": {
+      "Text": "{givequest IT50}Use the scanner next to me, then tell me where it saved you.",
+      "Replies": []
+    },
+    "report": {
+      "Text": "I can show you where the scanner brings you back. Are you ready?",
+      "Replies": [
+        "confirm",
+        "cancel"
+      ]
+    },
+    "cancel": {
+      "Text": "Come back after saving if you change your mind.",
+      "Replies": []
+    },
+    "confirm": {
+      "Text": "{givequest A7P0}Give the scanner two minutes to settle, then tell me when you are ready.",
+      "Replies": []
+    },
+    "after": {
+      "Text": "{completequest A7PR}You made it back to your insurance point. Take this belt for your NCU upgrades.",
+      "Replies": []
+    },
+    "ready": {
+      "Text": "{conversationobjective A7P0}",
+      "Replies": [],
+      "Fail": "wait"
+    },
+    "wait": {
+      "Text": "Give the scanner a little longer before we try the demonstration.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

@@ -145,6 +145,8 @@
     {"Playfield": 4872, "Type": "Door", "Instance": "C0001308", "DestinationPlayfield": 4877, "DestinationType": "Door", "DestinationInstance": "C006130D"},
     {"Playfield": 4873, "Type": "Door", "Instance": "C0001309", "DestinationPlayfield": 4877, "DestinationType": "Door", "DestinationInstance": "C007130D"},
     {"Playfield": 4877, "Type": "Door", "Instance": "C006130D", "DestinationPlayfield": 4872, "DestinationType": "Door", "DestinationInstance": "C0001308"},
-    {"Playfield": 4877, "Type": "Door", "Instance": "C007130D", "DestinationPlayfield": 4873, "DestinationType": "Door", "DestinationInstance": "C0001309"}
+    {"Playfield": 4877, "Type": "Door", "Instance": "C007130D", "DestinationPlayfield": 4873, "DestinationType": "Door", "DestinationInstance": "C0001309"},
+    {"Playfield": 6553, "Type": "Door", "Instance": "C0001999", "DestinationPlayfield": 655, "X": 3337, "Y": 36, "Z": 866, "ReplaceFunction": 53142, "SetSavePoint": true},
+    {"Playfield": 6553, "Type": "Terminal", "Instance": "C0101999", "DestinationPlayfield": 655, "X": 3337, "Y": 36, "Z": 866, "ReplaceFunction": 53142, "SetSavePoint": true}
   ]
 }

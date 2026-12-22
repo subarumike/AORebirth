@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
@@ -13,13 +14,60 @@ sealed class ConnectedWireClient : IDisposable
 {
     readonly TcpClient client = new();
     readonly MessageSerializer serializer = new();
+    readonly ConnectedFullCharacterDecoder fullCharacter = new();
+    // AOtomation's serializer resolves and caches new message types in a mutable dictionary.
+    readonly object serializationGate = new();
     readonly NetworkStream network;
     readonly bool paddedLoginFrames;
     Stream input;
+    BlockingCollection<MessageBody>? incoming;
+    CancellationTokenSource? readerStop;
+    Task? reader;
+    Exception? readerFailure;
+    bool disposed;
     public List<MessageBody> Received { get; } = [];
     public List<byte[]> Packets { get; } = [];
     public byte[] LastMissionRollRequest { get; private set; } = [];
     public bool ObserveCorpsePrefixes { get; set; }
+    public void ReceiveWhileMoving()
+    {
+        if (incoming != null) throw new InvalidOperationException("The wire reader is already active.");
+        var queue = new BlockingCollection<MessageBody>(1024);
+        var stop = new CancellationTokenSource();
+        incoming = queue;
+        readerStop = stop;
+        network.ReadTimeout = Timeout.Infinite;
+        reader = Task.Factory.StartNew(() =>
+        {
+            try
+            {
+                while (!stop.IsCancellationRequested)
+                    if (Read() is { } message) queue.Add(message, stop.Token);
+            }
+            catch (Exception exception) { readerFailure = exception; }
+            finally { queue.CompleteAdding(); }
+        }, TaskCreationOptions.LongRunning);
+    }
+
+    public IEnumerable<MessageBody> ObserveFor(TimeSpan duration)
+    {
+        if (incoming == null) throw new InvalidOperationException("Start the wire reader before observing packets.");
+        var elapsed = Stopwatch.StartNew();
+        while (true)
+        {
+            TimeSpan remaining = duration - elapsed.Elapsed;
+            if (remaining <= TimeSpan.Zero) yield break;
+            if (!incoming.TryTake(out MessageBody? message, remaining))
+            {
+                if (incoming.IsCompleted && readerFailure != null)
+                    throw new FixtureFailure("connected-wire-closed-" + readerFailure.GetType().Name + ": " + readerFailure.Message);
+                yield break;
+            }
+            Received.Add(message);
+            yield return message;
+        }
+    }
+
     public ConnectedWireClient(int port, bool paddedLoginFrames = false)
     {
         this.paddedLoginFrames = paddedLoginFrames;
@@ -30,10 +78,11 @@ sealed class ConnectedWireClient : IDisposable
     public void Send(MessageBody body, int characterId = 0, int? headerSender = null, int? headerReceiver = null)
     {
         using var stream = new MemoryStream();
-        serializer.Serialize(stream, new Message { Header = new Header {
-            MessageId = 0xdfdf, PacketType = body.PacketType, Unknown = 1,
-            Sender = headerSender ?? (body is SmokeLounge.AOtomation.Messaging.Messages.SystemMessages.ZoneLoginMessage zone ? zone.CharacterId : characterId),
-            Receiver = headerReceiver ?? (body is SmokeLounge.AOtomation.Messaging.Messages.SystemMessages.ZoneLoginMessage ? 2 : 0) }, Body = body });
+        lock (serializationGate)
+            serializer.Serialize(stream, new Message { Header = new Header {
+                MessageId = 0xdfdf, PacketType = body.PacketType, Unknown = 1,
+                Sender = headerSender ?? (body is SmokeLounge.AOtomation.Messaging.Messages.SystemMessages.ZoneLoginMessage zone ? zone.CharacterId : characterId),
+                Receiver = headerReceiver ?? (body is SmokeLounge.AOtomation.Messaging.Messages.SystemMessages.ZoneLoginMessage ? 2 : 0) }, Body = body });
         byte[] bytes = stream.ToArray();
         if (bytes.Length < 16) throw new FixtureFailure("connected-message-not-serialized");
         // ZoneSession.TryPopPacket consumes four-byte-aligned plaintext frames.
@@ -46,6 +95,16 @@ sealed class ConnectedWireClient : IDisposable
     }
     public T Wait<T>(Func<T, bool>? matches = null, TimeSpan? timeout = null, bool trace = true) where T : MessageBody
     {
+        if (incoming != null)
+        {
+            foreach (MessageBody body in ObserveFor(timeout ?? TimeSpan.FromSeconds(30)))
+            {
+                if (trace) Console.WriteLine("WIRE_RECEIVED=" + body.GetType().Name);
+                if (body is T result && (matches == null || matches(result))) return result;
+            }
+            throw new FixtureFailure("connected-packet-timeout-" + typeof(T).Name);
+        }
+
         var deadline = Stopwatch.StartNew();
         TimeSpan wait = timeout ?? TimeSpan.FromSeconds(30);
         int previousReadTimeout = timeout.HasValue ? network.ReadTimeout : 0;
@@ -107,7 +166,14 @@ sealed class ConnectedWireClient : IDisposable
         SerializationContext? context = null;
         try
         {
-            return serializer.Deserialize(stream, out context)?.Body;
+            lock (serializationGate)
+            {
+                if (packet.Length >= 20
+                    && BinaryPrimitives.ReadInt16BigEndian(header.AsSpan(2, 2)) == (short)PacketType.N3Message
+                    && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == (uint)N3MessageType.FullCharacter)
+                    return fullCharacter.Decode(stream, packet);
+                return serializer.Deserialize(stream, out context)?.Body;
+            }
         }
         catch (Exception exception)
         {
@@ -140,6 +206,7 @@ sealed class ConnectedWireClient : IDisposable
     }
     public bool AdmissionRejected(int characterId)
     {
+        if (incoming != null) throw new InvalidOperationException("Admission must be checked before starting the gameplay reader.");
         var deadline = Stopwatch.StartNew();
         while (deadline.Elapsed < TimeSpan.FromSeconds(30))
         {
@@ -154,7 +221,17 @@ sealed class ConnectedWireClient : IDisposable
     }
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
+        readerStop?.Cancel();
         client.Dispose();
+        if (reader != null)
+        {
+            if (!reader.Wait(TimeSpan.FromSeconds(2)))
+                throw new FixtureFailure("connected-wire-reader-did-not-stop");
+            incoming!.Dispose();
+            readerStop!.Dispose();
+        }
         if (!ReferenceEquals(input, network)) input.Dispose();
     }
 }

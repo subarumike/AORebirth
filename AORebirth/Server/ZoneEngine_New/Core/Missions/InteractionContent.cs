@@ -2,10 +2,12 @@ namespace ZoneEngine_New.Core.Missions;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AORebirth.Enums;
 using ZoneEngine.Core.Arete;
 using ZoneEngine.Core.Arete.Quests;
 using ZoneEngine.Core.Missions;
@@ -23,6 +25,8 @@ public sealed class InteractionContent
     public Dictionary<string, JournalDefinition> Journals { get; set; } = new(StringComparer.Ordinal);
     public TimedTurnInDefinition[] TimedTurnIns { get; set; } = [];
     public QuestPropDefinition[] Props { get; set; } = [];
+    public Dictionary<int, QuestPropEncounter> PropEncounters { get; set; } = new();
+    public const string OverlayFile = "QuestInteractions.json";
     public static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, IncludeFields = true };
 
     public static InteractionContent Load(string contentRoot)
@@ -33,6 +37,102 @@ public sealed class InteractionContent
         content.Validate();
         return content;
     }
+
+    static bool MatchesInsuranceQuest(ZoneEngine_New.Core.Inventory.ItemTemplate template, string hash)
+    {
+        if (!ZoneEngine_New.Core.Quests.QuestTemplate.IsCode(hash)
+            || !template.SpellList.TryGetValue(AORebirth.Enums.EventType.OnUse, out var uses))
+            return false;
+        int packed = ZoneEngine_New.Core.GameData.PerkActionCatalog.PackHash(hash);
+        return uses.Count(use => use.Is(AORebirth.Enums.FunctionType.SolveQuest)
+            && use.TryReadString(0, out string target) && target == hash
+            && use.Requirements.Count == 1
+            && use.Requirements[0].Operator == (int)AORebirth.Enums.Operator.HasActiveQuest
+            && use.Requirements[0].Value == packed) == 1;
+    }
+
+    internal void AddGameDataActions(ReadOnlySpan<byte> json, ZoneEngine_New.Core.Inventory.IItemTemplateCatalog items)
+    {
+        var overlay = JsonSerializer.Deserialize<InteractionContent>(json, JsonOptions)
+            ?? throw new InvalidDataException("Empty quest interactions.");
+        if (overlay.Version != Version || overlay.Manifests.Length != 0
+            || overlay.TimedTurnIns.Length != 0 || overlay.Props.Any(prop => !(prop.WorldItem || prop.InsuranceSave) || prop.ItemTarget))
+            throw new InvalidDataException("Quest interactions may add supported prop uses but cannot replace quest packs, timed rules or existing props.");
+        foreach (var prop in overlay.Props)
+        {
+            var template = items.Require(prop.TemplateId);
+            if (prop.InsuranceSave && (!string.IsNullOrEmpty(prop.Action) || prop.WorldItem
+                || !template.SpellList.TryGetValue(AORebirth.Enums.EventType.OnUse, out var uses)
+                || !uses.Any(use => use.Is(AORebirth.Enums.FunctionType.SaveChar))))
+                throw new InvalidDataException("An insurance binding requires a native SaveChar use.");
+            if (prop.InsuranceQuest is { } hash && (!prop.InsuranceSave || !MatchesInsuranceQuest(template, hash)))
+                throw new InvalidDataException("An insurance objective must match the native quest and active-quest requirement.");
+        }
+        foreach (var (instance, encounter) in overlay.PropEncounters)
+        {
+            var prop = Props.SingleOrDefault(prop => prop.Instance == instance);
+            if (prop == null || prop.ItemTarget || prop.WorldItem || prop.InsuranceSave
+                || !Actions.TryGetValue(prop.Action, out var action)
+                || !action.AnyMissions.Concat(action.RequireMissions).Any(condition =>
+                    condition.Quest == encounter.ActiveMission && condition.States.SequenceEqual(["Active"]))
+                || !action.Complete.Any(completion => completion.Quest == encounter.ActiveMission)
+                || !ZoneEngine_New.Core.Quests.QuestTemplate.IsCode(encounter.NativeQuest))
+                throw new InvalidDataException("A prop encounter requires an existing active quest objective.");
+
+            var template = items.Require(prop.TemplateId);
+            int packed = ZoneEngine_New.Core.GameData.PerkActionCatalog.PackHash(encounter.NativeQuest);
+            if (!template.SpellList.TryGetValue(EventType.OnUse, out var uses)
+                || !template.Actions.Any(use => use.ActionType == (int)ActionType.ToUse
+                    && use.Requirements.Count == 2
+                    && use.Requirements.Count(requirement => requirement.Operator == (int)Operator.OnUser) == 1
+                    && use.Requirements.Count(requirement => requirement.Operator == (int)Operator.HasActiveQuest
+                        && requirement.Value == packed) == 1)
+                || !uses.Any(use => use.Is(FunctionType.SolveQuest)
+                    && use.TryReadString(0, out string hash) && hash == encounter.NativeQuest))
+                throw new InvalidDataException("A prop encounter must match the native use and quest transition.");
+            var matching = uses.Where(use => use.Is(FunctionType.SpawnMonster2) && use.Requirements.Count == 0)
+                .Take(2).ToArray();
+            if (matching is not [var spawn] || spawn.TickCount != 1
+                || !PropEncounters.TryAdd(instance, encounter with { Spawn = spawn }))
+                throw new InvalidDataException("A prop encounter requires one single native spawn for its quest.");
+        }
+        Props = [..Props, ..overlay.Props];
+        MissionDefinitions = [..MissionDefinitions, ..overlay.MissionDefinitions];
+        foreach (var (key, action) in overlay.Actions)
+        {
+            foreach (int item in action.ItemIds.Concat(action.AnyCarried).Concat(action.RejectCarried)
+                .Concat(action.RequiredNanos)
+                .Concat(action.Grants.SelectMany(grant => new[] { grant.ItemId, grant.HighId ?? grant.ItemId }))
+                .Concat(action.Grants.Where(grant => grant.SkipIfNanoKnown.HasValue).Select(grant => grant.SkipIfNanoKnown!.Value))
+                .Concat(action.EquippedItems))
+                items.Require(item);
+            if (action.NativeQuestRequirements.Any()
+                && (!action.DirectItemUse || action.NativeQuestRequirements.Values.Any(quest =>
+                    !action.RequireMissions.Any(condition => condition.Quest == quest && condition.States.SequenceEqual(["Active"])))))
+                throw new InvalidDataException("Native quest requirements must name an active mission guard on a direct item use: " + key);
+            if (!Actions.TryAdd(key, action))
+                throw new InvalidDataException("Quest interaction replaces an existing action: " + key);
+        }
+        foreach (var (key, journal) in overlay.Journals)
+            if (!Journals.TryAdd(key, journal))
+                throw new InvalidDataException("Quest interaction replaces an existing journal: " + key);
+        foreach (var (key, condition) in overlay.RequireObjectiveToAdvance)
+        {
+            if (!Actions.TryGetValue(key, out var existing) || !existing.Complete.Any(x => x.Quest == condition)
+                || !RequireObjectiveToAdvance.TryAdd(key, condition))
+                throw new InvalidDataException("Quest progression guard must name an action and one of its objectives: " + key);
+        }
+        foreach (var (key, requirements) in overlay.AdditionalMissionRequirements)
+        {
+            if (!Actions.TryGetValue(key, out var existing) || requirements.Length == 0)
+                throw new InvalidDataException("Quest requirements need an existing action: " + key);
+            existing.RequireMissions = [..existing.RequireMissions, ..requirements];
+        }
+        Validate();
+    }
+
+    public Dictionary<string, string> RequireObjectiveToAdvance { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, MissionCondition[]> AdditionalMissionRequirements { get; set; } = new(StringComparer.Ordinal);
 
     public void Validate()
     {
@@ -46,7 +146,15 @@ public sealed class InteractionContent
         {
             var a = pair.Value;
             if (string.IsNullOrWhiteSpace(pair.Key) || a.ItemIds.Any(x => x <= 0)
-                || a.Grants.Any(x => x.ItemId <= 0 || x.Quality <= 0) || a.Playfields.Any(x => x <= 0))
+                || a.Grants.Any(x => x.ItemId <= 0 || x.HighId is <= 0 || x.Quality <= 0 || x.SkipIfNanoKnown is <= 0)
+                || a.Playfields.Any(x => x <= 0) || a.RequiredNanos.Any(x => x <= 0)
+                || a.CreditTrade && (a.DirectItemUse || a.Consume || a.ItemIds.Length != 0 || a.StatReward == null)
+                || a.TradeRequiresAllItems && (a.ItemIds.Length < 2 || a.ItemIds.Distinct().Count() != a.ItemIds.Length || !a.Consume || a.DirectItemUse)
+                || a.AssemblyResult is { } result && (result <= 0 || a.DirectItemUse || a.Consume || a.ItemIds.Length != 0
+                    || a.Complete.Length == 0 || a.RequireMissions.Length == 0 || !a.AnyCarried.Contains(result))
+                || a.EquippedItems.Length != 0 && (a.EquippedItems.Any(id => id <= 0)
+                    || a.DirectItemUse || a.Consume || a.ItemIds.Length != 0
+                    || a.Complete.Length == 0 || a.RequireMissions.Length == 0))
                 throw new InvalidDataException("Invalid action content: " + pair.Key);
             foreach (var q in a.Accept.Concat(a.Complete.Select(x => x.Quest)).Concat(a.RequireMissions.Select(x => x.Quest)))
                 if (!quests.Contains(q)) throw new InvalidDataException("Unknown mission in action " + pair.Key + ": " + q);
@@ -58,7 +166,8 @@ public sealed class InteractionContent
                     throw new InvalidDataException("Unknown mission objective: " + completion.Objective);
             foreach (string journal in a.DeleteJournals.Concat(a.SendJournals))
                 if (!Journals.ContainsKey(journal)) throw new InvalidDataException("Unknown journal: " + journal);
-            if (a.StatReward is { } reward && (!quests.Contains(reward.Quest) || string.IsNullOrWhiteSpace(reward.Key) || reward.Xp < 0 || reward.Cash < 0))
+            if (a.StatReward is { } reward && (!quests.Contains(reward.Quest) || string.IsNullOrWhiteSpace(reward.Key) || reward.Xp < 0 || reward.Cash < 0
+                || reward.MissionBit is int bit && !Quests.MissionBits.IsValid(bit)))
                 throw new InvalidDataException("Invalid stat reward identity or amount: " + pair.Key);
             foreach (var follow in a.OptionalActions) if (!Actions.ContainsKey(follow)) throw new InvalidDataException("Unknown optional action: " + follow);
             if (a.OptionalActions.Length != 0 && a.OptionalActions.Any(x => Actions[x].OptionalActions.Length != 0))
@@ -75,12 +184,28 @@ public sealed class InteractionContent
         foreach (var pair in Journals)
         {
             var journal = pair.Value;
-            if (!quests.Contains(pair.Key) || journal.RecipientMarker <= 0 || journal.DurationSeconds <= 0
+            if (!quests.Contains(pair.Key) || journal.DurationSeconds <= 0
+                || !pair.Key.StartsWith("Mission:", StringComparison.Ordinal) || pair.Key.Length != 16
+                || !int.TryParse(pair.Key.AsSpan(8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _))
+                throw new InvalidDataException("Invalid journal definition: " + pair.Key);
+
+            if (journal.Display is { } display)
+            {
+                if (string.IsNullOrWhiteSpace(display.Name) || string.IsNullOrWhiteSpace(display.Description)
+                    || journal.Packet.HasValue || journal.DeletePackets is not [JournalDeletePacket.QuestDelete]
+                    || journal.SynchronizeClock || journal.ClientClockExpiryActionIndex.HasValue || display.Reward != null
+                    || display.Waypoint is { } waypoint && (waypoint.Playfield <= 0 || waypoint.Position is not { Length: 3 }
+                        || waypoint.Position.Any(value => !float.IsFinite(value))))
+                    throw new InvalidDataException("Invalid editable journal projection: " + pair.Key);
+                continue;
+            }
+
+            if (journal.Packet is not { } packet || journal.RecipientMarker <= 0
                 || journal.DeletePackets is not ([JournalDeletePacket.MissionAccomplished, JournalDeletePacket.QuestDelete]
                     or [JournalDeletePacket.MissionAccomplished, JournalDeletePacket.QuestDelete, JournalDeletePacket.QuestDelete]))
                 throw new InvalidDataException("Invalid journal definition or deletion sequence: " + pair.Key);
 
-            var projection = journal.Packet.Deserialize<QuestFullUpdateMessage>(JsonOptions);
+            var projection = packet.Deserialize<QuestFullUpdateMessage>(JsonOptions);
             if (projection?.Quests is not { Length: 1 }
                 || projection.Quests[0]?.QuestId is not { Type: IdentityType.Mission } mission
                 || !string.Equals(pair.Key, $"Mission:{mission.Instance:X8}", StringComparison.Ordinal)
@@ -92,8 +217,11 @@ public sealed class InteractionContent
                 throw new InvalidDataException("Invalid typed quest journal or expiry projection: " + pair.Key);
         }
         if (Props.GroupBy(x => (x.Playfield, x.Instance)).Any(x => x.Count() > 1)
-            || Props.Any(x => !Actions.ContainsKey(x.Action) || x.Position.Length != 3 || x.Rotation.Length != 4
-                || x.Position.Concat(x.Rotation).Any(x => !float.IsFinite(x)))) throw new InvalidDataException("Invalid quest prop content.");
+            || Props.Any(x => (!x.InsuranceSave && !Actions.ContainsKey(x.Action)) || x.Position.Length != 3 || x.Rotation.Length != 4
+                || x.Position.Concat(x.Rotation).Any(x => !float.IsFinite(x)))
+            || Props.Where(x => x.WorldItem).GroupBy(x => (x.Playfield, x.TemplateId, x.SpawnPoint))
+                .Any(group => string.IsNullOrWhiteSpace(group.Key.SpawnPoint) || group.Count() > 1))
+            throw new InvalidDataException("Invalid quest prop content.");
     }
 
     /// <summary>Loads and validates every quest pack the manifests name.</summary>
@@ -119,6 +247,12 @@ public sealed class InteractionContent
 public sealed class InteractionAction
 {
     public bool DirectItemUse { get; set; }
+    public Dictionary<int, string> NativeQuestRequirements { get; set; } = new();
+    public int? AssemblyResult { get; set; }
+    public int[] EquippedItems { get; set; } = [];
+    public bool TradeRequiresAllItems { get; set; }
+    public bool CreditTrade { get; set; }
+    public int[] RequiredNanos { get; set; } = [];
     public int[] ItemIds { get; set; } = [];
     public int[] Playfields { get; set; } = [];
     public MissionCondition[] RequireMissions { get; set; } = [];
@@ -148,7 +282,10 @@ public sealed class MissionCompletion
 }
 public sealed class ItemGrant
 {
-    public int ItemId { get; set; } public int Quality { get; set; } = 1;
+    public int ItemId { get; set; }
+    public int? HighId { get; set; }
+    public int? SkipIfNanoKnown { get; set; }
+    public int Quality { get; set; } = 1;
     public bool SkipIfCarried { get; set; } public bool NotifyIfCarried { get; set; }
     public bool HonorUnique { get; set; }
     public bool PublishBeforeConsumption { get; set; }
@@ -158,11 +295,13 @@ public sealed class StatReward
     public string Quest { get; set; } = ""; public string Key { get; set; } = "";
     public int Xp { get; set; } public int Cash { get; set; } public string Evidence { get; set; } = "";
     public string EffectReference { get; set; } = "";
+    public int? MissionBit { get; set; }
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class JournalDefinition
 {
-    public required JsonElement Packet { get; set; }
+    public ZoneEngine_New.Core.Quests.QuestTemplate? Display { get; set; }
+    public JsonElement? Packet { get; set; }
     public int RecipientMarker { get; set; }
     public required JournalDeletePacket[] DeletePackets { get; set; }
     /// <summary>Send a GameTime from the shared world clock ahead of the journal; the expiry is written in that clock.</summary>
@@ -192,10 +331,19 @@ public sealed class TimedTurnInDefinition
     public string UnavailableText { get; set; } = ""; public string TokenText { get; set; } = "";
 }
 public sealed class TimedItem { public int ItemId { get; set; } public int MinLevel { get; set; } public int MaxLevel { get; set; } public bool Enabled { get; set; } public string Name { get; set; } = ""; }
+public sealed record QuestPropEncounter(string NativeQuest, string ActiveMission)
+{
+    internal ZoneEngine_New.Core.Inventory.ItemSpell? Spawn { get; init; }
+}
+
 public sealed class QuestPropDefinition
 {
     public int Instance { get; set; } public int Playfield { get; set; } public int TemplateId { get; set; }
     public float[] Position { get; set; } = []; public float[] Rotation { get; set; } = [];
     public string Action { get; set; } = ""; public bool ItemTarget { get; set; }
+    public bool WorldItem { get; set; }
+    public string? SpawnPoint { get; set; }
+    public bool InsuranceSave { get; set; }
+    public string? InsuranceQuest { get; set; }
     public Dictionary<int,uint> Stats { get; set; } = new();
 }

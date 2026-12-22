@@ -53,14 +53,14 @@ public sealed class AcceptedVendorRealCatalogTests
                 {
                     Authority = "Packaged repository GameData/items.dat; production ItemTemplateCatalog; no SQL/name fallback",
                     SourceSha256 = Convert.ToHexString(SHA256.HashData(source)),
-                    NpcEndpoints = 19, StandaloneEndpoints = 3, Endpoints = pricing,
+                    NpcEndpoints = 25, StandaloneEndpoints = 10, Endpoints = pricing,
                     Missing = missing.Distinct().OrderBy(value => value, StringComparer.Ordinal).ToArray()
                 }, new JsonSerializerOptions { WriteIndented = true }));
-        Assert.AreEqual(22, endpoints.Count);
+        Assert.AreEqual(35, endpoints.Count);
         Assert.AreEqual(0, missing.Count, string.Join(Environment.NewLine, missing));
 
         var definitions = SocialNpcFixture.Definitions.Where(definition => definition.Binding.HasVendor).ToArray();
-        Assert.AreEqual(19, definitions.Length);
+        Assert.AreEqual(25, definitions.Length);
         foreach (var definition in definitions)
         {
             var npc = definition.Create(items);
@@ -103,6 +103,13 @@ public sealed class AcceptedVendorRealCatalogTests
         result.Add(new("npc:" + CapturedAreteLoreleiVendorContentProvider.SourceNpcInstance.ToString("X8"),
             CapturedAreteLoreleiVendorContentProvider.CaptureVendorTemplateId,
             CapturedAreteLoreleiVendorContentProvider.Stock.Select(row => new ShopStockSlot(row.LowId, row.HighId, row.Quality)).ToArray()));
+        var arete = PlayfieldNpcContentCatalog.Load(AORebirth.Core.GameData.GameDataPaths.ResolveRuntimeRoot(), 6553);
+        foreach (var vendor in arete.Npcs.Where(n => n.Vendor != null && !AreteVendorFixture.Definitions
+                     .Any(original => original.Content.InstanceId == n.InstanceId)).Select(n => n.Vendor!)
+                 .Concat(arete.StandaloneShops.Where(shop => !AreteVendorFixture.StandaloneDefinitions
+                     .Any(original => original.SourceVendorInstance == shop.Vendor.InstanceId)).Select(shop => shop.Vendor)))
+            result.Add(new("vendor:" + vendor.InstanceId.ToString("X8"), vendor.TemplateId,
+                vendor.Stock.Select(stock => new ShopStockSlot(stock.LowId, stock.HighId, stock.Quality)).ToArray()));
         foreach (var row in GardenVendorFixture.Placements)
             result.Add(new("npc:" + row.SourceNpcInstance.ToString("X8"), row.VendorTemplateId,
                 row.Stock.Select(stock => new ShopStockSlot(stock.LowId, stock.HighId, stock.Quality)).ToArray()));

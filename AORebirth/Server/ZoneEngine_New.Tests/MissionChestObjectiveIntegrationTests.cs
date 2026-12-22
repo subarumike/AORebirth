@@ -886,6 +886,8 @@ internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletion
     {
         if (ReadTemplateQuest != null)
             CharacterQuest = ReadTemplateQuest(CharacterId, questId);
+        else if (TemplateRows.TryGetValue(questId, out var row))
+            CharacterQuest = row;
         return CharacterQuest?.QuestId == questId ? CloneCharacterQuest(CharacterQuest)!
             : throw new InvalidOperationException("No exact quest state for " + questId);
     }
@@ -925,6 +927,14 @@ internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletion
 
     CharacterQuestCompletionSnapshotData RequireObjectiveRequest(CharacterQuestEarnRequest request)
     {
+        if (TemplateRows.TryGetValue(request.QuestId, out var template))
+        {
+            if (template.CharacterId != CharacterId || template.Source != (int)QuestSource.Template
+                || template.State != (int)QuestState.Active || template.AssignedAtUtcTicks != request.AssignedAtUtcTicks
+                || request.ExpectedDefinitionJson != null || request.ExpectedAcgBuildingGeneratorJson != null)
+                throw new InvalidOperationException("Stale template objective.");
+            return CharacterQuest = template;
+        }
         var row = CharacterQuest ?? throw new InvalidOperationException("No generated quest was seeded.");
         bool generated = row.Source == (int)QuestSource.Generated;
         if (row.CharacterId != CharacterId || generated && (row.OwnerId != CharacterId || row.OwnerType != (int)QuestOwnerType.Character)

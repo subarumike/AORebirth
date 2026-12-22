@@ -1,0 +1,53 @@
+{
+  "Npcs": [
+    "CEHA"
+  ],
+  "Openers": [
+    {
+      "Say": "challenge",
+      "If": [
+        "HasQuest A7D4"
+      ]
+    },
+    {
+      "Say": "hello",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "start": {
+      "Text": "Desmond sent me to end the dispute.",
+      "Goto": "start",
+      "If": [
+        "HasQuest A7D4"
+      ]
+    },
+    "leave": {
+      "Text": "I’m leaving.",
+      "Goto": "hello"
+    }
+  },
+  "Lines": {
+    "challenge": {
+      "Text": "I do not take orders from Desmond. Say what you came to say.",
+      "Replies": [
+        "start",
+        "leave"
+      ]
+    },
+    "start": {
+      "Text": "{conversationobjective A7D4}Then you can answer to both of us.",
+      "Replies": [],
+      "Fail": "busy"
+    },
+    "busy": {
+      "Text": "Give me a moment. I have my hands full.",
+      "Replies": []
+    },
+    "hello": {
+      "Text": "The workers and Desmond have unfinished business.",
+      "Replies": []
+    }
+  },
+  "Trades": {}
+}

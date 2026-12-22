@@ -1,0 +1,83 @@
+{
+  "Npcs": [
+    "BSTP"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome"
+    }
+  ],
+  "Replies": {
+    "who": {
+      "Text": "What do you do here?",
+      "Goto": "who"
+    },
+    "roles": {
+      "Text": "What did you do before this?",
+      "Goto": "roles"
+    },
+    "arena": {
+      "Text": "Tell me about the fighting ring.",
+      "Goto": "arena"
+    },
+    "gas": {
+      "Text": "What is suppression gas?",
+      "Goto": "gas"
+    },
+    "levels": {
+      "Text": "What do the suppression levels mean?",
+      "Goto": "levels"
+    },
+    "where": {
+      "Text": "Where might I encounter lower suppression?",
+      "Goto": "where"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I keep an eye on trouble around the settlement.",
+      "Replies": [
+        "who",
+        "gas"
+      ]
+    },
+    "who": {
+      "Text": "I worked a few rough posts before becoming a peacekeeper.",
+      "Replies": [
+        "roles",
+        "gas"
+      ]
+    },
+    "roles": {
+      "Text": "I spent some time around organized fights. The rules outside the ring matter more to me now.",
+      "Replies": [
+        "arena",
+        "gas"
+      ]
+    },
+    "arena": {
+      "Text": "There is an arena east of the settlement. Check the suppression gas before you enter.",
+      "Replies": [
+        "gas",
+        "where"
+      ]
+    },
+    "gas": {
+      "Text": "Suppression gas controls who can fight in an area. The lower it gets, the more combat it allows.",
+      "Replies": [
+        "levels",
+        "where"
+      ]
+    },
+    "levels": {
+      "Text": "At 100%, combat is suppressed. At 75%, you can fight creatures. Lower settings permit more conflict between citizens, depending on the zone and your status.",
+      "Replies": [
+        "where"
+      ]
+    },
+    "where": {
+      "Text": "The arena is east of the settlement. Watch the suppression reading on your interface as you approach.",
+      "Replies": []
+    }
+  }
+}

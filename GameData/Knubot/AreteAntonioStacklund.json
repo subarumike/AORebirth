@@ -1,0 +1,259 @@
+{
+  "Npcs": [
+    "VOEQ"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "shop": {
+      "Text": "Show me your supplies.",
+      "Goto": "shop"
+    },
+    "upgrade": {
+      "Text": "How do I upgrade a starter weapon?",
+      "Goto": "upgrade"
+    },
+    "assault": {
+      "Text": "Assault rifle",
+      "Goto": "assault"
+    },
+    "baseball": {
+      "Text": "Baseball bat",
+      "Goto": "baseball"
+    },
+    "blade": {
+      "Text": "Blade",
+      "Goto": "blade"
+    },
+    "bow": {
+      "Text": "Bow",
+      "Goto": "bow"
+    },
+    "pistol": {
+      "Text": "Pistol",
+      "Goto": "pistol"
+    },
+    "dagger": {
+      "Text": "Dagger",
+      "Goto": "dagger"
+    },
+    "energy": {
+      "Text": "Energy rifle",
+      "Goto": "energy"
+    },
+    "grenade": {
+      "Text": "Grenade launcher",
+      "Goto": "grenade"
+    },
+    "hammer": {
+      "Text": "Hammer",
+      "Goto": "hammer"
+    },
+    "rifle": {
+      "Text": "Rifle",
+      "Goto": "rifle"
+    },
+    "shotgun": {
+      "Text": "Shotgun",
+      "Goto": "shotgun"
+    },
+    "submachine": {
+      "Text": "Submachine gun",
+      "Goto": "submachine"
+    },
+    "sword": {
+      "Text": "Sword",
+      "Goto": "sword"
+    },
+    "oak": {
+      "Text": "Oak Bo",
+      "Goto": "oak"
+    },
+    "surge": {
+      "Text": "Melee energy bat",
+      "Goto": "surge"
+    },
+    "naja": {
+      "Text": "Staff of Naja",
+      "Goto": "naja"
+    },
+    "gear": {
+      "Text": "Can I make useful gear with the factory?",
+      "Goto": "gear"
+    },
+    "vest": {
+      "Text": "Leather Vest",
+      "Goto": "vest"
+    },
+    "bracelet": {
+      "Text": "Poison Injector Bracelet",
+      "Goto": "bracelet"
+    },
+    "range": {
+      "Text": "Range Meter",
+      "Goto": "range"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "Need a weapon or parts to improve one?",
+      "Replies": [
+        "shop",
+        "upgrade",
+        "gear"
+      ]
+    },
+    "shop": {
+      "Text": "{shop}Here is what I have.",
+      "Replies": []
+    },
+    "upgrade": {
+      "Text": "Use an Adaptation Factory on the first ingredient to make the upgrade part. The factory is consumed. Which weapon are you working on?",
+      "Replies": [
+        "assault",
+        "baseball",
+        "blade",
+        "bow",
+        "pistol",
+        "dagger",
+        "energy",
+        "grenade",
+        "hammer",
+        "rifle",
+        "shotgun",
+        "submachine",
+        "sword",
+        "oak",
+        "surge",
+        "naja"
+      ]
+    },
+    "assault": {
+      "Text": "Fluid Sample makes Chemical Tempering Fluid. Use the fluid on a Solar-Powered Assault Rifle to make a BO-18.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "baseball": {
+      "Text": "Reet Beak makes a whistling plug. Add the plug to a Worn Baseball Bat to make a Wailing Bat.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "blade": {
+      "Text": "Leather Hide makes grip tape. Put the tape on a Worn Blade to make a Grip Blade.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "bow": {
+      "Text": "Rollerrat Intestines make a Gut Bowstring. String a Worn Bow with it to make a Shaolin Sporting Bow.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "pistol": {
+      "Text": "Power Supply makes an Adapted Power Supply. Install it in a Solar-Powered Pistol to make an Electrical Surge Pistol.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "dagger": {
+      "Text": "Venom Sample makes a Venom Cartridge. Fit it to a Worn Dagger to make an Injector Dagger.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "energy": {
+      "Text": "Fuel Chamber makes a Resonating Chamber. Fit it to a Solar-Powered Energy Rifle to make a Wave Heated Plasma Gun.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "grenade": {
+      "Text": "A Compression Chamber makes a Pneumatic Compression Chamber. Fit it to a Solar-Powered Grenade Launcher to make a Nizno’s Bomb Thrower.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "hammer": {
+      "Text": "A Large Skull makes a Reinforced Hammer Head. Fit it to a Worn Hammer to make a Balanced War Hammer.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "rifle": {
+      "Text": "An Optical Enhancer makes a Recalibrated Scope Unit. Add it to a Solar-Powered Rifle to make a Cerset Zapper Rifle.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "shotgun": {
+      "Text": "Use a screwdriver on a Solar-Powered Shotgun to make a Polished Eliminator. This recipe keeps the screwdriver and needs no factory.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "submachine": {
+      "Text": "Bone Plates make a Bone Stock. Fit it to a Solar-Powered Submachine Gun to make a Stabilized Silent Spitter.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "sword": {
+      "Text": "A Spinal Section makes a Bone Cross Guard. Fit it to a Worn Sword to make a Spine Sword.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "oak": {
+      "Text": "Leather Hide makes Leather Grip Tape. Apply the tape to a Worn Oak Bo to make a Strong Oak Bo.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "surge": {
+      "Text": "Power Supply makes an Adapted Power Supply. Install it on a Worn Baseball Bat to make a Surge Baseball Bat.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "naja": {
+      "Text": "Venom Sample makes a Venom Cartridge. Fit it to a Damaged Staff of Naja to make a Hand Staff of Naja.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "vest": {
+      "Text": "Use Gut Bowstring on Leather Hide. Use the factory and Rollerrat Intestines first to make the bowstring.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "bracelet": {
+      "Text": "Combine a Venom Cartridge with a Pneumatic Compression Chamber. Use a separate factory to make each part.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "range": {
+      "Text": "Combine an Adapted Power Supply with a Recalibrated Scope Unit. Use a separate factory to make each part.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "gear": {
+      "Text": "The same factory makes parts for other equipment. What are you making?",
+      "Replies": [
+        "vest",
+        "bracelet",
+        "range"
+      ]
+    }
+  },
+  "Trades": {}
+}

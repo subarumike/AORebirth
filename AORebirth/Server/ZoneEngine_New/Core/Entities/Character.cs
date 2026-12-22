@@ -2408,7 +2408,7 @@ namespace ZoneEngine_New.Core.Entities
             Modules.ModuleHooks.CombatResolved(this, target, AutoAttackSource, 0,
                 result.HitType == HitType.Critical ? AORebirth.Modules.Events.CombatResult.Critical : AORebirth.Modules.Events.CombatResult.Hit,
                 damage, damageType);
-            target.ApplyResolvedHealthDamage(this, damage, result.HitType);
+            target.ApplyResolvedHealthDamage(this, damage, result.HitType, AutoAttackSource, weapon?.LowId ?? 0);
             if (weapon is { PlayshiftSuppressed: false } && !IsDead && !target.IsDead)
                 ApplyOnHitProcs(target, weapon);
             Nanos.ProcRules.OnWeaponHit(this, target, weapon);
@@ -2463,10 +2463,11 @@ namespace ZoneEngine_New.Core.Entities
         public virtual bool ApplyDamage(Character attacker, int damage, HitType hitType)
             => ApplyDamage(attacker, damage, hitType, out _);
 
-        internal bool ApplyDamage(Character attacker, int damage, HitType hitType, out int healthDamage)
+        internal bool ApplyDamage(Character attacker, int damage, HitType hitType, out int healthDamage,
+            AORebirth.Modules.Events.CombatSource source = default, int sourceTemplateId = 0)
         {
             healthDamage = ResolveHealthDamage(attacker, damage);
-            return ApplyResolvedHealthDamage(attacker, healthDamage, hitType);
+            return ApplyResolvedHealthDamage(attacker, healthDamage, hitType, source, sourceTemplateId);
         }
 
         /// <summary>Validates damage and pays its nano-shield cost once before any HP announcement.</summary>
@@ -2482,7 +2483,14 @@ namespace ZoneEngine_New.Core.Entities
             return damage - AbsorbIntoNano(damage);
         }
 
-        bool ApplyResolvedHealthDamage(Character attacker, int damage, HitType hitType)
+        internal bool ApplyConversationDefeat(NpcCharacter source)
+            => IsPlayer && !IsDead && Playfield != null && ReferenceEquals(source.Playfield, Playfield)
+                && ApplyResolvedHealthDamage(source, Stats.GetOrZero(CharacterStat.Health), HitType.Normal);
+
+        internal (Identity Attacker, AORebirth.Modules.Events.CombatSource Source, int TemplateId) LethalHit { get; private set; }
+
+        bool ApplyResolvedHealthDamage(Character attacker, int damage, HitType hitType,
+            AORebirth.Modules.Events.CombatSource source = default, int sourceTemplateId = 0)
         {
             if (damage <= 0)
                 return false;
@@ -2514,6 +2522,7 @@ namespace ZoneEngine_New.Core.Entities
             if (newHealth > 0)
                 return false;
 
+            LethalHit = (attacker.Identity, source, sourceTemplateId);
             OnDeath(attacker);
             return true;
         }

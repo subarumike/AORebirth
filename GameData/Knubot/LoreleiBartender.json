@@ -1,0 +1,186 @@
+{
+  "Npcs": [
+    "LRTH"
+  ],
+  "Openers": [
+    {
+      "Say": "return",
+      "If": [
+        "authored Mission:555BEA05 active"
+      ]
+    },
+    {
+      "Say": "lost",
+      "If": [
+        "authored Mission:555BEA04 active"
+      ]
+    },
+    {
+      "Say": "intro",
+      "If": [
+        "authored Mission:555BEA03 active"
+      ]
+    },
+    {
+      "Say": "card",
+      "If": [
+        "authored Mission:555BEA06 active"
+      ]
+    },
+    {
+      "Say": "shopfront",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "shop": {
+      "Text": "Show me what you sell.",
+      "Goto": "shop",
+      "If": []
+    },
+    "help": {
+      "Text": "I can look for Lolly.",
+      "Goto": "accept",
+      "If": [
+        "authored Mission:555BEA03 active",
+        "has A6PC"
+      ]
+    },
+    "chip": {
+      "Text": "I lost my personalized chip.",
+      "Goto": "chip",
+      "If": [
+        "!holds A6PC"
+      ]
+    },
+    "cage": {
+      "Text": "I need another empty cage.",
+      "Goto": "cage",
+      "If": [
+        "!holds A6EC",
+        "!holds A6FC"
+      ]
+    },
+    "delivery": {
+      "Text": "I brought Lolly and my chip.",
+      "Goto": "deliver",
+      "If": [
+        "has A6FC",
+        "has A6PC"
+      ]
+    },
+    "id": {
+      "Text": "I need a replacement identification card.",
+      "Goto": "id",
+      "If": [
+        "authored Mission:555BEA06 active",
+        "!holds A6ID"
+      ]
+    }
+  },
+  "Lines": {
+    "shopfront": {
+      "Text": "Need something from the bar?",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "shop": {
+      "Text": "{shop}",
+      "Replies": []
+    },
+    "intro": {
+      "Text": "I can issue your ID, but I need someone to find my reet first. Can you help?",
+      "Replies": [
+        "help",
+        "chip",
+        "shop"
+      ]
+    },
+    "accept": {
+      "Text": "{interaction lorelei-lost-pet}Take this cage. Buy a peanut butter cookie and offer both to Lolly.",
+      "Replies": [
+        "shop"
+      ],
+      "Fail": "intro"
+    },
+    "chip": {
+      "Text": "{interaction lorelei-replace-chip}Check your inventory for the replacement chip.",
+      "Replies": [
+        "shop"
+      ],
+      "Fail": "shopfront"
+    },
+    "cage": {
+      "Text": "{interaction lorelei-replace-cage}Here is another cage. You can buy a fresh cookie from me.",
+      "Replies": [
+        "shop"
+      ],
+      "Fail": "shopfront"
+    },
+    "lost": {
+      "Text": "Lolly is down by the water. A peanut butter cookie should coax her into the cage.",
+      "Replies": [
+        "shop",
+        "cage",
+        "chip"
+      ]
+    },
+    "return": {
+      "Text": "Give me the occupied cage and your personalized chip so I can issue your ID.",
+      "Replies": [
+        "delivery",
+        "cage",
+        "chip",
+        "shop"
+      ]
+    },
+    "deliver": {
+      "Text": "{opentrade}Put the occupied cage and your chip in the exchange.",
+      "Replies": []
+    },
+    "issued": {
+      "Text": "Here is your ICC Identification Card. Take it to Vaughn Hammond by the access terminal.",
+      "Replies": [
+        "shop"
+      ]
+    },
+    "card": {
+      "Text": "Take your card to Vaughn Hammond when you are ready.",
+      "Replies": [
+        "id",
+        "shop"
+      ]
+    },
+    "id": {
+      "Text": "{interaction lorelei-replace-id}Here is your replacement card.",
+      "Replies": [],
+      "Fail": "shopfront"
+    },
+    "refused": {
+      "Text": "I need the occupied cage and your personalized chip.",
+      "Replies": [
+        "shop"
+      ]
+    }
+  },
+  "Trades": {
+    "reunion": {
+      "If": [
+        "authored Mission:555BEA05 active"
+      ],
+      "InteractionAction": "lorelei-issue-id",
+      "Goto": "issued",
+      "Items": [
+        {
+          "Hash": "A6FC"
+        },
+        {
+          "Hash": "A6PC"
+        }
+      ]
+    }
+  },
+  "TradeButtonEnabled": false,
+  "TradeRefused": "refused"
+}

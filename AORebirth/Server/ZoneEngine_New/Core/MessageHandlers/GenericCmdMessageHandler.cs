@@ -142,11 +142,20 @@ namespace ZoneEngine_New.Core.MessageHandlers
                             break;
                         }
                     }
-                    if (message.Target is { Length: >= 2 } && playfield.GetRequiredService<QuestPropService>().ClaimsItemTarget(message.Target[1]))
+                    if (message.Target is { Length: >= 2 }
+                        && playfield.GetService<QuestService>()?.TryUseTemplateObjective(player, message.Target[0], message.Target[1]) is bool completed)
+                    {
+                        if (completed)
+                            Acknowledge(session, message, Identity.None);
+                        else if (!player.IsPersistenceQuarantined)
+                            Deny(session, message, player, "mission interaction is not eligible");
+                        break;
+                    }
+                    if (message.Target is { Length: >= 2 } && playfield.GetRequiredService<QuestPropService>().ClaimsTarget(message.Target[1]))
                     {
                         if (!playfield.GetRequiredService<QuestPropService>().TryUseItemOnProp(session, message.Target[0], message.Target[1],
                             () => Acknowledge(session, message, message.Target[1])))
-                            Deny(session, message, player, "accepted Strongbox item/target is not eligible");
+                            Deny(session, message, player, "accepted quest prop item or target is not eligible");
                     }
                     else if (message.Target is { Length: >= 2 }
                         && TryGetBreakAndEnter(player, playfield, message.Target[0], message.Target[1], out IBreakAndEnterTarget lockable,
@@ -320,6 +329,15 @@ namespace ZoneEngine_New.Core.MessageHandlers
                 return;
             }
 
+            if (playfield.GetService<QuestService>()?.TryUseTemplateObjective(player, target, player.Target, selected: true) is bool completed)
+            {
+                if (completed)
+                    Acknowledge(session, message, target);
+                else if (!player.IsPersistenceQuarantined)
+                    Deny(session, message, player, "mission interaction is not eligible");
+                return;
+            }
+
             if (_quests.IsAuthoredItem(item))
             {
                 // Module API 1.6: an authored quest item runs at once, outside ItemUseService.
@@ -381,11 +399,20 @@ namespace ZoneEngine_New.Core.MessageHandlers
                 return;
             }
 
-            if (playfield.GetRequiredService<QuestPropService>().ClaimsUseTarget(target))
+            if (playfield.GetService<QuestService>()?.TryUseTemplateObjective(player, Identity.None, target) is bool completed)
+            {
+                if (completed)
+                    Acknowledge(session, message, target);
+                else if (!player.IsPersistenceQuarantined)
+                    Deny(session, message, player, "mission interaction is not eligible");
+                return;
+            }
+
+            if (playfield.GetRequiredService<QuestPropService>().ClaimsTarget(target))
             {
                 if (!playfield.GetRequiredService<QuestPropService>().TryUseProp(session, target,
                     () => Acknowledge(session, message, target)))
-                    Deny(session, message, player, "accepted thief-remains target is not eligible");
+                    Deny(session, message, player, "accepted quest prop is not eligible");
                 return;
             }
 

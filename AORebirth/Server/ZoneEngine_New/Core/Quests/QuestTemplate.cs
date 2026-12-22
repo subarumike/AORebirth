@@ -75,6 +75,13 @@ namespace ZoneEngine_New.Core.Quests
         /// <summary>Single follow-up quest hash, assigned when this one completes.</summary>
         public string? NextStep { get; set; }
 
+        /// <summary>Optional one-shot sequence. A successor requires a completed predecessor.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PreviousStep { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Once { get; set; }
+
         /// <summary>
         /// Hours a template quest stays active after it is assigned, then it expires like a generated one, with the journal
         /// timer: the Perk-Reset Service Provider's 48 hour Full Perk Points Reset Service, or live's 18 hour DOJA cooldown
@@ -83,9 +90,17 @@ namespace ZoneEngine_New.Core.Quests
         /// </summary>
         public int? ExpiresAfterHours { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? ExpiresAfterSeconds { get; set; }
+
+        /// <summary>Single item family retired by the timed mission, including a loan left equipped.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RetireItemOnExpiry { get; set; }
+
         /// <summary>When a template quest assigned at <paramref name="assignedAtUtc"/> expires; null when it never does.</summary>
         public DateTime? ExpiresAt(DateTime assignedAtUtc)
-            => ExpiresAfterHours is int hours and > 0 ? assignedAtUtc.AddHours(hours) : null;
+            => ExpiresAfterSeconds is int seconds and > 0 ? assignedAtUtc.AddSeconds(seconds)
+                : ExpiresAfterHours is int hours and > 0 ? assignedAtUtc.AddHours(hours) : null;
 
         public QuestReward? Reward { get; set; }
 
@@ -126,14 +141,18 @@ namespace ZoneEngine_New.Core.Quests
         public bool IsRepair => string.Equals(Action, RepairAction, StringComparison.Ordinal);
 
         /// <summary>Flags "NoDelete": the player cannot remove it from the journal.</summary>
+        internal static bool IsCode(string? code) => code is { Length: 4 }
+            && char.IsAsciiLetterOrDigit(code[0]) && char.IsAsciiLetterOrDigit(code[1])
+            && char.IsAsciiLetterOrDigit(code[2]) && char.IsAsciiLetterOrDigit(code[3]);
+
         [JsonIgnore]
         public bool IsNoDelete => Flags.Contains("NoDelete", StringComparison.Ordinal);
 
-        /// <summary>Kills needed: Count for KillMultiple, otherwise one.</summary>
+        /// <summary>Generated return missions split pickup and delivery. A one-shot hand-in is a single objective.</summary>
         [JsonIgnore]
         public int RequiredCount => string.Equals(Action, KillMultipleAction, StringComparison.Ordinal)
             ? Math.Max(1, Objective.Count ?? 1)
-            : IsReturnItem ? 2 : 1;
+            : IsReturnItem && !Once ? 2 : 1;
     }
 
     public sealed class QuestObjective
@@ -157,6 +176,35 @@ namespace ZoneEngine_New.Core.Quests
         public string? SpecItem { get; set; }
 
         public string? WorldItem { get; set; }
+
+        /// <summary>Restrict credit to the authored playfield and, for grouped kills, exact spawn points.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Playfield { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? SpawnPoints { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? CounterName { get; set; }
+
+        /// <summary>Credit only a lethal hit by the mission holder using this weapon or its bound proc.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? KillWeapon { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? KillWeaponProc { get; set; }
+
+        /// <summary>Server-side trigger, independent of the journal action layout.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Interaction { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Consume { get; set; }
+
+        public string? EscortDestination { get; set; }
+        public int? EscortNano { get; set; }
+        public double? EscortRange { get; set; }
+        public bool ProvokeTarget { get; set; }
+        public bool SpawnNativeEncounter { get; set; }
+        public string? Reinforcement { get; set; }
+        public int? ReinforcementLevel { get; set; }
+        public int? MinimumAgeSeconds { get; set; }
     }
 
     /// <summary>

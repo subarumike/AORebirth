@@ -61,7 +61,8 @@ namespace ZoneEngine_New.Core.Quests
         static readonly TimeSpan DisplayedLifetime = TimeSpan.FromDays(5);
 
         /// <summary>Retail action layout per Quests.json action, from the captured KION/KLTR/FDTH journals.</summary>
-        sealed record ActionLayout(int Version, int IconId, int SlotType, bool TargetInSlot3, bool NamesTarget = true);
+        sealed record ActionLayout(int Version, int IconId, int SlotType, bool TargetInSlot3, bool NamesTarget = true,
+            bool NamesItem = false, bool NamesSelfQas = false);
 
         /// <summary>
         /// Live's waypoint identity type and the two values it sends beside every Quests.json waypoint (captured
@@ -96,6 +97,27 @@ namespace ZoneEngine_New.Core.Quests
             ["BringItemHere"] = new(6, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
             [QuestTemplate.RepairAction] = new(8, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
         };
+
+        // Typed objectives carry their native actor, item or QAS operand when it is available.
+        static ActionLayout? TemplateLayout(QuestTemplate template)
+        {
+            var objective = template.Objective;
+            switch (template.Action)
+            {
+                case "TalkTo" when QuestTemplate.IsCode(objective.Npc):
+                    return new(23, DefaultIconId, 0xD2F1, TargetInSlot3: false);
+                case QuestTemplate.ReturnItemAction when QuestTemplate.IsCode(objective.SpecItem) && QuestTemplate.IsCode(objective.Npc):
+                    return new(6, 158429, 0xD2F1, TargetInSlot3: false, NamesItem: true);
+                case "ReturnToQuestGiver" when template.QasInstance > 0 && (objective.Interaction != null
+                    || string.IsNullOrEmpty(objective.SpecItem) && string.IsNullOrEmpty(objective.Npc)
+                        && string.IsNullOrEmpty(objective.WorldItem)):
+                    return new(24, DefaultIconId, 0xD2F1, TargetInSlot3: false, NamesSelfQas: true);
+            }
+            if (Layouts.TryGetValue(template.Action, out var layout) && QuestTemplate.IsCode(objective.Npc))
+                return layout;
+            return template.Waypoint is { Playfield: > 0 } && WaypointLayouts.TryGetValue(template.Action, out var fallback)
+                ? fallback : null;
+        }
 
         /// <summary>
         /// Spawns.json record and Dynels.dat statel positions per (playfield, target hash), as [x0, z0, x1, z1, ...]: static
@@ -147,29 +169,35 @@ namespace ZoneEngine_New.Core.Quests
 
         internal static void Delete(Player player, PlayerQuest quest)
         {
-            player.Session?.Send(new QuestMessage
-            {
-                Identity = player.Identity,
-                Unknown = 0,
-                Action = QuestAction.Delete,
-                Unknown1 = 0,
-                Mission = new Identity { Type = IdentityType.Mission, Instance = JournalInstance(quest.QuestId) },
-                Unknown2 = 0,
-                Unknown3 = 0
-            });
+            player.Session?.Send(DeleteMessage(player, JournalInstance(quest.QuestId)));
         }
 
-        static QuestFullUpdateMessage? Build(Player player, PlayerQuest quest, bool announce)
+        internal static QuestMessage DeleteMessage(Player player, int instance) => new()
+        {
+            Identity = player.Identity,
+            Action = QuestAction.Delete,
+            Mission = new Identity { Type = IdentityType.Mission, Instance = instance }
+        };
+
+        internal static QuestFullUpdateMessage? Build(Player player, PlayerQuest quest, bool announce, int? authoredInstance = null)
         {
             QuestTemplate template = quest.Template;
             QuestReward? reward = template.Reward;
-            int journalInstance = JournalInstance(quest.QuestId);
-            Layouts.TryGetValue(template.Action, out ActionLayout? layout);
+            int journalInstance = authoredInstance ?? JournalInstance(quest.QuestId);
+            ActionLayout? layout;
+            if (authoredInstance.HasValue || template.Objective.Interaction != null)
+            {
+                layout = TemplateLayout(template);
+            }
+            else
+            {
+                Layouts.TryGetValue(template.Action, out layout);
 
-            // A quest whose Action has no journal layout (talk, use, deliver, return, assemble) still gets live's
-            // action when it has a waypoint: the action is what carries the compass point.
-            if (layout == null && template.Waypoint is { Playfield: > 0 })
-                WaypointLayouts.TryGetValue(template.Action, out layout);
+                // A quest whose Action has no journal layout (talk, use, deliver, return, assemble) still gets live's
+                // action when it has a waypoint: the action is what carries the compass point.
+                if (layout == null && template.Waypoint is { Playfield: > 0 })
+                    WaypointLayouts.TryGetValue(template.Action, out layout);
+            }
 
             // Dungeon quests (accepted terminal missions): the terminal's icon, and an action whatever the objective,
             // because the action carries the waypoint to the dungeon entrance.
@@ -300,9 +328,13 @@ namespace ZoneEngine_New.Core.Quests
             int target = FourCc(template.Objective.Npc);
             var objectiveItem = template.IsFindItem ? dungeon?.ObjectiveItem : null;
             Identity actionIdentity = objectiveItem?.Identity ?? new Identity();
+            if (layout.NamesItem)
+                actionIdentity = new Identity { Type = IdentityType.NpcHash, Instance = FourCc(template.Objective.SpecItem) };
             Identity destinationIdentity = new();
             Identity npcIdentity = template.IsFindItem || layout.TargetInSlot3 || !layout.NamesTarget
                 ? new Identity() : new Identity { Type = IdentityType.NpcHash, Instance = target };
+            if (layout.NamesSelfQas)
+                npcIdentity = new Identity { Type = IdentityType.NpcHash, Instance = template.QasInstance };
             if (dungeon != null)
             {
                 switch ((MissionRollType)dungeon.MissionType)

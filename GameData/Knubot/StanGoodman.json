@@ -1,0 +1,120 @@
+{
+  "Npcs": [
+    "SAGO"
+  ],
+  "TradeButtonEnabled": false,
+  "Openers": [
+    {
+      "Say": "resume",
+      "If": [
+        "HasQuest 4366",
+        "authored Mission:555BD124 started"
+      ]
+    },
+    {
+      "Say": "factory",
+      "If": [
+        "authored Mission:555BE9F2 active"
+      ]
+    },
+    {
+      "Say": "box",
+      "If": [
+        "authored Mission:555BE9C5 active"
+      ]
+    },
+    {
+      "Say": "buy",
+      "If": [
+        "authored Mission:555BD124 active"
+      ]
+    },
+    {
+      "Say": "offer",
+      "If": [
+        "HasQuest 4366"
+      ]
+    },
+    {
+      "Say": "wait"
+    }
+  ],
+  "Replies": {
+    "accept": {
+      "Text": "I can retrieve the factory component.",
+      "Goto": "start",
+      "If": [
+        "HasQuest 4366",
+        "!authored Mission:555BD124 started"
+      ]
+    },
+    "factory": {
+      "Text": "I brought the factory component.",
+      "Goto": "trade",
+      "If": [
+        "authored Mission:555BE9F2 active",
+        "has ANAA"
+      ]
+    }
+  },
+  "Lines": {
+    "resume": {
+      "Text": "{completequest 4366}{goto current}"
+    },
+    "current": {
+      "Text": "Your job is on the journal. Bring me the factory component when you have it.",
+      "Replies": [
+        "factory"
+      ]
+    },
+    "offer": {
+      "Text": "I need a factory component from the merchant strongbox. Will you get it?",
+      "Replies": [
+        "accept"
+      ]
+    },
+    "start": {
+      "Text": "{interaction accept-stan-job}{completequest 4366}Buy a sealed lockpick and open its package. Then use the pick on the merchant strongbox.",
+      "Fail": "wait"
+    },
+    "factory": {
+      "Text": "Do you have the factory component?",
+      "Replies": [
+        "factory"
+      ]
+    },
+    "box": {
+      "Text": "Use the lockpick on the merchant strongbox and bring me the component."
+    },
+    "buy": {
+      "Text": "You need a sealed lockpick. Once you buy it, open the package."
+    },
+    "trade": {
+      "Text": "{opentrade}Put the factory component in the exchange."
+    },
+    "accepted": {
+      "Text": "That is the part I needed. Sarah Greene can help with the next step."
+    },
+    "refused": {
+      "Text": "That exchange needs the factory component from the merchant strongbox."
+    },
+    "wait": {
+      "Text": "Come back when your journal sends you here."
+    }
+  },
+  "Trades": {
+    "factory": {
+      "If": [
+        "authored Mission:555BE9F2 active"
+      ],
+      "Items": [
+        {
+          "Hash": "ANAA"
+        }
+      ],
+      "InteractionAction": "deliver-factory",
+      "Goto": "accepted"
+    }
+  },
+  "TradeRefused": "refused"
+}

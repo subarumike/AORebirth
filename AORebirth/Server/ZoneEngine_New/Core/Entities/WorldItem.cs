@@ -8,7 +8,9 @@ namespace ZoneEngine_New.Core.Entities
     using SmokeLounge.AOtomation.Messaging.Messages;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
+    using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Inventory;
+    using ZoneEngine_New.Core.Trade;
 
     /// <summary>
     /// Item template spawned into the world from a hash. Sends the world-item stat set seen in retail
@@ -24,6 +26,31 @@ namespace ZoneEngine_New.Core.Entities
             LowId = lowId;
             HighId = highId;
             Quality = quality;
+        }
+
+        // The client treats 109 as a literal. Authorize absence only for a world pickup
+        // whose own SpawnItem resolves to exactly the Unique named in that condition.
+        const int DoesNotHoldReward = 109;
+        public override Func<ItemRequirement, bool?> UseResolver(Player player)
+        {
+            var resolve = base.UseResolver(player);
+            return requirement =>
+            {
+                if (requirement.Operator != DoesNotHoldReward || SpawnSource != SpawnSource.HashSpawn
+                    || requirement.StatNumber != 0 || requirement.Value <= 0
+                    || !Template.SpellList.TryGetValue(EventType.OnUse, out var spells)
+                    || Playfield?.GetService<IGameData>() is not { } data
+                    || Playfield.GetService<IItemTemplateCatalog>() is not { } catalog)
+                    return resolve(requirement);
+
+                foreach (var spell in spells)
+                    if (spell.Is(FunctionType.SpawnItem) && spell.TryReadString(0, out string hash)
+                        && data.TryGetHashInstance(hash, out var reward)
+                        && reward.TemplateIds is [var id] && id == requirement.Value
+                        && catalog.TryGet(id, out var item) && (item.Flags & (int)ItemFlags.Unique) != 0)
+                        return !TradeRules.WouldDuplicateUnique(player, id, id);
+                return null;
+            };
         }
 
         public int LowId { get; }

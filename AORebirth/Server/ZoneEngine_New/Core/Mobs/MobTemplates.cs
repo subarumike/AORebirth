@@ -17,6 +17,15 @@ namespace ZoneEngine_New.Core.Mobs
 
         public int Chance { get; set; }
 
+        // Use measured counts without rounding to integer percentages.
+        public int ChanceOutOf { get; set; } = 100;
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? FixedQuality { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool WeightedPool { get; set; }
+
         public int LevelMod { get; set; }
 
         /// <summary>Fixed item templates drawn without replacement. Repeats is the guaranteed quantity.</summary>
@@ -46,6 +55,8 @@ namespace ZoneEngine_New.Core.Mobs
         public Dictionary<int, int> Stats { get; set; } = new();
 
         public NpcHealthRegenerationPolicy HealthRegeneration { get; init; } = NpcHealthRegenerationPolicy.Compatibility;
+
+        internal MonsterTimedReinforcement? Reinforcement { get; init; }
 
         /// <summary>
         /// Behaviour switches from the level entry's "Features" (plus NoCombat for the unresolved placeholder and for

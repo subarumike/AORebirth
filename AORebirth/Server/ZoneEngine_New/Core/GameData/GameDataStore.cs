@@ -417,6 +417,9 @@ namespace ZoneEngine_New.Core.GameData
                 : [];
         }
 
+        public bool SavesOnEffectArrival(int source, int destination, AORebirth.Core.Vector.Vector3 landing)
+            => _teleportDestinations?.SavesOnEffectArrival(source, destination, landing) == true;
+
         public bool TryGetTeleportLanding(
             int playfield,
             int statelType,

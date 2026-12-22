@@ -1,0 +1,147 @@
+{
+  "Npcs": [
+    "VUHO"
+  ],
+  "Openers": [
+    {
+      "Say": "authorized",
+      "If": [],
+      "Requirements": [
+        {
+          "Stat": "MissionBits14",
+          "Operator": "BitAnd",
+          "Value": 16384
+        }
+      ]
+    },
+    {
+      "Say": "check",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "card": {
+      "Text": "I have my ICC identification card.",
+      "Goto": "card",
+      "If": [
+        "authored Mission:555BEA06 active"
+      ],
+      "Requirements": [
+        {
+          "Stat": "MissionBits14",
+          "Operator": "NotBitAnd",
+          "Value": 16384
+        }
+      ]
+    },
+    "price": {
+      "Text": "Can I pay for passage instead?",
+      "Goto": "prepare",
+      "If": [
+        "!holds A6ID"
+      ],
+      "Requirements": [
+        {
+          "Stat": "MissionBits14",
+          "Operator": "NotBitAnd",
+          "Value": 16384
+        }
+      ]
+    },
+    "pay": {
+      "Text": "Pay 15,000 credits.",
+      "Goto": "pay",
+      "If": [
+        "!holds A6ID",
+        "authored Mission:6A506001 active"
+      ],
+      "Requirements": [
+        {
+          "Stat": "MissionBits14",
+          "Operator": "NotBitAnd",
+          "Value": 16384
+        }
+      ]
+    },
+    "decline": {
+      "Text": "I will stay for now.",
+      "Goto": "check",
+      "If": []
+    }
+  },
+  "Lines": {
+    "authorized": {
+      "Text": "Your departure is authorized. Use the access terminal when you are ready to go to ICC.",
+      "Replies": []
+    },
+    "check": {
+      "Text": "I can register your identification card or arrange paid passage. What will it be?",
+      "Replies": [
+        "card",
+        "price"
+      ]
+    },
+    "card": {
+      "Text": "{opentrade}Put your ICC Identification Card in the exchange.",
+      "Replies": []
+    },
+    "prepare": {
+      "Text": "{interaction hammond-prepare-payment}The passage fee is 15,000 credits. You can cancel before paying.",
+      "Replies": [
+        "pay",
+        "decline"
+      ],
+      "Fail": "check"
+    },
+    "pay": {
+      "Text": "{opentrade}Offer exactly 15,000 credits in the exchange.",
+      "Replies": []
+    },
+    "refused": {
+      "Text": "That does not match an available passage option.",
+      "Replies": [
+        "card",
+        "price"
+      ]
+    }
+  },
+  "Trades": {
+    "card": {
+      "If": [
+        "authored Mission:555BEA06 active"
+      ],
+      "InteractionAction": "hammond-register-id",
+      "Goto": "authorized",
+      "Items": [
+        {
+          "Hash": "A6ID"
+        }
+      ],
+      "Requirements": [
+        {
+          "Stat": "MissionBits14",
+          "Operator": "NotBitAnd",
+          "Value": 16384
+        }
+      ]
+    },
+    "payment": {
+      "If": [
+        "!has A6ID",
+        "authored Mission:6A506001 active"
+      ],
+      "InteractionAction": "hammond-paid-passage",
+      "Goto": "authorized",
+      "Credits": 15000,
+      "Requirements": [
+        {
+          "Stat": "MissionBits14",
+          "Operator": "NotBitAnd",
+          "Value": 16384
+        }
+      ]
+    }
+  },
+  "TradeButtonEnabled": false,
+  "TradeRefused": "refused"
+}

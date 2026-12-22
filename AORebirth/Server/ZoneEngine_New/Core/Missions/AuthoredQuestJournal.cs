@@ -10,6 +10,7 @@ using SmokeLounge.AOtomation.Messaging.Messages;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Network;
+using ZoneEngine_New.Core.Quests;
 
 /// <summary>Projects editable journal templates using the existing packet contract. No content routing.</summary>
 internal static class AuthoredQuestJournal
@@ -18,6 +19,29 @@ internal static class AuthoredQuestJournal
     {
         if (!content.Journals.TryGetValue(questId, out var definition) || player.Session is not { } session)
             return false;
+
+        if (definition.Display is not { } display)
+        {
+            PublishPacket(player, session, definition, now, remainingSeconds);
+            return true;
+        }
+
+        int instance = Instance(questId);
+        var projection = new PlayerQuest
+        {
+            QuestId = questId, Template = display, Source = QuestSource.Template, State = QuestState.Active,
+            RequiredCount = 1, AssignedAtUtc = now,
+            ExpiresAtUtc = now.AddSeconds(Math.Min(remainingSeconds ?? definition.DurationSeconds, definition.DurationSeconds))
+        };
+        return QuestJournal.Build(player, projection, announce: true, authoredInstance: instance) is { } message
+            && QuestJournalPublication.Send(player, instance, () => session.Send(message));
+    }
+
+    static int Instance(string questId) =>
+        int.Parse(questId[(questId.LastIndexOf(':') + 1)..], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+
+    static void PublishPacket(Player player, IZoneSession session, JournalDefinition definition, DateTime now, int? remainingSeconds)
+    {
         if (definition.SynchronizeClock)
         {
             // The shared world clock, as at world entry; the journal's expiry below is given in it.
@@ -30,7 +54,7 @@ internal static class AuthoredQuestJournal
             player.SyncLastPerkResetTime();
             player.FlushDirtyStats();
         }
-        var json = JsonNode.Parse(definition.Packet.GetRawText())!;
+        var json = JsonNode.Parse(definition.Packet!.Value.GetRawText())!;
         ReplaceRecipient(json, definition.RecipientMarker, player.Identity.Instance);
         var packet = json.Deserialize<QuestFullUpdateMessage>(InteractionContent.JsonOptions)!;
         if (definition.ClientClockExpiryActionIndex is int index)
@@ -44,7 +68,6 @@ internal static class AuthoredQuestJournal
             packet.Quests[0].QuestActions[index].UnknownHash1 = Encoding.Latin1.GetString(expiry);
         }
         session.Send(packet);
-        return true;
     }
     static void ReplaceRecipient(JsonNode node, int from, int to)
     {
@@ -61,7 +84,7 @@ internal static class AuthoredQuestJournal
         if (!content.Journals.TryGetValue(questId, out var definition) || player.Session is not { } session)
             return;
 
-        int instance = int.Parse(questId[(questId.LastIndexOf(':') + 1)..], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        int instance = Instance(questId);
         var mission = new Identity { Type = IdentityType.Mission, Instance = instance };
         foreach (JournalDeletePacket kind in definition.DeletePackets)
         {
@@ -87,5 +110,7 @@ internal static class AuthoredQuestJournal
             };
             session.Send(packet);
         }
+        if (definition.Display != null)
+            QuestJournalPublication.Removed(player, instance);
     }
 }

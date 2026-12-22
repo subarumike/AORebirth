@@ -153,6 +153,27 @@ public static class KnubotParser
                     parsed.Pieces.Add(new KnubotDelayPiece((int)Math.Round(seconds * 1000)));
                     break;
 
+                case "interaction":
+                    if (words.Length != 2 || load.AuthoredQuests?.Content.Actions.TryGetValue(words[1], out var action) != true
+                        || action.DirectItemUse || action.Consume || action.ItemIds.Length != 0)
+                    {
+                        errors.Add("{interaction ACTION} needs a known action without a source item");
+                        break;
+                    }
+                    Effect(new KnubotInteraction(words[1]));
+                    break;
+
+                case "conversationobjective":
+                    if (words.Length != 2 || !load.Quests.TryGet(words[1], out var conversationQuest)
+                        || conversationQuest.Objective.Interaction is not ("DefeatedByNpc" or "ConversationEncounter"))
+                    {
+                        errors.Add("{conversationobjective QUEST} needs a bound NPC encounter.");
+                        break;
+                    }
+
+                    Effect(new KnubotConversationObjective(words[1]));
+                    break;
+
                 case "givequest":
                 case "givequestonce":
                 case "completequest":

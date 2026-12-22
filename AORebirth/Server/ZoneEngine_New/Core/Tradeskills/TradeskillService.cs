@@ -459,6 +459,7 @@ namespace ZoneEngine_New.Core.Tradeskills
             if (xp > 0)
                 player.AwardXp(xp, XpSource.Tradeskill);
             player.Playfield?.GetService<Quests.QuestService>()?.OnItemAssembled(player, result);
+            player.Playfield?.GetService<Missions.AuthoredQuestService>()?.OnItemAssembled(player, result);
             if (_windows.TryGetValue(player, out Window? window))
             {
                 if (recipe.ConsumeSource || recipe.ConsumeTarget)

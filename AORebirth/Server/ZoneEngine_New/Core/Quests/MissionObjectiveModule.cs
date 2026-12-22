@@ -1,10 +1,16 @@
 namespace ZoneEngine_New.Core.Quests;
 
 using System;
+using System.Linq;
+using ZoneEngine_New.Core.Ai;
+using ZoneEngine_New.Core.Data;
+using ZoneEngine_New.Core.Nanos;
+using ZoneEngine_New.Core.Pets;
 using AORebirth.Enums;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Logging;
@@ -18,6 +24,7 @@ using ZonePlayfield = ZoneEngine_New.Core.Playfield.Playfield;
 public interface IMissionObjectiveModule
 {
     void InspectNpc(Player player, NpcCharacter npc);
+    void OnInsuranceSaved(Player player, string mission);
     bool TryPickup(Player player, MissionObjectiveItem objective);
     bool TryUseItem(Player player, Identity sourceSlot, Identity target, out bool handled);
 }
@@ -48,6 +55,20 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
         {
             if (quest.IsActive && ObjectiveType(quest.Template) == MissionRollType.FindPerson && RequiresBoundObjective(quest))
                 TryAdvanceNpc(player, quest, npc, MissionRollType.FindPerson);
+        }
+    }
+
+    public void OnInsuranceSaved(Player player, string mission)
+    {
+        lock (player.PersistenceGate)
+        {
+            if (!quests.CanProgressObjective(player) || !quests.GetLog(player).Quests.TryGetValue(mission, out var quest)
+                || quest.Source != QuestSource.Template || !quest.IsActive || quest.IsRewardPending
+                || quest.Template.Objective is not { Interaction: "InsuranceSave" } objective
+                || player.Playfield?.ResourceId != objective.Playfield)
+                return;
+            if (quests.TryEarnBoundObjective(player, quest, null, null))
+                quests.DeliverEarnedObjective(player, quest);
         }
     }
 
@@ -149,6 +170,192 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
         }
     }
 
+    // Null leaves unrelated uses to their usual owner. Only an exact, active objective
+    // may claim a placement. A malformed or distant use of its tool fails closed.
+    internal bool? TryUseTemplateObjective(Player player, Identity slot, Identity target, bool selected)
+    {
+        if (player.Playfield is not { } world || player.QuestLog is not { } log)
+            return null;
+        lock (player.PersistenceGate)
+        {
+            foreach (var quest in log.Quests.Values)
+            {
+                var objective = quest.Template.Objective;
+                if (quest.Source != QuestSource.Template || !quest.IsActive || objective.Interaction == null
+                    || objective.Playfield != world.ResourceId)
+                    continue;
+
+                var registry = world.GetRequiredService<DynelRegistry>();
+                var data = world.GetRequiredService<IGameData>();
+                registry.TryGet(target, out var placed);
+                bool worldTarget = placed is WorldItem prop && objective.WorldItem != null
+                    && data.TryGetHashInstance(objective.WorldItem, out var targetItem)
+                    && targetItem.TemplateIds is [var id] && prop.Template.Id == id;
+                Item? tool = null;
+                bool correctTool = objective.SpecItem != null && slot.Type == IdentityType.Inventory
+                    && player.Inventory.Inventory.Content.TryGetValue(slot.Instance, out tool)
+                    && data.TryGetHashInstance(objective.SpecItem, out var family)
+                    && family.TemplateIds is [var itemId] && tool.LowId == itemId && tool.HighId == itemId;
+                if (!worldTarget && !correctTool)
+                    continue;
+
+                if (!quests.CanProgressObjective(player) || quest.IsRewardPending
+                    || !registry.TryGet(player.Identity, out var owner) || !ReferenceEquals(owner, player)
+                    || placed == null || placed.SpawnSource != SpawnSource.HashSpawn || !ReferenceEquals(placed.Playfield, world)
+                    || !(player.GetEdgeDistanceTo(placed) <= LootableDynel.OpenRange)
+                    || (objective.SpecItem != null && (!correctTool || tool is not { Locked: false, StackCount: 1 }
+                        || tool.InstanceId <= 0 || InventoryMoveService.IsBagItem(tool))))
+                    return false;
+                bool matches = objective.Interaction switch
+                {
+                    "UseWorld" => worldTarget && slot == Identity.None,
+                    "ItemOnWorld" => worldTarget && !selected,
+                    "UseOnSelectedNpc" or "EscortNpc" => selected && placed is NpcCharacter { IsDead: false } npc
+                        && npc.SpawnHash == objective.Npc && player.Target == target && player.HasLineOfSightTo(npc),
+                    _ => false
+                };
+                if (!matches)
+                    return false;
+
+                if (objective.Interaction == "EscortNpc")
+                    return TryStartEscort(player, (NpcCharacter)placed, tool!, slot, objective);
+
+                bool Earn() => objective.Consume
+                    ? UseAcceptedItem(player, quest, null, slot, tool!)
+                    : quests.TryEarnBoundObjective(player, quest, null, null, tool);
+                bool earned = objective.SpawnNativeEncounter
+                    ? world.GetRequiredService<SpawnService>().TrySpawnQuestActor(player, (WorldItem)placed, tool!, Earn)
+                    : Earn();
+                if (earned)
+                {
+                    if (objective.ProvokeTarget && placed is NpcCharacter { Brain: { } brain } opponent)
+                    {
+                        brain.AddThreatFrom(player, NpcAiRules.ProximityHate);
+                        opponent.StartFighting(player.Identity, 0);
+                    }
+                    quests.DeliverEarnedObjective(player, quest);
+                }
+                return earned;
+            }
+            // A chartered escort tool must not fall through to its raw charm when its quest is inactive.
+            if (slot.Type == IdentityType.Inventory && player.Inventory.Inventory.Content.TryGetValue(slot.Instance, out Item used)
+                && used.Definition.SpellList.ContainsKey(EventType.OnUse)
+                && quests.Catalog.Templates.Any(template => template.Objective is { Interaction: "EscortNpc" } escort
+                    && ItemMatches(world, used, escort.SpecItem!)))
+                return false;
+            return null;
+        }
+    }
+
+    static bool ItemMatches(ZonePlayfield world, Item item, string hash)
+        => world.GetRequiredService<IGameData>().TryGetHashInstance(hash, out var family)
+            && family.TemplateIds is [var id] && item.LowId == id && item.HighId == id;
+
+    bool TryStartEscort(Player player, NpcCharacter npc, Item notice, Identity slot, QuestObjective objective)
+    {
+        int nano = objective.EscortNano!.Value;
+        if (npc.Pet != null || !notice.Definition.SpellList.TryGetValue(EventType.OnUse, out var spells)
+            || !spells.Any(row => row.Is(FunctionType.CastNano) && row.TryReadInt(0, out int id) && id == nano)
+            || !notice.Definition.MeetsActionRequirements(stat => player.Stats.Get(stat), ActionType.ToUse,
+                player.ResolveRequirement, stat => npc.Stats.Get(stat), npc.ResolveRequirement, slot))
+            return false;
+
+        var world = player.Playfield!;
+        return NanoRuntime.TryApplyImmediate(player, npc, nano, items, world.GetRequiredService<IInventoryRepository>(), now())
+            && npc.Pet is { Charm: { } charm } pet && ReferenceEquals(pet.Owner, player) && charm.NanoId == nano;
+    }
+
+    internal void TryFinishEscort(Player player, NpcCharacter destination)
+    {
+        if (player.Playfield is not { } world || !ReferenceEquals(destination.Playfield, world) || destination.IsDead
+            || player.OwnedPets.Count == 0 || player.QuestLog is not { } log)
+            return;
+        lock (player.PersistenceGate)
+        {
+            if (!quests.CanProgressObjective(player) || !(player.GetEdgeDistanceTo(destination) <= LootableDynel.OpenRange)
+                || !player.HasLineOfSightTo(destination))
+                return;
+
+            foreach (PlayerQuest quest in log.Quests.Values)
+            {
+                var objective = quest.Template.Objective;
+                if (quest.Source != QuestSource.Template || !quest.IsActive || quest.IsRewardPending
+                    || objective.Interaction != "EscortNpc" || objective.Playfield != world.ResourceId
+                    || destination.SpawnSource != SpawnSource.HashSpawn || destination.SpawnHash != objective.EscortDestination)
+                    continue;
+                var escort = player.OwnedPets.All.FirstOrDefault(npc => npc.SpawnHash == objective.Npc && !npc.IsDead
+                    && ReferenceEquals(npc.Playfield, world) && npc.Pet is { Charm: { } charm } pet
+                    && ReferenceEquals(pet.Owner, player) && !pet.HasExpired(now()) && charm.NanoId == objective.EscortNano
+                    && npc.GetEdgeDistanceTo(destination) <= objective.EscortRange);
+                if (escort == null)
+                    continue;
+
+                foreach (var (placement, notice) in player.Inventory.Inventory.EnumerateSlots())
+                {
+                    if (notice is not { Locked: false, IsPersisted: true, StackCount: 1 }
+                        || !ItemMatches(world, notice, objective.SpecItem!))
+                        continue;
+                    if (UseAcceptedItem(player, quest, null, new Identity { Type = IdentityType.Inventory, Instance = placement }, notice))
+                    {
+                        world.GetRequiredService<PetService>().Dismiss(escort, "escort completed", charmTurnsOnOwner: false);
+                        quests.DeliverEarnedObjective(player, quest);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    internal bool TryConversationObjective(Player player, NpcCharacter npc, string mission)
+    {
+        if (player.Playfield is not { } world || !ReferenceEquals(npc.Playfield, world) || npc.IsDead
+            || !(player.GetEdgeDistanceTo(npc) <= LootableDynel.OpenRange))
+            return false;
+        lock (player.PersistenceGate)
+        {
+            if (!quests.CanProgressObjective(player) || !quests.GetLog(player).Quests.TryGetValue(mission, out var quest)
+                || quest.Source != QuestSource.Template || !quest.IsActive || quest.IsRewardPending
+                || npc.SpawnSource != SpawnSource.HashSpawn || quest.Template.Objective is not { } objective
+                || objective.Playfield != world.ResourceId || objective.Npc != npc.SpawnHash)
+                return false;
+
+            if (objective.Interaction == "ConversationEncounter")
+                return world.GetRequiredService<SpawnService>().TryStartChallenge(player, npc,
+                    objective.Reinforcement!, objective.ReinforcementLevel!.Value, () => FinishChallenge(player, quest));
+            if (objective.Interaction != "DefeatedByNpc"
+                || objective.MinimumAgeSeconds is int delay && now() < quest.AssignedAtUtc.AddSeconds(delay))
+                return false;
+
+            // Complete the objective only after the real death path has run. Reward delivery waits
+            // for revival, and the earned objective then follows the regular mission restore path.
+            return player.ApplyConversationDefeat(npc) && quests.TryEarnBoundObjective(player, quest, null, null);
+        }
+    }
+
+    bool FinishChallenge(Player player, PlayerQuest quest)
+    {
+        lock (player.PersistenceGate)
+        {
+            if (!quests.CanProgressObjective(player) || !quest.IsActive || quest.IsRewardPending)
+                return false;
+            if (!quests.TryEarnBoundObjective(player, quest, null, null))
+                return false;
+            quests.DeliverEarnedObjective(player, quest);
+            return true;
+        }
+    }
+
+    internal bool TryRetireExpiredItem(Player player, PlayerQuest quest)
+    {
+        if (!quests.CanProgressObjective(player) || player.Playfield is not { } field
+            || field.GetService<IGameData>()?.TryGetHashInstance(quest.Template.RetireItemOnExpiry!, out var family) != true
+            || family.TemplateIds is not [var template]
+            || field.GetService<IInventoryItemRetirement>() is not { } inventory)
+            return false;
+
+        return inventory.TryRetireOwnedTemplate(player, template);
+    }
+
     static bool IsAcceptedMachine(Player player, PlayerQuest quest, QuestDungeonParameters parameters, ZonePlayfield world,
         Dynel? destination)
         => world is QuestDungeonPlayfield dungeon && dungeon.QuestId == quest.QuestId
@@ -167,12 +374,12 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
         => ownerId == player.Identity.Instance
             && (parameters.TeamRoster == null || parameters.TeamRoster.AcceptingCharacterId == ownerId);
 
-    bool UseAcceptedItem(Player player, PlayerQuest quest, QuestDungeonParameters parameters, Identity sourceSlot, Item source)
+    bool UseAcceptedItem(Player player, PlayerQuest quest, QuestDungeonParameters? parameters, Identity sourceSlot, Item source)
     {
         Container page = player.Inventory.Inventory;
         int placement = sourceSlot.Instance;
         if (!quests.TryEarnBoundObjective(player, quest, parameters,
-            QuestService.ToMissionItem(source.ToRecord(page.Identity, placement, source.StackCount))))
+            QuestService.ToMissionItem(source.ToRecord(page.Identity, placement, source.StackCount)), source))
             return false;
         try
         {

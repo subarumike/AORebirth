@@ -1,0 +1,44 @@
+{
+  "Npcs": [
+    "ONRP"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "shop": {
+      "Text": "Show me the nano programs.",
+      "Goto": "shop"
+    },
+    "package": {
+      "Text": "Stan told me to ask about nano programs.",
+      "Goto": "package",
+      "If": [
+        "authored Mission:555BE9F4 active"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I stock starter nano programs for every profession.",
+      "Replies": [
+        "shop",
+        "package"
+      ]
+    },
+    "shop": {
+      "Text": "{shop}Look for the package labeled with your profession.",
+      "Replies": []
+    },
+    "package": {
+      "Text": "Buy the package for your profession and open it from your inventory. The bonus crystal comes with completing Stan’s assignment.",
+      "Replies": [
+        "shop"
+      ]
+    }
+  },
+  "Trades": {}
+}

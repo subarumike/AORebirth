@@ -4319884,7 +4319884,11 @@
       "Target": [
         25830
       ]
-    }
+    },
+{"Key":"87810>248377","Name":"Hacked Technical Library","Source":[87810,87814],"Target":[248377],"Result":{"LowId":295756,"HighId":295756},"AnyOrder":false,"ResultQl":"Fixed","FixedQl":1,"ClampFixedQl":false,"ConsumeSource":false,"ConsumeTarget":true,"Skills":[],"Provenance":"authored-quest-objective","Evidence":"Mission:555BE9F8 in the existing authored quest pack."},
+{"Key": "150922>42620", "Name": "Nano Sensor", "Source": [150922], "Target": [42620, 42619], "Result": {"LowId": 150923, "HighId": 150924}, "AnyOrder": false, "ResultQl": "Target", "ConsumeSource": false, "ConsumeTarget": true, "Skills": [], "Provenance": "arete-robot-brain-guide-and-canonical-items", "Evidence": "https://www.ao-universe.com/guides/classic-ao/encounter-guides-3/low-level-encounter/arete-landing"},
+{"Key": "156020>150923", "Name": "Basic Robot Brain", "Source": [156020, 156021], "Target": [150923, 150924], "Result": {"LowId": 156022, "HighId": 156023}, "AnyOrder": false, "ResultQl": "Target", "ConsumeSource": true, "ConsumeTarget": true, "Skills": [], "Provenance": "arete-robot-brain-guide-and-canonical-items", "Evidence": "https://www.ao-universe.com/guides/classic-ao/encounter-guides-3/low-level-encounter/arete-landing"},
+{"Key": "156024>156022", "Name": "Personalized Basic Robot Brain", "Source": [156024, 156025], "Target": [156022, 156023], "Result": {"LowId": 156026, "HighId": 156027}, "AnyOrder": false, "ResultQl": "Target", "ConsumeSource": true, "ConsumeTarget": true, "Skills": [], "Provenance": "arete-robot-brain-guide-and-canonical-items", "Evidence": "https://www.ao-universe.com/guides/classic-ao/encounter-guides-3/low-level-encounter/arete-landing"}
   ],
   "_comment": "Converted from the CellAO tradeskill table. Unverified against live. Recipes carry no XP (Gameplay.json xp.tradeskillGrantsXp)."
 }

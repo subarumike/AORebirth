@@ -695415,5 +695415,212 @@
     "Templates": [
       160978
     ]
-  }
+  },
+  "7BGR": {"Templates": [130623]},
+  "7BRN": {"Templates": [156026, 156027]},
+  "7CBR": {"Templates": [297052]},
+  "7CDV": {"Templates": [295767]},
+  "7FOD": {"Templates": [297048]},
+  "7HLF": {"Templates": [295757]},
+  "7HMR": {"Templates": [297045]},
+  "7OMN": {"Templates": [297243]},
+  "7STM": {"Templates": [297044]},
+  "7SWD": {"Templates": [297289]},
+  "7VEH": {"Templates": [297051]},
+  "A5BN": {"Templates": [296574]},
+  "A6EC": {"Templates": [297366]},
+  "A6FC": {"Templates": [297367]},
+  "A6ID": {"Templates": [296578]},
+  "A6PB": {"Templates": [297370]},
+  "A6PC": {"Templates": [296576]},
+  "BBOK": {
+    "Templates": [
+      297302
+    ]
+  },
+  "BIAN": {
+    "Templates": [
+      156020
+    ]
+  },
+  "BIDC": {"Templates": [296575]},
+  "COFE": {
+    "Templates": [
+      296780
+    ]
+  },
+  "DLPT": {
+    "Templates": [
+      295618
+    ]
+  },
+  "HKLB": { "Templates": [295756] },
+  "IL1A": {"Templates": [113127, 113128]},
+  "IL2A": {"Templates": [113186, 113187]},
+  "IL3A": {"Templates": [113440, 113441]},
+  "ILPR": {"Templates": [295706]},
+  "PF6553_CleanmeisterArmor": {
+    "Children": [
+      "ARPSKM",
+      "ARTTYO",
+      "KEVE",
+      "ARZYYA",
+      "PF6553_NailSleeves"
+    ]
+  },
+  "PF6553_CleanmeisterSpecial": {
+    "Children": [
+      "BSOH",
+      "OMFE",
+      "OSDS"
+    ]
+  },
+  "PF6553_CleanmeisterWeapons": {
+    "Children": [
+      "UNKH",
+      "FAFA",
+      "LEMT",
+      "3DLE",
+      "UNKO",
+      "ARGS"
+    ]
+  },
+  "PF6553_Cpu": {
+    "Templates": [
+      155685
+    ]
+  },
+  "PF6553_GnarlArmor": {
+    "Children": [
+      "METR",
+      "PF6553_LeatherSleeves"
+    ]
+  },
+  "PF6553_GnarlSpecial": {
+    "Children": [
+      "ZAVL",
+      "PF6553_LifeGuard"
+    ]
+  },
+  "PF6553_GnarlWeapons": {
+    "Children": [
+      "WOKA",
+      "UNCL"
+    ]
+  },
+  "PF6553_LeatherSleeves": {
+    "Templates": [
+      85750,
+      85749
+    ]
+  },
+  "PF6553_LifeGuard": {
+    "Templates": [
+      201087,
+      201088,
+      201089
+    ]
+  },
+  "PF6553_LowTech": {
+    "Children": [
+      "ARUNYQ",
+      "ARBIZV",
+      "ARIJNO",
+      "ARLNMP",
+      "ARZYYA",
+      "ARKOCG"
+    ]
+  },
+  "PF6553_NailSleeves": {
+    "Templates": [
+      85740,
+      85739
+    ]
+  },
+  "PF6553_RollerratArmor": {
+    "Children": [
+      "ARKAUH",
+      "AREOHO",
+      "ARLNMP",
+      "ARIJNO",
+      "ARBIZV",
+      "ARUNYQ",
+      "ARKOCG",
+      "ARNCXX",
+      "ARAOTJ",
+      "ARZYYA",
+      "ARPSKM",
+      "ARMDWP",
+      "ARJQGF"
+    ]
+  },
+  "PF6553_RollerratRings": {
+    "Children": [
+      "RIOP",
+      "RIOF"
+    ]
+  },
+  "PF6553_ShinySword": {
+    "Templates": [
+      297289
+    ]
+  },
+  "PF6553_Skinchip": {
+    "Templates": [
+      160736,
+      160737
+    ]
+  },
+  "PF6553_SupremeArmor": {
+    "Children": [
+      "ARKAUH",
+      "ARAOTJ",
+      "ARMDWP"
+    ]
+  },
+  "PF6553_SupremeSpecial": {
+    "Children": [
+      "OSDE",
+      "OMDR",
+      "PF6553_Skinchip"
+    ]
+  },
+  "PF6553_SupremeWeapons": {
+    "Children": [
+      "ILME",
+      "EAWN",
+      "HAAF",
+      "RUSP",
+      "ORRH",
+      "OBGS"
+    ]
+  },
+  "PF6553_TotalConcentration": {
+    "Templates": [
+      160704
+    ]
+  },
+  "RCAD": {
+    "Templates": [
+      295801
+    ]
+  },
+  "REHC": {
+    "Templates": [
+      295800
+    ]
+  },
+  "RHBA": {
+    "Templates": [
+      297046
+    ]
+  },
+  "SHSP": {"Templates": [225171]},
+  "SSNC": {"Templates": [297333]},
+  "TIDR": {
+    "Templates": [
+      297047
+    ]
+  },
+  "UIDC": { "Templates": [296572] }
 }

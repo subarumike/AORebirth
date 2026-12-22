@@ -511,6 +511,20 @@ public sealed class KnubotCatalog
             if (target is not (KnubotScript.CloseTarget or KnubotScript.OpenerTarget) && !lines.ContainsKey(target))
                 tradeErrors.Add("Goto names unknown line '" + target + "'");
 
+            if (source.InteractionAction is string actionKey
+                && (source.CompletesQuest != null || source.TimedTurnIn != null || source.InspectItems
+                    || load.AuthoredQuests?.Content.Actions.TryGetValue(actionKey, out var action) != true
+                    || action.DirectItemUse
+                    || (action.CreditTrade
+                        ? source.Credits <= 0 || items.Count != 0
+                        : source.Credits != 0 || !action.Consume || action.ItemIds.Length == 0
+                            || items.Any(item => item.Count != 1)
+                            || (!action.TradeRequiresAllItems
+                                ? items.Count != 1 || !items[0].TemplateIds.SetEquals(action.ItemIds)
+                                : items.Count != action.ItemIds.Length || items.Any(item => item.TemplateIds.Count != 1)
+                                    || !items.SelectMany(item => item.TemplateIds).ToHashSet().SetEquals(action.ItemIds)))))
+                tradeErrors.Add("InteractionAction requires its exact configured item or credit offer");
+
             KnubotCondition[] conditions = Conditions(source.If, source.Requirements, load, tradeErrors);
             if (source.CompletesQuest is string questHash
                 && (source.TimedTurnIn != null || source.InspectItems || source.Credits != 0 || items.Count == 0
@@ -524,12 +538,20 @@ public sealed class KnubotCatalog
                 errors.Add("trade '" + pair.Key + "': " + error);
 
             trades.Add(new KnubotTrade(pair.Key, conditions, items.ToArray(), source.Credits, target, source.InspectItems,
-                timed, source.Prompt, source.CompletesQuest));
+                timed, source.Prompt, source.CompletesQuest, source.InteractionAction));
         }
 
-        if (trades.Any(trade => trade.CompletesQuest != null)
-            && trades.Any(trade => trade.CompletesQuest == null))
-            errors.Add("CompletesQuest cannot share a script with other trade modes");
+        if (trades.Any(trade => trade.HasTransactionalTurnIn)
+            && trades.Any(trade => !trade.HasTransactionalTurnIn))
+            errors.Add("Transactional quest turn-ins cannot share a script with other trade modes");
+
+        if (file.TradeButtonEnabled == true && trades.Count == 0 && string.IsNullOrWhiteSpace(file.TradeRefused))
+            errors.Add("TradeButtonEnabled needs Trades or TradeRefused");
+        if (file.TradeSlots is < 0 or > Trade.TradeOffer.Capacity)
+            errors.Add("TradeSlots is outside the server's trade capacity");
+        if (file.TradeSlots is int slots && trades.Any(trade =>
+                (trade.TimedTurnIn != null ? 1 : trade.Items.Sum(item => item.Count)) > slots))
+            errors.Add("TradeSlots cannot hold all the items of a trade");
 
         foreach (KnubotLine line in lines.Values)
         {
@@ -574,7 +596,8 @@ public sealed class KnubotCatalog
         }
 
         return new KnubotScript(id, npcs, openers.ToArray(), lines, trades.ToArray(), tradeRefused, file.Enabled,
-            file.FacePlayerOnOpen, file.NanoServiceShop, serviceShops, tradeDeclined, file.DialogueTradeOnly == true);
+            file.FacePlayerOnOpen, file.NanoServiceShop, serviceShops, tradeDeclined, file.DialogueTradeOnly == true,
+            file.TradeButtonEnabled, file.TradeSlots);
     }
 
     static TimedTurnInDefinition? ResolveTimedTurnIn(KnubotLoadContext load, string key, string[] npcs, List<string> errors)

@@ -1,0 +1,93 @@
+{
+  "Npcs": [
+    "DNCI"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "offer": {
+      "Text": "Do you have any work for me?",
+      "Goto": "offer",
+      "If": [
+        "!HasQuest A7D1",
+        "!quest A7D1 done"
+      ]
+    },
+    "burger": {
+      "Text": "I have your plain Bronto Burger.",
+      "Goto": "burger",
+      "If": [
+        "HasQuest A7D1"
+      ]
+    },
+    "report": {
+      "Text": "I dealt with the protesters.",
+      "Goto": "report",
+      "If": [
+        "HasQuest A7D3"
+      ]
+    },
+    "cedric": {
+      "Text": "I dealt with Cedric Harding.",
+      "Goto": "cedric",
+      "If": [
+        "HasQuest A7D5"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I have a shipyard to run. What do you need?",
+      "Replies": [
+        "offer",
+        "burger",
+        "report",
+        "cedric"
+      ]
+    },
+    "offer": {
+      "Text": "{givequest A7D1}Bring me a plain Bronto Burger from Barry. Then we can talk work.",
+      "Replies": []
+    },
+    "burger": {
+      "Text": "{opentrade}Hand over the plain burger.",
+      "Replies": []
+    },
+    "posted": {
+      "Text": "Thanks. Now deal with two of the protesters outside the yard.",
+      "Replies": []
+    },
+    "report": {
+      "Text": "{completequest A7D3}Find Cedric Harding near the marketplace and take him out. Then report back.",
+      "Replies": []
+    },
+    "cedric": {
+      "Text": "{completequest A7D5}I will handle the rest from here.",
+      "Replies": []
+    },
+    "wrong": {
+      "Text": "I ordered a plain burger. Barry knows which one.",
+      "Replies": []
+    }
+  },
+  "Trades": {
+    "burger": {
+      "If": [
+        "HasQuest A7D1"
+      ],
+      "Items": [
+        {
+          "Hash": "7BGR",
+          "Count": 1
+        }
+      ],
+      "Goto": "posted",
+      "CompletesQuest": "A7D1"
+    }
+  },
+  "TradeRefused": "wrong"
+}

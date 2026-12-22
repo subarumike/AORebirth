@@ -4,6 +4,7 @@ namespace ZoneEngine_New.Core.Quests
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
+    using System.Linq;
     using System.Text.Json;
 
     using AORebirth.Core.GameData;
@@ -56,6 +57,25 @@ namespace ZoneEngine_New.Core.Quests
             var after = new List<HashInstance>();
             foreach (QuestTemplate template in Templates)
             {
+                var objective = template.Objective;
+                if (objective.Interaction != null)
+                {
+                    RequireSameItem(objective.WorldItem);
+                    RequireSameItem(objective.SpecItem);
+                }
+                if (template.Once && template.IsReturnItem)
+                    RequireSameItem(objective.SpecItem);
+                RequireSameItem(objective.KillWeapon);
+                RequireSameItem(template.RetireItemOnExpiry);
+
+                void RequireSameItem(string? hash)
+                {
+                    if (hash != null && (!current.TryGetInstance(hash, out var original)
+                        || !proposed.TryGetInstance(hash, out var updated)
+                        || !original.TemplateIds.AsSpan().SequenceEqual(updated.TemplateIds)))
+                        throw new InvalidDataException($"Item hash {hash} changes the objective for quest {template.Hash}.");
+                }
+
                 foreach (QuestRewardItem startItem in template.StartItems ?? [])
                 {
                     if (startItem.Hash is not { Length: > 0 } hash)
@@ -152,6 +172,66 @@ namespace ZoneEngine_New.Core.Quests
                     logger.Warn(warning);
                 }
             }
+
+            foreach (var template in templates.Values)
+            {
+                var objective = template.Objective;
+                if (objective.KillWeapon != null && (!template.IsKill || !SingleItem(objective.KillWeapon))
+                    || objective.KillWeaponProc is int proc && (proc <= 0 || objective.KillWeapon == null))
+                    throw new InvalidDataException("Invalid killing weapon or proc: " + template.Hash);
+                if (template.ExpiresAfterSeconds is int seconds && (seconds <= 0 || template.ExpiresAfterHours.HasValue)
+                    || template.RetireItemOnExpiry is { } retired && (!template.Once || !template.IsNoDelete
+                        || template.ExpiresAfterSeconds is not > 0 || !SingleItem(retired)))
+                    throw new InvalidDataException("Invalid timed mission item retirement: " + template.Hash);
+                if (template.PreviousStep is { } previous && (!template.Once
+                    || !templates.TryGetValue(previous, out var parent) || !parent.Once || parent.NextStep != template.Hash)
+                    || template.Once && template.NextStep is { } next
+                        && (!templates.TryGetValue(next, out var child) || child.PreviousStep != template.Hash))
+                    throw new InvalidDataException("Inconsistent one-shot quest sequence: " + template.Hash);
+                if (objective.SpawnPoints is { } points && (!template.IsKill || objective.Playfield is not > 0
+                    || points.Length == 0 || points.Any(string.IsNullOrWhiteSpace)
+                    || points.Distinct(StringComparer.Ordinal).Count() != points.Length))
+                    throw new InvalidDataException("Invalid kill placements: " + template.Hash);
+
+                if (template.Once && template.IsReturnItem && (!SingleItem(objective.SpecItem)
+                    || !QuestTemplate.IsCode(objective.Npc) || objective.Playfield is not > 0))
+                    throw new InvalidDataException("Invalid quest exchange: " + template.Hash);
+                if (objective.ProvokeTarget && objective.Interaction != "UseOnSelectedNpc"
+                    || objective.SpawnNativeEncounter && objective.Interaction != "ItemOnWorld"
+                    || objective.Interaction != "ConversationEncounter"
+                        && (objective.Reinforcement != null || objective.ReinforcementLevel != null)
+                    || objective.MinimumAgeSeconds is int age && (age <= 0 || objective.Interaction != "DefeatedByNpc")
+                    || objective.Interaction != "EscortNpc" && (objective.EscortDestination != null
+                        || objective.EscortNano != null || objective.EscortRange != null))
+                    throw new InvalidDataException("Invalid encounter settings: " + template.Hash);
+                if (objective.Interaction == null)
+                    continue;
+                bool valid = objective.Interaction switch
+                {
+                    "UseWorld" => objective.SpecItem == null && !objective.Consume,
+                    "ItemOnWorld" => objective.SpecItem != null,
+                    "UseOnSelectedNpc" => objective.WorldItem == null && objective.SpecItem != null
+                        && QuestTemplate.IsCode(objective.Npc) && !objective.Consume,
+                    "EscortNpc" => objective.WorldItem == null && objective.SpecItem != null && objective.Consume
+                        && QuestTemplate.IsCode(objective.Npc) && QuestTemplate.IsCode(objective.EscortDestination)
+                        && objective.Npc != objective.EscortDestination && objective.EscortNano is > 0
+                        && objective.EscortRange is > 0 and <= 100,
+                    "ConversationEncounter" => objective.WorldItem == null && objective.SpecItem == null
+                        && !objective.Consume && QuestTemplate.IsCode(objective.Npc)
+                        && QuestTemplate.IsCode(objective.Reinforcement) && objective.Reinforcement != objective.Npc
+                        && objective.ReinforcementLevel is > 0,
+                    "DefeatedByNpc" or "InsuranceSave" => objective.WorldItem == null && objective.SpecItem == null
+                        && QuestTemplate.IsCode(objective.Npc) && !objective.Consume,
+                    _ => false
+                };
+                if (!valid || objective.Playfield is not > 0 || template.IsKill
+                    || objective.Interaction is "UseWorld" or "ItemOnWorld" && !SingleItem(objective.WorldItem)
+                    || objective.SpecItem != null && !SingleItem(objective.SpecItem))
+                    throw new InvalidDataException("Invalid bound interaction: " + template.Hash);
+            }
+
+            bool SingleItem(string? hash) => hash != null && _gameData.TryGetHashInstance(hash, out var leaf)
+                && leaf.TemplateIds is [> 0];
 
             if (recordsIgnored.Count > 0)
                 logger.Warn(string.Format(CultureInfo.InvariantCulture,

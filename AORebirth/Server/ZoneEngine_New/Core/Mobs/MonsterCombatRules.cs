@@ -127,7 +127,8 @@ namespace ZoneEngine_New.Core.Mobs
 
             foreach ((string hash, MonsterCombatRules rule) in _rules)
             {
-                if (rule.Pets == null && rule.HealthRegeneration == null && rule.TriggeredSelfNanos is not { Count: > 0 })
+                if (rule.Pets == null && rule.HealthRegeneration == null
+                    && rule.TriggeredSelfNanos is not { Count: > 0 } && rule.Reinforcement == null)
                     continue;
                 if (!(templates?.HasTemplate(hash) ?? gameData.HasMobTemplate(hash)))
                     throw new InvalidDataException($"{FileName}: encounter rule refers to unknown NPC template '{hash}'.");
@@ -137,6 +138,11 @@ namespace ZoneEngine_New.Core.Mobs
                 if (rule.Pets is { MaxPets: > 0 } && bands != null
                     && bands.Any(band => band.Equipment.Count(pair => HasEquipmentBinding(pair, IsPetCreationItem)) != 1))
                     throw new InvalidDataException($"{FileName}: NPC '{hash}' needs one bound pet creation item in each level band.");
+                if (rule.Reinforcement is { } reinforcement
+                    && (!gameData.TryResolveMobTemplate(reinforcement.Hash, reinforcement.Level, out MobTemplate template)
+                        || template.Hash != reinforcement.Hash || !NpcTemplateValidation.CanSpawn(template)
+                        || template.Has(NpcFeature.NoCombat)))
+                    throw new InvalidDataException($"{FileName}: NPC '{hash}' requires a spawnable reinforcement template.");
                 foreach (MonsterTriggeredSelfNano trigger in rule.TriggeredSelfNanos ?? [])
                 {
                     if (!items.TryGet(trigger.NanoId, out ItemTemplate item) || NanoSpell.From(item).IsHostile)
@@ -181,6 +187,11 @@ namespace ZoneEngine_New.Core.Mobs
 
                 entry.Value.Pets?.Validate($"{FileName}: NPC '{entry.Key}'");
                 entry.Value.HealthRegeneration?.Validate($"{path}: {entry.Key}.HealthRegeneration");
+                if (entry.Value.Reinforcement is { } timed
+                    && (string.IsNullOrWhiteSpace(timed.Hash) || timed.Hash.Equals(entry.Key, StringComparison.OrdinalIgnoreCase)
+                        || timed.Level <= 0 || !double.IsFinite(timed.DelaySeconds) || timed.DelaySeconds <= 0
+                        || timed.HealthBelowPercent is < 1 or > 100 || string.IsNullOrWhiteSpace(timed.Evidence)))
+                    throw new JsonException($"{path}: invalid timed reinforcement for '{entry.Key}'.");
                 if (entry.Value.TriggeredSelfNanos is { } triggers)
                 {
                     var seen = new HashSet<int>();
@@ -223,6 +234,8 @@ namespace ZoneEngine_New.Core.Mobs
 
         public NpcHealthRegenerationPolicy? HealthRegeneration { get; init; }
 
+        public MonsterTimedReinforcement? Reinforcement { get; init; }
+
         /// <summary>Health-triggered self casts with per-fight limits; excluded from ordinary casting.</summary>
         public List<MonsterTriggeredSelfNano>? TriggeredSelfNanos { get; set; }
 
@@ -243,6 +256,9 @@ namespace ZoneEngine_New.Core.Mobs
         public IReadOnlySet<int>? HatedFamilies
             => Hates is not { Length: > 0 } ? null : _hatedFamilies ??= new HashSet<int>(Hates);
     }
+
+    public sealed record MonsterTimedReinforcement(string Hash, int Level, double DelaySeconds,
+        int HealthBelowPercent, string Evidence);
 
     /// <summary>A health threshold rolls once per fight; selected casts use their own count and cooldown.</summary>
     public sealed class MonsterTriggeredSelfNano

@@ -156,6 +156,8 @@ namespace ZoneEngine_New.Core.Entities
             {
                 Operator.MustNotAlliedCombat => !IsAlliedInCombat(),
                 Operator.MustAlliedCombat => IsAlliedInCombat(),
+                Operator.HasSpawnHash => SpawnHash is { Length: 4 } hash
+                    && GameData.PerkActionCatalog.PackHash(hash) == requirement.Value,
                 _ => base.ResolveRequirement(requirement)
             };
         }
@@ -288,6 +290,7 @@ namespace ZoneEngine_New.Core.Entities
             Scripts?.Raise(NpcScripts.NpcScriptTrigger.Death);
             if (IsDead)
                 return;
+            Brain?.ResetReinforcement();
             CombatDeathConfirmed?.Invoke(this);
             base.OnDeath(killer);
         }

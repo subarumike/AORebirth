@@ -21,6 +21,7 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
     internal CharacterQuestCompletionSnapshotData? CharacterQuest;
     internal Func<int, string, CharacterQuestCompletionSnapshotData?>? ReadTemplateQuest;
     internal Action<CharacterQuestCompletionSnapshotData>? CommitTemplateQuest;
+    internal Dictionary<string, CharacterQuestCompletionSnapshotData> TemplateRows = [];
     internal int Calls;
     internal int CharacterReads;
     internal Exception? Failure;
@@ -38,6 +39,7 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
         {
             CharacterId = characterId, AccountKey = accountKey!, CharacterQuest = CloneCharacterQuest(CharacterQuest),
             ReadTemplateQuest = ReadTemplateQuest,
+            TemplateRows = TemplateRows.ToDictionary(x => x.Key, x => CloneCharacterQuest(x.Value)!),
             Missions = Missions.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
             Objectives = Objectives.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
             Flags = Flags.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
@@ -51,6 +53,7 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
         if (Failure != null) throw Failure;
         Missions = working.Missions; Objectives = working.Objectives; Flags = working.Flags; AccountFlags = working.AccountFlags;
         CharacterQuest = working.CharacterQuest;
+        TemplateRows = working.TemplateRows;
         Rewards = working.Rewards; Observations = working.Observations; Items = working.Items;
         if (characterId == CharacterId)
             Stats = working.Stats;
@@ -86,6 +89,9 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
 
     public MissionAtomicStatRewardResultData TryApplyCharacterStatReward(MissionRewardKeyData key, string rewardType, IList<MissionStatMutationData> mutations, string effectReference, long now)
     {
+        if (mutations.Any(mutation => mutation.MinimumValue > mutation.MaximumValue
+            || mutation.MinimumValue < int.MinValue || mutation.MaximumValue > int.MaxValue))
+            throw new ArgumentOutOfRangeException(nameof(mutations), "Stat mutation bounds must fit a signed database stat.");
         if (Missions.GetValueOrDefault(key.Mission)?.State != MissionLifecycleState.Completed) return new() { Status = MissionAtomicRewardStatus.Rejected };
         bool duplicate = Rewards.ContainsKey(key);
         if (!duplicate)

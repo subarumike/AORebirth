@@ -1,0 +1,124 @@
+{
+  "Npcs": [
+    "SAGE"
+  ],
+  "TradeButtonEnabled": false,
+  "Openers": [
+    {
+      "Say": "deliver",
+      "If": [
+        "authored Mission:555BE9F6 active"
+      ]
+    },
+    {
+      "Say": "search",
+      "If": [
+        "authored Mission:555BE9F5 active"
+      ]
+    },
+    {
+      "Say": "offer",
+      "If": [
+        "authored Mission:555BE9F3 active"
+      ]
+    },
+    {
+      "Say": "welcome"
+    }
+  ],
+  "Replies": {
+    "offer": {
+      "Text": "I can look for the missing armor.",
+      "Goto": "start",
+      "If": [
+        "authored Mission:555BE9F3 active"
+      ]
+    },
+    "armor": {
+      "Text": "I recovered the armor.",
+      "Goto": "trade",
+      "If": [
+        "authored Mission:555BE9F6 active",
+        "has DLPT"
+      ]
+    },
+    "shop": {
+      "Text": "Show me your stock.",
+      "Goto": "shop"
+    },
+    "optional_armor_advice": {
+      "Text": "What armor supplies do you carry?",
+      "Goto": "optional_armor_advice"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "Can I help you with supplies?",
+      "Replies": [
+        "shop",
+        "optional_armor_advice"
+      ]
+    },
+    "offer": {
+      "Text": "The shop thief took a piece of armor. Look for it among the remains.",
+      "Replies": [
+        "offer",
+        "shop",
+        "optional_armor_advice"
+      ]
+    },
+    "start": {
+      "Text": "{interaction accept-sarah-job}Recover the armor and return it here.",
+      "Fail": "welcome"
+    },
+    "search": {
+      "Text": "Look among the thief’s remains for the armor.",
+      "Replies": [
+        "shop",
+        "optional_armor_advice"
+      ]
+    },
+    "deliver": {
+      "Text": "Have you recovered the armor?",
+      "Replies": [
+        "armor",
+        "shop",
+        "optional_armor_advice"
+      ]
+    },
+    "trade": {
+      "Text": "{opentrade}Put the armor in the exchange."
+    },
+    "accepted": {
+      "Text": "I have the armor. Speak to Vernon Godfray next."
+    },
+    "refused": {
+      "Text": "I need the armor taken from the shop."
+    },
+    "shop": {
+      "Text": "{shop}",
+      "Fail": "welcome"
+    },
+    "optional_armor_advice": {
+      "Text": "I carry starter armor and supplies. Check the shop for the piece you need and read its wear requirements before buying.",
+      "Replies": [
+        "shop"
+      ]
+    }
+  },
+  "Trades": {
+    "armor": {
+      "If": [
+        "authored Mission:555BE9F6 active"
+      ],
+      "Items": [
+        {
+          "Hash": "DLPT"
+        }
+      ],
+      "InteractionAction": "deliver-armor",
+      "Goto": "accepted"
+    }
+  },
+  "TradeRefused": "refused"
+}

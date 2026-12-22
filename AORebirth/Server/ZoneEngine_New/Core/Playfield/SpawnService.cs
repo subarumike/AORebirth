@@ -267,7 +267,8 @@ namespace ZoneEngine_New.Core.Playfield
 
             shopBinding = null;
             var npcContent = _playfield.GetService<NpcContentActivationService>();
-            if (npcContent?.TryPrepareNanoServiceShop(npc, out shopBinding) != true)
+            if (npcContent?.TryPrepareNanoServiceShop(npc, out shopBinding) != true
+                && npcContent?.TryPreparePlacementShop(npc, out shopBinding) != true)
                 TryAttachShop(npc);
             // Vendors fight back like any NPC; only NoCombat (blue-named or flagged) NPCs stay brainless.
             if (attachDefaultBrain && npc.Attackable)
@@ -791,12 +792,15 @@ namespace ZoneEngine_New.Core.Playfield
         readonly List<Dynel> _tickSnapshot = new();
 
         /// <summary>Lifetime / expiry pass. Called from <see cref="Playfield.Tick"/> after inbound drain.</summary>
-        public void Tick()
+        public void Tick() => Tick(0);
+
+        internal void Tick(double elapsed)
         {
             DespawnExpiredLinkDeadPlayers();
             PublishRecoveredWorldCorpses();
             TickEquipmentDeathSpawns();
             TickQuestEncounters();
+            TickObjectiveEncounters(elapsed);
             _playfield.GetRequiredService<Pets.PetService>().DismissUnclaimed(DateTime.UtcNow);
             _registry.CopyDynels(_tickSnapshot);
             DespawnExpiredCorpses(_tickSnapshot);
@@ -1233,6 +1237,8 @@ namespace ZoneEngine_New.Core.Playfield
         {
             try
             {
+                if (player.Session is { } session)
+                    Quests.QuestJournalPublication.PrepareForReload(player, session);
                 _playfieldManager.AuthoredQuests.Restore(player);
             }
             catch (Exception ex)
@@ -1650,6 +1656,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             _playfield.GetRequiredService<ZoneEngine_New.Core.Mobs.NpcContentActivationService>().Detached(npc);
 
+            npc.Brain?.ResetReinforcement();
             npc.Scripts?.OnDespawn();
             npc.SetFightingTarget(Identity.None);
             npc.InterruptTimedActions(TimedActionInterrupt.LeavePlayfield);

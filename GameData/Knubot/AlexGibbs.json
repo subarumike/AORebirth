@@ -1,0 +1,392 @@
+{
+  "Npcs": [
+    "ALGI"
+  ],
+  "Openers": [
+    {
+      "Say": "report",
+      "If": [
+        "HasQuest 4365"
+      ]
+    },
+    {
+      "Say": "handoff",
+      "If": [
+        "HasQuest B19C"
+      ]
+    },
+    {
+      "Say": "favor",
+      "If": [
+        "HasAnyQuest B19D,B19E,B19F,B1A0"
+      ]
+    },
+    {
+      "Say": "stan",
+      "If": [
+        "quest 4365 done"
+      ]
+    },
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "questions": {
+      "Text": "I have some questions.",
+      "Goto": "alex_questions_hub"
+    },
+    "device": {
+      "Text": "I was told to bring you this device so you could help me get an ID.",
+      "Goto": "trade",
+      "If": [
+        "HasQuest B19C",
+        "has BIAN"
+      ]
+    },
+    "missing": {
+      "Text": "Where can I find a replacement?",
+      "Goto": "flint",
+      "If": [
+        "!holds BIAN"
+      ]
+    },
+    "promise": {
+      "Text": "I will get it done.",
+      "Goto": "thanks"
+    },
+    "replace_monitor": {
+      "Text": "I lost the monitor.",
+      "Goto": "replace_monitor",
+      "If": [
+        "HasAnyQuest B19D,B19E,B19F",
+        "!holds REHC"
+      ]
+    },
+    "replace_recorder": {
+      "Text": "I lost the recording device.",
+      "Goto": "replace_recorder",
+      "If": [
+        "HasQuest B19E",
+        "!holds RCAD"
+      ]
+    },
+    "resolved": {
+      "Text": "I don't think you will need to worry about Calitri any longer.",
+      "Goto": "reward",
+      "If": [
+        "HasQuest 4365"
+      ]
+    },
+    "alex_questions_hub_0": {
+      "Text": "Who are you?",
+      "Goto": "alex_q_who"
+    },
+    "alex_questions_hub_1": {
+      "Text": "What do you do around here?",
+      "Goto": "alex_q_what_do"
+    },
+    "alex_questions_hub_2": {
+      "Text": "Have you been working here for a while?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "alex_questions_hub_3": {
+      "Text": "What goes on here?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "alex_questions_hub_4": {
+      "Text": "Who is in charge around here?",
+      "Goto": "alex_q_in_charge"
+    },
+    "alex_q_who_0": {
+      "Text": "I didn't see too many robots working out in the yard.",
+      "Goto": "alex_q_robots"
+    },
+    "alex_q_robots_0": {
+      "Text": "What do you do around here?",
+      "Goto": "alex_q_what_do"
+    },
+    "alex_q_robots_1": {
+      "Text": "Have you been working here for a while?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "alex_q_robots_2": {
+      "Text": "What goes on here?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "alex_q_robots_3": {
+      "Text": "Who is in charge around here?",
+      "Goto": "alex_q_in_charge"
+    },
+    "alex_q_what_do_0": {
+      "Text": "Where do these workers come from?",
+      "Goto": "alex_q_workers"
+    },
+    "alex_q_workers_0": {
+      "Text": "Isn't it a good thing that Desmond Calitri is giving so many of these people work?",
+      "Goto": "alex_q_good_thing"
+    },
+    "alex_q_good_thing_0": {
+      "Text": "You sound like you have an idea in mind.",
+      "Goto": "alex_q_idea"
+    },
+    "alex_q_idea_0": {
+      "Text": "What do you do around here?",
+      "Goto": "alex_q_what_do"
+    },
+    "alex_q_idea_1": {
+      "Text": "Have you been working here for a while?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "alex_q_idea_2": {
+      "Text": "What goes on here?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "alex_q_idea_3": {
+      "Text": "Who is in charge around here?",
+      "Goto": "alex_q_in_charge"
+    },
+    "alex_q_in_charge_0": {
+      "Text": "What do you do around here?",
+      "Goto": "alex_q_what_do"
+    },
+    "alex_q_in_charge_1": {
+      "Text": "Have you been working here for a while?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "alex_q_in_charge_2": {
+      "Text": "What goes on here?",
+      "Goto": "alex_q_uncaptured"
+    },
+    "optional_brain_offer": {
+      "Text": "Can you teach me to assemble a robot brain?",
+      "Goto": "optional_brain_offer",
+      "If": [
+        "!authored Mission:555B4367 started"
+      ]
+    },
+    "optional_brain_show": {
+      "Text": "I have a personalized brain for you to inspect.",
+      "Goto": "optional_brain_show",
+      "If": [
+        "authored Mission:555B436A active",
+        "holds 7BRN"
+      ]
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": [
+        "Hello there, what do you want?"
+      ],
+      "Replies": [
+        "questions",
+        "optional_brain_offer",
+        "optional_brain_show"
+      ]
+    },
+    "handoff": {
+      "Text": [
+        "Hello there, what do you want?"
+      ],
+      "Replies": [
+        "device",
+        "missing",
+        "questions",
+        "optional_brain_offer",
+        "optional_brain_show"
+      ]
+    },
+    "flint": {
+      "Text": [
+        "Try Flint Novak by the junkyard. He might have a spare computer."
+      ]
+    },
+    "trade": {
+      "Text": [
+        "Wait.. You came onto Rubi-Ka without sufficient identification? What? I don't even... I need a moment to think... I am only experienced with providing identification to newly created automations. While the process is similar in nature, I can only provide you with the most basic identification board.\n\nTo imprint that with an actual identification that would be recognized by ICC, you would need to go elsewhere. I can help you with part of the process though... if you're willing to potentially give me a hand.. \n\nLet me see what you have for me...",
+        "{opentrade}"
+      ]
+    },
+    "refused": {
+      "Text": [
+        "That is not what I asked for. Check your mission and bring me the right item."
+      ]
+    },
+    "monitor": {
+      "Text": [
+        "It's only part of a broken robot and I already have this one.. Ah well, you have to do me a favour if I'm going to help you further with your ID problem. Have you heard of Desmond Calitri? He is the administrator who operates and oversees all the operations around this industrial area of Arete Landing and has been starting to cut budgets for my engineering work. I want you to find out why, simply remotely hack into one of his patrolling security droids, and then plant an audio recording device in his office.\n\nOnce you're done, talk to old Bill. He's the closest contact I have with the ICC officials. He is usually down at the Bronto Dog Kiosk this time of the day."
+      ],
+      "Replies": [
+        "promise"
+      ]
+    },
+    "thanks": {
+      "Text": [
+        "Thank you, {name}."
+      ]
+    },
+    "replace_monitor": {
+      "Text": [
+        "{spawn REHC 1}",
+        "Here is another monitor. Once the uplink and the bug are in place, take it to Bill."
+      ]
+    },
+    "replace_recorder": {
+      "Text": [
+        "{spawn RCAD 1}",
+        "Put this recorder in the houseplant in Calitri's office."
+      ]
+    },
+    "favor": {
+      "Text": [
+        "How is that...erm...favor I asked you to take care of? Did you need something?"
+      ],
+      "Replies": [
+        "replace_monitor",
+        "replace_recorder",
+        "questions",
+        "optional_brain_offer",
+        "optional_brain_show"
+      ]
+    },
+    "report": {
+      "Text": [
+        "What happened to Calitri and the Kneebreaker?"
+      ],
+      "Replies": [
+        "resolved",
+        "questions",
+        "optional_brain_offer",
+        "optional_brain_show"
+      ]
+    },
+    "reward": {
+      "Text": [
+        "{completequest 4365}",
+        "You stopped him! Here is the reward I promised. Go and talk to Stan Goodman about the next step for your identification."
+      ]
+    },
+    "stan": {
+      "Text": [
+        "Stan Goodman is near the market. He can help you with your identification."
+      ],
+      "Replies": [
+        "questions",
+        "optional_brain_offer",
+        "optional_brain_show"
+      ]
+    },
+    "alex_questions_hub": {
+      "Text": [
+        "Sure, what do you want to know?"
+      ],
+      "Replies": [
+        "alex_questions_hub_0",
+        "alex_questions_hub_1",
+        "alex_questions_hub_2",
+        "alex_questions_hub_3",
+        "alex_questions_hub_4"
+      ]
+    },
+    "alex_q_who": {
+      "Text": [
+        "My name is Alex Gibbs, I am in charge of maintaining the automated help around this industrial park. An engineer by trade, robotics have been something I have specialized in for the majority of my life. Robots are so much simpler to deal with...one of these service droids will never break your heart! Well, they could literally, as they have sharp claws.\n\nIf anything mechanical breaks down, it ends up here, where it is serviced and restored to working order."
+      ],
+      "Replies": [
+        "alex_q_who_0"
+      ]
+    },
+    "alex_q_robots": {
+      "Text": [
+        "I am working on that! You sound worse than my superiors. Yes, I know. There aren't any working robots... working. It is near impossible to keep up with the demand. The hazards of this area break them down faster than I can fix them...and then there are the people who come around and sabotage them for sport.\n\nI love my metal babies, and putting them together gives me great joy...it's just difficult to see them in such disrepair."
+      ],
+      "Replies": [
+        "alex_q_robots_0",
+        "alex_q_robots_1",
+        "alex_q_robots_2",
+        "alex_q_robots_3"
+      ]
+    },
+    "alex_q_what_do": {
+      "Text": [
+        "I am in charge of building and repairing anything automated or mechanical around here. There isn't too much left, outside of this area or the junkyard, with the exception of boss Calitri's sentry robots, but I am working to fix that.\n\nSadly, funding is being gouged from my budget. Desmond Calitri, the appointed administrator of this industrial area, seems to believe in manpower over automated power.\n\nWhile...I suppose...admirable in thought...some jobs are just more suited for automated constructs which can...you know...be rebuilt. Desmond just keeps sending his army of disposable laborers into more and more risky situations to cut costs.\n\nI suppose I can appreciate the fleshy workers, but there's a place for the metal helpers as well...even if they may cost more to maintain and produce."
+      ],
+      "Replies": [
+        "alex_q_what_do_0"
+      ]
+    },
+    "alex_q_workers": {
+      "Text": [
+        "I am not really sure, but Desmond Calitri does not seem to have a problem finding some new Atrox dock workers when the need arises. We have always staffed a lot of them around here, but since Desmond Calitri came into power, they have almost phased out my robots.\n\nIt may be a cost-saving measure, or nepotism, but there have been many more accidents as of recently."
+      ],
+      "Replies": [
+        "alex_q_workers_0"
+      ]
+    },
+    "alex_q_good_thing": {
+      "Text": [
+        "You assume that these are citizens who have a life outside of their jobs. \n\nI suspect that Desmond Calitri has a contract with a facility who clones these workers, cheap, and for the sole purpose of this slave labor. It's impossible to prove, however...unless I could get a little closer."
+      ],
+      "Replies": [
+        "alex_q_good_thing_0"
+      ]
+    },
+    "alex_q_idea": {
+      "Text": [
+        "Yes, actually. I have a scheme that should allow me to know what exactly is going on around here. If there is something going on, it shouldn't be too hard to uncover.\n\nBetween the phasing out of my robots, in addition to the protests from overworked Dockworkers, Desmond Calitri should be having a difficult time keeping all of his secrets locked down.\n\nIf you do want to help out, just let me know."
+      ],
+      "Replies": [
+        "alex_q_idea_0",
+        "alex_q_idea_1",
+        "alex_q_idea_2",
+        "alex_q_idea_3"
+      ]
+    },
+    "alex_q_in_charge": {
+      "Text": [
+        "Desmond Calitri manages the industrial area. I look after the machinery."
+      ],
+      "Replies": [
+        "alex_q_in_charge_0",
+        "alex_q_in_charge_1",
+        "alex_q_in_charge_2"
+      ]
+    },
+    "alex_q_uncaptured": {
+      "Text": [
+        "Most days I am here maintaining the automated equipment."
+      ]
+    },
+    "optional_wait": {
+      "Text": "Check your inventory and journal. We can try again when you are ready.",
+      "Replies": []
+    },
+    "optional_brain_offer": {
+      "Text": "{interaction arete-optional-brain-accept}Start with a screwdriver and some robot junk. The Junk Shop sells the tools for the rest of the job.",
+      "Replies": [],
+      "Fail": "optional_wait"
+    },
+    "optional_brain_show": {
+      "Text": "{interaction arete-optional-brain-inspect}The personalization worked. Keep the brain and try fitting it when your Computer Literacy is high enough.",
+      "Replies": [],
+      "Fail": "optional_wait"
+    }
+  },
+  "Trades": {
+    "handoff": {
+      "If": [
+        "HasQuest B19C"
+      ],
+      "Items": [
+        {
+          "Hash": "BIAN",
+          "Count": 1
+        }
+      ],
+      "CompletesQuest": "B19C",
+      "Goto": "monitor"
+    }
+  },
+  "TradeRefused": "refused"
+}

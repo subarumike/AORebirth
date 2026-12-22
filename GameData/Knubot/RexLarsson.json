@@ -1,0 +1,149 @@
+{
+  "Npcs": [
+    "RELS"
+  ],
+  "Openers": [
+    {
+      "Say": "return",
+      "If": [
+        "HasQuest B18E"
+      ]
+    },
+    {
+      "Say": "clean",
+      "If": [
+        "HasQuest B18C"
+      ]
+    },
+    {
+      "Say": "cargo",
+      "If": [
+        "HasQuest B18D"
+      ]
+    },
+    {
+      "Say": "done",
+      "If": [
+        "quest B18E done"
+      ]
+    },
+    {
+      "Say": "start",
+      "If": [
+        "quest B18C none"
+      ]
+    },
+    {
+      "Say": "done"
+    }
+  ],
+  "Replies": {
+    "secrets": {
+      "Text": "I don't really feel like telling you any of my secrets. If you'll excuse me, I need to go now.",
+      "Goto": "id"
+    },
+    "deny": {
+      "Text": "Who said I don't have any ID?",
+      "Goto": "offer"
+    },
+    "ask": {
+      "Text": "Tell me who to talk to.",
+      "Goto": "robots"
+    },
+    "point": {
+      "Text": "Get to the point, Rex.",
+      "Goto": "robots"
+    },
+    "accept": {
+      "Text": "I'll do it if you promise to tell me who your contact is.",
+      "Goto": "accepted",
+      "If": [
+        "quest B18C none"
+      ]
+    },
+    "report": {
+      "Text": "I've done what you asked. Can you tell me who your contact is?",
+      "Goto": "marcus",
+      "If": [
+        "HasQuest B18E"
+      ]
+    },
+    "farewell": {
+      "Text": "I can see why you don't have too many friends.",
+      "Goto": "done"
+    }
+  },
+  "Lines": {
+    "start": {
+      "Text": [
+        "Hi, I'm Rex. \nNice moves, I'm impressed. It is not easy hiding in a cargo ship. Say, how did you do it?"
+      ],
+      "Replies": [
+        "secrets"
+      ]
+    },
+    "id": {
+      "Text": [
+        "You have it all figured out, don't you? I bet you forgot that you need an ID card to enter ICC. I don't even need glasses to notice that you don't have anything of value...\n\nRex lowers his voice.\n\nYou know, I arrived here the same way as you just did. I might know a guy that can help you out... I got a fake ID myself."
+      ],
+      "Replies": [
+        "deny",
+        "ask"
+      ]
+    },
+    "offer": {
+      "Text": [
+        "Alright there, boss, say what you want. Just know that if you don't have any form of identification, your options are limited. You can either take a quick stroll \n\nOr.. you could get my help getting an ID, if you start helping me out here instead of denying facts..."
+      ],
+      "Replies": [
+        "point"
+      ]
+    },
+    "robots": {
+      "Text": [
+        "Ya see these Cleaning Robots? They are old, stupid and broken now. I need you to terminate them and open the cargo box with the new ones so they can start cleaning up this place... It looks messy here, don't you agree?"
+      ],
+      "Replies": [
+        "accept"
+      ]
+    },
+    "clean": {
+      "Text": [
+        "Excellent choice, I will tell you what you need to know when you have completed the task. Terminate five Malfunctioning Cleaning Robots, then open the Cargo Box behind me."
+      ]
+    },
+    "accepted": {
+      "Text": [
+        "{givequest B18C}",
+        "Excellent choice, I will tell you what you need to know when you have completed the task."
+      ]
+    },
+    "cargo": {
+      "Text": [
+        "Open the Cargo Box behind me before coming back."
+      ]
+    },
+    "return": {
+      "Text": [
+        "How did it go?"
+      ],
+      "Replies": [
+        "report"
+      ]
+    },
+    "marcus": {
+      "Text": [
+        "{completequest B18E}",
+        "I've had my fun watching you do my job. You didn't actually believe that I got a fake ID from someone here, did you? The only person I know around here is Marcus Stone, you could try asking him."
+      ],
+      "Replies": [
+        "farewell"
+      ]
+    },
+    "done": {
+      "Text": [
+        "Off you go, I need to relax now. It has been a long day at work."
+      ]
+    }
+  }
+}

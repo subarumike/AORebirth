@@ -1,0 +1,90 @@
+{
+  "Npcs": [
+    "FACS"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "parcel": {
+      "Text": "I have a food parcel from Emiel.",
+      "Goto": "parcel",
+      "If": [
+        "authored Mission:6A507701 active"
+      ]
+    },
+    "choice": {
+      "Text": "I came back to choose my mesh.",
+      "Goto": "choice",
+      "If": [
+        "authored Mission:6A507702 active"
+      ]
+    },
+    "heavy": {
+      "Text": "I would like the heavy mesh.",
+      "Goto": "heavy",
+      "If": [
+        "authored Mission:6A507702 active"
+      ]
+    },
+    "light": {
+      "Text": "I would like the light mesh.",
+      "Goto": "light",
+      "If": [
+        "authored Mission:6A507702 active"
+      ]
+    }
+  },
+  "Lines": {
+    "optional_wait": {
+      "Text": "Check your inventory and journal. We can try again when you are ready.",
+      "Replies": []
+    },
+    "welcome": {
+      "Text": "What business brings you to logistics?",
+      "Replies": [
+        "parcel",
+        "choice"
+      ]
+    },
+    "parcel": {
+      "Text": "{opentrade}Let me take that box off your hands.",
+      "Replies": []
+    },
+    "choice": {
+      "Text": "Choose one bio mesh. Heavy is for larger pieces such as coats over the chest or trousers. Light is for gloves, headwear and other smaller pieces.",
+      "Replies": [
+        "heavy",
+        "light"
+      ]
+    },
+    "heavy": {
+      "Text": "{interaction arete-optional-food-heavy}Here is your mesh. Thank you for the delivery.",
+      "Replies": [],
+      "Fail": "optional_wait"
+    },
+    "light": {
+      "Text": "{interaction arete-optional-food-light}Here is your mesh. Thank you for the delivery.",
+      "Replies": [],
+      "Fail": "optional_wait"
+    }
+  },
+  "Trades": {
+    "parcel": {
+      "If": [
+        "authored Mission:6A507701 active"
+      ],
+      "Items": [
+        {
+          "Hash": "7FOD",
+          "Count": 1
+        }
+      ],
+      "Goto": "choice",
+      "InteractionAction": "arete-optional-food-deliver"
+    }
+  }
+}

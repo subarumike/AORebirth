@@ -224,8 +224,35 @@
                   "Chance": {
                     "type": "integer"
                   },
+                  "ChanceOutOf": {
+                    "type": "integer"
+                  },
+                  "FixedQuality": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "WeightedPool": {
+                    "type": "boolean"
+                  },
                   "LevelMod": {
                     "type": "integer"
+                  },
+                  "DistinctItems": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "TemplateId": {
+                          "type": "integer"
+                        },
+                        "Weight": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "additionalProperties": false

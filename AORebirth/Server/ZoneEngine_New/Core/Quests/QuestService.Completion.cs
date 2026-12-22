@@ -27,7 +27,8 @@ public sealed partial class QuestService
 
     internal bool CanProgressObjective(Player player) => _completionDao != null && CanDeliver(player);
 
-    internal bool TryEarnBoundObjective(Player player, PlayerQuest quest, QuestDungeonParameters parameters, MissionItemInstanceData? removal)
+    internal bool TryEarnBoundObjective(Player player, PlayerQuest quest, QuestDungeonParameters? parameters,
+        MissionItemInstanceData? removal, Item? tool = null)
     {
         if (!Monitor.IsEntered(player.PersistenceGate))
             throw new InvalidOperationException("Mission objective earning requires the player's persistence gate.");
@@ -37,15 +38,21 @@ public sealed partial class QuestService
         try
         {
             _flush.HardFlush(player);
+            // A just-issued tool may still have been queued for its first inventory save.
+            if (parameters == null && quest.Template.Objective.SpecItem != null && tool is not { IsPersisted: true })
+                return false;
             var result = _completionDao!.Execute(player.Identity.Instance, null!, tx =>
             {
                 var completion = RequireCompletion(tx);
                 var stored = completion.ReadCharacterQuest(quest.QuestId);
                 RequireCurrent(stored, quest, player);
                 if (stored.State != (int)QuestState.Active || stored.Progress >= stored.RequiredCount
-                    || !QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var durable)
-                    || durable.ToJson() != parameters.ToJson()
-                    || quest.Template.IsReturnItem && stored.Progress != 1)
+                    || (parameters == null
+                        ? quest.Source != QuestSource.Template || quest.Template.Objective.Interaction == null
+                        : quest.Source != QuestSource.Generated
+                            || !QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var durable)
+                            || durable.ToJson() != parameters.ToJson()
+                            || quest.Template.IsReturnItem && stored.Progress != 1))
                     throw new InvalidOperationException("Mission objective is no longer collectible.");
                 return EarnWithToken(tx, completion, player, quest, new()
                 {
@@ -113,6 +120,7 @@ public sealed partial class QuestService
         if (!CanProgressObjective(player) || player.Playfield is not { } playfield || !ReferenceEquals(npc.Playfield, playfield)
             || !GetLog(player).Quests.TryGetValue(hash, out var quest) || quest.Source != QuestSource.Template
             || !quest.IsActive || quest.IsRewardPending || !quest.Template.IsReturnItem
+            || quest.Template.Objective.Playfield is int id && playfield.ResourceId != id
             || !Matches(npc, quest.Template.Objective.Npc)
             || quest.Template.Objective.SpecItem is not { } target
             || !items.Any(item => HashHolds(playfield.GetRequiredService<IGameData>(), target, item))
@@ -163,11 +171,24 @@ public sealed partial class QuestService
     internal bool TryCollectFindItem(Player player, MissionObjectiveItem objective)
         => _missionObjectives.TryCollectItem(player, objective);
 
+    internal bool TryConversationObjective(Player player, NpcCharacter npc, string mission)
+        => _missionObjectives.TryConversationObjective(player, npc, mission);
+
+    internal bool? TryUseTemplateObjective(Player player, Identity slot, Identity target, bool selected = false)
+        => _missionObjectives.TryUseTemplateObjective(player, slot, target, selected);
+
+    internal void DeliverEarnedObjective(Player player, PlayerQuest quest)
+    {
+        if (quest.IsRewardPending)
+            Complete(player, quest);
+    }
+
     public void RetryPendingRewards(Player player, bool force = false)
     {
         if (!CanDeliver(player) || _completionDao == null)
             return;
         var log = player.QuestLog ??= Load(player);
+        ExpireDue(player, log);
         long now = _now().Ticks;
         foreach (var quest in log.Quests.Values.Where(q => q.IsActive && q.NpcObjectiveCommitPending
             && (force || q.NextRewardRetryUtcTicks <= now)).ToArray())
@@ -465,7 +486,7 @@ public sealed partial class QuestService
 
     internal void CompletionFailure(Player player, Exception exception, bool committed)
     {
-        if (committed || exception is MissionCommitOutcomeUnknownException or DatabaseCommitOutcomeUnknownException
+        if (committed || exception is MissionOfferConflictException or MissionCommitOutcomeUnknownException or DatabaseCommitOutcomeUnknownException
             || player.IsPersistenceQuarantined)
         {
             player.QuarantinePersistence();

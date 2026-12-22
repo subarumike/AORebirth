@@ -1,0 +1,52 @@
+{
+  "Npcs": [
+    "LEMY"
+  ],
+  "Openers": [
+    {
+      "Say": "welcome",
+      "If": []
+    }
+  ],
+  "Replies": {
+    "return": {
+      "Text": "I found your credit card.",
+      "Goto": "return",
+      "If": [
+        "authored Mission:6A507703 active",
+        "holds BBOK"
+      ]
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "I misplaced my credit card somewhere near the underground market.",
+      "Replies": [
+        "return"
+      ]
+    },
+    "return": {
+      "Text": "{opentrade}Please let me have it back.",
+      "Replies": []
+    },
+    "thanks": {
+      "Text": "Thank you for bringing it back. I have a spare medical suit you can use.",
+      "Replies": []
+    }
+  },
+  "Trades": {
+    "return": {
+      "If": [
+        "authored Mission:6A507703 active"
+      ],
+      "Items": [
+        {
+          "Hash": "BBOK",
+          "Count": 1
+        }
+      ],
+      "Goto": "thanks",
+      "InteractionAction": "arete-optional-card-return"
+    }
+  }
+}

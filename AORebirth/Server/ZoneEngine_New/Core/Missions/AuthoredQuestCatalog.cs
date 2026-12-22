@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using ZoneEngine.Core.Arete.Quests;
 using ZoneEngine.Core.Missions;
+using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Missions.Content;
 
 public sealed class AuthoredQuestCatalog
@@ -13,7 +15,6 @@ public sealed class AuthoredQuestCatalog
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         content.Validate();
-        Definitions = content.MissionDefinitions;
     }
     public AuthoredQuestCatalog(IEnumerable<QuestContentPack> packs)
     {
@@ -27,10 +28,19 @@ public sealed class AuthoredQuestCatalog
                 ObjectiveId = o.ObjectiveId, StepId = s.StepId, RequiredCount = o.RequiredCount, IsResolved = o.RequiredCount > 0
             })).ToList()
         }).ToArray() };
-        Definitions = Content.MissionDefinitions;
     }
     public InteractionContent Content { get; }
-    public IReadOnlyList<MissionDefinition> Definitions { get; }
+    public IReadOnlyList<MissionDefinition> Definitions => Content.MissionDefinitions;
+    internal static ContentSlot<AuthoredQuestCatalog> Register(GameDataContentProvider provider, string contentRoot, IItemTemplateCatalog items)
+        => provider.Register(new ContentModule<AuthoredQuestCatalog>("AuthoredQuestInteractions", 1,
+            [new(InteractionContent.OverlayFile, Required: false)], ["AuthoredMissions", "ItemTemplates"], inputs =>
+            {
+                AuthoredQuestCatalog catalog = Load(contentRoot);
+                if (inputs.Optional(InteractionContent.OverlayFile) is { } bytes)
+                    catalog.Content.AddGameDataActions(bytes.Span, items);
+                return catalog;
+            }));
+
     public static AuthoredQuestCatalog Load(string contentRoot)
     {
         var content = InteractionContent.Load(contentRoot);

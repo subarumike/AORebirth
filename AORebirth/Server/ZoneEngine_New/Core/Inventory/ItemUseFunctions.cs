@@ -471,7 +471,7 @@ namespace ZoneEngine_New.Core.Inventory
                 damage = target.TakeOffShields(caster, damage, acStat);
 
                 int before = Math.Max(0, target.Stats.GetOrZero(CharacterStat.Health));
-                target.ApplyDamage(caster, damage, HitType.Normal);
+                target.ApplyDamage(caster, damage, HitType.Normal, out _, origin.Source, origin.Id);
 
                 int after = Math.Max(0, target.Stats.GetOrZero(CharacterStat.Health));
                 int actual = Math.Max(0, before - after);
