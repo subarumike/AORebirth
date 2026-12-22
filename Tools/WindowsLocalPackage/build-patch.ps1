@@ -71,9 +71,11 @@ function Verify-Archive([string]$Path, $Manifest, $ManifestRecord, [string]$Expe
         $seen = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
         $entries = @{}
         foreach ($entry in $archive.Entries) {
-            if ($entry.FullName -ceq 'AORebirth/') { continue }
-            if (-not $entry.FullName.StartsWith('AORebirth/', [StringComparison]::Ordinal)) { throw 'The original archive has an unexpected entry.' }
-            $relative = $entry.FullName.Substring('AORebirth/'.Length)
+            # The original Windows producer stored backslashes in ZIP names.
+            $entryName = $entry.FullName.Replace('\', '/')
+            if ($entryName -ceq 'AORebirth/') { continue }
+            if (-not $entryName.StartsWith('AORebirth/', [StringComparison]::Ordinal)) { throw 'The original archive has an unexpected entry.' }
+            $relative = $entryName.Substring('AORebirth/'.Length)
             if ($relative.EndsWith('/')) {
                 [void](Get-SafePath $BasePackageRoot $relative.TrimEnd('/'))
                 if ($entry.Length -ne 0) { throw 'An original archive directory contains unexpected data.' }
