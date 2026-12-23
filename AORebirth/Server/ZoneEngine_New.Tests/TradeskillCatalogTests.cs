@@ -333,6 +333,51 @@ public sealed class TradeskillCatalogTests
     }
 
     [TestMethod]
+    [DataRow(246209, 246210, false)]
+    [DataRow(246211, 246212, false)]
+    [DataRow(246209, 246210, true)]
+    [DataRow(246211, 246212, true)]
+    public void FocusFunnelingChecksTutoringAndConsumesOnlyTheChosenPair(int program, int result, bool programFirst)
+    {
+        using var world = new InventoryActionTests.World();
+        var (service, items) = LoadRecipeService(world);
+        Container bag = world.Player.Inventory.Inventory;
+        Item Add(int id, Identity slot)
+        {
+            var item = items.CreateWithNewInstance(id, id, 100, ItemSource.Other);
+            AddIngredient(world, item, slot);
+            return item;
+        }
+        Item Combine(Item source, Item target, int required, int expected, bool reverse = false)
+        {
+            var from = reverse ? InputSlot : ToolSlot;
+            var to = reverse ? ToolSlot : InputSlot;
+            int calls = world.Persistence.Calls;
+            world.Player.Stats.Set(CharacterStat.Tutoring, required - 1);
+            Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, from, to));
+            Assert.AreEqual(calls, world.Persistence.Calls);
+            Assert.AreSame(source, bag.Content[from.Instance]);
+            Assert.AreSame(target, bag.Content[to.Instance]);
+            world.Player.Stats.Set(CharacterStat.Tutoring, required);
+            Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, from, to));
+            Assert.AreEqual(calls + 1, world.Persistence.Calls);
+            Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[source.InstanceId].ContainerType);
+            Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[target.InstanceId].ContainerType);
+            Item output = bag.Content.Values.Single();
+            Assert.AreEqual((expected, expected, 100), (output.LowId, output.HighId, output.Quality));
+            Assert.AreEqual(100, world.Persistence.Rows[output.InstanceId].Quality);
+            return output;
+        }
+
+        Item primitive = Combine(Add(246206, ToolSlot), Add(246207, InputSlot), 250, 246208);
+        Item training = Add(program, InputSlot);
+        if (programFirst)
+            Combine(training, primitive, 300, result, reverse: true);
+        else
+            Combine(primitive, training, 300, result);
+    }
+
+    [TestMethod]
     public void CrumblingFuneralUrnConsumesLiensEnergyAndMintsOneUrnWithTenCharges()
     {
         using var world = new InventoryActionTests.World();
