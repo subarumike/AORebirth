@@ -33175,6 +33175,12 @@
             "Hash": "ZZDS",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Acolyte Gal Bela",
@@ -531098,7 +531104,14 @@
           ]
         ],
         "Level": 210,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Suir-Shelet, The Custodian",
         "Stats": {
           "0": 2,
@@ -697867,6 +697880,12 @@
             "Hash": "ARJJIJ",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Conserver Ocra Jha-Ilad",
@@ -748100,7 +748119,14 @@
           ]
         ],
         "Level": 220,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Celeth-Suir, The Custodian",
         "Stats": {
           "0": 2,
@@ -854994,7 +855020,14 @@
           ]
         ],
         "Level": 120,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Devoted Ocra Shan-Mara",
         "Stats": {
           "0": 0,
@@ -855208,6 +855241,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -855425,6 +855464,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -884702,6 +884747,12 @@
             "Hash": "ZJJH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Diviner Gal Yeol-Gil",
@@ -884923,6 +884974,12 @@
             "Hash": "ZJJH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Diviner Gal Yeol-Gil",
@@ -885142,6 +885199,12 @@
           {
             "Chance": 5,
             "Hash": "ZJJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -890405,7 +890468,14 @@
           ]
         ],
         "Level": 120,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Diviner Ocra Bela-Ilad",
         "Stats": {
           "0": 8388608,
@@ -890607,6 +890677,12 @@
           {
             "Chance": 5,
             "Hash": "ZJJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -890812,6 +890888,12 @@
           {
             "Chance": 5,
             "Hash": "ZJJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -891033,6 +891115,12 @@
           {
             "Chance": 100,
             "Hash": "ZJJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -913573,7 +913661,14 @@
           ]
         ],
         "Level": 100,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Diviner Ocra Path-Yeol",
         "Stats": {
           "0": 0,
@@ -933671,6 +933766,12 @@
             "Hash": "ZZJH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Devoted Gal Jha-Jha",
@@ -933884,6 +933985,12 @@
             "Hash": "ZZJH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Devoted Gal Jha-Jha",
@@ -934095,6 +934202,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -938871,6 +938984,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -973854,7 +973973,14 @@
           ]
         ],
         "Level": 197,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Devoted Gal Nuir-Fala",
         "Stats": {
           "0": 0,
@@ -976293,6 +976419,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -982363,7 +982495,14 @@
           ]
         ],
         "Level": 70,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Devoted Enel Thar-Jha",
         "Stats": {
           "0": 0,
@@ -982561,7 +982700,14 @@
           ]
         ],
         "Level": 200,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Devoted Gal Wei-Path",
         "Stats": {
           "0": 0,
@@ -982771,6 +982917,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -982984,6 +983136,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -984669,6 +984827,12 @@
             "Hash": "ZZJH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Devoted Ocra Cama-Jha",
@@ -984886,6 +985050,12 @@
             "Hash": "ZZJH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Devoted Ocra Cama-Jha",
@@ -985101,6 +985271,12 @@
           {
             "Chance": 5,
             "Hash": "ZZJH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1001683,6 +1001859,12 @@
             "Hash": "EIGU",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Ecclesiast Enel Gil",
@@ -1002155,6 +1002337,12 @@
           {
             "Chance": 100,
             "Hash": "GAIL",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1003579,6 +1003767,12 @@
           {
             "Chance": 100,
             "Hash": "OCLU",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1037128,6 +1037322,12 @@
             "Hash": "IFIS",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Kuir-Afat, The Custodian",
@@ -1059468,6 +1059668,12 @@
           {
             "Chance": 50,
             "Hash": "IFIN",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1138841,6 +1139047,12 @@
             "Hash": "ZZWE",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Follower Eckel-Wox Mord",
@@ -1139030,6 +1139242,12 @@
             "Hash": "ZZWE",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Follower Eckel-Wox Mord",
@@ -1139217,6 +1139435,12 @@
           {
             "Chance": 100,
             "Hash": "ZZWE",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1142507,6 +1142731,12 @@
             "Hash": "ZZWE",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Follower Man-Zul Mord",
@@ -1142696,6 +1142926,12 @@
             "Hash": "ZZWE",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Follower Man-Zul Mord",
@@ -1142883,6 +1143119,12 @@
           {
             "Chance": 100,
             "Hash": "ZZWE",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1155981,6 +1156223,12 @@
             "Hash": "ZZWE",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Follower Bhotaar-Pi Roch",
@@ -1156347,6 +1156595,12 @@
             "Hash": "ZZZX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Fortuitous Bhotaar-Orma Mord",
@@ -1156536,6 +1156790,12 @@
             "Hash": "ZZZX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Fortuitous Bhotaar-Orma Mord",
@@ -1156723,6 +1156983,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1159082,7 +1159348,14 @@
           ]
         ],
         "Level": 100,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Fortuitous Dom-Fes Roch",
         "Stats": {
           "0": 0,
@@ -1159879,6 +1160152,12 @@
             "Hash": "ZZWE",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Follower Dom-Thrak Roch",
@@ -1160099,6 +1160378,12 @@
             "Hash": "ZZWE",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Follower Dom-Thrak Roch",
@@ -1160317,6 +1160602,12 @@
           {
             "Chance": 100,
             "Hash": "ZZWE",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1163917,6 +1164208,12 @@
             "Hash": "ZZZX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Fortuitous Hes-Eckel Mord",
@@ -1164106,6 +1164403,12 @@
             "Hash": "ZZZX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Fortuitous Hes-Eckel Mord",
@@ -1164293,6 +1164596,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1164731,7 +1165040,14 @@
           ]
         ],
         "Level": 120,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Follower Jorr-Ixi Roch",
         "Stats": {
           "0": 0,
@@ -1164948,6 +1165264,12 @@
           {
             "Chance": 100,
             "Hash": "ZZWE",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1165168,6 +1165490,12 @@
           {
             "Chance": 100,
             "Hash": "ZZWE",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1169895,6 +1170223,12 @@
             "Hash": "ZZZX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Fortuitous Nar-Eckel Roch",
@@ -1170117,7 +1170451,14 @@
           ]
         ],
         "Level": 125,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Fortuitous Nar-Eckel Roch",
         "Stats": {
           "0": 0,
@@ -1170354,6 +1170695,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1174453,7 +1174800,14 @@
           ]
         ],
         "Level": 120,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Fortuitous Shere-Abad Roch",
         "Stats": {
           "0": 0,
@@ -1174690,6 +1175044,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1174930,6 +1175290,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1181646,6 +1182012,12 @@
           {
             "Chance": 100,
             "Hash": "ZZWE",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1192040,7 +1192412,14 @@
           ]
         ],
         "Level": 100,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Fortuitous Dom-Nar Roch",
         "Stats": {
           "0": 0,
@@ -1196264,6 +1196643,12 @@
             "Hash": "ZZZX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Fortuitous Man-Fes Mord",
@@ -1196453,6 +1196838,12 @@
             "Hash": "ZZZX",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Fortuitous Man-Fes Mord",
@@ -1196640,6 +1197031,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1203521,7 +1203918,14 @@
           ]
         ],
         "Level": 197,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Fortuitous Dom-Chi Mord",
         "Stats": {
           "0": 0,
@@ -1204582,7 +1204986,14 @@
           ]
         ],
         "Level": 120,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Fortuitous Gulu-Nar Roch",
         "Stats": {
           "0": 0,
@@ -1204819,6 +1205230,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -1205059,6 +1205476,12 @@
           {
             "Chance": 100,
             "Hash": "ZZZX",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -2999254,6 +2999677,12 @@
             "Hash": "OCLU",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Venerable Ecclesiast Ocra Lum",
@@ -3002798,6 +3003227,12 @@
           {
             "Chance": 100,
             "Hash": "GAIL",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3065624,6 +3066059,12 @@
             "Hash": "ZWWU",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Hypnagogic Eckel-Gulu Roch",
@@ -3069107,7 +3069548,14 @@
           ]
         ],
         "Level": 100,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Hypnagogic Nar-Wox Roch",
         "Stats": {
           "0": 0,
@@ -3069661,7 +3070109,14 @@
           ]
         ],
         "Level": 197,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Hypnagogic Pi-Pi Mord",
         "Stats": {
           "0": 0,
@@ -3072444,6 +3072899,12 @@
             "Hash": "ZWWU",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Hypnagogic Yutt-Chi Mord",
@@ -3072630,7 +3073091,14 @@
           ]
         ],
         "Level": 205,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Hypnagogic Yutt-Chi Mord",
         "Stats": {
           "0": 0,
@@ -3072831,6 +3073299,12 @@
           {
             "Chance": 100,
             "Hash": "ZWWU",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3073077,6 +3073551,12 @@
             "Hash": "ZWWU",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Hypnagogic Zul-Lum Roch",
@@ -3073317,6 +3073797,12 @@
             "Hash": "ZWWU",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Hypnagogic Zul-Lum Roch",
@@ -3073555,6 +3074041,12 @@
           {
             "Chance": 100,
             "Hash": "ZWWU",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3099745,7 +3100237,14 @@
           ]
         ],
         "Level": 200,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Immortal Hypnagogic Yutt-Chi Mord",
         "Stats": {
           "0": 0,
@@ -3099947,6 +3100446,12 @@
           {
             "Chance": 100,
             "Hash": "ZWWU",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3100152,6 +3100657,12 @@
           {
             "Chance": 100,
             "Hash": "ZWWU",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -3893686,6 +3894197,12 @@
             "Hash": "EKRO",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Prophet Eckel Roch",
@@ -3902378,6 +3902895,12 @@
           {
             "Chance": 100,
             "Hash": "ABMR",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4141599,6 +4142122,12 @@
             "Hash": "ABMR",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Patriarch Prophet Man Mord",
@@ -4197446,7 +4197975,14 @@
           ]
         ],
         "Level": 120,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Sipius Ocra Gil-Fala",
         "Stats": {
           "0": 0,
@@ -4197648,6 +4198184,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGJ",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4197853,6 +4198395,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGJ",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4199982,6 +4200530,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGJ",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4209711,6 +4210265,12 @@
           {
             "Chance": 50,
             "Hash": "IFIS",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4302484,6 +4303044,12 @@
             "Hash": "ZZGJ",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Sipius Gal Wei-Zean",
@@ -4302705,6 +4303271,12 @@
             "Hash": "ZZGJ",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Sipius Gal Wei-Zean",
@@ -4302924,6 +4303496,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGJ",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4306665,6 +4307243,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGJ",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4319759,6 +4320343,12 @@
           {
             "Chance": 100,
             "Hash": "EKRO",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4628108,6 +4628698,12 @@
             "Hash": "ZZQW",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Visionist Chi-Lum Roch",
@@ -4636750,7 +4637346,14 @@
           ]
         ],
         "Level": 205,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Celeth-Kuir, The Custodian",
         "Stats": {
           "0": 0,
@@ -4664566,6 +4665169,12 @@
             "Hash": "ZZQW",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Visionist Nar-Hes Roch",
@@ -4664806,6 +4665415,12 @@
             "Hash": "ZZQW",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Visionist Nar-Hes Roch",
@@ -4665028,7 +4665643,14 @@
           ]
         ],
         "Level": 130,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Visionist Nar-Hes Roch",
         "Stats": {
           "0": 0,
@@ -4686293,6 +4686915,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Gal Path-Mara",
@@ -4686514,6 +4687142,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Gal Path-Mara",
@@ -4686733,6 +4687367,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4688340,6 +4688980,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Ocra Shan-Ruth",
@@ -4688545,6 +4689191,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Ocra Shan-Ruth",
@@ -4688748,6 +4689400,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4690223,7 +4690881,14 @@
           ]
         ],
         "Level": 120,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Watcher Ocra Enel-Cama",
         "Stats": {
           "0": 0,
@@ -4690425,6 +4691090,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4690630,6 +4691301,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4702586,6 +4703263,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Gal Zean-Path",
@@ -4702807,6 +4703490,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Gal Zean-Path",
@@ -4703026,6 +4703715,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4703920,6 +4704615,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4753255,6 +4753956,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Gal Hume-Ruth",
@@ -4753476,6 +4754183,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Gal Hume-Ruth",
@@ -4753679,7 +4754392,14 @@
           ]
         ],
         "Level": 210,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Watcher Gal Hume-Ruth",
         "Stats": {
           "0": 0,
@@ -4755622,6 +4756342,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Ocra Path-Jha",
@@ -4755827,6 +4756553,12 @@
             "Hash": "ZZGH",
             "LevelMod": 25,
             "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
+            "LevelMod": 25,
+            "Repeats": 1
           }
         ],
         "Name": "Watcher Ocra Path-Jha",
@@ -4756030,6 +4756762,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4756239,6 +4756977,12 @@
           {
             "Chance": 5,
             "Hash": "ZZGH",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 12,
+            "Hash": "DOEN",
             "LevelMod": 25,
             "Repeats": 1
           }
@@ -4804955,6 +4805699,12 @@
           {
             "Chance": 50,
             "Hash": "IFIS",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 75,
+            "Hash": "IFVI",
             "LevelMod": 25,
             "Repeats": 1
           }
