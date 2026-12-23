@@ -384198,7 +384198,26 @@
           ]
         ],
         "Level": 91,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wing Rookie",
         "Stats": {
           "0": 0,
@@ -384357,7 +384376,26 @@
           ]
         ],
         "Level": 93,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wing Rookie",
         "Stats": {
           "0": 0,
@@ -384516,7 +384554,26 @@
           ]
         ],
         "Level": 95,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wing Rookie",
         "Stats": {
           "0": 0,
@@ -385071,7 +385128,26 @@
           ]
         ],
         "Level": 127,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wingman",
         "Stats": {
           "0": 0,
@@ -385430,7 +385506,26 @@
           ]
         ],
         "Level": 130,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wingman 1st Class",
         "Stats": {
           "0": 0,
@@ -385589,7 +385684,26 @@
           ]
         ],
         "Level": 132,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wingman 1st Class",
         "Stats": {
           "0": 0,
@@ -385752,7 +385866,26 @@
           ]
         ],
         "Level": 151,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wing Leader",
         "Stats": {
           "0": 0,
@@ -385911,7 +386044,26 @@
           ]
         ],
         "Level": 153,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Wing Leader",
         "Stats": {
           "0": 0,
@@ -387454,7 +387606,26 @@
           ]
         ],
         "Level": 180,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Flight Commander",
         "Stats": {
           "0": 0,
@@ -387613,7 +387784,26 @@
           ]
         ],
         "Level": 182,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Flight Commander",
         "Stats": {
           "0": 0,
@@ -387772,7 +387962,26 @@
           ]
         ],
         "Level": 185,
-        "LootTable": [],
+        "LootTable": [
+          {
+            "Chance": 11,
+            "Hash": "MOPA",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "YAQK",
+            "LevelMod": 25,
+            "Repeats": 1
+          },
+          {
+            "Chance": 10,
+            "Hash": "GFD1",
+            "LevelMod": 25,
+            "Repeats": 1
+          }
+        ],
         "Name": "Anvian Flight Commander",
         "Stats": {
           "0": 0,
