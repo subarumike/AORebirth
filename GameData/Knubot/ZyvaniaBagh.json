@@ -1,0 +1,409 @@
+{
+  "Notes": "Zyvania Bagh in Andromeda. Captured dialogue and one-way travel to the Steps of Madness entrance in Omni Forest.",
+  "Npcs": [
+    "ZYBA"
+  ],
+  "Openers": [
+    {
+      "Say": "zyvania_001"
+    }
+  ],
+  "Replies": {
+    "zyvania_001_0": {
+      "Text": "Who are you...?",
+      "Goto": "zyvania_002"
+    },
+    "zyvania_001_1": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_002_0": {
+      "Text": "The Nelebai?",
+      "Goto": "zyvania_003"
+    },
+    "zyvania_002_1": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_003_0": {
+      "Text": "No, I don't know what you're talking about.",
+      "Goto": "zyvania_004"
+    },
+    "zyvania_003_1": {
+      "Text": "Yes, I've heard of Neleb.",
+      "Goto": "zyvania_seek"
+    },
+    "zyvania_003_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_004_0": {
+      "Text": "Awakening?",
+      "Goto": "zyvania_awakening"
+    },
+    "zyvania_004_1": {
+      "Text": "Path?",
+      "Goto": "zyvania_path_from_seek"
+    },
+    "zyvania_004_2": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_from_seek"
+    },
+    "zyvania_004_3": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_from_seek"
+    },
+    "zyvania_004_4": {
+      "Text": "Sure, whatever you say.",
+      "Goto": "zyvania_transport_offer"
+    },
+    "zyvania_004_5": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_seek_0": {
+      "Text": "Awakening?",
+      "Goto": "zyvania_awakening"
+    },
+    "zyvania_seek_1": {
+      "Text": "Path?",
+      "Goto": "zyvania_path_from_seek"
+    },
+    "zyvania_seek_2": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_from_seek"
+    },
+    "zyvania_seek_3": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_from_seek"
+    },
+    "zyvania_seek_4": {
+      "Text": "Sure, whatever you say.",
+      "Goto": "zyvania_transport_offer"
+    },
+    "zyvania_seek_5": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_aw_0": {
+      "Text": "Path?",
+      "Goto": "zyvania_path_after_aw"
+    },
+    "zyvania_aw_1": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_after_aw"
+    },
+    "zyvania_aw_2": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_after_aw"
+    },
+    "zyvania_aw_3": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_path_from_seek_0": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_after_path"
+    },
+    "zyvania_path_from_seek_1": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_after_path"
+    },
+    "zyvania_path_from_seek_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_path_after_aw_0": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_after_path"
+    },
+    "zyvania_path_after_aw_1": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_after_path"
+    },
+    "zyvania_path_after_aw_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_neleb_from_seek_0": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_after_neleb"
+    },
+    "zyvania_neleb_from_seek_1": {
+      "Text": "Sure, whatever you say.",
+      "Goto": "zyvania_transport_offer"
+    },
+    "zyvania_neleb_from_seek_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_neleb_after_aw_0": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_after_neleb"
+    },
+    "zyvania_neleb_after_aw_1": {
+      "Text": "Sure, whatever you say.",
+      "Goto": "zyvania_transport_offer"
+    },
+    "zyvania_neleb_after_aw_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_neleb_after_path_0": {
+      "Text": "Awareness?",
+      "Goto": "zyvania_awareness_after_neleb"
+    },
+    "zyvania_neleb_after_path_1": {
+      "Text": "Sure, whatever you say.",
+      "Goto": "zyvania_transport_offer"
+    },
+    "zyvania_neleb_after_path_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "afs_0": {
+      "Text": "Path?",
+      "Goto": "zyvania_path_from_seek"
+    },
+    "afs_1": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_from_seek"
+    },
+    "afs_2": {
+      "Text": "Sure, whatever you say.",
+      "Goto": "zyvania_transport_offer"
+    },
+    "afs_3": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "aa_0": {
+      "Text": "Path?",
+      "Goto": "zyvania_path_after_aw"
+    },
+    "aa_1": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_after_aw"
+    },
+    "aa_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "ap_0": {
+      "Text": "Neleb?",
+      "Goto": "zyvania_neleb_after_path"
+    },
+    "ap_1": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "an_0": {
+      "Text": "Sure, whatever you say.",
+      "Goto": "zyvania_transport_offer"
+    },
+    "an_1": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_to_0": {
+      "Text": "Riiight. Fine, sure. Send me to the...uh...\"Path of Awareness\".",
+      "Goto": "zyvania_teleport"
+    },
+    "zyvania_to_1": {
+      "Text": "You're crazy, woman. I want nothing to do with you.",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_to_2": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    },
+    "zyvania_tp_0": {
+      "Text": "Goodbye",
+      "Goto": "zyvania_close"
+    }
+  },
+  "Lines": {
+    "zyvania_001": {
+      "Text": [
+        "What do you want?"
+      ],
+      "Replies": [
+        "zyvania_001_0",
+        "zyvania_001_1"
+      ]
+    },
+    "zyvania_002": {
+      "Text": [
+        "{emote}The nano mage female turns to you and her white eyes bore into you. She looks blind, but somehow you know she isn't, and can actually see much more than an average person.{/emote}",
+        "Child, my Awoken name is Zyvania Bagh. I am the Third of the Nelebai."
+      ],
+      "Replies": [
+        "zyvania_002_0",
+        "zyvania_002_1"
+      ]
+    },
+    "zyvania_003": {
+      "Text": [
+        "Yes. We are the Enlightened ones. We have understood the Awareness of Master Neleb, who works from his sanctuary in Omni Forest. I am called the Third because I was the third Sleeper to Awaken.\\n\\nI expect you are familiar with Master Neleb?"
+      ],
+      "Replies": [
+        "zyvania_003_0",
+        "zyvania_003_1",
+        "zyvania_003_2"
+      ]
+    },
+    "zyvania_004": {
+      "Text": [
+        "{emote}She smiles and closes her eyes halfway.{/emote}",
+        "Then allow me to explain. It is always a privilege to inform a Sleeper as yourself.\\n\\nMaster Neleb had a difficult child hood, like every member of his Nelebai. We have all experienced some sort of abuse, mental or physical. Some were victims of very bad domestic violence, others escaped or were released from test facilities, scarred for life. \\n\\nMaster Neleb also had challenging early years. His foster parents regularly beat him in the cruelest way, he was denied schooling and was eventually thrown out of the home much too early. But, as an adult, he has never carried resentment and vengeance. He is convinced that these challenges were necessary for him to Awaken and find the Path.\\n\\nPerhaps you can experience it too. Will you seek out Master Neleb and discover your Awakening?"
+      ],
+      "Replies": [
+        "zyvania_004_0",
+        "zyvania_004_1",
+        "zyvania_004_2",
+        "zyvania_004_3",
+        "zyvania_004_4",
+        "zyvania_004_5"
+      ]
+    },
+    "zyvania_seek": {
+      "Text": [
+        "Perhaps you can experience it too. Will you seek out Master Neleb and discover your Awakening?"
+      ],
+      "Replies": [
+        "zyvania_seek_0",
+        "zyvania_seek_1",
+        "zyvania_seek_2",
+        "zyvania_seek_3",
+        "zyvania_seek_4",
+        "zyvania_seek_5"
+      ]
+    },
+    "zyvania_awakening": {
+      "Text": [
+        "The Awakening is the moment in which a Sleeper, one who does not yet understand the Awareness of Neleb, opens his or her mind and heart and connects to the common mind the Nelebai share. The journey after the Awakening is called the Path."
+      ],
+      "Replies": [
+        "zyvania_aw_0",
+        "zyvania_aw_1",
+        "zyvania_aw_2",
+        "zyvania_aw_3"
+      ]
+    },
+    "zyvania_path_from_seek": {
+      "Text": [
+        "The Path is the life after the Awakening, when the Nelebai have successfully expelled the despair, anger and fear that used to rule our lives. We now live only to explain to people about the great vision and truth of Master Neleb, hoping that more people like ourselves will break free from the chains of past terrors."
+      ],
+      "Replies": [
+        "zyvania_path_from_seek_0",
+        "zyvania_path_from_seek_1",
+        "zyvania_path_from_seek_2"
+      ]
+    },
+    "zyvania_path_after_aw": {
+      "Text": [
+        "The Path is the life after the Awakening, when the Nelebai have successfully expelled the despair, anger and fear that used to rule our lives. We now live only to explain to people about the great vision and truth of Master Neleb, hoping that more people like ourselves will break free from the chains of past terrors."
+      ],
+      "Replies": [
+        "zyvania_path_after_aw_0",
+        "zyvania_path_after_aw_1",
+        "zyvania_path_after_aw_2"
+      ]
+    },
+    "zyvania_neleb_from_seek": {
+      "Text": [
+        "Master Neleb has chosen the life of the hermit, living in his Sanctuary in Omni Forest outside Omni-Ent. There, he has found a place where he continues his Awareness without being too disturbed by the outside world. He does not deny anyone entrance, but it isn't a place for unwilling Sleepers.\\n\\nIn his Sanctuary, he is able to expel all the negativity and focus more on his plans for the Awakening and Path for new Nelebai. Perhaps you would like to visit with Master Neleb and discover your own Awakening?"
+      ],
+      "Replies": [
+        "zyvania_neleb_from_seek_0",
+        "zyvania_neleb_from_seek_1",
+        "zyvania_neleb_from_seek_2"
+      ]
+    },
+    "zyvania_neleb_after_aw": {
+      "Text": [
+        "Master Neleb has chosen the life of the hermit, living in his Sanctuary in Omni Forest outside Omni-Ent. There, he has found a place where he continues his Awareness without being too disturbed by the outside world. He does not deny anyone entrance, but it isn't a place for unwilling Sleepers.\\n\\nIn his Sanctuary, he is able to expel all the negativity and focus more on his plans for the Awakening and Path for new Nelebai. Perhaps you would like to visit with Master Neleb and discover your own Awakening?"
+      ],
+      "Replies": [
+        "zyvania_neleb_after_aw_0",
+        "zyvania_neleb_after_aw_1",
+        "zyvania_neleb_after_aw_2"
+      ]
+    },
+    "zyvania_neleb_after_path": {
+      "Text": [
+        "Master Neleb has chosen the life of the hermit, living in his Sanctuary in Omni Forest outside Omni-Ent. There, he has found a place where he continues his Awareness without being too disturbed by the outside world. He does not deny anyone entrance, but it isn't a place for unwilling Sleepers.\\n\\nIn his Sanctuary, he is able to expel all the negativity and focus more on his plans for the Awakening and Path for new Nelebai. Perhaps you would like to visit with Master Neleb and discover your own Awakening?"
+      ],
+      "Replies": [
+        "zyvania_neleb_after_path_0",
+        "zyvania_neleb_after_path_1",
+        "zyvania_neleb_after_path_2"
+      ]
+    },
+    "zyvania_awareness_from_seek": {
+      "Text": [
+        "Master Neleb has chosen the life of the hermit, living in his Sanctuary in Omni Forest outside Omni-Ent. There, he has found a place where he continues his Awareness without being too disturbed by the outside world. He does not deny anyone entrance, but it isn't a place for unwilling Sleepers.\\n\\nIn his Sanctuary, he is able to expel all the negativity and focus more on his plans for the Awakening and Path for new Nelebai. Perhaps you would like to visit with Master Neleb and discover your own Awakening?"
+      ],
+      "Replies": [
+        "afs_0",
+        "afs_1",
+        "afs_2",
+        "afs_3"
+      ]
+    },
+    "zyvania_awareness_after_aw": {
+      "Text": [
+        "Master Neleb has chosen the life of the hermit, living in his Sanctuary in Omni Forest outside Omni-Ent. There, he has found a place where he continues his Awareness without being too disturbed by the outside world. He does not deny anyone entrance, but it isn't a place for unwilling Sleepers.\\n\\nIn his Sanctuary, he is able to expel all the negativity and focus more on his plans for the Awakening and Path for new Nelebai. Perhaps you would like to visit with Master Neleb and discover your own Awakening?"
+      ],
+      "Replies": [
+        "aa_0",
+        "aa_1",
+        "aa_2"
+      ]
+    },
+    "zyvania_awareness_after_path": {
+      "Text": [
+        "Master Neleb has chosen the life of the hermit, living in his Sanctuary in Omni Forest outside Omni-Ent. There, he has found a place where he continues his Awareness without being too disturbed by the outside world. He does not deny anyone entrance, but it isn't a place for unwilling Sleepers.\\n\\nIn his Sanctuary, he is able to expel all the negativity and focus more on his plans for the Awakening and Path for new Nelebai. Perhaps you would like to visit with Master Neleb and discover your own Awakening?"
+      ],
+      "Replies": [
+        "ap_0",
+        "ap_1"
+      ]
+    },
+    "zyvania_awareness_after_neleb": {
+      "Text": [
+        "Master Neleb has chosen the life of the hermit, living in his Sanctuary in Omni Forest outside Omni-Ent. There, he has found a place where he continues his Awareness without being too disturbed by the outside world. He does not deny anyone entrance, but it isn't a place for unwilling Sleepers.\\n\\nIn his Sanctuary, he is able to expel all the negativity and focus more on his plans for the Awakening and Path for new Nelebai. Perhaps you would like to visit with Master Neleb and discover your own Awakening?"
+      ],
+      "Replies": [
+        "an_0",
+        "an_1"
+      ]
+    },
+    "zyvania_transport_offer": {
+      "Text": [
+        "I sense that you are unsure of the powers of Master Neleb. I suggest you visit him. You will be convinced of the right Path, I am sure of it. If you are willing, I can transport you to the entrance of the Sanctuary and you can begin your ascension towards Awareness."
+      ],
+      "Replies": [
+        "zyvania_to_0",
+        "zyvania_to_1",
+        "zyvania_to_2"
+      ]
+    },
+    "zyvania_teleport": {
+      "Text": [
+        "Very good. If your heart and mind is open, you can Awaken. I wish you good luck, child.",
+        "{emote}She closes her eyes and starts weaving the intricate pattern of a teleporting nano program.{/emote}",
+        "{teleport 655 716 808 11.66283 2823 0 -0.9645079 0 0.2640538}"
+      ],
+      "Replies": [
+        "zyvania_tp_0"
+      ]
+    },
+    "zyvania_close": {
+      "Text": [
+        "{close}"
+      ],
+      "Replies": []
+    }
+  }
+}
