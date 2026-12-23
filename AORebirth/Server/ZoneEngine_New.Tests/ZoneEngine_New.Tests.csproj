@@ -313,6 +313,7 @@
     <Compile Include="InventoryActionTests.cs" />
     <Compile Include="MissionChestLootTests.cs" />
     <Compile Include="RkDynaPrivateLootIntegrationTests.cs" />
+    <Compile Include="CorpseLootOwnershipTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(ProgressionFocusedTests)' == 'true'">
     <ProjectReference Remove="@(ProjectReference)" />
