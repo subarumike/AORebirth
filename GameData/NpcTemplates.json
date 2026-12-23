@@ -5688,6 +5688,12 @@
             "Repeats": 1,
             "Chance": 50,
             "FixedQuality": 1
+          },
+          {
+            "Hash": "PRSY",
+            "Repeats": 1,
+            "Chance": 50,
+            "FixedQuality": 1
           }
         ]
       }

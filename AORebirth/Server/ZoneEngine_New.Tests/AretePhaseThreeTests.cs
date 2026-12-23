@@ -573,6 +573,22 @@ public sealed partial class AretePhaseThreeTests
             return capsule.Value.LowId;
         }
 
+        internal void Loot(Corpse body, int id)
+        {
+            var drop = body.Loot.EnumerateSlots().SingleOrDefault(x => x.Value.LowId == id);
+            Assert.IsNotNull(drop.Value, $"Expected item {id} on the corpse.");
+            UseTarget(body, null);
+            Assert.AreEqual(Player.Identity, body.OpenerIdentity);
+            int placement = Enumerable.Range(Player.Inventory.Inventory.Offset, Player.Inventory.Inventory.Capacity)
+                .First(slot => !Player.Inventory.Inventory.Content.ContainsKey(slot));
+            new ClientMoveItemToInventoryMessageHandler(moves).Handle(new()
+            {
+                Identity = Player.Identity, TargetPlacement = placement,
+                SourceContainer = new() { Type = IdentityType.Backpack, Instance = (body.InventoryHandle << 16) | drop.Key }
+            }, Session);
+            Assert.AreSame(drop.Value, Player.Inventory.Inventory.Content[placement]);
+        }
+
         internal void Lose(int id)
         {
             var slot = Slot(id);
@@ -833,6 +849,47 @@ public sealed partial class AretePhaseThreeTests
             snapshots.Dispose();
             Zone.Dispose();
         }
+    }
+
+    [TestMethod]
+    public void DockerPowerSupplyCanBeLootedAndUsedForTheStarterUpgrade()
+    {
+        const int powerSupply = 248307;
+        const int factory = 248306;
+        const int adaptedPowerSupply = 248308;
+        var db = new Storage();
+        var ids = new RkDynaPrivateLootIntegrationTests.CountingIds();
+        int factoryInstance = ids.Allocate();
+        db.Dao.Items.Add(factoryInstance, new MissionItemInstanceData
+        {
+            InstanceId = factoryInstance, ContainerType = (int)IdentityType.Inventory, ContainerInstance = 111,
+            ContainerPlacement = 64, LowId = factory, HighId = factory, Quality = 1, StackCount = 1
+        });
+        using var j = new Journey(db, ids);
+        var docker = (NpcCharacter)j.Actor("32DO");
+        Assert.AreEqual(3, docker.Stats.GetOrZero(CharacterStat.Level));
+        Assert.AreEqual(0, j.Held(powerSupply));
+        j.Player.Position = docker.Position;
+        Assert.IsTrue(docker.ApplyDamage(j.Player, docker.Stats.GetOrZero(CharacterStat.Health), HitType.Normal));
+        // The zero roll makes both independent 50% checks pass.
+        Corpse body = j.Zone.Service<SpawnService>().SpawnCorpse(docker, new FirstLootRoll());
+        Assert.IsTrue(body.Loot.EnumerateSlots().Any(slot => slot.Value.LowId == 248318));
+        j.Loot(body, powerSupply);
+        Assert.AreEqual(1, j.Held(powerSupply));
+        Assert.AreEqual(1, db.Inventory().Count(row => row.LowId == powerSupply && row.Quality == 1));
+
+        Assert.AreEqual(1, j.Held(factory));
+        j.Combine(factory, powerSupply);
+        Assert.AreEqual(0, j.Held(factory));
+        Assert.AreEqual(0, j.Held(powerSupply));
+        Assert.AreEqual(1, j.Held(adaptedPowerSupply));
+        Assert.AreEqual(1, db.Inventory().Count(row => row.LowId == adaptedPowerSupply && row.Quality == 1));
+    }
+
+    sealed class FirstLootRoll : Random
+    {
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
     }
 
     [TestMethod]
