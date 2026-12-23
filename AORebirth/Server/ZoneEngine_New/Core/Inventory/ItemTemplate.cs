@@ -253,19 +253,21 @@ namespace ZoneEngine_New.Core.Inventory
         /// </param>
         public bool MeetsActionRequirements(Func<CharacterStat, int> getStat, ActionType actionType,
             Func<ItemRequirement, bool?>? resolve = null, Func<CharacterStat, int>? getTargetStat = null,
-            Func<ItemRequirement, bool?>? resolveTarget = null, Identity? activeSlot = null)
+            Func<ItemRequirement, bool?>? resolveTarget = null, Identity? activeSlot = null,
+            RequirementSubject? fightingTarget = null)
         {
             ArgumentNullException.ThrowIfNull(getStat);
             return MeetsActionRequirements(new RequirementSubject(getStat, resolve), actionType,
-                getTargetStat == null ? null : new RequirementSubject(getTargetStat, resolveTarget), activeSlot);
+                getTargetStat == null ? null : new RequirementSubject(getTargetStat, resolveTarget), activeSlot, fightingTarget);
         }
 
         internal bool MeetsActionRequirements(RequirementSubject actor, ActionType actionType,
-            RequirementSubject? target, Identity? activeSlot)
+            RequirementSubject? target, Identity? activeSlot, RequirementSubject? fightingTarget = null)
         {
             var action = Actions.Find(row => row.ActionType == (int)actionType);
             return action == null || EvaluateProgram(action.Requirements, new(actor, actor, target,
-                Auxiliary: this, ActiveSlot: activeSlot, LiteralVisualProfession: IsNanoProgram && actionType == ActionType.ToUse)) == true;
+                Auxiliary: this, ActiveSlot: activeSlot, LiteralVisualProfession: IsNanoProgram && actionType == ActionType.ToUse,
+                FightingTarget: fightingTarget)) == true;
         }
 
         // GenericCmd 5 calls the source's virtual +54. +81c30 and +88486 start
@@ -306,7 +308,7 @@ namespace ZoneEngine_New.Core.Inventory
         /// </summary>
         public IReadOnlyList<UnmetRequirement> UnmetActionRequirements(Func<CharacterStat, int> getStat, ActionType actionType,
             Func<ItemRequirement, bool?>? resolve = null, Func<CharacterStat, int>? getTargetStat = null,
-            Func<ItemRequirement, bool?>? resolveTarget = null)
+            Func<ItemRequirement, bool?>? resolveTarget = null, RequirementSubject? fightingTarget = null)
         {
             ArgumentNullException.ThrowIfNull(getStat);
 
@@ -317,7 +319,7 @@ namespace ZoneEngine_New.Core.Inventory
             var actor = new RequirementSubject(getStat, resolve);
             var context = new RequirementContext(actor, actor,
                 getTargetStat == null ? null : new RequirementSubject(getTargetStat, resolveTarget), Auxiliary: this,
-                LiteralVisualProfession: IsNanoProgram && actionType == ActionType.ToUse);
+                LiteralVisualProfession: IsNanoProgram && actionType == ActionType.ToUse, FightingTarget: fightingTarget);
             var unmet = new List<UnmetRequirement>();
             return EvaluateProgram(action.Requirements, context, failures: unmet) == true ? [] : unmet;
         }
@@ -363,12 +365,13 @@ namespace ZoneEngine_New.Core.Inventory
         }
 
         // Gamecode +21ff -> +1fba resolves 1/2/3/4 from the initial subject. Role 14
-        // returns no object in this resolver. Effect dispatch has a different target table.
+        // returns no object in the ordinary resolver. Perk use supplies its live fighting opponent
+        // explicitly for chained actions such as Find the Flaw. Effect dispatch has a different target table.
         internal readonly record struct RequirementContext(RequirementSubject Initial,
             RequirementSubject? User, RequirementSubject? Target, RequirementSubject? Caster = null,
             RequirementSubject? SecondaryItem = null, ItemTemplate? Auxiliary = null,
             Identity? ActiveSlot = null, StaticDynel? PlacedOwner = null,
-            bool LiteralVisualProfession = false)
+            bool LiteralVisualProfession = false, RequirementSubject? FightingTarget = null)
         {
             internal RequirementSubject? Select(Operator selector) => selector switch
             {
@@ -377,7 +380,7 @@ namespace ZoneEngine_New.Core.Inventory
                 Operator.OnTarget => Target,
                 Operator.OnSecondaryItem => SecondaryItem,
                 Operator.OnCaster => Caster,
-                Operator.OnFightingTarget => null,
+                Operator.OnFightingTarget => FightingTarget,
                 _ => null
             };
         }
@@ -412,7 +415,7 @@ namespace ZoneEngine_New.Core.Inventory
                 Operator op = (Operator)row.Operator;
                 if (IsSubjectSelector(row))
                 {
-                    onTarget = op == Operator.OnTarget;
+                    onTarget = op is Operator.OnTarget or Operator.OnFightingTarget;
                     if (context.Select(op) is not { GetStat: not null } subject)
                         return null;
                     selected = subject;
