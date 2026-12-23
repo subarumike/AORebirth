@@ -111,6 +111,77 @@ public sealed class KnubotTeleportTests
     }
 
     [TestMethod]
+    [DataRow("500 501 1 2 3 0 0 0 0")]
+    [DataRow("500 500 1 2 3 0 0 0 1")]
+    [DataRow("999 501 1 2 3 0 0 0 1")]
+    [DataRow("500 999 1 2 3 0 0 0 1")]
+    [DataRow("500 501 1 2 3 0 NaN 0 1")]
+    public void RejectsInvalidSourceBoundTransport(string arguments)
+    {
+        using var world = new Fixture();
+        var errors = new List<string>();
+        KnubotParser.Parse("{teleport " + arguments + "}", false, world.Load, errors);
+        Assert.IsTrue(errors.Count > 0);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ZyvaniaCapturedDialogueTransfersOnceAndOnlyOnConsent(bool reconnect)
+    {
+        using var world = new Fixture(zyvania: true);
+        world.OpenDialogue();
+        var session = world.Session;
+        if (reconnect)
+        {
+            session.Close();
+            session = new RecordingSession();
+            world.Player.Session = session;
+            session.BindPlayer(world.Player);
+            world.Service.TryAnswer(world.Session, world.Npc.Identity, 0);
+            Assert.AreEqual(0, world.Session.TransferRequests);
+            Assert.IsTrue(world.Service.TryOpen(session, world.Npc.Identity));
+            world.AdvanceDialogue();
+        }
+
+        foreach (int reply in new[] { 0, 0, 0, 4, 0 })
+        {
+            Assert.AreEqual(0, session.TransferRequests);
+            Assert.IsTrue(world.Service.TryAnswer(session, world.Npc.Identity, reply));
+            world.AdvanceDialogue();
+        }
+
+        Assert.AreEqual(1, session.TransferRequests);
+        Assert.AreEqual(716, session.Destination!.Identity.Instance);
+        Assert.AreEqual(808, session.Landing!.xf, 0.001);
+        Assert.AreEqual(11.66283, session.Landing.yf, 0.001);
+        Assert.AreEqual(2823, session.Landing.zf, 0.001);
+        Assert.AreEqual(-0.9645079, session.Heading!.y, 0.00001);
+        Assert.AreEqual(0.2640538, session.Heading.w, 0.00001);
+        Assert.IsFalse(world.Service.HasSession(world.Player));
+        Assert.IsFalse(world.Service.TryAnswer(session, world.Npc.Identity, 0));
+        Assert.AreEqual(1, session.TransferRequests);
+        world.AssertReturnCleared();
+    }
+
+    [TestMethod]
+    public void ZyvaniaRejectsWrongPlayfieldOutOfRangeAndGoodbye()
+    {
+        using var world = new Fixture(zyvania: true);
+        var travel = world.Service.Catalog.LoadedScripts()["teleport-test"].Lines.Values
+            .SelectMany(line => line.Effects).OfType<KnubotTeleport>().Single();
+        Assert.IsFalse(world.Apply(travel with { SourceId = 500 }));
+        world.OpenDialogue();
+        Assert.IsTrue(world.Answer(1));
+        world.AdvanceDialogue();
+        world.Player.Position = new Vector3(100, 0, 100);
+        Assert.IsFalse(world.Apply(travel));
+        Assert.AreEqual(0, world.Session.TransferRequests);
+        Assert.AreEqual(321, world.Player.Stats.GetOrZero(CharacterStat.ExternalPlayfieldInstance));
+        Assert.AreEqual(654, world.Player.Stats.GetOrZero(CharacterStat.ExternalDoorInstance));
+    }
+
+    [TestMethod]
     public void AcceptedCrossPlayfieldTravelClosesConversationExactlyOnce()
     {
         using var world = new Fixture();
@@ -397,10 +468,20 @@ public sealed class KnubotTeleportTests
         readonly StubGameData _data;
         long _milliseconds = 1000;
 
-        internal Fixture()
+        internal Fixture(bool zyvania = false)
         {
             string dialogueRoot = Directory.CreateDirectory(Path.Combine(_root, KnubotCatalog.DirectoryName)).FullName;
-            File.WriteAllText(Path.Combine(dialogueRoot, "teleport-test.json"), """
+            int origin = zyvania ? 655 : SourceId;
+            int destination = zyvania ? 716 : DestinationId;
+            string script = Path.Combine(dialogueRoot, "teleport-test.json");
+            if (zyvania)
+            {
+                string root = Environment.GetEnvironmentVariable("AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT")
+                    ?? GameDataPaths.ResolveRuntimeRoot();
+                File.Copy(Path.Combine(root, KnubotCatalog.DirectoryName, "ZyvaniaBagh.json"), script);
+            }
+            else
+                File.WriteAllText(script, """
                 {
                   "Npcs": ["TeleportTestNpc"],
                   "TradeRefused": "failure",
@@ -424,8 +505,8 @@ public sealed class KnubotTeleportTests
             {
                 AuthoredPlayfieldMetadata = new Dictionary<int, PlayfieldMetaData>
                 {
-                    [SourceId] = new() { PlayfieldId = SourceId },
-                    [DestinationId] = new() { PlayfieldId = DestinationId }
+                    [origin] = new() { PlayfieldId = origin },
+                    [destination] = new() { PlayfieldId = destination }
                 }
             };
             Set(_manager, "_sync", _managerLock);
@@ -442,10 +523,10 @@ public sealed class KnubotTeleportTests
             Set(trades, "_catalog", _catalog);
             _effects = new KnubotEffectServices(null!, null!, null!, trades, null!);
 
-            _source = World(SourceId, _sourceTick, _sourceQueue);
-            Destination = World(DestinationId, new Lock(), new PlayfieldInboundQueue());
-            _loaded.Add(SourceId, _source);
-            _loaded.Add(DestinationId, Destination);
+            _source = World(origin, _sourceTick, _sourceQueue);
+            Destination = World(destination, new Lock(), new PlayfieldInboundQueue());
+            _loaded.Add(origin, _source);
+            _loaded.Add(destination, Destination);
 
             Player = TestWorld.CreatePlayer(1);
             Player.Playfield = _source;
@@ -459,7 +540,7 @@ public sealed class KnubotTeleportTests
             Npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 2 }, _items)
             {
                 Name = "Travel guide",
-                SpawnHash = "TeleportTestNpc",
+                SpawnHash = zyvania ? "ZYBA" : "TeleportTestNpc",
                 Playfield = _source,
                 Position = new Vector3(2, 0, 2)
             };
@@ -635,6 +716,13 @@ public sealed class KnubotTeleportTests
         public void BindPlayer(Player player) => Player = player;
         public void UnbindPlayer() => Player = null;
         public void Close() => State = SessionState.Closed;
+
+        internal Quaternion? Heading { get; private set; }
+        public bool TransferToPlayfield(Playfield destination, Vector3 landing, Quaternion heading)
+        {
+            Heading = heading;
+            return TransferToPlayfield(destination, landing);
+        }
 
         public bool TransferToPlayfield(Playfield destination, Vector3 landing)
         {

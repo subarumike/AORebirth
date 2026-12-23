@@ -27,6 +27,7 @@ using ZoneEngine_New.Core.Playfield;
 
 using PlayfieldManager = ZoneEngine_New.Core.Playfield.PlayfieldManager;
 using Vector3 = AORebirth.Core.Vector.Vector3;
+using Quaternion = AORebirth.Core.Vector.Quaternion;
 
 /// <summary>Services a line's effects are applied through.</summary>
 public sealed class KnubotEffectServices(QuestService quests, HashItemMinter minter, InventoryFlushService flush, TradeService trades,
@@ -336,7 +337,8 @@ public sealed record KnubotUseItem(int ItemId) : KnubotEffect
 }
 
 /// <summary>An authored one-way destination, dispatched through the existing playfield transfer path.</summary>
-public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) : KnubotEffect
+public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z,
+    int? SourceId = null, Quaternion? Heading = null) : KnubotEffect
 {
     internal static bool AuthoredPlayfieldExists(IGameData gameData, int playfieldId)
     {
@@ -356,7 +358,7 @@ public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) 
     public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
         => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z)
             && context.Player.Playfield is PlayfieldInstance source && context.Player.Session is IZoneSession session
-            && Current(context.Player, source, session)
+            && Current(context.Player, source, session) && AtGuide(context, source)
             && AuthoredPlayfieldExists(source.GetRequiredService<IGameData>(), PlayfieldId);
 
     public override void Apply(KnubotContext context, KnubotEffectServices services)
@@ -369,6 +371,7 @@ public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) 
             || !Current(player, source, session))
             return false;
 
+        bool StillAtGuide() => Current(player, source, session) && AtGuide(context, source);
         var landing = new Vector3(X, Y, Z);
         if (source.Identity.Instance == PlayfieldId)
         {
@@ -378,21 +381,22 @@ public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) 
         }
 
         // Prepare runs before World admits a remote transfer and therefore must leave the player's state intact.
-        var remote = new RemoteArrival(landing, Kind: AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport,
-            Prepare: () => Current(player, source, session));
+        var remote = new RemoteArrival(landing, Heading, Kind: AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport,
+            Prepare: StillAtGuide);
         bool called = false;
         bool accepted = false;
         bool queued = source.GetRequiredService<PlayfieldManager>().WithPlayfield(PlayfieldId, player, destination =>
         {
             called = true;
-            if (!Current(player, source, session))
+            if (!StillAtGuide())
                 return;
 
             Vector3 snapped = destination.SnapFeetToFloor(landing);
             accepted = session is ZoneSession zone
-                ? zone.TransferToPlayfield(destination, snapped, player.Rotation,
-                    () => !player.IsDead && player.Inventory.IsHydrated)
-                : session.TransferToPlayfield(destination, snapped);
+                ? zone.TransferToPlayfield(destination, snapped, Heading ?? player.Rotation,
+                    () => !player.IsDead && player.Inventory.IsHydrated && AtGuide(context, source))
+                : Heading == null ? session.TransferToPlayfield(destination, snapped)
+                    : session.TransferToPlayfield(destination, snapped, Heading);
             if (accepted)
                 ForgetReturn(source, player);
         }, remote);
@@ -400,6 +404,14 @@ public sealed record KnubotTeleport(int PlayfieldId, float X, float Y, float Z) 
         // A queued load/resolve is an accepted request, not a successful arrival. Existing transfer recovery owns failures.
         return queued && (!called || accepted);
     }
+
+    // A source-bound dialogue can outlive its NPC while the destination is loading.
+    bool AtGuide(KnubotContext context, PlayfieldInstance source)
+        => SourceId == null || (source.Identity.Instance == SourceId && !context.Npc.IsDead
+            && ReferenceEquals(context.Npc.Playfield, source)
+            && source.GetRequiredService<DynelRegistry>().TryGet(context.Npc.Identity, out var guide)
+            && ReferenceEquals(guide, context.Npc)
+            && context.Player.GetEdgeDistanceTo(context.Npc) <= LootableDynel.OpenRange);
 
     static bool Current(Player player, PlayfieldInstance source, IZoneSession session)
         => !source.IsDisposed && ReferenceEquals(player.Playfield, source) && ReferenceEquals(player.Session, session)

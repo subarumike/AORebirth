@@ -7,15 +7,19 @@ using System.Linq;
 using System.Text;
 
 using ZoneEngine_New.Core.Inventory;
+using Quaternion = AORebirth.Core.Vector.Quaternion;
 
 /// <summary>
 /// Turns line text into ordered pieces and effects. Tags:
 /// text <c>{name}</c> <c>{npc}</c> <c>{itemref LOW HIGH QL}</c> <c>{emote}…{/emote}</c> <c>{delay SECONDS}</c>;
-/// effects (applied when the text reaches them) <c>{givequest HASH}</c> <c>{completequest HASH}</c> <c>{spawn ITEMHASH QL|level [count]}</c> <c>{take ITEMHASH [count]}</c> <c>{shop}</c> <c>{opentrade}</c> <c>{givebuff NANOID}</c> <c>{useitem ITEMID}</c> <c>{teleport PLAYFIELD X Y Z}</c>; flow <c>{goto LINE}</c> <c>{close [SECONDS]}</c>.
+/// effects (applied when the text reaches them) <c>{givequest HASH}</c> <c>{completequest HASH}</c> <c>{spawn ITEMHASH QL|level [count]}</c> <c>{take ITEMHASH [count]}</c> <c>{shop}</c> <c>{opentrade}</c> <c>{givebuff NANOID}</c> <c>{useitem ITEMID}</c> <c>{teleport PLAYFIELD X Y Z}</c> or <c>{teleport FROM TO X Y Z QX QY QZ QW}</c>; flow <c>{goto LINE}</c> <c>{close [SECONDS]}</c>.
 /// <c>{{</c> and <c>}}</c> write literal braces. Reply text allows only the text tags without delay.
 /// </summary>
 public static class KnubotParser
 {
+    static bool Finite(string value, out float result)
+        => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result) && float.IsFinite(result);
+
     public const double MaxDelaySeconds = 10;
     public const int MaxItemCount = 10;
     public const int MaxCloseSeconds = 60;
@@ -268,6 +272,24 @@ public static class KnubotParser
                     break;
 
                 case "teleport":
+                    if (words.Length == 10)
+                    {
+                        if (!KnubotCondition.TryPositive(words[1], out int from)
+                            || !KnubotCondition.TryPositive(words[2], out int to) || from == to
+                            || !Finite(words[3], out float tx) || !Finite(words[4], out float ty) || !Finite(words[5], out float tz)
+                            || !Finite(words[6], out float qx) || !Finite(words[7], out float qy)
+                            || !Finite(words[8], out float qz) || !Finite(words[9], out float qw)
+                            || Math.Abs(qx * qx + qy * qy + qz * qz + qw * qw - 1) > 0.002f
+                            || !KnubotTeleport.AuthoredPlayfieldExists(load.GameData, from)
+                            || !KnubotTeleport.AuthoredPlayfieldExists(load.GameData, to))
+                        {
+                            errors.Add("expected {teleport FROM TO X Y Z QX QY QZ QW} with distinct playfields and a unit heading: {" + body + "}");
+                            break;
+                        }
+
+                        Effect(new KnubotTeleport(to, tx, ty, tz, from, new Quaternion(qx, qy, qz, qw)));
+                        break;
+                    }
                     if (words.Length != 5 || !KnubotCondition.TryPositive(words[1], out int playfieldId)
                         || !float.TryParse(words[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) || !float.IsFinite(x)
                         || !float.TryParse(words[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) || !float.IsFinite(y)
