@@ -31,6 +31,108 @@
     }
   },
   "Recipes": [
+    {
+      "AnyOrder": false,
+      "ClampFixedQl": false,
+      "ConsumeSource": true,
+      "ConsumeTarget": true,
+      "Evidence": "https://www.ao-universe.com/guides/shadowlands/tradeskill-guides-5/gadgets-4/focus-funneling-helpers",
+      "FixedQl": 100,
+      "Key": "246206>246207",
+      "MaxSourceQl": 100,
+      "MaxTargetQl": 100,
+      "MinSourceQl": 100,
+      "MinTargetQl": 100,
+      "Name": "Primitive Focus-Funneling Helper",
+      "Provenance": "ao-universe-guide",
+      "Result": {
+        "HighId": 246208,
+        "LowId": 246208
+      },
+      "ResultQl": "Fixed",
+      "Skills": [
+        {
+          "QlBasis": "Target",
+          "Rounding": "Ceiling",
+          "Stat": 141,
+          "Value": 250
+        }
+      ],
+      "Source": [
+        246206
+      ],
+      "Target": [
+        246207
+      ]
+    },
+    {
+      "AnyOrder": true,
+      "ClampFixedQl": false,
+      "ConsumeSource": true,
+      "ConsumeTarget": true,
+      "Evidence": "https://www.ao-universe.com/guides/shadowlands/tradeskill-guides-5/gadgets-4/focus-funneling-helpers",
+      "FixedQl": 100,
+      "Key": "246209>246208",
+      "MaxSourceQl": 100,
+      "MaxTargetQl": 100,
+      "MinSourceQl": 100,
+      "MinTargetQl": 100,
+      "Name": "Loving Focus-Funneling Helper",
+      "Provenance": "ao-universe-guide",
+      "Result": {
+        "HighId": 246210,
+        "LowId": 246210
+      },
+      "ResultQl": "Fixed",
+      "Skills": [
+        {
+          "QlBasis": "Target",
+          "Rounding": "Ceiling",
+          "Stat": 141,
+          "Value": 300
+        }
+      ],
+      "Source": [
+        246209
+      ],
+      "Target": [
+        246208
+      ]
+    },
+    {
+      "AnyOrder": true,
+      "ClampFixedQl": false,
+      "ConsumeSource": true,
+      "ConsumeTarget": true,
+      "Evidence": "https://www.ao-universe.com/guides/shadowlands/tradeskill-guides-5/gadgets-4/focus-funneling-helpers",
+      "FixedQl": 100,
+      "Key": "246211>246208",
+      "MaxSourceQl": 100,
+      "MaxTargetQl": 100,
+      "MinSourceQl": 100,
+      "MinTargetQl": 100,
+      "Name": "Rancorous Focus-Funneling Helper",
+      "Provenance": "ao-universe-guide",
+      "Result": {
+        "HighId": 246212,
+        "LowId": 246212
+      },
+      "ResultQl": "Fixed",
+      "Skills": [
+        {
+          "QlBasis": "Target",
+          "Rounding": "Ceiling",
+          "Stat": 141,
+          "Value": 300
+        }
+      ],
+      "Source": [
+        246211
+      ],
+      "Target": [
+        246208
+      ]
+    },
     {"Key":"260661>260661","Name":"Necklace of Phobia","Source":[260661],"Target":[260661],"Result":{"LowId":260662,"HighId":260662},"AnyOrder":false,"ResultQl":"Fixed","FixedQl":205,"ClampFixedQl":false,"ConsumeSource":true,"ConsumeTarget":true,"Skills":[],"Provenance":"canonical-item-descriptions-and-ao-universe-guide","Evidence":"https://www.ao-universe.com/guides/shadowlands/quests-guides-2/inferno/albtraum"},
     {"Key":"260662>260661","Name":"Necklace of Phobia","Source":[260662],"Target":[260661],"Result":{"LowId":260663,"HighId":260663},"AnyOrder":false,"ResultQl":"Fixed","FixedQl":205,"ClampFixedQl":false,"ConsumeSource":true,"ConsumeTarget":true,"Skills":[],"Provenance":"canonical-item-descriptions-and-ao-universe-guide","Evidence":"https://www.ao-universe.com/guides/shadowlands/quests-guides-2/inferno/albtraum"},
     {"Key":"260663>260661","Name":"Necklace of Phobia","Source":[260663],"Target":[260661],"Result":{"LowId":260664,"HighId":260664},"AnyOrder":false,"ResultQl":"Fixed","FixedQl":205,"ClampFixedQl":false,"ConsumeSource":true,"ConsumeTarget":true,"Skills":[],"Provenance":"canonical-item-descriptions-and-ao-universe-guide","Evidence":"https://www.ao-universe.com/guides/shadowlands/quests-guides-2/inferno/albtraum"},
