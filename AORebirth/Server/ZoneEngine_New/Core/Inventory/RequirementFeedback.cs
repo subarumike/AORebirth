@@ -16,6 +16,43 @@ namespace ZoneEngine_New.Core.Inventory
     /// <summary>Tells a player which item requirements stopped an action.</summary>
     internal static class RequirementFeedback
     {
+        // A portal can put its raid gate on a conditional OnUse route rather than ToUse.
+        // Diagnose only deterministic self routes after a rejection. Never execute a spell here.
+        internal static void SendIfRaidPortalBlocked(Player player, ItemTemplate template)
+        {
+            if (!template.SpellList.TryGetValue(EventType.OnUse, out var routes)
+                || !routes.Exists(row => row.Requirements.Exists(r => (Operator)r.Operator == RequirementPredicates.InRaid)))
+                return;
+
+            bool blocked = false;
+            var failures = new List<UnmetRequirement>();
+            foreach (ItemSpell route in routes)
+            {
+                if (!(route.Is(FunctionType.Teleport) || route.Is(FunctionType.TeleportProxy2))
+                    || template.ResolveApplyOn(player, player, route) != player
+                    || !route.Requirements.TrueForAll(IsRouteCheck))
+                    return;
+
+                failures.Clear();
+                var context = ItemTemplate.EffectContext(player, player, player, null, route.Requirements);
+                // An admitted alternative, a malformed program or a transfer failure is not a missing raid.
+                if (ItemTemplate.EvaluateProgram(route.Requirements, context, failures: failures) != false)
+                    return;
+                if (failures is [var unmet] && (Operator)unmet.Requirement.Operator == RequirementPredicates.InRaid)
+                    blocked = true;
+            }
+
+            if (blocked)
+            {
+                player.Logger.Info($"Portal use requires raid membership char={player.Identity.Instance} template={template.Id}");
+                SendText(player, "You must be in a raid to use this portal. A normal team is not enough.");
+            }
+
+            static bool IsRouteCheck(ItemRequirement row)
+                => row.ChildOperator == 0 && ((Operator)row.Operator is RequirementPredicates.InRaid or Operator.And
+                    || ((Operator)row.Operator == Operator.EqualTo && (CharacterStat)row.StatNumber == CharacterStat.PlayfieldProxy));
+        }
+
         // The client's own requirement lines (category 110, FormatFeedback).
         /// <summary>"%s %s is required to be at least %d!": whose, the stat's client name, the lowest passing value.</summary>
         const int StatAtLeast = 147700404;
