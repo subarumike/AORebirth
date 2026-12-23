@@ -13,6 +13,7 @@ namespace ZoneEngine_New.Tests
     using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Network;
+    using ZoneEngine_New.Core.Nanos;
 
     [TestClass]
     public sealed class RequirementMaskPerkTests
@@ -132,9 +133,51 @@ namespace ZoneEngine_New.Tests
             Assert.IsFalse(fixture.Actor.TryPreparePerkAction(fixture.Hash, out _));
         }
 
+        [TestMethod]
+        public void RifleMasteryChainRequiresTheLiveMarkerOnTheFightingOpponent()
+        {
+            int findTheFlaw = PerkActionCatalog.PackHash("FDTF");
+            using var fixture = new PerkFixture(225876, "AMPI", 504, firstRank: 500);
+            Player actor = fixture.Actor;
+            NpcCharacter target = fixture.Target;
+            NpcCharacter other = fixture.AddTarget(12);
+            fixture.SetWeapon(4096);
+            actor.SetFightingTarget(target.Identity);
+            Assert.AreEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, findTheFlaw));
+
+            Assert.AreNotEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, fixture.Hash));
+            fixture.Uses.Tick(61);
+            Buff marker = target.Buffs.Single(b => b.Id == 209883);
+            Assert.AreEqual(actor.Identity, marker.Source);
+            Assert.AreEqual(700, marker.DurationCentiseconds);
+            Assert.IsTrue(target.Buffs.Any(b => b.Id == 225875));
+            Assert.IsFalse(actor.Buffs.Any(b => b.Id == 209883));
+
+            actor.SetFightingTarget(other.Identity);
+            Assert.AreEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, findTheFlaw));
+            actor.SetFightingTarget(target.Identity);
+            Assert.AreNotEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, findTheFlaw));
+            fixture.Uses.Tick(61);
+            Assert.IsTrue(target.Buffs.Any(b => b.Id == 209884));
+            Assert.AreEqual(target.Identity.Instance, fixture.Performed.Last().Unknown4);
+            Assert.AreEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, findTheFlaw));
+            Assert.IsTrue(actor.PerkLocks.IsLocked(504, DateTime.UtcNow));
+
+            NanoRuntime.Tick(target, marker.ExpiresAtUtc);
+            actor.PerkLocks.Lock(504, 0, DateTime.UtcNow);
+            Assert.IsFalse(target.Buffs.Any(b => b.Id == 209883));
+            Assert.IsTrue(target.Buffs.Any(b => b.Id == 225875));
+            Assert.AreEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, findTheFlaw));
+            actor.PerkLocks.Lock(501, 0, DateTime.UtcNow);
+            Assert.AreNotEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, fixture.Hash));
+            fixture.Uses.Tick(61);
+            Assert.AreNotEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, findTheFlaw));
+        }
+
         sealed class PerkFixture : IDisposable
         {
             readonly TriggerTestWorld _world;
+            readonly ItemBuilder _builder;
             readonly RecordingZoneSession _session = new() { State = SessionState.InPlay };
             public Player Actor { get; }
             public NpcCharacter Target { get; }
@@ -143,12 +186,12 @@ namespace ZoneEngine_New.Tests
             public TemplateActionMessage[] Performed => _session.Sent.OfType<TemplateActionMessage>()
                 .Where(m => m.Action == TemplateActionType.PerkAction).ToArray();
 
-            public PerkFixture(int id, string hash, int rank)
+            public PerkFixture(int id, string hash, int rank, int? firstRank = null)
             {
                 Hash = PerkActionCatalog.PackHash(hash);
                 Assert.IsTrue(Actions.Value.TryGet(Hash, out var definition));
                 Assert.AreEqual(id, definition.ActionId);
-                var builder = new ItemBuilder(RequirementMaskTests.Catalog, new StubLogger());
+                var builder = _builder = new ItemBuilder(RequirementMaskTests.Catalog, new StubLogger());
                 _world = new TriggerTestWorld(items: builder);
                 Uses = new ItemUseService(_world.Playfield, new StubLogger(),
                     _world.Playfield.GetRequiredService<InventoryMoveService>(), new StubInventoryRepository(), builder);
@@ -169,20 +212,27 @@ namespace ZoneEngine_New.Tests
                 Actor.Stats.Set(CharacterStat.AMSModifier, 10000);
                 _world.Registry.Register(Actor);
                 _world.Locality.RegisterDynel(Actor);
-                Target = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 11 }, builder)
-                {
-                    Playfield = _world.Playfield, Attackable = true
-                };
-                Target.Stats.Set(CharacterStat.MaxHealth, Health);
-                Target.Stats.Set(CharacterStat.Health, Health);
-                Target.Stats.Set(CharacterStat.MaxNCU, 500);
-                _world.Registry.Register(Target);
-                _world.Locality.RegisterDynel(Target);
+                Target = AddTarget(11);
                 Actor.SetTarget(Target.Identity);
-                int first = rank >= 1170 ? 1170 : 1140;
+                int first = firstRank ?? (rank >= 1170 ? 1170 : 1140);
                 Actor.LoadTrainedPerks(Enumerable.Range(first, rank - first + 1));
                 Assert.IsTrue(Actor.PerkActions.Any(a => a.Hash == Hash && a.ActionTemplateId == id));
                 _session.Sent.Clear();
+            }
+
+            public NpcCharacter AddTarget(int id)
+            {
+                var target = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = id }, _builder)
+                {
+                    Playfield = _world.Playfield, Attackable = true
+                };
+                target.Stats.Set(CharacterStat.Level, 210);
+                target.Stats.Set(CharacterStat.MaxHealth, Health);
+                target.Stats.Set(CharacterStat.Health, Health);
+                target.Stats.Set(CharacterStat.MaxNCU, 500);
+                _world.Registry.Register(target);
+                _world.Locality.RegisterDynel(target);
+                return target;
             }
 
             public void SetWeapon(int bits) => Actor.Stats.Set(CharacterStat.EquippedWeapons, bits);

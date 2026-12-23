@@ -1416,7 +1416,8 @@ namespace ZoneEngine_New.Core.Entities
                 else if (failure == UseRequirementsFailure)
                     RequirementFeedback.SendIfUnmet(this, template, ActionType.ToUse,
                         stat => PerkActionStat(stat, target), ResolvePerkRequirement,
-                        stat => target.Stats.Get(stat), resolveTarget: target.ResolveRequirement);
+                        stat => target.Stats.Get(stat), resolveTarget: target.ResolveRequirement,
+                        fightingTarget: FightingTargetRequirement());
                 if (failure == PerkLockedFailure
                     && template.TryFindActiveSkillLock(EventType.OnUse, target, this, DateTime.UtcNow, out int skill, out var wait))
                 {
@@ -1447,6 +1448,11 @@ namespace ZoneEngine_New.Core.Entities
         /// A stat as a perk action's ToUse criteria read it. TargetFacing is not stored: it is 1 while this player stands
         /// behind the action's target (Stab: [TargetFacing EqualTo 1]) and 0 otherwise, self-targeted included.
         /// </summary>
+        RequirementSubject? FightingTargetRequirement()
+            => TryResolveFightingTarget() is { } opponent
+                ? new RequirementSubject(stat => opponent.Stats.Get(stat), opponent.ResolveRequirement)
+                : null;
+
         int PerkActionStat(CharacterStat stat, Character target)
             => stat == CharacterStat.TargetFacing
                 ? (!ReferenceEquals(target, this) && SpecialAttacks.IsBehind(this, target) ? 1 : 0)
@@ -1506,7 +1512,8 @@ namespace ZoneEngine_New.Core.Entities
                 return PerkLockedFailure;
             if (starting && (!use.Template.MeetsActionRequirements(stat => PerkActionStat(stat, use.Target),
                 ActionType.ToUse, ItemTemplate.WithActionTarget(ResolvePerkRequirement, this, use.Target),
-                stat => use.Target.Stats.Get(stat), ItemTemplate.WithActionTarget(use.Target.ResolveRequirement, this, use.Target))
+                stat => use.Target.Stats.Get(stat), ItemTemplate.WithActionTarget(use.Target.ResolveRequirement, this, use.Target),
+                fightingTarget: FightingTargetRequirement())
                 || !use.Template.CanBindUseRequirements(use.Target, this)))
                 return UseRequirementsFailure;
             if (!ReferenceEquals(use.Target, this))

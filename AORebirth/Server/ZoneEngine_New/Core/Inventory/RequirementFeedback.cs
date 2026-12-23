@@ -96,16 +96,18 @@ namespace ZoneEngine_New.Core.Inventory
         public static void SendIfUnmet(Player player, ItemTemplate template, ActionType actionType,
             Func<CharacterStat, int>? getStat = null, Func<ItemRequirement, bool?>? resolve = null,
             Func<CharacterStat, int>? getTargetStat = null, Func<int, string?>? nameOf = null,
-            Func<ItemRequirement, bool?>? resolveTarget = null)
+            Func<ItemRequirement, bool?>? resolveTarget = null, RequirementSubject? fightingTarget = null)
         {
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(template);
 
             getStat ??= stat => player.Stats.Get(stat);
-            if (player.Session == null || template.MeetsActionRequirements(getStat, actionType, resolve, getTargetStat, resolveTarget))
+            if (player.Session == null || template.MeetsActionRequirements(getStat, actionType, resolve, getTargetStat,
+                    resolveTarget, fightingTarget: fightingTarget))
                 return;
 
-            IReadOnlyList<UnmetRequirement> unmet = template.UnmetActionRequirements(getStat, actionType, resolve, getTargetStat, resolveTarget);
+            IReadOnlyList<UnmetRequirement> unmet = template.UnmetActionRequirements(getStat, actionType, resolve,
+                getTargetStat, resolveTarget, fightingTarget);
             if (unmet.Count == 0)
             {
                 ClientFeedback.Send(player, ClientFeedback.CheckItemRequirements);
