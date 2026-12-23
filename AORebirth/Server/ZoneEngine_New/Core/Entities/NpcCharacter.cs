@@ -78,11 +78,35 @@ namespace ZoneEngine_New.Core.Entities
                 && PlayfieldEntryFlags.ExpansionPlayfield(metadata) == 0
                 && Equipment.Content.Values.Any(item => IsBossModifier(item.Name));
 
-        /// <summary>
-        /// False for NoCombat NPCs: vendors and other non-combat NPCs. A NoCombat NPC cannot be attacked, attack, cast or
-        /// be cast on.
-        /// </summary>
-        public bool Attackable { get; set; } = true;
+        bool _attackable = true;
+        Buff? _spawnProtection;
+
+        /// <summary>Permanent combat eligibility, temporarily gated by the selected initial wear cast only.</summary>
+        public bool Attackable
+        {
+            get => _attackable && _spawnProtection == null;
+            set => _attackable = value;
+        }
+
+        internal void BindSpawnProtection(NpcSpawnProtection policy, IReadOnlyDictionary<int, Buff?>? held)
+        {
+            // Bind after the whole wear pass so protection cannot block other initial self casts.
+            Stats.WireValueOverride = stat => stat == CharacterStat.Flags ? GetClientCharacterFlags() : null;
+            if (TryGetBuff(policy.NanoId, out Buff? active) && active?.Source == Identity)
+                _spawnProtection = active;
+            else if (held == null || !held.TryGetValue(policy.NanoId, out Buff? previous)
+                || (previous != null && !previous.IsExpired(DateTime.UtcNow)))
+                throw new InvalidOperationException($"Missing spawn protection nano {policy.NanoId} for '{MobTemplate?.Hash}'.");
+        }
+
+        internal void RefreshSpawnProtection()
+        {
+            if (_spawnProtection is { } initial && (!TryGetBuff(initial.Id, out Buff? active) || !ReferenceEquals(initial, active)))
+            {
+                _spawnProtection = null;
+                Stats.MarkDirty(CharacterStat.Flags);
+            }
+        }
 
         /// <summary>
         /// The NPC is authored at a fixed position, or its MonsterData lacks
