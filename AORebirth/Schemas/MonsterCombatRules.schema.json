@@ -95,6 +95,25 @@
         ],
         "additionalProperties": false
       },
+      "SpawnProtection": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "EquipmentId": {
+            "type": "integer"
+          },
+          "NanoId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "EquipmentId",
+          "NanoId"
+        ],
+        "additionalProperties": false
+      },
       "Reinforcement": {
         "type": [
           "object",

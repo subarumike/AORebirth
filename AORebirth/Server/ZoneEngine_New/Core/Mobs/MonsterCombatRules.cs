@@ -7,8 +7,10 @@ namespace ZoneEngine_New.Core.Mobs
     using System.Linq;
     using System.Text.Json;
 
+    using AORebirth.Enums;
     using SmokeLounge.AOtomation.Messaging.GameData;
 
+    using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Nanos;
@@ -127,7 +129,7 @@ namespace ZoneEngine_New.Core.Mobs
 
             foreach ((string hash, MonsterCombatRules rule) in _rules)
             {
-                if (rule.Pets == null && rule.HealthRegeneration == null
+                if (rule.Pets == null && rule.HealthRegeneration == null && rule.SpawnProtection == null
                     && rule.TriggeredSelfNanos is not { Count: > 0 } && rule.Reinforcement == null)
                     continue;
                 if (!(templates?.HasTemplate(hash) ?? gameData.HasMobTemplate(hash)))
@@ -135,6 +137,7 @@ namespace ZoneEngine_New.Core.Mobs
                 NpcLevelBand[]? bands = templates?.EquipmentBands(hash).ToArray();
                 if (bands is { Length: 0 })
                     throw new InvalidDataException($"{FileName}: encounter rule requires an NPC leaf template for '{hash}'.");
+                rule.SpawnProtection?.ValidateReferences(hash, items, bands);
                 if (rule.Pets is { MaxPets: > 0 } && bands != null
                     && bands.Any(band => band.Equipment.Count(pair => HasEquipmentBinding(pair, IsPetCreationItem)) != 1))
                     throw new InvalidDataException($"{FileName}: NPC '{hash}' needs one bound pet creation item in each level band.");
@@ -185,6 +188,11 @@ namespace ZoneEngine_New.Core.Mobs
                     && (gender == Gender.None || !Enum.IsDefined(gender)))
                     throw new JsonException($"{FileName}: NPC '{entry.Key}' needs a valid ExcludedProximityAggroTargetGender.");
 
+                if (entry.Value.SpawnProtection is { } protection
+                    && (protection.EquipmentId <= 0 || protection.NanoId <= 0
+                        || entry.Key.Trim().Equals(MobTemplate.FallbackHash, StringComparison.OrdinalIgnoreCase)
+                        || entry.Value.Features?.Contains(NpcFeature.NoCombat) == true))
+                    throw new JsonException($"{path}: '{entry.Key}' needs positive spawn protection IDs and a combat-capable template.");
                 entry.Value.Pets?.Validate($"{FileName}: NPC '{entry.Key}'");
                 entry.Value.HealthRegeneration?.Validate($"{path}: {entry.Key}.HealthRegeneration");
                 if (entry.Value.Reinforcement is { } timed
@@ -234,6 +242,8 @@ namespace ZoneEngine_New.Core.Mobs
 
         public NpcHealthRegenerationPolicy? HealthRegeneration { get; init; }
 
+        public NpcSpawnProtection? SpawnProtection { get; init; }
+
         public MonsterTimedReinforcement? Reinforcement { get; init; }
 
         /// <summary>Health-triggered self casts with per-fight limits; excluded from ordinary casting.</summary>
@@ -255,6 +265,31 @@ namespace ZoneEngine_New.Core.Mobs
         [System.Text.Json.Serialization.JsonIgnore]
         public IReadOnlySet<int>? HatedFamilies
             => Hates is not { Length: > 0 } ? null : _hatedFamilies ??= new HashSet<int>(Hates);
+    }
+
+    /// <summary>A single timed self cast on wear. Its native duration owns the protection deadline.</summary>
+    public sealed record NpcSpawnProtection(int EquipmentId, int NanoId)
+    {
+        internal void ValidateReferences(string hash, IItemTemplateCatalog items, NpcLevelBand[]? bands)
+        {
+            if (!items.TryGet(EquipmentId, out ItemTemplate item)
+                || !item.SpellList.TryGetValue(EventType.OnWear, out var wear)
+                || wear.Count(spell => spell.Is(FunctionType.CastNano) && spell.Target == (int)ItemTarget.Wearer
+                    && spell.Requirements.Count == 0 && spell.TryReadInt(0, out int id) && id == NanoId) != 1
+                || !items.TryGet(NanoId, out ItemTemplate nano)
+                || NanoSpell.From(nano) is not { IsBuff: true, IsHostile: false, DurationCentiseconds: > 0 }
+                || !nano.SpellList.TryGetValue(EventType.OnUse, out var effects)
+                || !effects.Any(spell => spell.Is(FunctionType.RestrictAction) && spell.Target == (int)ItemTarget.Wearer
+                    && spell.Requirements.Count == 0 && Character.RestrictsFighting(spell)))
+                throw new InvalidDataException($"NPC '{hash}' requires a timed fighting restriction from its spawn protection item.");
+
+            foreach (NpcLevelBand band in bands ?? [])
+            {
+                var bindings = band.Equipment.Where(pair => pair.Contains(EquipmentId)).ToArray();
+                if (bindings.Length > 1 || bindings.Any(pair => pair.Any(id => id != EquipmentId)))
+                    throw new InvalidDataException($"NPC '{hash}' has duplicate or interpolated spawn protection equipment.");
+            }
+        }
     }
 
     public sealed record MonsterTimedReinforcement(string Hash, int Level, double DelaySeconds,

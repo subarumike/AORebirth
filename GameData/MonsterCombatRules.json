@@ -357,5 +357,134 @@
       "Idle": { "Enabled": false },
       "InCombat": { "Enabled": false }
     }
+  },
+  "ACEN": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "ADPI": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "DECA": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "DEEE": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "DIEN": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "DIOC": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "DNGL": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "DOEL": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "DVEI": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "ECAB": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "ECEE": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "ECGI": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "ECOC": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "EWWN": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FL1M": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FLYI": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FLYT": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FOCH": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FOEN": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FOJO": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FOPI": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FRHE": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "HYIX": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "HYUA": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "HYWO": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "POEC": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "POMN": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "PPNS": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "PRYU": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "SIEE": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "SIEM": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "SIGI": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "SIOA": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "SPPU": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "SUAA": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "SUEL": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "VIBT": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "VIDO": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "VIJO": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "WAEL": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "WTEE": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "WTEL": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "XUSH": {
+    "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
   }
 }

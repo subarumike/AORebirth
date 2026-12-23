@@ -3701,6 +3701,8 @@ namespace ZoneEngine_New.Core.Entities
             SyncUsedNcu();
             if (this is Player player)
                 player.RefreshNanoActions(restoring);
+            else if (this is NpcCharacter npc)
+                npc.RefreshSpawnProtection();
             bool wasStunned = IsStunned;
             RefreshControl();
             CombatRestricted = HasCombatRestriction;
@@ -5185,6 +5187,14 @@ namespace ZoneEngine_New.Core.Entities
             if (this is NpcCharacter npc)
             {
                 flags = (StatCollection.IsUnset(flags) ? 0 : flags) | RetailNpcCharacterFlags;
+                if (npc.MobTemplate?.SpawnProtection != null)
+                {
+                    flags &= ~(int)AORebirth.Enums.ItemFlags.CanBeAttacked;
+                    if (npc.Attackable)
+                        flags &= ~(int)CharacterFlags.HasBlueName;
+                    else
+                        flags |= (int)CharacterFlags.HasBlueName;
+                }
                 if (npc.Attackable)
                     flags |= (int)AORebirth.Enums.ItemFlags.CanBeAttacked;
             }

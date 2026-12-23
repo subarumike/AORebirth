@@ -298,7 +298,10 @@ namespace ZoneEngine_New.Core.Inventory
             {
                 Kind = PlayerActionKind.Other, AbilityId = templateId, Target = dynel.Identity, Request = ModuleHooks.RequestNow
             };
-            return Enqueue(pending);
+            ItemUseStart result = Enqueue(pending);
+            if (result == ItemUseStart.Rejected && dynel is WorldItem)
+                RequirementFeedback.SendIfRaidPortalBlocked(player, dynel.Template);
+            return result;
         }
 
         /// <summary>

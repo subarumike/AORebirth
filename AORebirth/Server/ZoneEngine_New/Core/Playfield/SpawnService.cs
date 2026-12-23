@@ -251,6 +251,8 @@ namespace ZoneEngine_New.Core.Playfield
                 _items,
                 _playfield.GetRequiredService<IInventoryRepository>(),
                 heldWearRestrictions);
+            if (template.SpawnProtection != null)
+                npc.BindSpawnProtection(template.SpawnProtection, heldWearRestrictions);
             if (spawnPointKey != null)
                 npc.TrackSpawnWearRestrictions(heldWearRestrictions);
             Metrics.TickStallWatch.Stage("spawn.rebase", identity.Instance);
@@ -270,8 +272,8 @@ namespace ZoneEngine_New.Core.Playfield
             if (npcContent?.TryPrepareNanoServiceShop(npc, out shopBinding) != true
                 && npcContent?.TryPreparePlacementShop(npc, out shopBinding) != true)
                 TryAttachShop(npc);
-            // Vendors fight back like any NPC; only NoCombat (blue-named or flagged) NPCs stay brainless.
-            if (attachDefaultBrain && npc.Attackable)
+            // A temporarily protected NPC still needs its brain when the wear nano expires.
+            if (attachDefaultBrain && !template.Has(NpcFeature.NoCombat))
                 NpcBrain.Create(npc, new Vector3(at.x, at.y, at.z), NpcAiProfiles.Resolve(template.Hash));
 
             // Anything the first spawn packet has to carry (a pet's PetMaster) goes on before it is registered.

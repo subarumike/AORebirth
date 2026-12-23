@@ -1386,8 +1386,8 @@ namespace ZoneEngine_New.Core.Playfield
                 return;
 
             // A corpse swap can still be pending during sleep. Finish it before capturing the surviving group.
-            if (point.Source.SuppressRespawnAfterEncounterProgress
-                && members.Any(member => member is NpcCharacter { IsDead: true }))
+            if (members.Any(member => member is NpcCharacter { IsDead: true } dead
+                && (point.Source.SuppressRespawnAfterEncounterProgress || dead.MobTemplate?.SpawnProtection != null)))
             {
                 point.SleepDeferred = true;
                 return;
