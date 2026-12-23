@@ -509,6 +509,10 @@ namespace ZoneEngine_New.Core.GameData
             stats[(int)CharacterStat.Level] = level;
             bool isFallback = string.Equals(leaf.Hash, MobTemplate.FallbackHash, StringComparison.Ordinal);
             MonsterCombatRules? rules = CombatRules?.Invoke(leaf.Hash);
+            var equipment = CopyPairs(nearest.Equipment);
+            // Keep captured bindings in their original slots. Supply only missing pairs on the materialized copy.
+            if (rules?.SpawnProtection is { } protection && !equipment.Any(pair => pair.Contains(protection.EquipmentId)))
+                equipment.Add([protection.EquipmentId, protection.EquipmentId]);
 
             return new MobTemplate
             {
@@ -517,13 +521,14 @@ namespace ZoneEngine_New.Core.GameData
                 TemplateId = nearest.TemplateId,
                 HasHeadMesh = nearest.HasHeadMesh,
                 Stats = stats,
-                Features = ResolveFeatures(rules?.Features, stats, isFallback),
+                Features = ResolveFeatures(rules, stats, isFallback),
+                SpawnProtection = rules?.SpawnProtection,
                 HealthRegeneration = rules?.HealthRegeneration ?? NpcHealthRegenerationPolicy.Compatibility,
                 Reinforcement = rules?.Reinforcement,
                 MinLevel = min,
                 MaxLevel = max,
                 UnresolvedPlaceholder = isFallback,
-                Equipment = CopyPairs(nearest.Equipment),
+                Equipment = equipment,
                 FixedShop = nearest.FixedShop,
                 Textures = CopyStats(nearest.Textures),
                 Meshes = (nearest.Meshes ?? []).Select(mesh => new Mesh
@@ -541,14 +546,14 @@ namespace ZoneEngine_New.Core.GameData
         }
 
         /// <summary>
-        /// The hash's features from MonsterCombatRules.json. The unresolved placeholder and blue-named NPCs (friendly,
-        /// non-combat) are always NoCombat, and a template with the <see cref="BossTemplateFlag"/> Flags bit is a Boss.
+        /// A timed protection rule supersedes only the inferred blue-name restriction.
+        /// Explicit NoCombat and the unresolved placeholder remain non-combat.
         /// </summary>
-        static HashSet<NpcFeature> ResolveFeatures(IReadOnlyCollection<NpcFeature>? ruleFeatures, Dictionary<int, int> stats, bool isFallback)
+        static HashSet<NpcFeature> ResolveFeatures(MonsterCombatRules? rules, Dictionary<int, int> stats, bool isFallback)
         {
-            var features = new HashSet<NpcFeature>(ruleFeatures ?? Array.Empty<NpcFeature>());
+            var features = new HashSet<NpcFeature>(rules?.Features ?? []);
             bool hasFlags = stats.TryGetValue((int)CharacterStat.Flags, out int flags) && !Entities.StatCollection.IsUnset(flags);
-            if (isFallback || (hasFlags && Helpers.CombatRules.IsBlueNameNpc(flags)))
+            if (isFallback || (rules?.SpawnProtection == null && hasFlags && Helpers.CombatRules.IsBlueNameNpc(flags)))
                 features.Add(NpcFeature.NoCombat);
             if (!isFallback && hasFlags && (flags & BossTemplateFlag) != 0)
                 features.Add(NpcFeature.Boss);

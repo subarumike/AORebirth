@@ -665,7 +665,7 @@ public sealed class FindItemRewardTests
         public bool TryFromInstanceRecord(ItemInstanceRecord row, out Item item) => _inner.TryFromInstanceRecord(row, out item);
     }
 
-    sealed class CompletionDao : IMissionDao, IMissionDaoTransaction, ICharacterQuestCompletionTransaction,
+    internal sealed class CompletionDao : IMissionDao, IMissionDaoTransaction, ICharacterQuestCompletionTransaction,
         ICharacterRepository, IStatRepository
     {
         internal Fixture Fixture = null!;
