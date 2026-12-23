@@ -1296,6 +1296,10 @@ namespace ZoneEngine_New.Core.Nanos
         /// </summary>
         static void OnDebuffLanded(Character caster, Character recipient, Buff applied, bool addThreat = true)
         {
+            // NPC AI self-casts can carry hostile flags. Their state transitions are not incoming debuffs.
+            if (caster is NpcCharacter && ReferenceEquals(caster, recipient))
+                return;
+
             recipient.RollBuffBreaks(BuffBreakCause.Debuff, caster, except: applied);
             if (addThreat)
                 AddHostileThreat(caster, recipient);
