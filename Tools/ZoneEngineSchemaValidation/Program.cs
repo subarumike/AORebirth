@@ -141,13 +141,14 @@ try
             Require(DatabaseSchemaReadiness.Check(fixture.ConnectionString).IsCurrent, "team-disposable-schema-current");
             Console.WriteLine("CONNECTED_TEAM_SCHEMA=IMPORTED_EMPTY_SNAPSHOT PRE_MIGRATION_STATE=" + state);
         }
-        else if (connectedEncounters)
+        else if (connectedEncounters || connectedBackpack)
         {
+            string scenario = connectedBackpack ? "backpack" : "dreadloch";
             var state = DatabaseSchemaReadiness.Check(fixture.ConnectionString).State;
             if (state == SchemaState.SCHEMA_MIGRATION_REQUIRED)
-                Require(MigrationSmoke.Run(fixture, MigrateArgs(), Console.Out) == 0, "dreadloch-disposable-schema-migration");
-            Require(DatabaseSchemaReadiness.Check(fixture.ConnectionString).IsCurrent, "dreadloch-disposable-schema-current");
-            Console.WriteLine("CONNECTED_DREADLOCH_SCHEMA=IMPORTED_EMPTY_SNAPSHOT PRE_MIGRATION_STATE=" + state);
+                Require(MigrationSmoke.Run(fixture, MigrateArgs(), Console.Out) == 0, scenario + "-disposable-schema-migration");
+            Require(DatabaseSchemaReadiness.Check(fixture.ConnectionString).IsCurrent, scenario + "-disposable-schema-current");
+            Console.WriteLine("CONNECTED_" + scenario.ToUpperInvariant() + "_SCHEMA=IMPORTED_EMPTY_SNAPSHOT PRE_MIGRATION_STATE=" + state);
         }
         else
         {
