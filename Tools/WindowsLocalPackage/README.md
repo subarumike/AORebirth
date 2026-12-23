@@ -356,14 +356,23 @@ only the six small files needed for this patch, preserving the original archive
 and avoiding another GameData extraction. This archive check is recorded
 separately from an actual installed-package verification.
 
-For the player: close AORebirth, extract the small update ZIP into the existing
-AORebirth folder beside `AORebirth.exe`, and double-click **Update AORebirth.cmd**.
-The updater checks the exact installed version, stops positively owned services,
-verifies the package, backs up only the six replaced files, replaces them
-atomically and verifies the complete result. Failure restores the previous files.
-Reapplying the same update verifies the installed result and reports a no-op.
-**Undo AORebirth update.cmd** restores the retained files. Accounts, characters,
-client selection and saved configuration are not part of the patch payload.
+For the normal player download, distribute a complete standalone ZIP with these
+repairs already installed. `build-full-from-validated.cmd` takes `--base-archive`,
+`--replacements-archive`, `--replacements-sha256`, `--focused-receipt`, a fresh
+owned `--output` ZIP and optional `--report`. Run it under the monitored storage
+reservation with the project's CPython 3.13 runtime. It verifies the exact
+original archive while copying its unchanged compressed records, substitutes
+only the six validated files, and uses the standard ZIP writer for the central
+directory and ZIP64 offsets. Names use portable forward slashes. No GameData
+extraction or recompression and no updater instructions enter the complete ZIP.
+The user extracts it and opens `AORebirth.exe` normally. Existing installation
+data is retained using the update instructions above.
+
+The small replacement artifact remains a producer input and an optional repair
+path. Its updater checks the exact installed version, stops positively owned
+services, backs up only the six replaced files, replaces them atomically and
+verifies the complete result. Failure restores the previous files. Its repeat
+application and undo behavior are covered by the focused validation below.
 
 Before distribution, run `Tests/apply_patch_validation.ps1` within the monitored
 reservation, supplying the compiled offline harness, original launcher, three
