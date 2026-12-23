@@ -193,6 +193,112 @@ public sealed class NanoNotificationOwnershipTests
         }
     }
 
+    [TestMethod]
+    public void FreakShieldTeamRecipientsCanOpenLootAndCastAgain()
+    {
+        const int creativeMind = 1110, action = 251899, shield = 251897, marker = 251898, firstAidExpertise = 26441;
+        var teams = new TeamService(dispatchOnOwner: (_, work) => work());
+        using var world = World(teams);
+        var session = new RecordingZoneSession { State = SessionState.InPlay };
+        var root = GameDataPaths.ResolveRuntimeRoot();
+        var engineer = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = 10 }, new StubLogger(), items)
+        {
+            Playfield = world.Playfield, Session = session,
+            PerkCatalog = PerkCatalog.Load(root), PerkActionCatalog = PerkActionCatalog.Load(root)
+        };
+        session.BindPlayer(engineer);
+        world.Registry.Register(engineer);
+        world.Locality.RegisterDynel(engineer);
+        world.Playfield.GetRequiredService<PlayfieldManager>().RegisterPlayer(engineer);
+        var bystander = world.AddPlayer(3);
+        var players = new[] { engineer, world.First, world.Second, bystander };
+        foreach (var p in players)
+        {
+            if (!p.Inventory.IsHydrated)
+                p.Inventory.Apply(new CharacterHydrationResult(), p.Identity.Instance, items);
+            Prepare(p);
+            p.Motor.Vehicle.LandNow(p.Position.yf);
+            p.Stats.Set(CharacterStat.Profession, (int)Profession.Engineer);
+            p.Stats.Set(CharacterStat.VisualProfession, (int)Profession.Engineer);
+            p.Stats.Set(CharacterStat.BiologicalMetamorphosis, 200);
+            p.Stats.Set(CharacterStat.PsychologicalModification, 200);
+            Assert.IsTrue(p.TryAddUploadedNano(firstAidExpertise));
+            teams.AttachPlayer(p);
+            world.Locality.ActivatePlayerVisibility(p);
+        }
+        foreach (var mate in new[] { world.First, world.Second })
+        {
+            Assert.IsTrue(teams.TryHandle(engineer, new CharacterActionMessage
+            {
+                Identity = engineer.Identity, Action = CharacterActionType.TeamRequestInvite, Target = mate.Identity
+            }));
+            Assert.IsTrue(teams.TryHandle(mate, new CharacterActionMessage
+            {
+                Identity = mate.Identity, Action = CharacterActionType.TeamRequestReply, Target = engineer.Identity, Parameter2 = 1
+            }));
+            Assert.IsTrue(teams.AreTeammates(engineer, mate));
+        }
+        engineer.LoadTrainedPerks(new[] { creativeMind });
+        int hash = PerkActionCatalog.PackHash("ERRU");
+        Assert.IsTrue(engineer.PerkActions.Any(a => a.Hash == hash && a.ActionTemplateId == action));
+        var uses = new ItemUseService(world.Playfield, new StubLogger(),
+            world.Playfield.GetRequiredService<InventoryMoveService>(), new StubInventoryRepository(), items);
+        Assert.AreEqual(ItemUseStart.Started, uses.TryBeginPerkAction(engineer, hash));
+        uses.Tick(5);
+        Assert.IsTrue(engineer.PerkLocks.TryGet(creativeMind, out _, out var duration));
+        Assert.AreEqual(TimeSpan.FromSeconds(250), duration);
+        foreach (int id in new[] { shield, marker })
+        {
+            Assert.IsTrue(engineer.Buffs.Any(b => b.Id == id && b.Source == engineer.Identity));
+            Assert.IsFalse(bystander.Buffs.Any(b => b.Id == id));
+            AssertRecipient(world.FirstSession, world.First, engineer, id, DateTime.UtcNow);
+            AssertRecipient(world.SecondSession, world.Second, engineer, id, DateTime.UtcNow);
+        }
+
+        var dead = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 90 }, items)
+        {
+            Playfield = world.Playfield
+        };
+        var corpse = new Corpse(new Identity { Type = IdentityType.Corpse, Instance = 91 }, dead, RequirementMaskTests.Data);
+        world.Registry.Register(corpse);
+        foreach (var p in players)
+        {
+            var peer = (RecordingZoneSession)p.Session!;
+            Assert.IsFalse(uses.HasPending(p.Identity.Instance));
+            Assert.IsNull(p.PendingCast);
+            if (p != engineer)
+                Assert.IsFalse(p.PerkLocks.TryGet(creativeMind, out _, out _));
+            foreach (int id in new[] { shield, marker })
+            {
+                int pending = 0;
+                foreach (var message in peer.Sent)
+                {
+                    if (message is CastNanoSpellMessage start && start.NanoId == id)
+                    {
+                        Assert.AreEqual(engineer.Identity, start.Identity);
+                        pending++;
+                    }
+                    if (message is CharacterActionMessage finish && finish.Action == CharacterActionType.FinishNanoCasting
+                        && finish.Parameter2 == id)
+                    {
+                        Assert.AreEqual(engineer.Identity, finish.Identity);
+                        pending--;
+                        Assert.IsTrue(pending >= 0);
+                    }
+                }
+                Assert.AreEqual(0, pending);
+            }
+            Assert.IsTrue(corpse.TryUse(p));
+            Assert.IsTrue(peer.Sent.OfType<InventoryUpdateMessage>().Any(m => m.BagIdentity == corpse.Identity));
+            corpse.Close();
+            Assert.AreEqual(NanoCastRefusal.None, NanoRuntime.TryStartCast(p, firstAidExpertise, p.Identity, DateTime.UtcNow));
+            Assert.IsNotNull(p.PendingCast);
+            NanoRuntime.Tick(p, p.PendingCast.CompletesAtUtc);
+            Assert.IsNull(p.PendingCast);
+            Assert.IsTrue(p.Buffs.Any(b => b.Id == firstAidExpertise));
+        }
+    }
+
     static void AssertRecipient(RecordingZoneSession session, Player recipient, Character source, int id,
         DateTime now, bool timed = false)
     {
