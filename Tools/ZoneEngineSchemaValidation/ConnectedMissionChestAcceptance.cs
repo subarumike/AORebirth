@@ -80,7 +80,11 @@ static partial class ConnectedAcceptanceSmoke
             {
                 EnsureChestFixtureTable(connection, table);
             }
-            foreach ((int owner, string account, int gm) in new[] { (Owner, Account, 1), (ChestPeerOwner, ChestPeerAccount, 1), (ChestNonGmOwner, ChestNonGmAccount, 0) })
+            var accounts = new List<(int Owner, string Account, int Gm)> { (Owner, Account, 1), (ChestPeerOwner, ChestPeerAccount, 1), (ChestNonGmOwner, ChestNonGmAccount, 0) };
+            bool christmas = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_CHRISTMAS") == "1";
+            if (christmas)
+                accounts.AddRange(WinterFields.Select(id => (WinterOwner(id), WinterAccount(id), 1)));
+            foreach ((int owner, string account, int gm) in accounts)
             {
                 using (var command = new MySqlCommand("INSERT INTO login (Id,CreationDate,Email,FirstName,LastName,Username,Password,AllowedCharacters,Flags,AccountFlags,Expansions,GM) VALUES (@owner,'2026-10-24','fixture@invalid','','',@account,@hash,6,0,0,2047,@gm)", connection))
                 {
@@ -95,10 +99,12 @@ static partial class ConnectedAcceptanceSmoke
                     command.Parameters.AddWithValue("@owner", owner);
                     command.Parameters.AddWithValue("@account", account);
                     command.Parameters.AddWithValue("@name", "ChestConnectedFixture" + owner);
-                    command.Parameters.AddWithValue("@pf", ChestOriginPlayfield);
-                    command.Parameters.AddWithValue("@x", terminal.Position.X);
-                    command.Parameters.AddWithValue("@y", terminal.Position.Y);
-                    command.Parameters.AddWithValue("@z", terminal.Position.Z);
+                    int field = christmas ? WinterFields.FirstOrDefault(id => WinterOwner(id) == owner) : 0;
+                    var position = field == 0 ? null : WinterRows(data, field).First().Position;
+                    command.Parameters.AddWithValue("@pf", field == 0 ? ChestOriginPlayfield : field);
+                    command.Parameters.AddWithValue("@x", position?[0] ?? terminal.Position.X);
+                    command.Parameters.AddWithValue("@y", position?[1] ?? terminal.Position.Y);
+                    command.Parameters.AddWithValue("@z", position?[2] ?? terminal.Position.Z);
                     command.ExecuteNonQuery();
                 }
             }
@@ -110,7 +116,7 @@ static partial class ConnectedAcceptanceSmoke
             stats[CharacterStat.Health] = stats[CharacterStat.MaxHealth] = 1000000;
             stats[CharacterStat.ExternalPlayfieldInstance] = stats[CharacterStat.ExternalDoorInstance] = 0;
             foreach (var stat in stats)
-                foreach (int owner in new[] { Owner, ChestPeerOwner, ChestNonGmOwner })
+                foreach (int owner in accounts.Select(a => a.Owner))
                     FixtureSql.Execute(connection, $"INSERT INTO stats (Type,Instance,StatId,StatValue) VALUES (50000,{owner},{(int)stat.Key},{(owner == ChestNonGmOwner && stat.Key == CharacterStat.GmLevel ? 0 : stat.Value)})");
             var repository = new MySqlInventoryRepository(new SilentLogger());
             int retainedItem = repository.LeaseInstanceIdBlock(1);
@@ -130,6 +136,8 @@ static partial class ConnectedAcceptanceSmoke
             using var world = new ConnectedEngineProcess(worldBinary, false, fixture, gameDataRoot, world: true);
             Console.WriteLine("CONNECTED_CHEST_WORLD=OWNED_LOOPBACK_ONLY BINARY_SHA256=" + world.BinarySha256);
             using var login = new ConnectedEngineProcess(loginBinary, true, fixture, gameDataRoot);
+            if (christmas)
+                ValidateChristmas(zoneBinary, fixture, connection, gameDataRoot, data, password, inventory);
             string questId;
             QuestDungeonParameters parameters;
             string[] frozenFlags;

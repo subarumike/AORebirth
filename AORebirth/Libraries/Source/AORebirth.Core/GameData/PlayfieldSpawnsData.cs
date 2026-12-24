@@ -102,6 +102,10 @@ namespace AORebirth.Core.GameData
 
         public int Count3F1 { get; set; }
 
+        /// <summary>Optional master tag for an explicitly bound, calendar-controlled placement.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string SeasonalMaster { get; set; }
+
         public PlayfieldHashSpawnExtensionEvent[] Events { get; set; }
 
         public int TrailingUnknown { get; set; }

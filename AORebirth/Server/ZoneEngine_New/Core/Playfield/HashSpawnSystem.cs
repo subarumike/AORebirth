@@ -222,6 +222,8 @@ namespace ZoneEngine_New.Core.Playfield
         /// <summary>A one-shot point whose NPC was killed.</summary>
         internal bool Retired { get; set; }
 
+        internal bool SeasonClosed { get; set; }
+
         /// <summary>The level the current spawn rolled, and the statics it picked.</summary>
         internal int? RolledLevel { get; set; }
 
@@ -266,6 +268,10 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly IGameData _gameData;
         private readonly IZoneLogger _logger;
         private readonly bool _halloweenEnabled;
+        private readonly GameplayEvents? _events;
+        private readonly List<HashSpawnPoint> _seasonalPoints = new();
+        private IReadOnlyDictionary<string, SeasonalEvent>? _lastSchedule;
+        private long _lastMinute = -1;
         private readonly IWorldSpawnLifecycleDao? _lifecycleDao;
         private readonly TimeProvider _clock;
         private readonly Dictionary<int, List<HashSpawnPoint>> _pointsByCell = new();
@@ -295,7 +301,8 @@ namespace ZoneEngine_New.Core.Playfield
             _spawnService = spawnService;
             _gameData = gameData;
             _logger = logger;
-            _halloweenEnabled = gameplay?.Events.Halloween.Enabled ?? false;
+            _events = gameplay?.Events;
+            _halloweenEnabled = _events?.Halloween.Enabled ?? false;
             _lifecycleDao = lifecycleDao;
             _clock = clock ?? TimeProvider.System;
         }
@@ -378,6 +385,7 @@ namespace ZoneEngine_New.Core.Playfield
             _spawnRate = locality.Policy.SpawnRate;
             _grid = locality.Grid;
             LoadSpawns(locality.Grid);
+            RefreshSeasonalEvents();
             LoadDistrictSpawns(locality.Grid);
             AssignSpawnPointKeys();
             BindFollowUps(locality.Grid);
@@ -530,6 +538,13 @@ namespace ZoneEngine_New.Core.Playfield
                     _pointsByCell[cell.Id] = list;
                 }
 
+                if (entry.Extensions?.SeasonalMaster != null)
+                {
+                    point.SeasonClosed = true;
+                    point.NextSpawnTime = Now;
+                    _seasonalPoints.Add(point);
+                }
+
                 list.Add(point);
                 AddPoint(point);
             }
@@ -619,7 +634,8 @@ namespace ZoneEngine_New.Core.Playfield
             foreach (HashSpawnDeathSpawnDefinition definition in definitions)
             {
                 HashSpawnPoint? point = _allPoints.Find(candidate => candidate.Key == definition.SpawnPoint);
-                if (point == null || point.IsStatic || point.Wanders || point.Sites.Length != 1
+                if (point == null || point.IsStatic || point.Source.Extensions?.SeasonalMaster != null
+                    || point.Wanders || point.Sites.Length != 1
                     || point.Source.SuppressRespawnAfterEncounterProgress
                     || point.MinLevel != point.MaxLevel || point.FollowUp != null || !point.RespawnsAfterDeath
                     || !_gameData.TryResolveMobTemplate(point.HashText, point.MinLevel, out MobTemplate source)
@@ -910,7 +926,8 @@ namespace ZoneEngine_New.Core.Playfield
 
                 if (best == double.MaxValue)
                     foreach (HashSpawnPoint point in points)
-                        Consider(point.Sites[0].Centre);
+                        if (!point.SeasonClosed)
+                            Consider(point.Sites[0].Centre);
             }
             else
             {
@@ -921,6 +938,33 @@ namespace ZoneEngine_New.Core.Playfield
 
             at = found;
             return best < double.MaxValue;
+        }
+
+        internal void RefreshSeasonalEvents()
+        {
+            if (_seasonalPoints.Count == 0 || _events == null)
+                return;
+
+            DateTime now = Now;
+            var schedule = _events.Seasonal;
+            long minute = now.Ticks / TimeSpan.TicksPerMinute;
+            if (_lastMinute == minute && ReferenceEquals(schedule, _lastSchedule))
+                return;
+
+            foreach (HashSpawnPoint point in _seasonalPoints)
+            {
+                var extension = point.Source.Extensions;
+                string master = extension.SeasonalMaster;
+                var tags = extension.Events;
+                string category = tags[0].Name == master ? tags[1].Name : tags[0].Name;
+                point.SeasonClosed = !schedule.TryGetValue(master, out SeasonalEvent? season)
+                    || !season.IsActive(category, now);
+                if (point.SeasonClosed && point.MemberCount != 0)
+                    RemoveMembers(point, point.MembersSnapshot(), "season-end");
+            }
+
+            _lastMinute = minute;
+            _lastSchedule = schedule;
         }
 
         private bool HasInactiveEvent(PlayfieldSpawnEntry entry)
@@ -1025,7 +1069,7 @@ namespace ZoneEngine_New.Core.Playfield
 
         private bool ShouldSpawn(HashSpawnPoint point, DateTime now)
         {
-            if (point.Retired || point.LifecycleWritePending || point.LifecycleFaulted)
+            if (point.SeasonClosed || point.Retired || point.LifecycleWritePending || point.LifecycleFaulted)
                 return false;
 
             RecoverOrphanedSpawn(point);
@@ -1095,6 +1139,9 @@ namespace ZoneEngine_New.Core.Playfield
         private bool TrySpawn(HashSpawnPoint point, bool skipRespawnChance = false)
         {
             RecoverOrphanedSpawn(point);
+
+            if (point.SeasonClosed)
+                return false;
 
             if (point.FollowUp is not null && (point.LifecycleWritePending
                 || point.LifecycleFaulted || !PrepareEncounterSpawn(point)))
@@ -1467,9 +1514,17 @@ namespace ZoneEngine_New.Core.Playfield
                 point.HoldsRoll = point.IsStatic ? point.RolledStatics != null : point.HeldMobs != null;
             }
 
-            for (int i = 0; i < members.Length; i++)
+            RemoveMembers(point, members, "sleep-despawn");
+        }
+
+        private void RemoveMembers(HashSpawnPoint point, Dynel[] members, string reason)
+        {
+            foreach (Dynel spawned in members)
             {
-                Dynel spawned = members[i];
+                // Leave a confirmed death to its existing corpse/loot callbacks.
+                if (point.SeasonClosed && spawned is NpcCharacter { IsDead: true })
+                    continue;
+
                 _pointBySpawned.Remove(spawned);
                 point.RemoveMember(spawned);
                 int instance = spawned.Identity.Instance;
@@ -1490,7 +1545,7 @@ namespace ZoneEngine_New.Core.Playfield
                     _spawnService.DespawnStatic(dynel);
                 }
 
-                LogSpawn("sleep-despawn", point, instance, name, position);
+                LogSpawn(reason, point, instance, name, position);
             }
         }
 
@@ -1567,7 +1622,7 @@ namespace ZoneEngine_New.Core.Playfield
             _playfield.RequireTick();
             if (npc.IsDead
                 || !_pointBySpawned.TryGetValue(npc, out HashSpawnPoint? point)
-                || !point.RespawnsAfterDeath
+                || point.SeasonClosed || !point.RespawnsAfterDeath
                 || EncounterRespawnSuppressed(point)
                 || point.FollowUp != null
                 || point.Retired)

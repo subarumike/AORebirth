@@ -1206,7 +1206,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "PNCM",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1215,11 +1217,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_fc_shop"
           }
         ],

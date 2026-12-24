@@ -1237509,6 +1237509,13 @@
       "FICA"
     ]
   },
+  "GFLE": {
+    "IdentityOnly": {
+      "Name": "Gift-Wrapped Leet",
+      "MonsterData": 289492,
+      "Provenance": "Borealis PF800 GFLE at 647.49,543.96 matches the Return the Stolen Gifts quest giver (AO Universe). ClientRdbNpcTemplateHints and MonsterData identify 289492, mesh 289485. No spawn profile established."
+    }
+  },
   "GFLS": {
     "Children": [
       "GO01",

@@ -229,20 +229,21 @@ public sealed class HalloweenActivationTests
         Assert.AreEqual(73, seasonal.Count(entry => entry.HashText == "UNPU"));
         Assert.AreEqual(10, seasonal.Count(entry => entry.HashText == "GRUC"));
         Assert.AreEqual(10, seasonal.Count(entry => entry.HashText == "PPOA"));
-        Assert.AreEqual(83, seasonal.Count(entry => entry.Extensions.Events.All(item => item.Active)));
-        Assert.IsTrue(seasonal.Where(entry => entry.HashText == "PPOA").All(entry => entry.Extensions.Events.All(item => !item.Active)));
+        Assert.AreEqual(93, seasonal.Count(entry => entry.Extensions.Events.All(item => item.Active)));
+        Assert.IsTrue(seasonal.Where(entry => entry.HashText == "PPOA").All(entry => entry.StaticTemplateId == 301392));
         Assert.AreEqual(93, seasonal.Select(PlacementIdentity).Distinct(StringComparer.Ordinal).Count());
 
-        using (var off = new World(root!, false, 665))
+        var items = HalloweenDecorationTests.RealCatalog.Value;
+        using (var off = new World(root!, false, 665, items))
             Assert.AreEqual(0, off.Points.Count(point => IsSeasonal(point.Source)));
-        using (var on = new World(root!, true, 665))
+        using (var on = new World(root!, true, 665, items))
         {
             HashSpawnPoint[] eligible = on.Points.Where(point => IsSeasonal(point.Source)).ToArray();
-            Assert.AreEqual(83, eligible.Length);
+            Assert.AreEqual(93, eligible.Length);
             Assert.AreEqual(73, eligible.Count(point => point.HashText == "UNPU"));
             Assert.AreEqual(10, eligible.Count(point => point.HashText == "GRUC"));
-            Assert.AreEqual(0, eligible.Count(point => point.HashText == "PPOA"));
-            Assert.AreEqual(83, eligible.Select(point => PlacementIdentity(point.Source)).Distinct(StringComparer.Ordinal).Count());
+            Assert.AreEqual(10, eligible.Count(point => point.HashText == "PPOA" && point.IsStatic));
+            Assert.AreEqual(93, eligible.Select(point => PlacementIdentity(point.Source)).Distinct(StringComparer.Ordinal).Count());
         }
         CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
     }
@@ -264,7 +265,7 @@ public sealed class HalloweenActivationTests
     static void Field(object target, string name, object value) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(target, value);
     static void Invoke(object target, string name, object argument) => target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(target, [argument]);
 
-    sealed class Content : IDisposable
+    internal sealed class Content : IDisposable
     {
         internal string Root { get; } = Path.Combine(Path.GetTempPath(), "aorebirth-halloween-test-" + Guid.NewGuid().ToString("N"));
         internal string SpawnsPath => Path.Combine(Root, "Playfields", "665", "Spawns.json");
@@ -286,6 +287,7 @@ public sealed class HalloweenActivationTests
         internal DynelRegistry Registry { get; } = new();
         internal PlayfieldLocality Locality { get; }
         internal HashSpawnSystem System { get; }
+        internal StubLogger SpawnLogger { get; } = new();
         internal GameDataStore Data { get; }
         internal SpawnService Spawns { get; }
         internal List<HashSpawnPoint> Points => (List<HashSpawnPoint>)typeof(HashSpawnSystem).GetField("_allPoints", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(System)!;
@@ -324,7 +326,7 @@ public sealed class HalloweenActivationTests
             _services = services.BuildServiceProvider();
             Field(Playfield, "_serviceProvider", _services);
             Spawns = _services.GetRequiredService<SpawnService>();
-            System = new HashSpawnSystem(Playfield, Spawns, Data, new StubLogger(), settings, clock: clock);
+            System = new HashSpawnSystem(Playfield, Spawns, Data, SpawnLogger, settings, clock: clock);
             System.Initialize(Locality);
         }
         internal void Tick(HashSpawnPoint point) => Invoke(System, "OnCellTick", point.CellId);

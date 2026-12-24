@@ -28,6 +28,7 @@ sealed class ConnectedWireClient : IDisposable
     public List<MessageBody> Received { get; } = [];
     public List<byte[]> Packets { get; } = [];
     public byte[] LastMissionRollRequest { get; private set; } = [];
+    public bool ObserveDespawns { get; set; }
     public bool ObserveCorpsePrefixes { get; set; }
     public void ReceiveWhileMoving()
     {
@@ -158,6 +159,17 @@ sealed class ConnectedWireClient : IDisposable
             return null;
         }
         Packets.Add(packet);
+        // ToClientQuit shares this key but its key-only decoder discards the dynel identity.
+        // Observe only the full N3 despawn form sent by LocalityVisibility.
+        if (ObserveDespawns && packet.Length == 29
+            && BinaryPrimitives.ReadInt16BigEndian(header.AsSpan(2, 2)) == (short)PacketType.N3Message
+            && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == (uint)N3MessageType.Despawn)
+            return new SmokeLounge.AOtomation.Messaging.Messages.N3Messages.DespawnMessage
+            {
+                Identity = new Identity { Type = (IdentityType)BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(20, 4)),
+                    Instance = BinaryPrimitives.ReadInt32BigEndian(packet.AsSpan(24, 4)) },
+                Unknown = packet[28]
+            };
         if (ObserveCorpsePrefixes && packet.Length >= 20
             && BinaryPrimitives.ReadInt16BigEndian(header.AsSpan(2, 2)) == (short)PacketType.N3Message
             && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == (uint)N3MessageType.CorpseFullUpdate)

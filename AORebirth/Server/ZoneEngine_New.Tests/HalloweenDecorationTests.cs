@@ -33,7 +33,7 @@ public sealed class HalloweenDecorationTests
         ["BRSK"] = 301385, ["SLHD"] = 301386, ["KELE"] = 301387
     };
     public TestContext TestContext { get; set; } = null!;
-    static readonly Lazy<ItemTemplateCatalog> RealCatalog = new(() =>
+    internal static readonly Lazy<ItemTemplateCatalog> RealCatalog = new(() =>
     {
         string? root = Environment.GetEnvironmentVariable(PrivateDataVariable);
         if (string.IsNullOrWhiteSpace(root))
@@ -202,16 +202,17 @@ public sealed class HalloweenDecorationTests
         byte[] original = File.ReadAllBytes(path);
         PlayfieldSpawnsData content = JsonSerializer.Deserialize<PlayfieldSpawnsData>(original,
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
-        PlayfieldSpawnEntry[] bound = content.Spawns.Where(entry => entry.StaticTemplateId.HasValue).ToArray();
+        // This cohort covers the six decoration families. Buttons, PPOA and other seasons have independent bindings.
+        PlayfieldSpawnEntry[] bound = content.Spawns.Where(entry => DecorationTemplateByHash.ContainsKey(entry.HashText)).ToArray();
         Assert.AreEqual(expected, bound.Length);
         Assert.IsTrue(bound.All(entry => DecorationTemplates.Contains(entry.StaticTemplateId!.Value)));
         Assert.IsTrue(bound.All(entry => entry.Extensions.Events.Any(item => HashSpawnSystem.IsHalloweenEvent(item.Name))));
         Assert.IsTrue(bound.All(entry => entry.Extensions.Events.All(item => item.Active)));
         var items = new ItemBuilder(catalog, new StubLogger());
         using (var off = new HalloweenActivationTests.World(root, false, playfieldId, catalog, items))
-            Assert.AreEqual(0, off.Points.Count(point => point.Source.StaticTemplateId.HasValue));
+            Assert.AreEqual(0, off.Points.Count(point => point.Source.StaticTemplateId.HasValue && !point.SeasonClosed));
         using var on = new HalloweenActivationTests.World(root, true, playfieldId, catalog, items);
-        HashSpawnPoint[] points = on.Points.Where(point => point.Source.StaticTemplateId.HasValue).ToArray();
+        HashSpawnPoint[] points = on.Points.Where(point => DecorationTemplateByHash.ContainsKey(point.HashText)).ToArray();
         Assert.AreEqual(expected, points.Length);
         Assert.AreEqual(expected, points.Select(point => PlacementIdentity(point.Source)).Distinct(StringComparer.Ordinal).Count());
         foreach (HashSpawnPoint point in points)
@@ -221,7 +222,7 @@ public sealed class HalloweenDecorationTests
             // Skip only the data's probabilistic chance/timer; exercise the real static branch and registration.
             point.State = HashSpawnState.Alive;
             Assert.IsTrue((bool)typeof(HashSpawnSystem).GetMethod("TrySpawn", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(on.System, [point])!, PlacementIdentity(point.Source));
+                .Invoke(on.System, [point, false])!, PlacementIdentity(point.Source));
             var item = (WorldItem)point.MembersSnapshot().Single();
             Assert.AreEqual(point.Source.StaticTemplateId!.Value, item.LowId);
             Assert.AreEqual(point.Source.StaticTemplateId.Value, item.HighId);
@@ -248,7 +249,7 @@ public sealed class HalloweenDecorationTests
         Assert.IsTrue(session.Bodies.OfType<DespawnMessage>().Any(body => body.Identity == observed.Identity));
         Assert.AreEqual(HashSpawnState.Alive, observedPoint.State);
         Assert.IsTrue((bool)typeof(HashSpawnSystem).GetMethod("TrySpawn", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(on.System, [observedPoint])!);
+            .Invoke(on.System, [observedPoint, false])!);
         var awakened = (WorldItem)observedPoint.MembersSnapshot().Single();
         Assert.AreNotEqual(observed.Identity, awakened.Identity);
         Assert.AreEqual(observed.LowId, awakened.LowId);
@@ -291,8 +292,8 @@ public sealed class HalloweenDecorationTests
                 if (entry.HashText == "PPOA")
                 {
                     ppoa++;
-                    Assert.IsNull(entry.StaticTemplateId);
-                    Assert.IsTrue(entry.Extensions.Events.All(item => !item.Active), "Unsupported PPOA remains inactive.");
+                    Assert.AreEqual(301392, entry.StaticTemplateId);
+                    Assert.IsTrue(entry.Extensions.Events.All(item => item.Active));
                 }
                 if (!DecorationTemplateByHash.TryGetValue(entry.HashText, out int templateId))
                     continue;
@@ -313,8 +314,8 @@ public sealed class HalloweenDecorationTests
         };
         foreach ((string hash, int count) in expectedHashes)
             Assert.AreEqual(count, selected.Count(entry => entry.HashText == hash));
-        Assert.AreEqual(95, ppoa, "The unsupported PPOA cohort must remain present, inactive and unbound.");
-        TestContext.WriteLine("Actual private global inventory: 221 authored decorations in 12 playfields; unsupported PPOA={0} inactive/unbound; AAAA={1} retain diagnostic routing.", ppoa, aaaa);
+        Assert.AreEqual(95, ppoa, "Preserve the separately bound PPOA cohort.");
+        TestContext.WriteLine("Actual private global inventory: 221 authored decorations in 12 playfields; PPOA={0} separately bound; AAAA={1} retain diagnostic routing.", ppoa, aaaa);
     }
 
     [TestMethod]

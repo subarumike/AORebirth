@@ -334,11 +334,21 @@
       "InCombat": { "Enabled": false }
     }
   },
+  "GERL": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
   "GRMS": {
     "HealthRegeneration": {
       "Idle": { "Enabled": false },
       "InCombat": { "Enabled": false }
     }
+  },
+  "SALE": {
+    "Features": [
+      "NoCombat"
+    ]
   },
   "SEPI": {
     "HealthRegeneration": {
@@ -432,6 +442,11 @@
   },
   "HYWO": {
     "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "PNCM": {
+    "Features": [
+      "NoCombat"
+    ]
   },
   "POEC": {
     "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
