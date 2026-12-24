@@ -2206,6 +2206,43 @@ class ScopedDataOnlyTests(unittest.TestCase):
             gate.prepare_scoped_data_only(self.root, self.profile, self.request_path, bundle_path=outside)
 
 
+class PackedArchiveTests(unittest.TestCase):
+    def test_only_reviewed_archive_is_excluded_from_mesh_inventory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            packed = root / "GameData.Packed"
+            packed.mkdir()
+            mesh = b"AONMfixture"
+            payload = lzma.compress(mesh)
+            (packed / "1.xz").write_bytes(payload)
+            gate.write_json(packed / "index.json", {"1": {"packed": gate.digest(payload),
+                            "sha256": gate.digest(mesh), "size": len(mesh)}})
+            archive = packed / "Tradeskills.zip"
+            original = (ROOT / "GameData.Packed/Tradeskills.zip").read_bytes()
+            archive.write_bytes(original)
+            entries = {file.name: {"blob": gate.blob(file.read_bytes()), "size": file.stat().st_size}
+                       for file in packed.iterdir()}
+            rows = [{"path": "Playfields/1/Navmesh.dat", "size": len(mesh),
+                     "sha256": gate.digest(mesh), "blob": gate.blob(mesh)}]
+
+            def verify():
+                with mock.patch.object(gate, "repository_files", side_effect=[{}, dict(entries)]):
+                    return gate.verify_repository_gamedata(root, PUBLIC, rows)
+
+            self.assertEqual(verify(), gate.validate_manifest(rows))
+            archive.write_bytes(b"unexpected")
+            with self.assertRaisesRegex(ValueError, "Unreviewed packed"):
+                verify()
+            archive.write_bytes(original)
+            entries["Other.zip"] = entries["Tradeskills.zip"]
+            with self.assertRaisesRegex(ValueError, "Missing or extra packed mesh"):
+                verify()
+            del entries["Other.zip"]
+            del entries["1.xz"]
+            with self.assertRaisesRegex(ValueError, "Missing or extra packed mesh"):
+                verify()
+
+
 class PatchSourceSelectionTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

@@ -704,6 +704,14 @@ def verify_repository_gamedata(root, sha, rows):
     if blob(index_bytes) != packed.pop("index.json")["blob"]:
         raise ValueError("Packed mesh index differs from the selected public commit")
     index = json.loads(index_bytes, object_pairs_hook=pairs)
+    # The reviewed historical tradeskill archive from 632175068 contains the
+    # predecessor recipe set. Verify it independently and never deploy it.
+    archive = packed.pop("Tradeskills.zip", None)
+    if archive is not None:
+        historical = checked(root, "GameData.Packed/Tradeskills.zip").read_bytes()
+        if (digest(historical) != "fca1b205ebb9f5ed9a17079c32cda805257535fc341f7659d8f1fdd4963bd72c"
+                or archive != {"blob": blob(historical), "size": len(historical)}):
+            raise ValueError("Unreviewed packed tradeskill archive")
     if not index or {zone + ".xz" for zone in index} != packed.keys():
         raise ValueError("Missing or extra packed mesh")
     for zone, row in index.items():
