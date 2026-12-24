@@ -7,7 +7,7 @@ namespace ZoneEngine_New.Core.Configuration
     using System.Text.Json;
 
     /// <summary>
-    /// Config/Gameplay.json: tunable gameplay rules, loaded once at startup. Resolved beside the GameData tree first
+    /// Config/Gameplay.json: tunable gameplay rules, loaded at startup. Only seasonal gates can refresh. Resolved beside the GameData tree first
     /// (a deployment's own Config folder), else beside the process, where the repo copy is placed by the build.
     /// </summary>
     public sealed class GameplaySettings
@@ -85,7 +85,7 @@ namespace ZoneEngine_New.Core.Configuration
         /// <summary>Inventory rules: how many items the overflow window keeps.</summary>
         public GameplayInventory Inventory { get; init; } = new();
 
-        /// <summary>Seasonal population switches, read once at startup.</summary>
+        /// <summary>Halloween is fixed at startup. Calendar events use the latest validated seasonal settings.</summary>
         public GameplayEvents Events { get; init; } = new();
 
         /// <summary>IP Reset Points (RP) granted on reaching level milestones; the starting pool is in NewCharacter.json.</summary>
@@ -225,8 +225,14 @@ namespace ZoneEngine_New.Core.Configuration
                     + ZoneEngine_New.Core.Inventory.PlayerInventory.OverflowCapacity + " (the overflow window's slots).");
             if (Inventory.MaxCredits < 1)
                 throw new InvalidDataException(path + ": inventory.maxCredits must be from 1 to " + int.MaxValue + ".");
-            if (Events == null || Events.Halloween == null)
-                throw new InvalidDataException(path + ": events and events.halloween must be objects.");
+            if (Events == null || Events.Halloween == null || Events.Seasonal == null)
+                throw new InvalidDataException(path + ": events, events.halloween and events.seasonal must be objects.");
+            foreach (var (master, season) in Events.Seasonal)
+            {
+                if (string.IsNullOrWhiteSpace(master) || season == null)
+                    throw new InvalidDataException(path + ": invalid seasonal master.");
+                season.Validate(path, master);
+            }
         }
     }
 
@@ -259,6 +265,16 @@ namespace ZoneEngine_New.Core.Configuration
     public sealed class GameplayEvents
     {
         public GameplayHalloween Halloween { get; init; } = new();
+
+        private volatile IReadOnlyDictionary<string, SeasonalEvent> _seasonal = new Dictionary<string, SeasonalEvent>();
+
+        public IReadOnlyDictionary<string, SeasonalEvent> Seasonal
+        {
+            get => _seasonal;
+            init => _seasonal = value;
+        }
+
+        internal void ReloadSeasonal(string path) => _seasonal = GameplaySettings.Load(path).Events.Seasonal;
     }
 
     public sealed class GameplayHalloween

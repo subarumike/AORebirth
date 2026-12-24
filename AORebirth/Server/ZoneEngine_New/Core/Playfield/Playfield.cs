@@ -848,6 +848,7 @@ namespace ZoneEngine_New.Core.Playfield
         {
             {
                 SpawnService spawn = _serviceProvider.GetRequiredService<SpawnService>();
+                GetRequiredService<HashSpawnSystem>().RefreshSeasonalEvents();
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("inbound.drain");
                 _inbound.Drain(_router, spawn, this);
                 if (_spawnLifecycleDrain is { } drain)

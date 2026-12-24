@@ -1387,7 +1387,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "GERL",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1396,11 +1398,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_quests"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],

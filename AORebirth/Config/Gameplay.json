@@ -91,6 +91,17 @@
   "events": {
     "halloween": {
       "enabled": false
+    },
+    "seasonal": {
+      "christmas_all": {
+        "mode": "off",
+        "categories": {
+          "christmas_leets": false,
+          "christmas_decor": false,
+          "christmas_quests": false,
+          "christmas_fc_shop": false
+        }
+      }
     }
   },
   "ipResetPoints": {
