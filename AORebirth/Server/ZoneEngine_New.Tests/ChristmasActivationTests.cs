@@ -253,6 +253,7 @@ public sealed class ChristmasActivationTests
             var settings = GameplaySettings.Load(Write(config, "off", 15));
             using var world = new World(root!, settings, id, catalog, items, data);
             var points = world.Points.Where(p => p.Source.Extensions?.SeasonalMaster == Master && p.PendingIdentity == null).ToArray();
+            Assert.IsFalse(world.Points.Any(p => p.HashText is "GTBX" or "GBBO"));
             Assert.IsTrue(points.All(p => p.SeasonClosed));
             settings.Events.ReloadSeasonal(Write(config, "manual", 15));
             world.OnTick(world.System.RefreshSeasonalEvents);
@@ -262,18 +263,10 @@ public sealed class ChristmasActivationTests
                 Assert.IsTrue((bool)typeof(HashSpawnSystem).GetMethod("TrySpawn", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .Invoke(world.System, [point, false])!, point.HashText + " " + world.SpawnLogger.LastError);
                 var member = point.MembersSnapshot().Single();
-                if (member is WorldItem item)
-                {
-                    Assert.IsTrue(point.HashText is "GTBX" or "GBBO");
-                    Assert.AreEqual(259914, item.LowId);
-                }
-                else
-                {
-                    var npc = (NpcCharacter)member;
-                    Assert.IsTrue(point.HashText is "SALE" or "GERL" or "PNCM");
-                    Assert.IsTrue(npc.MobTemplate!.Has(NpcFeature.NoCombat));
-                    Assert.AreEqual(point.MinLevel, npc.Stats.GetOrZero(SmokeLounge.AOtomation.Messaging.GameData.CharacterStat.Level));
-                }
+                var npc = (NpcCharacter)member;
+                Assert.IsTrue(point.HashText is "SALE" or "GERL" or "PNCM");
+                Assert.IsTrue(npc.MobTemplate!.Has(NpcFeature.NoCombat));
+                Assert.AreEqual(point.MinLevel, npc.Stats.GetOrZero(SmokeLounge.AOtomation.Messaging.GameData.CharacterStat.Level));
                 Assert.AreSame(world.Playfield, member.Playfield);
                 active++;
             }
@@ -284,7 +277,14 @@ public sealed class ChristmasActivationTests
         Assert.AreEqual(810, rows.Count);
         Assert.AreEqual(29, rows.Select(e => e.HashText).Distinct().Count());
         Assert.AreEqual(12, rows.Count(e => e.Extensions.SeasonalMaster == Master));
-        Assert.AreEqual(11, active);
+        Assert.AreEqual(5, active);
+        foreach (string hash in new[] { "GTBX", "GBBO" })
+        {
+            var boxes = rows.Where(e => e.HashText == hash).ToArray();
+            Assert.AreEqual(3, boxes.Length);
+            Assert.IsTrue(boxes.All(e => e.StaticTemplateId == 259914 && e.RespawnTime == 1
+                && e.RespawnChance == 100 && !e.Extensions.Events.Single(tag => tag.Name == "christmas_decor").Active));
+        }
         Assert.IsTrue(((IGameData)data).TryGetIdentityOnlyNpc("GFLE", out var identity));
         Assert.AreEqual(289492, identity.MonsterData!.Value);
         Assert.AreEqual(644, rows.Count(e => e.HashText == "2CIE" && e.MinLevel == 1 && e.MaxLevel == 15
