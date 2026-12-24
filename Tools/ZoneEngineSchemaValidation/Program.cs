@@ -164,7 +164,7 @@ try
             FixtureSql.Execute(connection, File.ReadAllText(Path.Combine(ConnectedAcceptanceSmoke.RepositoryRoot(),
                 "AORebirth/Libraries/Source/AORebirth.Database/SqlTables/login.sql")));
         }
-        if (connectedTradeskills)
+        if (connectedTradeskills || connectedChests)
         {
             // The organization vote migration references this baseline table by its unsigned primary key.
             FixtureSql.Execute(connection, File.ReadAllText(Path.Combine(ConnectedAcceptanceSmoke.RepositoryRoot(),
