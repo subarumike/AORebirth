@@ -45,6 +45,7 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly Timer _emptyPlayfieldSweep;
         private int _sweepingEmptyPlayfields;
         private readonly Dictionary<int, Playfield> _playfields = new();
+        private readonly Dictionary<int, Dictionary<string, HashSpawnSystem.ProtectedSpawn>> _protectedSpawns = new();
         private readonly Dictionary<int, Player> _playersByCharacterId = new();
 
         /// <summary>Playfields being built off every tick thread; one build per id, shared by every waiter.</summary>
@@ -625,6 +626,8 @@ namespace ZoneEngine_New.Core.Playfield
                     return raced;
                 }
 
+                if (_protectedSpawns.Remove(playfieldId, out var saved))
+                    created.GetRequiredService<HashSpawnSystem>().RestoreProtectedSpawns(saved);
                 _playfields[playfieldId] = created;
 
                 _logger.Info(
@@ -814,6 +817,9 @@ namespace ZoneEngine_New.Core.Playfield
 
                     try
                     {
+                        // The world is quiescent. Ephemeral raid instances have their own reset semantics.
+                        var saved = RaidPlayfieldIds.TryGetResource(playfield.Identity.Instance, out _)
+                            ? null : playfield.GetRequiredService<HashSpawnSystem>().CaptureProtectedSpawns();
                         // Keep the retiring instance published until all its cleanup has finished.
                         // Admissions wait on its completion, preventing overlapping worlds of one ID.
                         playfield.Dispose();
@@ -825,6 +831,8 @@ namespace ZoneEngine_New.Core.Playfield
                             {
                                 if (_gameData is GameDataStore store)
                                     store.ReleasePlayfieldCache(id);
+                                if (saved is { Count: > 0 })
+                                    _protectedSpawns[id] = saved;
                                 _metricsRegistry.Remove(id);
                                 _playfields.Remove(id);
                                 _raidPlayfields?.Remove(id);

@@ -312,6 +312,173 @@ public sealed class SidedImmortalTests
         Assert.IsTrue(Cast());
     }
 
+    static HashSpawnPoint KillFirst(World world)
+    {
+        var point = world.Points.Single(p => p.HashText == "ECAB");
+        var npc = Wake(world, point);
+        var player = TestWorld.CreatePlayer(7351);
+        Expire(npc, player);
+        npc.WorldKillXpCaptured = true;
+        Assert.IsTrue(npc.ApplyDamage(player, npc.Stats.Get(CharacterStat.Health), HitType.Normal));
+        npc.Tick(Character.CorpseSwapDelayMilliseconds / 1000d);
+        Assert.AreEqual(HashSpawnState.Dead, point.State);
+        Evaluate.Invoke(world.System, [new List<HashSpawnPoint> { point }]);
+        Assert.AreEqual(0, point.MemberCount);
+        return point;
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(120)]
+    [DataRow(380)]
+    [DataRow(600)]
+    public void RespawnProtectionAgesFromDeadlineWhileCellSleeps(int elapsed)
+    {
+        using var world = Field(4312);
+        var point = KillFirst(world);
+        DateTime due = DateTime.UtcNow.AddSeconds(-elapsed);
+        point.NextSpawnTime = due;
+        for (int pass = 0; pass < 3; pass++)
+        {
+            var npc = Wake(world, point);
+            npc.RebaseStats();
+            if (elapsed < 380)
+            {
+                var buff = Protected(npc, TestWorld.CreatePlayer(7352));
+                Assert.AreEqual(due.AddSeconds(380), buff.ExpiresAtUtc);
+                var visible = npc.BuildSpawnMessage().ActiveNanos.Single(row => row.NanoIdentity.Instance == Immortal);
+                Assert.AreEqual(visible.Time1, visible.Time2);
+                Assert.IsTrue(visible.Time1 > 0 && visible.Time1 <= (380 - elapsed) * 100);
+                NanoRuntime.Tick(npc, due.AddSeconds(380).AddTicks(-1));
+                Assert.IsFalse(npc.Attackable);
+            }
+            else
+            {
+                Assert.IsTrue(npc.Attackable);
+                Assert.IsFalse(npc.CombatRestricted);
+                Assert.IsFalse(npc.TryGetBuff(Immortal, out _));
+                Assert.IsFalse(npc.BuildSpawnMessage().CharacterFlags.HasFlag(CharacterFlags.HasBlueName));
+                Assert.AreNotEqual(0, (int)npc.BuildSpawnMessage().CharacterFlags & (int)ItemFlags.CanBeAttacked);
+            }
+            Sleep.Invoke(world.System, [point]);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(130)]
+    [DataRow(620)]
+    public void IdleRetirementKeepsDeadAndLivingProtectionClocks(int elapsed)
+    {
+        Dictionary<string, HashSpawnSystem.ProtectedSpawn> saved;
+        DateTime due;
+        using (var before = Field(4312))
+        {
+            var point = KillFirst(before);
+            due = point.NextSpawnTime;
+            saved = before.System.CaptureProtectedSpawns();
+            Assert.AreEqual(1, saved.Count);
+        }
+
+        using (var reentered = Field(4312))
+        {
+            reentered.System.RestoreProtectedSpawns(saved);
+            var point = reentered.Points.Single(p => p.HashText == "ECAB");
+            Assert.AreEqual(due, point.NextSpawnTime);
+            Evaluate.Invoke(reentered.System, [new List<HashSpawnPoint> { point }]);
+            Assert.AreEqual(0, point.MemberCount);
+            due = DateTime.UtcNow.AddSeconds(-elapsed);
+            point.NextSpawnTime = due;
+            saved = reentered.System.CaptureProtectedSpawns();
+        }
+
+        for (int pass = 0; pass < 3; pass++)
+        {
+            using var reentered = Field(4312);
+            reentered.System.RestoreProtectedSpawns(saved);
+            var point = reentered.Points.Single(p => p.HashText == "ECAB");
+            var npc = Wake(reentered, point);
+            var player = TestWorld.CreatePlayer(7353);
+            if (elapsed < 380)
+                Assert.AreEqual(due.AddSeconds(380), Protected(npc, player).ExpiresAtUtc);
+            else
+            {
+                Assert.IsTrue(npc.Attackable);
+                Assert.IsFalse(npc.CombatRestricted);
+                Assert.IsFalse(npc.TryGetBuff(Immortal, out _));
+                if (pass == 2)
+                {
+                    npc.WorldKillXpCaptured = true;
+                    Assert.IsTrue(npc.ApplyDamage(player, npc.Stats.Get(CharacterStat.Health), HitType.Normal));
+                    npc.Tick(Character.CorpseSwapDelayMilliseconds / 1000d);
+                    Assert.AreEqual(HashSpawnState.Dead, point.State);
+                    Assert.IsTrue(point.NextSpawnTime > DateTime.UtcNow);
+                    point.NextSpawnTime = DateTime.UtcNow;
+                    Assert.AreEqual(point.NextSpawnTime.AddSeconds(380), Protected(Wake(reentered, point), player).ExpiresAtUtc);
+                }
+            }
+            if (pass == 0)
+                Sleep.Invoke(reentered.System, [point]);
+            saved = reentered.System.CaptureProtectedSpawns();
+        }
+    }
+
+    [TestMethod]
+    public void ManagerRetiresAndRebuildsAnEmptyProtectedPlayfield()
+    {
+        var ids = new StubInstanceIdAllocator();
+        var catalog = RequirementMaskTests.Catalog;
+        using var fixture = new QuestDungeonDestinationTests.Fixture(
+            items: new ItemBuilder(catalog, ids, new StubLogger()), templates: catalog, ids: ids);
+        var manager = fixture.Manager;
+        var field = manager.GetOrCreate(4312);
+        DateTime deadline = default;
+        OnField(field, system =>
+        {
+            var point = Point(system);
+            Evaluate.Invoke(system, [new List<HashSpawnPoint> { point }]);
+            var npc = (NpcCharacter)point.MembersSnapshot().Single();
+            deadline = npc.Buffs.Single(b => b.Id == Immortal).ExpiresAtUtc;
+            Sleep.Invoke(system, [point]);
+        });
+        DateTime now = DateTime.UtcNow;
+        manager.SweepEmptyPlayfields(now);
+        manager.SweepEmptyPlayfields(now + PlayfieldManager.EmptyPlayfieldLifetime);
+        Assert.IsFalse(manager.TryGet(4312, out _));
+        var reopened = manager.GetOrCreate(4312);
+        Assert.AreNotSame(field, reopened);
+        OnField(reopened, system =>
+        {
+            var point = Point(system);
+            Assert.IsTrue(point.HasSpawned);
+            Evaluate.Invoke(system, [new List<HashSpawnPoint> { point }]);
+            var npc = (NpcCharacter)point.MembersSnapshot().Single();
+            Assert.AreEqual(deadline, npc.Buffs.Single(b => b.Id == Immortal).ExpiresAtUtc);
+        });
+
+        static HashSpawnPoint Point(HashSpawnSystem system) =>
+            ((List<HashSpawnPoint>)typeof(HashSpawnSystem).GetField("_allPoints", Hidden)!.GetValue(system)!)
+                .Single(p => p.HashText == "ECAB");
+
+        static void OnField(ZoneEngine_New.Core.Playfield.Playfield field, Action<HashSpawnSystem> work)
+        {
+            var completion = new System.Threading.Tasks.TaskCompletionSource(
+                System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+            Assert.IsTrue(field.PostAction(() =>
+            {
+                try
+                {
+                    work(field.GetRequiredService<HashSpawnSystem>());
+                    completion.SetResult();
+                }
+                catch (Exception error)
+                {
+                    completion.SetException(error);
+                }
+            }));
+            completion.Task.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+        }
+    }
+
     [TestMethod]
     public void ElapsedDuringSleepDoesNotRecast()
     {

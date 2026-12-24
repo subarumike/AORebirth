@@ -520,7 +520,7 @@ namespace ZoneEngine_New.Core.Nanos
                     "Nano " + spell.Id + " is not a buff and cannot occupy NCU.");
             }
 
-            var buff = new Buff(spell, source, nanoInstance, nowUtc.AddMilliseconds(ClampedDuration(spell) * 10L));
+            var buff = new Buff(spell, source, nanoInstance, ExpiryFrom(spell, nowUtc));
             // The land runs the initial hit.
             buff.SchedulePeriodic(nowUtc, nowUtc);
             return buff;
@@ -540,6 +540,9 @@ namespace ZoneEngine_New.Core.Nanos
             buff.SchedulePeriodic(DateTime.UtcNow, landedUtc, restoring: true);
             return buff;
         }
+
+        internal static DateTime ExpiryFrom(NanoSpell spell, DateTime landedUtc)
+            => landedUtc.AddMilliseconds(ClampedDuration(spell) * 10L);
 
         static int ClampedDuration(NanoSpell spell) => Math.Clamp(spell.DurationCentiseconds, 1, MaxDurationCentiseconds);
 
