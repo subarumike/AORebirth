@@ -99,6 +99,21 @@ namespace ZoneEngine_New.Core.Entities
                 throw new InvalidOperationException($"Missing spawn protection nano {policy.NanoId} for '{MobTemplate?.Hash}'.");
         }
 
+        // Runs before publication. Only the selected initial cast ages with the spawn, never unrelated buffs.
+        internal DateTime AlignSpawnProtection(DateTime? respawnUtc, DateTime? retainedExpiry, DateTime now)
+        {
+            if (_spawnProtection is not { } buff)
+                return retainedExpiry is { } expired && expired <= now ? expired : now;
+
+            DateTime deadline = respawnUtc.HasValue
+                ? Buff.ExpiryFrom(buff, respawnUtc.Value)
+                : retainedExpiry ?? buff.ExpiresAtUtc;
+            buff.Shorten(buff.ExpiresAtUtc - deadline);
+            if (buff.IsExpired(now))
+                TryRemoveBuff(buff.Id, BuffRemovalReason.Expired, out _);
+            return buff.ExpiresAtUtc;
+        }
+
         internal void RefreshSpawnProtection()
         {
             if (_spawnProtection is { } initial && (!TryGetBuff(initial.Id, out Buff? active) || !ReferenceEquals(initial, active)))

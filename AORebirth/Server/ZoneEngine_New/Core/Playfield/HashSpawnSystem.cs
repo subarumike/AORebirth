@@ -177,6 +177,9 @@ namespace ZoneEngine_New.Core.Playfield
 
         internal DateTime NextSpawnTime { get; set; }
 
+        // Set only by a template with an authored spawn restriction. An elapsed deadline is meaningful.
+        internal DateTime? ProtectionExpiresUtc { get; set; }
+
         /// <summary>
         /// The point has spawned since the playfield loaded. Its first spawn skips the respawn chance, so a fresh
         /// playfield starts populated; later respawns roll as usual.
@@ -1098,6 +1101,41 @@ namespace ZoneEngine_New.Core.Playfield
             return true;
         }
 
+        internal readonly record struct ProtectedSpawn(HashSpawnState State, DateTime NextSpawnTime,
+            int? RolledLevel, DateTime ProtectionExpiresUtc);
+
+        // Idle retirement is serialized with ticks and admissions. Retain only clocks and the rolled level,
+        // never NPCs, catalog objects, callbacks or cells. A dead point still has to pass its normal roll.
+        internal Dictionary<string, ProtectedSpawn> CaptureProtectedSpawns()
+        {
+            var saved = new Dictionary<string, ProtectedSpawn>(StringComparer.Ordinal);
+            foreach (HashSpawnPoint point in _allPoints)
+            {
+                if (point.Retired || point.FollowUp != null || point.Key == null
+                    || point.ProtectionExpiresUtc is not DateTime expiry)
+                    continue;
+
+                saved.Add(point.Key, new(point.State, point.NextSpawnTime, point.RolledLevel, expiry));
+            }
+            return saved;
+        }
+
+        internal void RestoreProtectedSpawns(IReadOnlyDictionary<string, ProtectedSpawn> saved)
+        {
+            foreach (HashSpawnPoint point in _allPoints)
+            {
+                if (point.Key == null || point.FollowUp != null || !saved.TryGetValue(point.Key, out var prior))
+                    continue;
+
+                point.HasSpawned = true;
+                point.State = prior.State;
+                point.NextSpawnTime = prior.NextSpawnTime;
+                point.ProtectionExpiresUtc = prior.ProtectionExpiresUtc;
+                point.HoldsRoll = prior.State == HashSpawnState.Alive;
+                point.RolledLevel = prior.RolledLevel;
+            }
+        }
+
         private bool TrySpawn(HashSpawnPoint point, bool skipRespawnChance = false)
         {
             RecoverOrphanedSpawn(point);
@@ -1110,16 +1148,17 @@ namespace ZoneEngine_New.Core.Playfield
                 return false;
 
             // A 0% point never spawns, first time included.
+            DateTime? respawnUtc = null;
             bool firstSpawn = !point.HasSpawned && point.RespawnChance > 0;
             if (point.FollowUp is null && point.State == HashSpawnState.Dead
-                && !skipRespawnChance && !firstSpawn && !TryConsumeRespawnChance(point))
+                && !skipRespawnChance && !firstSpawn && !TryConsumeRespawnChance(point, out respawnUtc))
                 return false;
 
             try
             {
                 int? level = point.HoldsRoll ? point.RolledLevel : RollLevel(point);
                 int spawned = point.Phase == WorldSpawnPhase.ActiveSuccessor ? SpawnFollowUp(point)
-                    : point.IsStatic ? SpawnStaticBranches(point, level) : SpawnMobBranches(point, level);
+                    : point.IsStatic ? SpawnStaticBranches(point, level) : SpawnMobBranches(point, level, respawnUtc);
                 point.HoldsRoll = false;
                 point.HeldMobs = null;
                 if (spawned == 0)
@@ -1148,8 +1187,9 @@ namespace ZoneEngine_New.Core.Playfield
         /// Dead points roll once per elapsed respawn window (catch-up while asleep).
         /// Stops at the first success so at most one spawn is created.
         /// </summary>
-        private bool TryConsumeRespawnChance(HashSpawnPoint point)
+        private bool TryConsumeRespawnChance(HashSpawnPoint point, out DateTime? respawnUtc)
         {
+            respawnUtc = null;
             DateTime now = Now;
             int windowSeconds = point.RespawnTimeSeconds;
             int rolls = 1;
@@ -1166,7 +1206,11 @@ namespace ZoneEngine_New.Core.Playfield
             for (int i = 0; i < rolls; i++)
             {
                 if (PassesRespawnChance(point))
+                {
+                    // The first successful window owns this life, even if several elapsed while cold.
+                    respawnUtc = point.NextSpawnTime.AddSeconds((long)i * windowSeconds);
                     return true;
+                }
             }
 
             point.NextSpawnTime = windowSeconds > 0
@@ -1247,7 +1291,7 @@ namespace ZoneEngine_New.Core.Playfield
             return true;
         }
 
-        private int SpawnMobBranches(HashSpawnPoint point, int? level)
+        private int SpawnMobBranches(HashSpawnPoint point, int? level, DateTime? respawnUtc)
         {
             using Metrics.TickStallWatch.StageScope stageScope = Metrics.TickStallWatch.Enter("spawn.templates", point.CellId);
             IReadOnlyList<MobTemplate> templates;
@@ -1293,6 +1337,12 @@ namespace ZoneEngine_New.Core.Playfield
                         position = scattered;
                     configure = npc => npc.Brain?.EnableWander(anchor, wander.Radius, wander.MinPauseSeconds,
                         wander.MaxPauseSeconds);
+                }
+
+                if (templates[i].SpawnProtection != null)
+                {
+                    DateTime? retained = point.State == HashSpawnState.Alive ? point.ProtectionExpiresUtc : null;
+                    configure += npc => point.ProtectionExpiresUtc = npc.AlignSpawnProtection(respawnUtc, retained, Now);
                 }
 
                 NpcCharacter character = _spawnService.SpawnMob(
