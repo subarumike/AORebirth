@@ -70,7 +70,7 @@ public sealed partial class HashSpawnSystem
                 return false;
             case WorldSpawnPhase.Cooldown:
                 // Preserve the existing hash-spawn chance and catch-up window, including a failed roll's next due time.
-                if (TryConsumeRespawnChance(point))
+                if (TryConsumeRespawnChance(point, out _))
                     PersistEncounter(point, CreateEncounterState(point, WorldSpawnPhase.Ready));
                 else
                     PersistEncounter(point, CreateEncounterState(point, WorldSpawnPhase.Cooldown, point.NextSpawnTime));

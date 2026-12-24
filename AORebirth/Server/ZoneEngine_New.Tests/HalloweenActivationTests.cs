@@ -293,7 +293,7 @@ public sealed class HalloweenActivationTests
             : this(root, Settings(enabled), id, itemCatalog, itemBuilder) { }
         internal World(string root, GameplaySettings settings, int id = 665, IItemTemplateCatalog? itemCatalog = null,
             IItemBuilder? itemBuilder = null, GameDataStore? data = null, int? runtimeId = null,
-            PlayfieldManager? manager = null, TimeProvider? clock = null)
+            PlayfieldManager? manager = null, TimeProvider? clock = null, bool bindRooms = false)
         {
             Field(Playfield, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = runtimeId ?? id });
             Field(Playfield, "<ResourceId>k__BackingField", id);
@@ -304,6 +304,8 @@ public sealed class HalloweenActivationTests
             Field(Playfield, "<MetaData>k__BackingField", Data.GetPlayfieldMetaData(id)!);
             Field(Playfield, "<FightModes>k__BackingField", DistrictFightModes.Load(root, id, new StubLogger()));
             Locality = new PlayfieldLocality(runtimeId ?? id, Playfield.MetaData);
+            if (bindRooms && DungeonPlayfieldBinder.TryBuild(root, id, null, new StubLogger()) is { } layout)
+                Locality.ApplyDungeonRooms(layout);
             IItemBuilder items = itemBuilder ?? new StubItemBuilder();
             IItemTemplateCatalog catalog = itemCatalog ?? new StubCatalog();
             var minter = new HashItemMinter(Data, catalog, items);
