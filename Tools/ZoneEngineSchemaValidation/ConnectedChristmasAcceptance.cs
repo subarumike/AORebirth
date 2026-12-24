@@ -45,7 +45,8 @@ static partial class ConnectedAcceptanceSmoke
     {
         string binary = WinterZone(source, fixture, root);
         string path = Path.Combine(Path.GetDirectoryName(binary)!, "Config", "Gameplay.json");
-        var config = JsonNode.Parse(File.ReadAllBytes(path))!;
+        byte[] packaged = File.ReadAllBytes(path);
+        var config = JsonNode.Parse(packaged)!;
         var events = config["events"]!;
         events["halloween"]!["enabled"] = true;
         var master = events["seasonal"]!["christmas_all"]!;
@@ -197,16 +198,45 @@ static partial class ConnectedAcceptanceSmoke
             }
             zone.Stop();
         }
+        // Reconnect using the unmodified packaged policy after exercising live changes.
+        File.WriteAllBytes(path, packaged);
+        events["halloween"]!["enabled"] = false;
         using (var restarted = new ConnectedEngineProcess(binary, false, fixture, root))
         {
             Console.WriteLine($"CHRISTMAS_RESTART={restarted.Id} BINARY_SHA256={restarted.BinarySha256}");
-            using var client = Visit(origin);
-            Drain(client, 4);
-            Snapshot(client, origin, "SALE", "GTBX", "GBBO");
-            Configure("off");
-            Drain(client, 7);
-            Snapshot(client, origin);
-            ChestLogout(client, connection, owner);
+            int count = 0;
+            foreach (int field in WinterFields)
+            {
+                using var client = Visit(field);
+                Drain(client, 4);
+                string[] expected = field switch
+                {
+                    710 or 540 or 655 => ["SALE", "GTBX", "GBBO"],
+                    790 => ["GERL"],
+                    9041 => ["PNCM"],
+                    _ => []
+                };
+                count += Snapshot(client, field, expected).Count;
+                Require(!client.Received.OfType<SimpleItemFullUpdateMessage>().Any(i => Item(i, 301382, 301387)),
+                    $"halloween-decoration-after-restart-{field}");
+                if (field == origin)
+                    Require(client.Received.OfType<SimpleCharFullUpdateMessage>().Any(i =>
+                        i.Identity != ChestCharacter(owner) && i.Name.TrimEnd('\0') is
+                            ("Unicorn Specialist" or "Paolo Turin" or "Unicorn Squadleader" or "Male Lieutenant")),
+                        "ordinary-population-after-restart");
+                ChestLogout(client, connection, WinterOwner(field));
+            }
+            Require(count == 11, "christmas-packaged-count");
+            Console.WriteLine($"CHRISTMAS_PACKAGED={count} HALLOWEEN_DECOR=ABSENT ORDINARY=PASS");
+            using (var client = Visit(origin))
+            {
+                Drain(client, 4);
+                Snapshot(client, origin, "SALE", "GTBX", "GBBO");
+                Configure("off");
+                Drain(client, 7);
+                Snapshot(client, origin);
+                ChestLogout(client, connection, owner);
+            }
             restarted.Stop();
         }
         Require(inventory.LoadCarriedItems(owner).Single(i => i.LowId == 259914).InstanceId == reward, "christmas-lost-reward");

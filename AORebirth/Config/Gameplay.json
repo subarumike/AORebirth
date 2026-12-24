@@ -94,12 +94,12 @@
     },
     "seasonal": {
       "christmas_all": {
-        "mode": "off",
+        "mode": "manual",
         "categories": {
           "christmas_leets": false,
-          "christmas_decor": false,
-          "christmas_quests": false,
-          "christmas_fc_shop": false
+          "christmas_decor": true,
+          "christmas_quests": true,
+          "christmas_fc_shop": true
         }
       }
     }
