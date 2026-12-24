@@ -5475,7 +5475,7 @@
           {
             "unknown1": 1,
             "unknown2": 1,
-            "active": true,
+            "active": false,
             "name": "christmas_decor"
           },
           {
@@ -5525,7 +5525,7 @@
           {
             "unknown1": 1,
             "unknown2": 1,
-            "active": true,
+            "active": false,
             "name": "christmas_decor"
           },
           {
