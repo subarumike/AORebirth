@@ -50,6 +50,7 @@ namespace ZoneEngine_New
         private static ServiceProvider? rootServices;
         private static ZoneNetworkHost? networkHost;
         private static DebugMcpHost? debugMcp;
+        private static Timer? seasonalReload;
         private static ItemTemplatesReloadHost? itemTemplatesReload;
         private static PlayfieldManager? playfieldManager;
         private static QuestDungeonService? questDungeons;
@@ -307,7 +308,33 @@ namespace ZoneEngine_New
             {
                 string path = ZoneEngine_New.Core.Configuration.GameplaySettings.ResolvePath(
                     provider.GetRequiredService<IGameData>().RootPath);
+                var stamp = File.GetLastWriteTimeUtc(path);
                 var settings = ZoneEngine_New.Core.Configuration.GameplaySettings.Load(path);
+                var logger = provider.GetRequiredService<IZoneLogger>();
+                // One watcher for the process. Entity changes always happen on the owning playfield tick.
+                int refreshing = 0;
+                seasonalReload = new Timer(_ =>
+                {
+                    if (Interlocked.Exchange(ref refreshing, 1) != 0)
+                        return;
+                    try
+                    {
+                        DateTime changed = File.GetLastWriteTimeUtc(path);
+                        if (changed == stamp)
+                            return;
+                        settings.Events.ReloadSeasonal(path);
+                        stamp = changed;
+                        logger.Info("Reloaded seasonal event settings.");
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+                    {
+                        logger.Warn($"Seasonal event reload rejected, retaining previous settings: {ex.Message}");
+                    }
+                    finally
+                    {
+                        Volatile.Write(ref refreshing, 0);
+                    }
+                }, null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
                 CashLimit.Configure(settings.Inventory.MaxCredits);
                 MySqlMissionDao.MaxCash = settings.Inventory.MaxCredits;
                 provider.GetRequiredService<IZoneLogger>().Info(
@@ -570,6 +597,8 @@ namespace ZoneEngine_New
                     Console.Error.WriteLine("ZONEENGINE_NEW_SHUTDOWN_FAILED type=" + exception.GetType().Name);
                 }
             }
+            Cleanup(() => seasonalReload?.DisposeAsync().AsTask().GetAwaiter().GetResult());
+            seasonalReload = null;
             Cleanup(() => itemTemplatesReload?.DisposeAsync().AsTask().GetAwaiter().GetResult());
             itemTemplatesReload = null;
             Cleanup(() => debugMcp?.DisposeAsync().AsTask().GetAwaiter().GetResult());

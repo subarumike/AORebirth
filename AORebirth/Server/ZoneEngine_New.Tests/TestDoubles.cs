@@ -213,6 +213,8 @@ namespace ZoneEngine_New.Tests
 
     internal sealed class StubLogger : IZoneLogger
     {
+        internal Exception? LastError { get; private set; }
+
         public void Debug(string message)
         {
         }
@@ -231,6 +233,7 @@ namespace ZoneEngine_New.Tests
 
         public void Error(Exception exception, string message)
         {
+            LastError = exception;
         }
 
         public IZoneLogger CreateForPlayfield(int playfieldId) => this;

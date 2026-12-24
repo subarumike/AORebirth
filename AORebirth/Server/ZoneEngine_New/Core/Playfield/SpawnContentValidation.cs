@@ -17,8 +17,23 @@ internal static class SpawnContentValidation
             && (entry.NpcTemplateHash == null || (!entry.StaticTemplateId.HasValue && !string.IsNullOrWhiteSpace(entry.NpcTemplateHash)))
             && (entry.StandaloneShopKey == null || (!entry.StaticTemplateId.HasValue && entry.NpcTemplateHash == null
                 && !string.IsNullOrWhiteSpace(entry.StandaloneShopKey)))
+            && ValidSeasonalBinding(entry)
             && ValidSite(entry.Position, entry.Radius)
             && (entry.AdditionalPoints == null || entry.AdditionalPoints.All(p => p != null && ValidSite(p.Position, p.Radius)));
+
+    static bool ValidSeasonalBinding(PlayfieldSpawnEntry entry)
+    {
+        if (entry.Extensions?.SeasonalMaster is not string master)
+            return true;
+
+        // A family match alone never approves a seasonal placement.
+        return !string.IsNullOrWhiteSpace(master) && (entry.StaticTemplateId.HasValue || entry.NpcTemplateHash != null)
+            && !entry.SuppressRespawnAfterEncounterProgress
+            && entry.Extensions.Events is { Length: 2 } events
+            && events.All(tag => !string.IsNullOrWhiteSpace(tag?.Name) && !HashSpawnSystem.IsHalloweenEvent(tag.Name))
+            && events.Count(tag => tag.Name == master) == 1;
+    }
+
     static bool ValidSite(float[]? position, float radius)
         => position is { Length: 3 } && position.All(float.IsFinite) && float.IsFinite(radius) && radius >= 0;
 }
