@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using AORebirth.Core.GameData;
@@ -6,6 +5,7 @@ using AORebirth.Database.Domain.Characters;
 using MySqlConnector;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.GameData;
 
 static partial class ConnectedAcceptanceSmoke
@@ -93,8 +93,8 @@ static partial class ConnectedAcceptanceSmoke
             var live = new Dictionary<Identity, (string Kind, float X, float Z)>();
             foreach (var body in client.Received)
             {
-                if (body is SimpleItemFullUpdateMessage item && Item(item, 259914, 259914))
-                    live[item.Identity] = ("Gift Box", item.Coordinate.X, item.Coordinate.Z);
+                Require(body is not SimpleItemFullUpdateMessage item || !Item(item, 259914, 259914),
+                    $"christmas-held-box-visible-{field}");
                 if (body is SimpleCharFullUpdateMessage npc && npc.Identity != ChestCharacter(WinterOwner(field)))
                     live[npc.Identity] = (npc.Name.TrimEnd('\0'), npc.Coordinates.X, npc.Coordinates.Z);
                 if (body is DespawnMessage gone) live.Remove(gone.Identity);
@@ -108,7 +108,6 @@ static partial class ConnectedAcceptanceSmoke
                     "SALE" => "Santa Leet",
                     "GERL" => "Gingerleet",
                     "PNCM" => "Phasefront Chimera - Mistletoe Master",
-                    "GTBX" or "GBBO" => "Gift Box",
                     "GFLE" => "Gift-Wrapped Leet",
                     _ => null
                 };
@@ -127,7 +126,15 @@ static partial class ConnectedAcceptanceSmoke
         const int origin = 710;
         int owner = WinterOwner(origin);
         Configure("off", true, true, true, true);
-        int reward;
+        // A held world placement must not invalidate an item acquired before shutdown.
+        var repository = new MySqlInventoryRepository(new SilentLogger());
+        int reward = repository.LeaseInstanceIdBlock(1);
+        repository.Insert(new ItemInstanceRecord
+        {
+            InstanceId = reward, ContainerType = (int)IdentityType.Inventory, ContainerInstance = owner,
+            ContainerPlacement = 64, ItemType = 0xC76D, LowId = 259914, HighId = 259914,
+            Quality = 1, StackCount = 1, Source = AORebirth.Enums.ItemSource.Loot
+        });
         using (var zone = new ConnectedEngineProcess(binary, false, fixture, root))
         {
             Console.WriteLine($"CHRISTMAS_ZONE={zone.Id} BINARY_SHA256={zone.BinarySha256}");
@@ -146,25 +153,15 @@ static partial class ConnectedAcceptanceSmoke
                 var santa = Snapshot(client, origin, "SALE")["SALE"];
                 Configure("manual", decor: true, quests: true);
                 Drain(client, 7);
-                var active = Snapshot(client, origin, "SALE", "GTBX", "GBBO");
+                var active = Snapshot(client, origin, "SALE");
                 Require(active["SALE"] == santa, "christmas-quest-continuity");
                 Configure("manual", decor: true, quests: true);
                 Drain(client, 7);
-                var repeated = Snapshot(client, origin, "SALE", "GTBX", "GBBO");
+                var repeated = Snapshot(client, origin, "SALE");
                 Require(active.All(p => repeated[p.Key] == p.Value), "christmas-duplicate-on-reload");
                 Configure("manual", decor: true);
                 Drain(client, 7);
-                var box = Snapshot(client, origin, "GTBX", "GBBO")["GTBX"];
-                Require(box == active["GTBX"], "christmas-decor-continuity");
-                var timer = Stopwatch.StartNew();
-                client.Send(new ClientGetItemMessage { Identity = ChestCharacter(owner), Identity1 = box }, owner);
-                client.Wait<AddTemplateMessage>(m => m.LowId == 259914 && m.HighId == 259914, trace: false);
-                var replacement = client.Wait<SimpleItemFullUpdateMessage>(m => Item(m, 259914, 259914) &&
-                    m.Identity != active["GBBO"], TimeSpan.FromSeconds(10), trace: false);
-                Console.WriteLine($"CHRISTMAS_PICKUP_TO_RESPAWN_MS={timer.ElapsedMilliseconds}");
-                Require(timer.ElapsedMilliseconds >= 1000 && client.Received.OfType<DespawnMessage>().Any(m => m.Identity == box),
-                    "christmas-pickup-cooldown");
-                Require(Snapshot(client, origin, "GTBX", "GBBO")["GTBX"] == replacement.Identity, "christmas-replacement");
+                Snapshot(client, origin);
                 Configure("off", true, true, true, true);
                 Drain(client, 7);
                 Snapshot(client, origin);
@@ -172,13 +169,13 @@ static partial class ConnectedAcceptanceSmoke
                     "christmas-unrelated-despawn");
                 ChestLogout(client, connection, owner);
             }
-            reward = inventory.LoadCarriedItems(owner).Single(i => i.LowId == 259914).InstanceId;
+            Require(inventory.LoadCarriedItems(owner).Single(i => i.LowId == 259914).InstanceId == reward, "christmas-held-item");
             Configure("automatic", true, true, true, true);
             foreach (int field in WinterFields)
             {
                 using var client = Visit(field);
                 Drain(client, field == origin ? 8 : 4);
-                if (field is 710 or 540 or 655) Snapshot(client, field, "SALE", "GTBX", "GBBO");
+                if (field is 710 or 540 or 655) Snapshot(client, field, "SALE");
                 else if (field == 790) Snapshot(client, field, "GERL");
                 else if (field == 9041)
                 {
@@ -211,7 +208,7 @@ static partial class ConnectedAcceptanceSmoke
                 Drain(client, 4);
                 string[] expected = field switch
                 {
-                    710 or 540 or 655 => ["SALE", "GTBX", "GBBO"],
+                    710 or 540 or 655 => ["SALE"],
                     790 => ["GERL"],
                     9041 => ["PNCM"],
                     _ => []
@@ -226,12 +223,12 @@ static partial class ConnectedAcceptanceSmoke
                         "ordinary-population-after-restart");
                 ChestLogout(client, connection, WinterOwner(field));
             }
-            Require(count == 11, "christmas-packaged-count");
+            Require(count == 5, "christmas-packaged-count");
             Console.WriteLine($"CHRISTMAS_PACKAGED={count} HALLOWEEN_DECOR=ABSENT ORDINARY=PASS");
             using (var client = Visit(origin))
             {
                 Drain(client, 4);
-                Snapshot(client, origin, "SALE", "GTBX", "GBBO");
+                Snapshot(client, origin, "SALE");
                 Configure("off");
                 Drain(client, 7);
                 Snapshot(client, origin);
@@ -240,6 +237,6 @@ static partial class ConnectedAcceptanceSmoke
             restarted.Stop();
         }
         Require(inventory.LoadCarriedItems(owner).Single(i => i.LowId == 259914).InstanceId == reward, "christmas-lost-reward");
-        Console.WriteLine("CONNECTED_CHRISTMAS=PASS READY=11 HELD=799 FIELDS=8 RESTART=PASS PICKUP_RETAINED=PASS");
+        Console.WriteLine("CONNECTED_CHRISTMAS=PASS READY=5 HELD=805 FIELDS=8 RESTART=PASS OWNED_ITEM_RETAINED=PASS");
     }
 }
