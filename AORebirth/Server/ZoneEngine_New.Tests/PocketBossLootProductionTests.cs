@@ -130,6 +130,7 @@ public sealed class PocketBossLootProductionTests
 
     sealed class FirstLootTicket : Random
     {
+        public override int Next(int maxValue) => 0;
         public override int Next(int minValue, int maxValue) => minValue;
     }
 }

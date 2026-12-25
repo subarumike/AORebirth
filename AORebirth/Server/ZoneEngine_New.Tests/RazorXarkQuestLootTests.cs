@@ -168,6 +168,9 @@ public sealed class RazorXarkQuestLootTests
 
     sealed class LootTicket(bool hit) : Random
     {
+        // LootableDynel rolls Chance with Next(ChanceOutOf), separately from QL.
+        public override int Next(int maxValue) => hit || maxValue == 0 ? 0 : maxValue - 1;
+
         public override int Next(int minValue, int maxValue)
             => minValue == 1 && maxValue == 101 && !hit ? maxValue - 1 : minValue;
     }

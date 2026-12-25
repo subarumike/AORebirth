@@ -218,16 +218,24 @@ namespace ZoneEngine_New.Core.Playfield.Locality
 
         public void RegisterDynel(Dynel dynel)
         {
-            ArgumentNullException.ThrowIfNull(dynel);
+            TrackBeforeAnnouncement(dynel);
+            // Players activate visibility after self spawn packets (see ActivatePlayerVisibility).
+            if (dynel is not Player)
+                AnnounceTrackedSpawn(dynel);
+        }
 
+        internal void TrackBeforeAnnouncement(Dynel dynel)
+        {
+            ArgumentNullException.ThrowIfNull(dynel);
             _tracked.Add(dynel);
             _visibility.Track(dynel);
             PlaceInCell(dynel, logPlayerCellChange: dynel is Player);
-
-            // Players activate visibility after self spawn packets (see ActivatePlayerVisibility).
-            if (dynel is not Player)
-                _visibility.Reconcile(dynel, AORebirth.Modules.Events.VisibilityReason.Spawned);
         }
+
+        internal void AnnounceTrackedSpawn(Dynel dynel)
+            => _visibility.Reconcile(dynel, AORebirth.Modules.Events.VisibilityReason.Spawned);
+
+        internal void RetryTrackedSpawn(Dynel dynel) => _pendingRespawns[dynel] = _tickSerial;
 
         public void ActivatePlayerVisibility(Player player)
             => ActivatePlayerVisibility(player, awaitClientReady: false);

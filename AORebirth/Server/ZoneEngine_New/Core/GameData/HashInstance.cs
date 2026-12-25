@@ -24,6 +24,8 @@ namespace ZoneEngine_New.Core.GameData
 
         internal int CorpseAcceptanceBasisPoints { get; init; } = FullAcceptanceBasisPoints;
 
+        internal bool UseTemplateQualityForCorpse { get; init; }
+
         internal bool RollCorpseQualityWithinRange { get; init; }
     }
 }

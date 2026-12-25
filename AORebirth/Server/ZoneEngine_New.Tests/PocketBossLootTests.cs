@@ -234,12 +234,59 @@ public sealed class PocketBossLootTests
         Assert.AreEqual(588, minted);
     }
 
+    [TestMethod]
+    [DataRow("JASL", 190, "RZTB", "Razor the Battletoad", 255)]
+    [DataRow("BGOG", 28, "ARVDNU", "Canceroid Cupid", 40)]
+    [DataRow("WLJY", 108, "SHIN", "Weary Empath Min-Ji Liu", 135)]
+    [DataRow("FOMN", 140, "ADVA", "Infernal Demon", 160)]
+    [DataRow("ANCE", 205, "ANCI", "Anansi'", 255)]
+    public void FixedFragmentsRetainTheirTemplateQuality(string hash, int level, string group, string family, int quality)
+    {
+        var data = Data.Value;
+        Assert.IsTrue(data.TryResolveMobTemplate(hash, level, out var template));
+        var row = template.ItemTable.Single(q => q.Hash == group);
+        var templates = Templates.Value;
+        var minter = new HashItemMinter(data, templates, new ItemBuilder(templates, new StubInstanceIdAllocator(), new StubLogger()));
+        var previous = data.LoadedHashItems;
+        var choices = new LootTickets();
+        var seen = new HashSet<int>();
+        try
+        {
+            data.InstallHashItems(HashItemCatalog.Parse(HashRows.Value, choices));
+            for (int ticket = 0; ticket == 0 || ticket < choices.LastBound; ticket++)
+            {
+                choices.Ticket = ticket;
+                var drops = new List<(int LowId, int HighId, int Quality)>();
+                LootableDynel.RollItemTable([row], level, minter, 30, 25, drops, new LowestRoll());
+                var result = drops.Single();
+                if (templates.Require(result.LowId).Name.Contains(family, StringComparison.Ordinal))
+                {
+                    Assert.AreEqual(result.LowId, result.HighId);
+                    Assert.AreEqual(quality, result.Quality);
+                    Assert.IsTrue(seen.Add(result.LowId));
+                }
+                else if (templates.Require(result.LowId).Name == "Unpolluted Crystal")
+                    Assert.AreEqual(level * (100 - row.LevelMod) / 100, result.Quality);
+            }
+        }
+        finally
+        {
+            data.InstallHashItems(previous);
+        }
+        Assert.AreEqual(4, seen.Count, hash);
+    }
+
+    sealed class LowestRoll : Random
+    {
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
+    }
+
     sealed class WitnessDraw : Random
     {
         int[] tickets = [];
         int next;
         int quality;
-        bool hasChanceRoll;
         bool nextIsChance;
 
         public void Replay(string selections, int chance, int roll)
@@ -249,12 +296,17 @@ public sealed class PocketBossLootTests
                 : selections.Split(';').Select(value => int.Parse(value, CultureInfo.InvariantCulture)).ToArray();
             next = 0;
             quality = roll;
-            hasChanceRoll = chance < 100;
-            nextIsChance = hasChanceRoll;
+            nextIsChance = chance < 100;
         }
 
         public override int Next(int maxValue)
         {
+            // The table draws chance with Next(denominator) before selecting a category.
+            if (nextIsChance)
+            {
+                nextIsChance = false;
+                return 0;
+            }
             int ticket = next < tickets.Length ? tickets[next++] : 0;
             Assert.IsTrue(ticket < maxValue, $"Ticket {ticket} outside {maxValue} choices");
             return ticket;
@@ -262,8 +314,7 @@ public sealed class PocketBossLootTests
 
         public override int Next(int minValue, int maxValue)
         {
-            int value = nextIsChance ? 1 : quality;
-            nextIsChance = !nextIsChance && hasChanceRoll;
+            int value = quality;
             Assert.IsTrue(minValue <= value && value < maxValue, $"Ticket {value} outside [{minValue}, {maxValue})");
             return value;
         }

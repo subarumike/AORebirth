@@ -741,14 +741,14 @@ namespace ZoneEngine_New.Core.Inventory
             return null;
         }
 
-        internal static bool TryReadInventoryExchangeReward(ItemSpell spell, out string hash, out int quality)
+        internal static bool TryReadInventoryExchangeReward(ItemSpell spell, out string hash, out int quality, int requiredLifetime = 0)
         {
             hash = string.Empty;
             quality = 0;
             return spell.ArgumentCount == 8 && spell.TryReadString(0, out hash) && hash.Length != 0
                 && spell.TryReadInt(1, out quality) && quality > 0
                 && spell.TryReadInt(2, out int minimumQuality) && minimumQuality == 0
-                && spell.TryReadInt(3, out int lifetime) && lifetime == 0
+                && spell.TryReadInt(3, out int lifetime) && lifetime == requiredLifetime
                 && spell.TryReadInt(4, out int flags) && (flags & SpawnItemIntoInventory) != 0
                 && spell.TryReadInt(5, out int x) && x == 0
                 && spell.TryReadInt(6, out int y) && y == 0

@@ -1,4 +1,46 @@
 {
+    "223535": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4311,
+                4542,
+                4543,
+                4544
+            ],
+            "Items": [
+                {
+                    "TemplateId": 294124,
+                    "Quality": 1
+                }
+            ]
+        }
+    },
+    "223536": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4872
+            ],
+            "Items": [
+                {
+                    "TemplateId": 294124,
+                    "Quality": 1
+                }
+            ]
+        }
+    },
+    "223537": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4005
+            ],
+            "Items": [
+                {
+                    "TemplateId": 294124,
+                    "Quality": 1
+                }
+            ]
+        }
+    },
     "99643": {
         "Inventory": [
             {

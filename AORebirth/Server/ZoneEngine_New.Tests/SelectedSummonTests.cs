@@ -441,7 +441,7 @@ public sealed partial class SelectedSummonTests
         internal void FinishUse(Playfield field)
             => Fixture.Owner(field, () => field.GetRequiredService<ItemUseService>().Tick(5));
 
-        internal Identity Loot(Playfield field, Player player, Corpse corpse, int itemId)
+        internal Identity Loot(Playfield field, Player player, Corpse corpse, int itemId, int? sourceSlot = null)
         {
             int free = -1;
             Fixture.Owner(field, () =>
@@ -453,7 +453,8 @@ public sealed partial class SelectedSummonTests
                     Identity = player.Identity, Action = GenericCmdAction.Use, Target = [corpse.Identity]
                 }, session);
                 Assert.AreEqual(player.Identity, corpse.OpenerIdentity);
-                var loot = corpse.Loot.EnumerateSlots().Single(entry => entry.Value.LowId == itemId);
+                var loot = corpse.Loot.EnumerateSlots().Single(entry => entry.Value.LowId == itemId
+                    && (!sourceSlot.HasValue || entry.Key == sourceSlot));
                 var codec = new ZoneMessageCodec();
                 var update = Fixture.Packets(session).Where(packet => packet.Length >= 20
                         && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16)) == (uint)N3MessageType.InventoryUpdate)

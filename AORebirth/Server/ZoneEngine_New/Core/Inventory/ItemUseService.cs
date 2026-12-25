@@ -16,6 +16,7 @@ namespace ZoneEngine_New.Core.Inventory
     using ZoneEngine_New.Core.Logging;
     using ZoneEngine_New.Core.Network;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.Playfield.Locality;
 
     using ModuleHooks = ZoneEngine_New.Core.Modules.ModuleHooks;
     using ModuleCooldowns = ZoneEngine_New.Core.Modules.ModuleCooldowns;
@@ -126,10 +127,16 @@ namespace ZoneEngine_New.Core.Inventory
                 return used ? ItemUseStart.Executed : ItemUseStart.Rejected;
             }
 
+            if (IncarnatorProgram.TryRead(item.Definition, out var crystal))
+                return BeginIncarnator(player, slot, item, crystal);
+
             if (RejectMissingSpawnHash(player, item.Definition))
                 return Refused(player, PlayerActionKind.ItemUse, item.LowId, item, ActionRefusal.Other, "spawn hash not defined");
             if (RejectHeldUniqueSpawn(player, item.Definition))
                 return Refused(player, PlayerActionKind.ItemUse, item.LowId, item, ActionRefusal.Requirements, "unique item held");
+
+            if (IsSelectedExchange(item))
+                return BeginSelectedExchange(player, slot, item);
 
             if (SelectedSummonProgram.TryRead(item.Definition, out var summon))
                 return BeginSelectedSummon(player, slot, item, summon);
@@ -213,6 +220,159 @@ namespace ZoneEngine_New.Core.Inventory
             if (itemStart != ItemUseStart.Rejected)
                 player.BreakSneak();
             return itemStart;
+        }
+
+        // A consumed vessel uses the selected dynel only as a ToUse subject.
+        // Its reward, message and stat assignment all belong to the wearer.
+        static bool IsSelectedExchange(Item item)
+        {
+            if (!item.Can(CanFlags.Consume)
+                || !item.Definition.SpellList.TryGetValue(EventType.OnUse, out var rows)
+                || rows.Count != 4 || !rows[0].Is(FunctionType.SpawnItem)
+                || !rows[1].Is(FunctionType.SystemText) || !rows[2].Is(FunctionType.AttractorGfxEffect)
+                || !rows[3].Is(FunctionType.Set))
+                return false;
+
+            var action = item.Definition.Actions.Find(a => a.ActionType == (int)ActionType.ToUse);
+            return action != null && action.Requirements.Exists(r => r.Operator == (int)Operator.OnTarget)
+                && action.Requirements.Exists(r => r.StatNumber == (int)CharacterStat.NPCFamily);
+        }
+
+        ItemUseStart BeginSelectedExchange(Player player, Identity slot, Item item)
+        {
+            var rows = item.Definition.SpellList[EventType.OnUse];
+            var registry = _playfield.GetRequiredService<DynelRegistry>();
+            var session = player.Session;
+            int instance = item.InstanceId;
+            if (slot.Type is not (IdentityType.Inventory or IdentityType.Backpack)
+                || rows.Exists(r => r.Target != (int)ItemTarget.Wearer || r.TickCount != 1
+                    || r.TickInterval != 0 || r.Requirements.Count != 0)
+                || !ItemUseFunctions.TryReadInventoryExchangeReward(rows[0], out string hash, out int quality, requiredLifetime: -1)
+                || quality != item.Quality || rows[1].ArgumentCount != 6 || !rows[1].TryReadString(0, out _)
+                || rows[2].ArgumentCount != 0 || rows[3].ArgumentCount != 2
+                || !rows[3].TryReadInt(0, out int stat) || stat != (int)CharacterStat.CurrentNano
+                || !rows[3].TryReadInt(1, out _)
+                || !registry.TryGet(player.Target, out var target) || target is not (StaticDynel or NpcCharacter))
+                return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Target, "invalid exchange", player.Target);
+
+            bool Allowed()
+            {
+                if (RevalidatePlayer(player, session) != null || RevalidateSlot(player, slot, item, instance) != null
+                    || item.StackCount != 1 || player.Target != target.Identity
+                    || !registry.TryGet(target.Identity, out var current) || !ReferenceEquals(current, target)
+                    || !_playfield.GetRequiredService<PlayfieldLocality>().IsVisibleTo(target, player)
+                    || !player.HasLineOfSightTo(target))
+                    return false;
+                if (target is StaticDynel device && !device.CanBeginUse(player))
+                    return false;
+                if (target is NpcCharacter npc && (npc.IsDead || UseTargetRules.CheckFriendlyReach(player, item.Definition, npc) != null))
+                    return false;
+
+                player.SyncCharState();
+                return item.Definition.MeetsActionRequirements(s => player.Stats.Get(s), ActionType.ToUse,
+                    ItemTemplate.WithActionTarget(player.ResolvePerkRequirement, player, target),
+                    s => target.Stats.GetOrZero(s), activeSlot: slot);
+            }
+
+            bool Exchange()
+            {
+                lock (player.PersistenceGate)
+                {
+                    if (!Allowed() || _playfield.GetRequiredService<IGameData>().IsSpawnAllItemHash(hash)
+                        || !_playfield.GetRequiredService<HashItemMinter>().TryMintHighestUpTo(hash, quality, ItemSource.Other, out var result)
+                        || result.Quality != quality || result.StackCount != 1
+                        || !_playfield.GetRequiredService<InventoryActionService>().TryExchangeUsedItem(player, slot, item, result))
+                        return false;
+
+                    ItemUseFunctions.SystemText(player, rows[1]);
+                    // The client receives the original template use for its visual effect.
+                    item.AnnounceUsed(player, slot, target);
+                    return ItemUseFunctions.Set(player, rows[3]);
+                }
+            }
+
+            if (!Allowed())
+                return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Requirements, "exchange requirements", target.Identity);
+            var pending = new PendingItemUse(player, "selected exchange",
+                () => RevalidateSlot(player, slot, item, instance), Exchange,
+                lockTarget: locked => item.Locked = locked, ResolveDelayCentiseconds(item))
+            {
+                Kind = PlayerActionKind.ItemUseOn, AbilityId = item.LowId, Item = item,
+                Target = target.Identity, Request = ModuleHooks.RequestNow
+            };
+            ItemUseStart start = Enqueue(pending);
+            if (start != ItemUseStart.Rejected)
+                player.BreakSneak();
+            return start;
+        }
+
+        ItemUseStart BeginIncarnator(Player player, Identity slot, Item item, IncarnatorProgram program)
+        {
+            var spawns = _playfield.GetRequiredService<SpawnService>();
+            var registry = _playfield.GetRequiredService<DynelRegistry>();
+            registry.TryGet(player.Target, out var selected);
+            player.SyncCharState();
+            if (slot.Type is not (IdentityType.Inventory or IdentityType.Backpack) || item.StackCount != 1
+                || !item.CanStillUse(player))
+                return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Requirements, "crystal unavailable");
+
+            if (selected is not WorldItem target || !spawns.IsIncarnator(player, target, program))
+            {
+                // Wrong-target feedback can also test the user's breed and the selection's sex.
+                // A real Incarnator outside reach is not the wrong template.
+                if (selected?.Stats.GetOrZero(CharacterStat.ACGItemTemplateID) != program.Template)
+                {
+                    int wrong = program.Evaluate(new RequirementSubject(stat => player.Stats.Get(stat)),
+                        new RequirementSubject(stat => selected?.Stats.GetOrZero(stat) ?? 0));
+                    SendIncarnatorText(player, program, wrong);
+                }
+                return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Target, "incarnator target", player.Target);
+            }
+
+            int Conditions()
+            {
+                var actor = new RequirementSubject(stat => player.Stats.Get(stat),
+                    ItemTemplate.WithActionTarget(player.ResolvePerkRequirement, player, target),
+                    stat => player.Stats.Get(stat, StatDetail.Base));
+                var device = new RequirementSubject(stat => target.Stats.GetOrZero(stat));
+                return item.Definition.MeetsActionRequirements(actor, ActionType.ToUse, device, slot)
+                    ? program.Evaluate(actor, device) : 0;
+            }
+
+            int effects = Conditions();
+            if (!program.Admits(effects))
+            {
+                // Never report a successful cast for a partial spawn/consume match.
+                if ((effects & (1 << program.CastIndex)) == 0)
+                    SendIncarnatorText(player, program, effects);
+                return Refused(player, PlayerActionKind.ItemUseOn, item.LowId, item, ActionRefusal.Requirements,
+                    "incarnator requirements", target.Identity);
+            }
+
+            int instance = item.InstanceId;
+            var session = player.Session;
+            bool Current() => RevalidatePlayer(player, session) == null && RevalidateSlot(player, slot, item, instance) == null
+                && spawns.IsIncarnator(player, target, program) && Conditions() == effects;
+
+            var pending = new PendingItemUse(player, "incarnator",
+                () => RevalidateSlot(player, slot, item, instance),
+                () => Current() && spawns.TryIncarnate(player, slot, item, target, program, effects, Current),
+                lockTarget: locked => item.Locked = locked, ResolveDelayCentiseconds(item))
+            {
+                Kind = PlayerActionKind.ItemUseOn, AbilityId = item.LowId, Item = item,
+                Target = target.Identity, Request = ModuleHooks.RequestNow
+            };
+            ItemUseStart result = Enqueue(pending);
+            if (result != ItemUseStart.Rejected)
+                player.BreakSneak();
+            return result;
+        }
+
+        static void SendIncarnatorText(Player player, IncarnatorProgram program, int mask)
+        {
+            for (int i = 0; i < program.Rows.Count; i++)
+                if ((mask & (1 << i)) != 0 && program.Rows[i].Is(FunctionType.SystemText))
+                    ItemUseFunctions.SystemText(player, program.Rows[i]);
         }
 
         ItemUseStart BeginSelectedSummon(Player player, Identity slot, Item item, SelectedSummonProgram program)
