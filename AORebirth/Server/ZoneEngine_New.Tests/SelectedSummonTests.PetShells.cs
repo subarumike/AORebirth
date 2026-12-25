@@ -17,6 +17,8 @@ using ZoneEngine_New.Core.Teams;
 public sealed partial class SelectedSummonTests
 {
     [TestMethod]
+    [DataRow(223323, "WIBA", 276068, 0)]
+    [DataRow(223323, "WIBA", 276068, 2)]
     [DataRow(275815, "RMM6", 276061, 0)]
     [DataRow(275815, "RMM6", 276061, 2)]
     public void PetShellOnlyReturnsBattlestationShellWhenEligible(int nano, string hash, int secondaryId, int fieldType)
@@ -28,6 +30,19 @@ public sealed partial class SelectedSummonTests
         Assert.AreSame(player, Npcs(field, hash).Single().PetOwner);
         var inventory = player.Inventory.Inventory.Content.Values;
         Assert.AreEqual(fieldType == 2 ? 1 : 0, inventory.Count(i => i.Definition.Id == secondaryId && i.Quality == 220));
+    }
+
+    [TestMethod]
+    public void PredatorM30CreatesTheLevel150Shell()
+    {
+        using var world = new World();
+        var (_, player, location) = CastPetShell(world, 301855, Profession.Engineer);
+        Assert.IsTrue(player.Inventory.TryGetUseItem(location, out var shell));
+        Assert.AreEqual(301857, shell.Definition.Id);
+        Assert.AreEqual(150, shell.Quality);
+        var summon = shell.SpellList[AORebirth.Enums.EventType.OnUse].Single(s => s.Is(FunctionType.SummonPet));
+        Assert.IsTrue(summon.TryReadString(0, out string hash));
+        Assert.AreEqual("PRM0", hash);
     }
 
     [TestMethod]
