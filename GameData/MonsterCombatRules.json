@@ -308,6 +308,12 @@
       "NoMove"
     ]
   },
+  "THBA": {
+    "HealthRegeneration": {
+      "Idle": { "Enabled": true, "HealthPerTick": 63333, "IntervalSeconds": 2 },
+      "InCombat": { "Enabled": true, "HealthPerTick": 10000, "IntervalSeconds": 2 }
+    }
+  },
   "TRWK": {
     "Features": [
       "NoMove"
