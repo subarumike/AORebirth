@@ -203,6 +203,9 @@ namespace ZoneEngine_New.Core.GameData
             return false;
         }
 
+        public bool TryResolveIncarnatorTemplate(string hash, int level, out MobTemplate template)
+            => _npcTemplates.TryResolveIncarnator(hash, level, out template);
+
         public Dictionary<int, int> ComposeNpcStats(MobTemplate template, int? level)
         {
             ArgumentNullException.ThrowIfNull(template);

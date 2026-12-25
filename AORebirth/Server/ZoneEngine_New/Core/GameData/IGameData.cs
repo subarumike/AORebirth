@@ -94,6 +94,9 @@ namespace ZoneEngine_New.Core.GameData
         bool TryResolveMobTemplate(string hash, int? level, out MobTemplate template)
             => TryGetMobTemplate(hash, out template);
 
+        bool TryResolveIncarnatorTemplate(string hash, int level, out MobTemplate template)
+            => TryResolveMobTemplate(hash, level, out template);
+
         MobTemplate RequireMobTemplate(string hash);
 
         Dictionary<int, int> ComposeNpcStats(MobTemplate template, int? level)

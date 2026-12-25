@@ -136,8 +136,18 @@ public sealed partial class AretePhaseThreeTests
             j.Authored("4368", MissionLifecycleState.Active);
             Assert.AreEqual(1, j.Held(150922));
             Assert.AreEqual(quality, db.Inventory().Single(item => item.LowId == 150923).Quality);
+            j.Player.Stats.Set(CharacterStat.ElectricalEngineering, 4, StatDetail.Base, dirty: true);
+            j.Combine(156020, 150923);
+            j.Authored("4368", MissionLifecycleState.Active);
+            Assert.AreEqual(1, j.Held(150923));
+            j.Player.Stats.Set(CharacterStat.ElectricalEngineering, 5, StatDetail.Base, dirty: true);
             j.Combine(156020, 150923);
             j.Authored("4369", MissionLifecycleState.Active);
+            j.Player.Stats.Set(CharacterStat.ElectricalEngineering, 4, StatDetail.Base, dirty: true);
+            j.Combine(156024, 156022);
+            j.Authored("4369", MissionLifecycleState.Active);
+            Assert.AreEqual(1, j.Held(156022));
+            j.Player.Stats.Set(CharacterStat.ElectricalEngineering, 5, StatDetail.Base, dirty: true);
             j.Combine(156024, 156022);
             j.Authored("436A", MissionLifecycleState.Active);
             Assert.AreEqual(1, j.Held(156026));

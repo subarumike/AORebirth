@@ -288,6 +288,26 @@ namespace ZoneEngine_New.Core.Inventory
                 }
             }
 
+            // A confirmed single-use package has no separate DestroyItem row.
+            // Commit its one permanent reward and consumed charge as an exchange.
+            if (Can(CanFlags.ConfirmUse | CanFlags.Consume)
+                && Definition.SpellList.TryGetValue(EventType.OnUse, out var rows)
+                && rows is [var reward] && reward.Is(FunctionType.SpawnItem)
+                && reward.Target == (int)ItemTarget.Wearer && reward.TickCount == 1
+                && reward.TickInterval == 0 && reward.Requirements.Count == 0
+                && ItemUseFunctions.TryReadInventoryExchangeReward(reward, out var hash, out var quality, requiredLifetime: -1))
+            {
+                if (player.Playfield == null || StackCount != 1 || target != null && !ReferenceEquals(target, player))
+                    return false;
+                var results = new List<Item>(1);
+                player.Playfield.GetRequiredService<HashItemMinter>().MintHighestUpToSpawns(hash, quality, ItemSource.Other, results);
+                if (results.Count != 1 || !player.Playfield.GetRequiredService<InventoryActionService>()
+                    .TryExchangeUsedItem(player, slotIdentity, this, results[0]))
+                    return false;
+                AnnounceUsed(player, slotIdentity, player);
+                return true;
+            }
+
             // The user is the source: Fightingtarget functions resolve through it and damage is credited to it.
             if (!Definition.ExecuteOnUseSpells(
                     target ?? player,

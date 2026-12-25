@@ -190,7 +190,7 @@ public sealed class ShadowlandsVendorAmmoTests
         CollectionAssert.AreEquivalent(AmmunitionPrices.Keys.Select(id => (id, id, 1)).ToArray(), stock);
     }
 
-    sealed class MerchantWorld : IDisposable, ITradePersistence, IItemInstanceIdAllocator
+    internal sealed class MerchantWorld : IDisposable, ITradePersistence, IItemInstanceIdAllocator
     {
         readonly PlayfieldTransferTests.Fixture _fixture = new();
         readonly GameDataStore _data = RequirementMaskTests.Data;

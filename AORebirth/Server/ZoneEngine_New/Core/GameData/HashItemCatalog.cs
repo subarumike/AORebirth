@@ -86,6 +86,7 @@ namespace ZoneEngine_New.Core.GameData
                 if (corpseLoot != null && (pair.Value.Children is { Length: > 0 } || pair.Value.SpawnAll
                     || pair.Value.EquipmentLoot != null || pair.Value.EquipmentLootOnly
                     || pair.Value.Templates is not { Length: > 0 } || Array.Exists(pair.Value.Templates, id => id <= 0)
+                    || corpseLoot.UseTemplateQuality && (pair.Value.Templates.Length != 1 || corpseLoot.RollQualityWithinRange)
                     || corpseLoot.AcceptanceBasisPoints is < 0 or > HashInstance.FullAcceptanceBasisPoints))
                     throw new FormatException("Invalid corpse loot family: " + hash);
 
@@ -122,6 +123,7 @@ namespace ZoneEngine_New.Core.GameData
                 var family = new HashInstance(hash, ids.ToArray())
                 {
                     CorpseAcceptanceBasisPoints = corpseLoot?.AcceptanceBasisPoints ?? HashInstance.FullAcceptanceBasisPoints,
+                    UseTemplateQualityForCorpse = corpseLoot?.UseTemplateQuality ?? false,
                     RollCorpseQualityWithinRange = corpseLoot?.RollQualityWithinRange ?? false
                 };
                 (pair.Value.EquipmentLootOnly ? equipmentOnly : instances).Add(hash, family);
@@ -607,6 +609,8 @@ namespace ZoneEngine_New.Core.GameData
         sealed class CorpseLootSettings
         {
             public int AcceptanceBasisPoints { get; set; } = HashInstance.FullAcceptanceBasisPoints;
+
+            public bool UseTemplateQuality { get; set; }
 
             public bool RollQualityWithinRange { get; set; }
         }

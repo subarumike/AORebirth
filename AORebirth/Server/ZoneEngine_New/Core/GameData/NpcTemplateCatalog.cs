@@ -139,7 +139,23 @@ namespace ZoneEngine_New.Core.GameData
                 if (bands.Any(band => band == null || band.Meshes?.Any(mesh => mesh == null) == true))
                     throw new JsonException("Invalid level band or mesh in NPC template " + hash);
                 foreach (NpcLevelBand band in bands)
+                {
                     ValidateDistinctLoot(hash, band);
+                    if (band.IncarnatorStatOverrides is not { } overrides)
+                        continue;
+                    // One unambiguous donor for equipment, loot and non-scaling appearance.
+                    if (bands.Length != 1 || overrides.Count == 0 || band.Stats == null)
+                        throw new JsonException($"Invalid Incarnator base for {hash}.");
+                    foreach (var (level, values) in overrides)
+                    {
+                        if (level <= 0 || values == null || values.Count == 0
+                            || values.Keys.Any(key => !band.Stats.ContainsKey(key)
+                                || key is (int)CharacterStat.Level or (int)CharacterStat.MonsterData)
+                            || level != band.Level && (!values.TryGetValue((int)CharacterStat.MaxHealth, out int hp)
+                                || hp <= 0 || values.GetValueOrDefault((int)CharacterStat.Health) != hp))
+                            throw new JsonException($"Invalid Incarnator stats for {hash} at {level}.");
+                    }
+                }
                 Array.Sort(bands, static (left, right) => left.Level.CompareTo(right.Level));
                 leaves[hash] = new NpcLeaf(hash, bands);
             }
@@ -479,7 +495,26 @@ namespace ZoneEngine_New.Core.GameData
             return found;
         }
 
+        internal bool TryResolveIncarnator(string hash, int level, out MobTemplate template)
+        {
+            template = null!;
+            if (level <= 0 || !TryGetLeaf(hash, out var leaf))
+                return false;
+
+            // An exact crystal variant must never extend a world spawn's range or
+            // contribute an interpolation endpoint to any other requested level.
+            var variants = leaf.Bands[0].IncarnatorStatOverrides;
+            if (variants != null && variants.TryGetValue(level, out var stats))
+                template = Materialize(leaf, level, stats);
+            else
+                template = Materialize(leaf, level);
+            return true;
+        }
+
         internal MobTemplate Materialize(NpcLeaf leaf, int? desiredLevel)
+            => Materialize(leaf, desiredLevel, null);
+
+        MobTemplate Materialize(NpcLeaf leaf, int? desiredLevel, Dictionary<int, int>? overrides)
         {
             ArgumentNullException.ThrowIfNull(leaf);
 
@@ -506,6 +541,12 @@ namespace ZoneEngine_New.Core.GameData
             if (nearest.CharacterFlags.HasValue)
                 stats[(int)CharacterStat.Flags] = nearest.CharacterFlags.Value;
 
+            if (overrides != null)
+            {
+                min = max = level = desiredLevel!.Value;
+                foreach (var (stat, value) in overrides)
+                    stats[stat] = value;
+            }
             stats[(int)CharacterStat.Level] = level;
             bool isFallback = string.Equals(leaf.Hash, MobTemplate.FallbackHash, StringComparison.Ordinal);
             MonsterCombatRules? rules = CombatRules?.Invoke(leaf.Hash);
@@ -773,6 +814,8 @@ namespace ZoneEngine_New.Core.GameData
         public string Name { get; set; } = string.Empty;
 
         public Dictionary<int, int> Stats { get; set; } = new();
+
+        public Dictionary<int, Dictionary<int, int>>? IncarnatorStatOverrides { get; set; }
 
         public int? CharacterFlags { get; set; }
 
