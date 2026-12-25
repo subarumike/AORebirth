@@ -311,6 +311,7 @@ public sealed partial class SelectedSummonTests
             field = Fixture.World(identity, _catalog, _items, resourceId: resource, authoredData: Data,
                 configure: services => services.AddSingleton<IInventoryRepository>(_inventory).AddSingleton<IItemBuilder>(_items)
                     .AddSingleton(_catalog).AddSingleton(Fixture.Flush)
+                    .AddSingleton(new HashItemMinter(Data, _catalog, _items))
                     .AddSingleton(Actions).AddSingleton(_moves)
                     .AddSingleton(_ => new ItemUseService(field, _logger, _moves, _inventory, _items)),
                 clock: _clock);
