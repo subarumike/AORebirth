@@ -449,7 +449,7 @@ def validate_patch_source_projections(selection, reconciliation):
         raise ValueError("Complete public GameData projection delta differs from reconciled authority snapshots")
 
 
-def read_patch_selection(path, expected):
+def read_patch_selection(path, expected, *, schema=False):
     raw = Path(path).read_bytes()
     if not patch_hash(expected, 64) or digest(raw) != expected:
         raise ValueError("Approved patch selection SHA-256 differs")
@@ -461,7 +461,15 @@ def read_patch_selection(path, expected):
               "TARGET_PUBLIC_SHA": 40, "TARGET_PUBLIC_TREE": 40, "TARGET_LINUX_SHA": 40,
               "TARGET_CONTENT_DUMP_SHA": 40, "TARGET_GAMEDATA_MANIFEST": 64}
     patch_class = value.get("PATCH_CLASS")
-    if (value.get("FORMAT_VERSION") != 1 or patch_class not in ("RUNTIME_PATCH", "RUNTIME_CONTENT_PATCH")
+    if schema:
+        if (value.get("FORMAT_VERSION") != 1 or patch_class != "SCHEMA_PATCH"
+                or any(not patch_hash(value.get(key), length) for key, length in hashes.items())
+                or value.get("EXISTING_BUILDER_SCOPE") != "DATABASE_MIGRATION"
+                or value.get("SCHEMA_COMPATIBILITY_AND_ROLLBACK_REQUIRED") is not True
+                or value["TARGET_PUBLIC_SHA"] != value["TARGET_CONTENT_DUMP_SHA"]
+                or value["INSTALLED_PUBLIC_SHA"] == value["TARGET_PUBLIC_SHA"]):
+            raise ValueError("A governed migration selection with recovery required is mandatory")
+    elif (value.get("FORMAT_VERSION") != 1 or patch_class not in ("RUNTIME_PATCH", "RUNTIME_CONTENT_PATCH")
             or any(not patch_hash(value.get(key), length) for key, length in hashes.items())
             or value.get("EXISTING_BUILDER_SCOPE") != "ZONE_ONLY"
             or value.get("IMPACTED_ENGINES") != ["zoneengine"] or value.get("REUSED_ENGINES") != PATCH_REUSED_ENGINES
@@ -485,20 +493,64 @@ def read_patch_selection(path, expected):
     for name, row in closure.items():
         if (not isinstance(row, dict) or set(row) != {"BEFORE_INPUTS_SHA256", "AFTER_INPUTS_SHA256", "CHANGED_INPUTS"}
                 or not patch_hash(row["BEFORE_INPUTS_SHA256"], 64) or not patch_hash(row["AFTER_INPUTS_SHA256"], 64)
-                or not isinstance(row["CHANGED_INPUTS"], list) or bool(row["CHANGED_INPUTS"]) != (name == "zoneengine")
+                or not isinstance(row["CHANGED_INPUTS"], list) or (not schema and bool(row["CHANGED_INPUTS"]) != (name == "zoneengine"))
                 or (row["BEFORE_INPUTS_SHA256"] != row["AFTER_INPUTS_SHA256"]) != bool(row["CHANGED_INPUTS"])):
             raise ValueError("Incomplete or non-Zone patch dependency closure")
     changes = value.get("SOURCE_CHANGES")
     if (not isinstance(changes, list) or not changes or any(
             not isinstance(row, dict) or set(row) != {"PATH", "BEFORE", "AFTER"}
-            or str(relative(row["PATH"])).casefold().startswith(PATCH_FORBIDDEN_SOURCE)
+            or str(relative(row["PATH"])).casefold().startswith(PATCH_FORBIDDEN_SOURCE[:2] if schema else PATCH_FORBIDDEN_SOURCE)
             for row in changes)):
         raise ValueError("Patch includes unauthorized GameData or schema source changes")
-    if patch_class != "RUNTIME_CONTENT_PATCH" and any(
+    if schema:
+        impacted = sorted(name for name in closure if closure[name].get("CHANGED_INPUTS"))
+        if (value.get("IMPACTED_ENGINES") != impacted
+                or value.get("REUSED_ENGINES") != sorted(set(closure) - set(impacted))):
+            raise ValueError("Migration dependency closure differs from the engine split")
+        directory = "AORebirth/Libraries/Source/AORebirth.Database/Migrations/"
+        migrations = [row for row in changes if row["PATH"].casefold().startswith(directory.casefold())]
+        if (not migrations or migrations != value.get("REQUIRED_MIGRATIONS")
+                or len({row["PATH"] for row in migrations}) != len(migrations)
+                or any(not re.fullmatch(re.escape(directory) + r"[0-9]{8}_[a-z0-9_]+\.sql", row["PATH"])
+                       or row["BEFORE"] is not None or not isinstance(row["AFTER"], list)
+                       or len(row["AFTER"]) != 3 or row["AFTER"][:2] != ["100644", "blob"]
+                       or not patch_hash(row["AFTER"][2], 40) for row in migrations)):
+            raise ValueError("Selection requires exactly the new regular migration blobs")
+    if not schema and patch_class != "RUNTIME_CONTENT_PATCH" and any(
             row["PATH"].casefold().startswith(PUBLIC_CONTENT_PREFIX.casefold()) for row in changes):
         raise ValueError("Patch includes unauthorized GameData or schema source changes for its classification")
     patch_source_projections(changes)
     return value
+
+
+def select_automated_migration(root, path, expected, receipt):
+    """Bind a planner selection to actual feature evidence without permitting Zone-only reuse."""
+    selection = read_patch_selection(path, expected, schema=True)
+    source = selection["TARGET_PUBLIC_SHA"]
+    validation = read_json(receipt)
+    if (validation.get("VALIDATION_RESULT") != "PASS" or validation.get("EXIT_CODE") != 0
+            or validation.get("BUILD_PURPOSE") != "FEATURE_VALIDATION"
+            or validation.get("FEATURE_SOURCE", {}).get("HEAD") != source
+            or validation.get("SELECTED_GAMEDATA_MANIFEST") != selection["TARGET_GAMEDATA_MANIFEST"]):
+        raise ValueError("Migration selection differs from measured Windows validation")
+    base = selection["INSTALLED_PUBLIC_SHA"]
+    public_ancestor(root, base, source)
+    authority = git(root, "--no-replace-objects", "rev-parse", "refs/remotes/origin/master^{commit}").decode().strip()
+    public_ancestor(root, source, authority)
+    if git(root, "--no-replace-objects", "rev-parse", source + "^{tree}").decode().strip() != selection["TARGET_PUBLIC_TREE"]:
+        raise ValueError("Migration source tree differs")
+    records = git(root, "--no-replace-objects", "diff", "--raw", "--no-abbrev", "--no-renames", "-z",
+                  base, source, "--").decode().split("\0")[:-1]
+    changes = []
+    for details, filename in zip(records[::2], records[1::2], strict=True):
+        left, right, old, new, status = details[1:].split()
+        if status not in ("A", "M", "D") or {left, right} - {"000000", "100644", "100755"}:
+            raise ValueError("Unsupported migration source operation")
+        changes.append(dict(PATH=filename, BEFORE=None if status == "A" else [left, "blob", old],
+                            AFTER=None if status == "D" else [right, "blob", new]))
+    if changes != selection["SOURCE_CHANGES"]:
+        raise ValueError("Complete migration source delta differs")
+    return selection
 
 
 def private_patch_tip(checkout, ref):
@@ -4201,7 +4253,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-tool")
     parser.add_argument("--runtime-request", type=Path)
-    parser.add_argument("mode", choices=("select-projection", "build-projection", "activate-projection", "restore-projection", "prepare-build", "reconcile-content", "run-build", "reuse-data-only",
+    parser.add_argument("mode", choices=("select-migration", "select-projection", "build-projection", "activate-projection", "restore-projection", "prepare-build", "reconcile-content", "run-build", "reuse-data-only",
         "run-feature-validation", "verify-build-token", "verify-startup-attempt", "record-startup", "accept-windows"))
     parser.add_argument("--repository-root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--profile", type=Path)
@@ -4234,6 +4286,18 @@ def main(argv=None):
     args, child = parser.parse_known_args(argv)
     try:
         root = args.repository_root.resolve(strict=True)
+        if args.mode == "select-migration":
+            allowed = {"mode", "repository_root", "patch_selection", "approved_patch_selection_sha256", "windows_receipt"}
+            if child or any(k not in allowed and v for k, v in vars(args).items()) or not all(
+                    (args.patch_selection, args.approved_patch_selection_sha256, args.windows_receipt)):
+                raise ValueError("Supply only the planner selection, its digest and automated Windows receipt")
+            selected = select_automated_migration(root, args.patch_selection, args.approved_patch_selection_sha256,
+                                                 Path(args.windows_receipt))
+            print("DATABASE_MIGRATION_SELECTION=" + args.approved_patch_selection_sha256)
+            print("AFFECTED_ENGINES=" + ",".join(selected["IMPACTED_ENGINES"]))
+            print("SCHEMA_COMPATIBILITY_AND_ROLLBACK_REQUIRED=YES")
+            print("DEPLOYABLE=NO")
+            return 0
         if args.mode in ("select-projection", "build-projection", "activate-projection", "restore-projection"):
             building = args.mode in ("select-projection", "build-projection")
             allowed = {"mode", "repository_root", "approved_plan_sha256"} | (

@@ -2430,6 +2430,26 @@ class PatchSourceSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Complete public GameData projection delta differs"):
             gate.validate_patch_source_projections(changed, summary)
 
+    def test_automated_schema_selection_is_not_zone_only_build_authority(self):
+        row = {"PATH": "AORebirth/Libraries/Source/AORebirth.Database/Migrations/20260101_example.sql",
+               "BEFORE": None, "AFTER": ["100644", "blob", "a" * 40]}
+        self.selection.update(PATCH_CLASS="SCHEMA_PATCH", TARGET_CONTENT_DUMP_SHA=self.selected,
+                              EXISTING_BUILDER_SCOPE="DATABASE_MIGRATION", REQUIRED_MIGRATIONS=[row],
+                              SCHEMA_COMPATIBILITY_AND_ROLLBACK_REQUIRED=True)
+        self.selection["SOURCE_CHANGES"].append(row)
+        approved = self.store_selection()
+        self.assertEqual(gate.read_patch_selection(self.path, approved, schema=True), self.selection)
+        with self.assertRaises(ValueError):
+            gate.read_patch_selection(self.path, approved)
+        for change in ({"REQUIRED_MIGRATIONS": []}, {"REUSED_ENGINES": []},
+                       {"SCHEMA_COMPATIBILITY_AND_ROLLBACK_REQUIRED": False}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                with mock.patch.dict(self.selection, change):
+                    gate.read_patch_selection(self.path, self.store_selection(), schema=True)
+        row["BEFORE"] = ["100644", "blob", "b" * 40]
+        with self.assertRaises(ValueError):
+            gate.read_patch_selection(self.path, self.store_selection(), schema=True)
+
     def test_combined_patch_rejects_non_runtime_paths_and_invalid_projection_identities(self):
         self.selection.update(PATCH_CLASS="RUNTIME_CONTENT_PATCH", TARGET_CONTENT_DUMP_SHA="9" * 40,
                               TARGET_GAMEDATA_MANIFEST="8" * 64)
