@@ -742,6 +742,20 @@ namespace ZoneEngine_New.Core.Inventory
                 && TryExecuteInventoryExchange(spells, target, source, criteria) is { } exchanged)
                 return exchanged;
 
+            // A spent pet shell must actually summon its pet or start the timed build.
+            // The auxiliary Set row or a returned shell cannot make a rejected summon succeed.
+            ItemSpell? required = null;
+            if (eventType == EventType.OnUse && criteria.Subject is { } shell
+                && ReferenceEquals(shell.Definition, this) && source is Player owner
+                && shell.Can(CanFlags.Consume)
+                && Actions.Exists(a => a.ActionType == (int)ActionType.ToUse
+                    && a.Requirements.Exists(row => row.Operator == (int)Operator.TestNumPets)))
+            {
+                required = spells.Find(row => row.Is(FunctionType.SummonPet) || row.Is(FunctionType.CastNano));
+                if (required != null && !shell.CanBeginUse(owner, target, criteria.SubjectSlot))
+                    return false;
+            }
+
             bool executed = false;
             // An item used on a target is used up before anything it pays out: a reward or teleport that ran first could
             // otherwise land while the DestroyItem after it found the item gone or moved, keeping both. The caller has
@@ -783,8 +797,11 @@ namespace ZoneEngine_New.Core.Inventory
                     }
                     continue;
                 }
-                executed |= ExecuteSpell(target, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
+                bool applied = ExecuteSpell(target, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
                     weaponHit: eventType == EventType.OnHit, effectUtc: effectUtc);
+                if (!applied && ReferenceEquals(required, spell))
+                    return false;
+                executed |= applied;
             }
 
             return executed;
