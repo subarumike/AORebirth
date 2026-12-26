@@ -11,7 +11,7 @@ namespace AORebirth.Database.Domain.Characters
 
     public sealed partial class MySqlCharacterPersistenceDao
     {
-        internal const string ItemColumns = "InstanceId,ContainerType,ContainerInstance,ContainerPlacement,ItemType,LowId,HighId,Quality,StackCount,Source";
+        internal const string ItemColumns = "InstanceId,ContainerType,ContainerInstance,ContainerPlacement,ItemType,LowId,HighId,Quality,StackCount,Source,ExpiresAtUtcTicks";
 
         public IList<PersistedItemData> LoadCarriedItems(int characterId)
         {
@@ -21,11 +21,26 @@ namespace AORebirth.Database.Domain.Characters
             {
                 QueryWithin(connection, transaction, "SELECT Id FROM characters WHERE Id=@Id FOR UPDATE",
                     row => row.GetInt32(0), "@Id", characterId);
-                return QueryWithin(connection, transaction,
+                var carried = QueryWithin(connection, transaction,
                     "SELECT " + ItemColumns + " FROM item_instances WHERE ContainerInstance=@Id AND ContainerType IN ("
                 + (int)IdentityType.Inventory + "," + (int)IdentityType.WeaponPage + "," + (int)IdentityType.ArmorPage + ","
                 + (int)IdentityType.ImplantPage + "," + (int)IdentityType.SocialPage + "," + (int)IdentityType.OverflowWindow + ")",
                     ReadItem, "@Id", characterId);
+
+                // Retire offline expirations before publishing equipment or making a unique slot reusable.
+                long now = DateTime.UtcNow.Ticks;
+                for (int index = carried.Count - 1; index >= 0; index--)
+                {
+                    var row = carried[index];
+                    if (!row.ExpiresAtUtcTicks.HasValue || row.ExpiresAtUtcTicks.Value > now) continue;
+                    if (Execute(connection, transaction, "UPDATE item_instances SET ContainerType=@None,ContainerPlacement=InstanceId "
+                        + "WHERE InstanceId=@Item AND ContainerInstance=@Owner AND ContainerType=@Type AND ExpiresAtUtcTicks<=@Now",
+                        "@None", (int)IdentityType.None, "@Item", row.InstanceId, "@Owner", characterId,
+                        "@Type", row.ContainerType, "@Now", now) != 1)
+                        throw new InvalidOperationException("Expired inventory item changed during character load.");
+                    carried.RemoveAt(index);
+                }
+                return carried;
             });
         }
 
@@ -65,7 +80,8 @@ namespace AORebirth.Database.Domain.Characters
         {
             return new PersistedItemData { InstanceId = r.GetInt32(0), ContainerType = r.GetInt32(1),
                 ContainerInstance = r.GetInt32(2), ContainerPlacement = r.GetInt32(3), ItemType = r.GetInt32(4),
-                LowId = r.GetInt32(5), HighId = r.GetInt32(6), Quality = r.GetInt32(7), StackCount = r.GetInt32(8), Source = r.GetInt32(9) };
+                LowId = r.GetInt32(5), HighId = r.GetInt32(6), Quality = r.GetInt32(7), StackCount = r.GetInt32(8), Source = r.GetInt32(9),
+                ExpiresAtUtcTicks = r.IsDBNull(10) ? (long?)null : r.GetInt64(10) };
         }
 
         public int LeaseItemInstanceIds(int count)
@@ -109,9 +125,10 @@ namespace AORebirth.Database.Domain.Characters
         internal static void WriteItem(IDbConnection c, IDbTransaction t, PersistedItemData v)
         {
             if (v.InstanceId <= 0) throw new ArgumentOutOfRangeException(nameof(v), "Insert requires a pre-allocated InstanceId.");
-            Execute(c, t, "INSERT INTO item_instances (" + ItemColumns + ") VALUES (@Id,@Type,@Owner,@Slot,@ItemType,@Low,@High,@Quality,@Count,@Source)",
+            Execute(c, t, "INSERT INTO item_instances (" + ItemColumns + ") VALUES (@Id,@Type,@Owner,@Slot,@ItemType,@Low,@High,@Quality,@Count,@Source,@Expiry)",
                 "@Id", v.InstanceId, "@Type", v.ContainerType, "@Owner", v.ContainerInstance, "@Slot", v.ContainerPlacement,
-                "@ItemType", v.ItemType, "@Low", v.LowId, "@High", v.HighId, "@Quality", v.Quality, "@Count", v.StackCount, "@Source", (byte)v.Source);
+                "@ItemType", v.ItemType, "@Low", v.LowId, "@High", v.HighId, "@Quality", v.Quality, "@Count", v.StackCount, "@Source", (byte)v.Source,
+                "@Expiry", (object)v.ExpiresAtUtcTicks ?? DBNull.Value);
         }
 
         private static void WriteItemLocation(IDbConnection c, IDbTransaction t, ItemLocationData v, int placement)

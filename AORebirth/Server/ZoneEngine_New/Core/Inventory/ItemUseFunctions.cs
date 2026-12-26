@@ -846,6 +846,8 @@ namespace ZoneEngine_New.Core.Inventory
                 if (!player.Inventory.TryPlaceTemporary(item, DateTime.UtcNow.AddSeconds(lifetime)))
                     return false;
                 page = player.Inventory.Inventory;
+                if (item.IsTimedArmor)
+                    player.Playfield!.GetService<InventoryFlushService>()?.NotifyDirty(player);
                 player.InvalidateOwnedItemCache();
             }
             else

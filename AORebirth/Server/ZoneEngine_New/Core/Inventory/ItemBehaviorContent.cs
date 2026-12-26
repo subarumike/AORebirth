@@ -36,6 +36,7 @@ public sealed class ItemBehaviorContent
     public TradableLootEndpointRepair[] TradableLootEndpointRepairs { get; set; } = [];
     public int[] NcuExemptServiceNanos { get; set; } = [];
     public ServiceDurationText[] ServiceDurationMessages { get; set; } = [];
+    public PetShellProgram[] PetShellPrograms { get; set; } = [];
     public string[] Provenance { get; set; } = [];
 
     public static ItemBehaviorContent Load(string? gameDataRoot = null)
@@ -269,3 +270,61 @@ public sealed class NanoStackingOverrideContent
 }
 
 public sealed record ServiceDurationText(int TemplateId, int NanoId, string ExpectedText, string Text);
+
+/// <summary>Recover a missing pair of native build programs from an equivalent pair and the source shell.</summary>
+public sealed record PetShellProgram(int SourceShell, int ReturnedShell, string PetHash, string ReturnHash,
+    int BuildNano, string BuildName, int BuildDonor, int RestrictionNano, string RestrictionName, int RestrictionDonor)
+{
+    internal void Bind(Dictionary<int, ItemTemplate> templates)
+    {
+        if (!templates.TryGetValue(SourceShell, out var shell) || shell.IsNanoProgram
+            || !templates.TryGetValue(ReturnedShell, out var returned) || returned.IsNanoProgram
+            || !returned.SpellList.TryGetValue(EventType.OnUse, out var use)
+            || !Casts(use, BuildNano) || !Casts(use, RestrictionNano)
+            || !shell.SpellList.TryGetValue(EventType.OnUse, out var effects)
+            || effects.Where(row => row.Is(FunctionType.SummonPet)).ToArray() is not [var pet]
+            || !pet.TryReadString(0, out var hash) || hash != PetHash
+            || !pet.TryReadInt(1, out var level) || level != returned.Quality
+            || effects.Where(row => row.Is(FunctionType.SpawnItem)).ToArray() is not [var grant]
+            || !grant.TryReadString(0, out var reward) || reward != ReturnHash
+            || !grant.TryReadInt(1, out var quality) || quality != returned.Quality
+            || !grant.TryReadInt(3, out var lifetime) || lifetime <= 0
+            || !templates.TryGetValue(BuildDonor, out var build) || !build.IsNanoProgram
+            || build.SpellList.Count != 1 || !build.SpellList.TryGetValue(EventType.OnTerminate, out var end)
+            || end is not [var summon, var restore] || !summon.Is(FunctionType.SummonPet)
+            || !restore.Is(FunctionType.SpawnItem)
+            || !templates.TryGetValue(RestrictionDonor, out var restriction) || !restriction.IsNanoProgram
+            || restriction.SpellList.Count != 1 || !restriction.SpellList.TryGetValue(EventType.OnUse, out var start)
+            || start is not [var action] || !action.Is(FunctionType.RestrictAction)
+            || !action.TryReadInt(0, out var mask) || mask != ZoneEngine_New.Core.Entities.Character.RestrictMovementBit
+            || BuildNano <= 0 || RestrictionNano <= 0 || BuildNano == RestrictionNano
+            || templates.ContainsKey(BuildNano) || templates.ContainsKey(RestrictionNano)
+            || string.IsNullOrWhiteSpace(BuildName) || string.IsNullOrWhiteSpace(RestrictionName))
+            throw new InvalidDataException($"Invalid pet shell program or conflicting native nano for {ReturnedShell}.");
+
+        var count = shell.Actions.Where(a => a.ActionType == (int)ActionType.ToUse)
+            .SelectMany(a => a.Requirements).Where(row => row.Operator == (int)Operator.TestNumPets).ToArray();
+        if (count is not [var slot] || !returned.Actions.Where(a => a.ActionType == (int)ActionType.ToUse)
+            .SelectMany(a => a.Requirements).Any(r => r.Operator == slot.Operator && r.Value == slot.Value))
+            throw new InvalidDataException($"Mismatched pet slots for shell {ReturnedShell}.");
+
+        var spawn = pet.Copy();
+        spawn.Requirements = [slot.Copy()];
+        var replacement = grant.Copy();
+        // The original shell checks the playfield. The child runs after the timed build.
+        replacement.Requirements.Clear();
+        templates.Add(BuildNano, Program(build, BuildNano, BuildName, EventType.OnTerminate, [spawn, replacement]));
+        templates.Add(RestrictionNano, Program(restriction, RestrictionNano, RestrictionName, EventType.OnUse, [action.Copy()]));
+    }
+
+    static bool Casts(List<ItemSpell> rows, int id)
+        => rows.Count(row => row.Is(FunctionType.CastNano) && row.TryReadInt(0, out var child) && child == id) == 1;
+
+    static ItemTemplate Program(ItemTemplate donor, int id, string name, EventType when, List<ItemSpell> effects)
+        => new()
+        {
+            Id = id, Name = name, IsNanoProgram = true, ItemType = donor.ItemType, DynelType = donor.DynelType,
+            Quality = donor.Quality, Flags = donor.Flags, Stats = new(donor.Stats),
+            SpellList = new() { [when] = effects }
+        };
+}

@@ -115,6 +115,16 @@ namespace ZoneEngine_New.Core.Inventory
                 if (!items.TryFromInstanceRecord(row, out Item item))
                     continue;
 
+                if (item.InventoryExpiryUtc is DateTime expires)
+                {
+                    if (expires <= DateTime.UtcNow)
+                    {
+                        MarkOrphaned(item, new Identity { Type = IdentityType.None, Instance = characterId });
+                        continue;
+                    }
+                    TrackExpiry(expires);
+                }
+
                 if ((IdentityType)row.ContainerType == IdentityType.OverflowWindow)
                 {
                     overflow.Add((item, row.ContainerPlacement));
@@ -318,9 +328,16 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             item.InventoryExpiryUtc = expiresAtUtc;
+            TrackExpiry(expiresAtUtc);
+            if (item.IsTimedArmor)
+                MarkDirty(item, Inventory, slot);
+            return true;
+        }
+
+        void TrackExpiry(DateTime expiresAtUtc)
+        {
             if (!_nextTemporaryExpiryUtc.HasValue || expiresAtUtc < _nextTemporaryExpiryUtc.Value)
                 _nextTemporaryExpiryUtc = expiresAtUtc;
-            return true;
         }
 
         internal void ExpireTemporaryItems(Player player, DateTime nowUtc)
@@ -329,18 +346,25 @@ namespace ZoneEngine_New.Core.Inventory
                 return;
 
             _nextTemporaryExpiryUtc = null;
-            foreach ((int slot, Item item) in Inventory.Content.ToArray())
+            ExpirePage(player, Inventory, nowUtc);
+            ExpirePage(player, Armor, nowUtc);
+        }
+
+        void ExpirePage(Player player, Container page, DateTime nowUtc)
+        {
+            foreach ((int slot, Item item) in page.Content.ToArray())
             {
                 if (item.InventoryExpiryUtc is not DateTime deadline)
                     continue;
-                if (deadline <= nowUtc && item.TakeFromStack(player, Inventory, slot, item.StackCount))
+                if (deadline <= nowUtc && item.TakeFromStack(player, page, slot, item.StackCount))
                 {
                     player.InvalidateOwnedItemCache();
-                    Item.SendDeleteItem(player, IdentityType.Inventory, slot);
+                    if (ReferenceEquals(page, Armor))
+                        InventoryMoveService.OnArmorExpired(player, item, slot);
+                    Item.SendDeleteItem(player, page.Identity.Type, slot);
                     continue;
                 }
-                if (!_nextTemporaryExpiryUtc.HasValue || deadline < _nextTemporaryExpiryUtc.Value)
-                    _nextTemporaryExpiryUtc = deadline;
+                TrackExpiry(deadline);
             }
         }
 
@@ -948,7 +972,7 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(page);
 
             // Dirty set is keyed by unique InstanceId. Skip unkeyed stubs.
-            if (item.InstanceId <= 0 || item.InventoryExpiryUtc.HasValue)
+            if (item.InstanceId <= 0 || item.InventoryExpiryUtc.HasValue && !item.IsTimedArmor)
                 return;
 
             var entry = new DirtyEntry(
@@ -1077,7 +1101,8 @@ namespace ZoneEngine_New.Core.Inventory
                             HighId = item.HighId,
                             Quality = item.Quality,
                             StackCount = item.StackCount,
-                            Source = item.Source
+                            Source = item.Source,
+                            ExpiresAtUtcTicks = item.InventoryExpiryUtc?.Ticks
                         });
                     newlyPersisted.Add(item);
                 }

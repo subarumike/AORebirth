@@ -145,6 +145,7 @@ namespace AORebirth.Interfaces.Persistence.Characters
         public int Quality { get; set; }
         public int StackCount { get; set; }
         public int Source { get; set; }
+        public long? ExpiresAtUtcTicks { get; set; }
     }
 
     public sealed class ItemLocationData

@@ -452,7 +452,8 @@ namespace ZoneEngine_New.Core.Inventory
             AORebirth.Interfaces.Persistence.Characters.WorldCorpseOpenClaim? worldCorpseOpen = null,
             Action? publishPreviouslyOpenedCorpse = null)
         {
-            if (changes.Any(change => change.Item.InventoryExpiryUtc.HasValue && !change.Retired))
+            if (changes.Any(change => change.Item.InventoryExpiryUtc.HasValue && !change.Retired
+                && (!change.Item.CanMoveTimedArmor(change.Container, player.Identity.Instance) || change.FinalCount != 1)))
                 return false;
             bool committed = false;
             player.InvalidateOwnedItemCache();
