@@ -1,4 +1,18 @@
 {
+  "PetShellPrograms": [
+    {
+      "SourceShell": 217994,
+      "ReturnedShell": 276068,
+      "PetHash": "WIBA",
+      "ReturnHash": "EGWD",
+      "BuildNano": 276069,
+      "BuildName": "Building Engineer Widowmaker Battle Drone",
+      "BuildDonor": 276063,
+      "RestrictionNano": 276070,
+      "RestrictionName": "Side effects of building Engineer Widowmaker Battle Drone",
+      "RestrictionDonor": 276062
+    }
+  ],
   "NcuExemptServiceNanos": [157490],
   "ServiceDurationMessages": [
     {
@@ -241,6 +255,7 @@
     }
   ],
   "Provenance": [
+    "Auno 276068, 276069 and 276070 document the Battlestation shell, 20s build with WIBA, EGWD and an empty attack slot, and 10s movement restriction. The matching Ravening program headers and effect metadata are inherited. Pet level and duration, shell quality and return lifetime come from 217994.",
     "Stationary Surgery Clinic Effect is a self-targeted Treatment service. It retains the canonical zone-bound lifetime and uses no player NCU.",
     "Merlin corpse loot historically paired two entries at the same QL. The longer-standing tradable template is the single intended endpoint for the exact mixed pair. Original NoDrop variants retain their own flags and identities.",
     "Permanent passage-item bindings preserved from the former InventoryActionService compiled bridge.",

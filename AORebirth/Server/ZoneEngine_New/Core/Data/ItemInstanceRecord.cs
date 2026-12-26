@@ -22,6 +22,8 @@ namespace ZoneEngine_New.Core.Data
 
         public int StackCount { get; init; }
 
+        public long? ExpiresAtUtcTicks { get; init; }
+
         public ItemSource Source { get; init; } = ItemSource.Loot;
     }
 }

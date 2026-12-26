@@ -9,6 +9,7 @@ CREATE TABLE `item_instances` (
 	`Quality` INT(32) NOT NULL,
 	`StackCount` INT(32) NOT NULL,
 	`Source` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+	`ExpiresAtUtcTicks` BIGINT NULL DEFAULT NULL,
 	PRIMARY KEY (`InstanceId`),
 	UNIQUE INDEX `UX_item_instances_location` (`ContainerType`, `ContainerInstance`, `ContainerPlacement`),
 	INDEX `IX_item_instances_parent` (`ContainerType`, `ContainerInstance`)

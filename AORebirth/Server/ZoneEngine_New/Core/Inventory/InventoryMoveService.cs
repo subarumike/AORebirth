@@ -106,6 +106,28 @@ namespace ZoneEngine_New.Core.Inventory
                     CompletePending(pending);
         }
 
+        internal void ToggleTimedArmor(Player player, Identity source, Item item)
+        {
+            if (!item.IsTimedArmor || source.Type is not (IdentityType.Inventory or IdentityType.ArmorPage))
+                return;
+            Container armor = player.Inventory.Armor;
+            int destination = source.Type == IdentityType.ArmorPage
+                ? player.Inventory.Inventory.FindFreeSlot()
+                : Enumerable.Range(armor.Offset, armor.Capacity)
+                    .FirstOrDefault(slot => FitsWearSlot(item, armor, slot) && !armor.IsReserved(slot), -1);
+            if (destination >= 0)
+                Handle(player, new ClientMoveItemToInventoryMessage { SourceContainer = source, TargetPlacement = destination });
+        }
+
+        internal static void OnArmorExpired(Player player, Item item, int slot)
+        {
+            SendUnequipCharacterAction(player, slot);
+            AnnounceWearTemplateAction(player, item, IdentityType.ArmorPage, slot, TemplateActionType.Remove);
+            player.RebaseDeferringAppearance();
+            player.OnEquipmentChanged(new EquipSlot(IdentityType.ArmorPage, slot));
+            player.AnnounceDeferredAppearance();
+        }
+
         public void Handle(Player player, ClientMoveItemToInventoryMessage message)
         {
             ArgumentNullException.ThrowIfNull(player);
@@ -143,7 +165,7 @@ namespace ZoneEngine_New.Core.Inventory
                     out Container sourcePage,
                     out int sourceSlot,
                     out Item item,
-                    out LootableDynel? lootSource))
+                    out LootableDynel? lootSource, allowTimedArmor: true))
             {
                 return;
             }
@@ -507,7 +529,8 @@ namespace ZoneEngine_New.Core.Inventory
             out Container page,
             out int slot,
             out Item item,
-            out LootableDynel? lootSource)
+            out LootableDynel? lootSource,
+            bool allowTimedArmor = false)
         {
             page = null!;
             slot = -1;
@@ -538,7 +561,8 @@ namespace ZoneEngine_New.Core.Inventory
             if (!player.Inventory.TryGetItem(source.Type, source.Instance, out item))
                 return false;
 
-            if (player.Inventory.IsLockedForTransfer(item))
+            if (player.Inventory.IsLockedForTransfer(item)
+                && (!allowTimedArmor || item.Locked || !item.IsTimedArmor || item.IsExpiredInInventory(DateTime.UtcNow)))
                 return false;
 
             slot = source.Instance;
@@ -1020,7 +1044,11 @@ namespace ZoneEngine_New.Core.Inventory
             Item item, LootableDynel? lootSource)
         {
             Item? existingDest = destPage.Content.GetValueOrDefault(destSlot);
-            if (item.InventoryExpiryUtc.HasValue || existingDest?.InventoryExpiryUtc.HasValue == true)
+            // Both directions of a swap stay within the same character and retain the original instance.
+            bool Disallowed(Item? moving) => moving?.InventoryExpiryUtc.HasValue == true
+                && (!moving.CanMoveTimedArmor(sourcePage.Identity, player.Identity.Instance)
+                    || !moving.CanMoveTimedArmor(destPage.Identity, player.Identity.Instance));
+            if (Disallowed(item) || Disallowed(existingDest))
                 return false;
             if (lootSource != null && existingDest != null)
                 return false;
