@@ -154,6 +154,8 @@ namespace ZoneEngine_New.Core.Inventory
                 // Template MultipleCount controls minting defaults, never an already persisted stack.
                 if (row.StackCount <= 0) throw new InvalidOperationException("Persisted item has an invalid stack count.");
                 item.StackCount = item.Definition.IsClipWeapon ? 1 : row.StackCount;
+                if (row.ExpiresAtUtcTicks is long expiry)
+                    item.InventoryExpiryUtc = new DateTime(expiry, DateTimeKind.Utc);
                 item.IsPersisted = true;
                 item.ApplyContainerIdentityIfBag();
                 return true;

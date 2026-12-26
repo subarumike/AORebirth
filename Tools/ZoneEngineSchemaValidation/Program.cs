@@ -44,7 +44,7 @@ bool connectedArete = args.Length == 7 && args[0] == "--run-connected-arete" && 
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedBackpack = args.Length == 7 && args[0] == "--run-connected-backpack" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
-bool connectedTradeskills = args.Length == 7 && (args[0] is "--run-connected-tradeskills" or "--run-connected-pocket-bosses") && args[3] == "--login-engine"
+bool connectedTradeskills = args.Length == 7 && (args[0] is "--run-connected-tradeskills" or "--run-connected-pocket-bosses" or "--run-connected-timed-armor") && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6]);
 bool connectedTeamMissions = args.Length == 9 && args[0] == "--run-connected-team-missions" && args[3] == "--login-engine"
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6])
@@ -61,7 +61,7 @@ bool connected = connectedChests || connectedLifecycle || connectedArete || conn
 if (!factionPersistence && !dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
 {
     Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-arete/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp/--run-connected-world-kill-xp-ordering/--run-connected-world-kill-xp-rejected-predecessor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
-    Console.Error.WriteLine("For crafting: --run-connected-tradeskills/--run-connected-pocket-bosses --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll>.");
+    Console.Error.WriteLine("For crafting: --run-connected-tradeskills/--run-connected-pocket-bosses/--run-connected-timed-armor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll>.");
     return 64;
 }
 #endif
@@ -214,7 +214,9 @@ try
         }
         if (connectedTradeskills)
         {
-            if (args[0] == "--run-connected-pocket-bosses")
+            if (args[0] == "--run-connected-timed-armor")
+                ConnectedAcceptanceSmoke.ValidateTimedArmor(args[2], args[4], args[6], fixture, connection);
+            else if (args[0] == "--run-connected-pocket-bosses")
                 ConnectedAcceptanceSmoke.ValidatePocketBosses(args[2], args[4], args[6], fixture, connection);
             else
                 ConnectedAcceptanceSmoke.ValidateTradeskills(args[2], args[4], args[6], fixture, connection);

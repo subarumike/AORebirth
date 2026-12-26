@@ -300,6 +300,12 @@ namespace ZoneEngine_New.Core.MessageHandlers
                 return;
             }
 
+            if (item.IsTimedArmor && !item.Can(CanFlags.Use))
+            {
+                playfield.GetRequiredService<InventoryMoveService>().ToggleTimedArmor(player, target, item);
+                return;
+            }
+
             player.Logger.Info(
                 string.Format(
                     CultureInfo.InvariantCulture,

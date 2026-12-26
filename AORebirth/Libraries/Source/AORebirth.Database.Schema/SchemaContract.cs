@@ -46,7 +46,8 @@ public static class SchemaContract
         "20261121_organizations_name_unique.sql",
         "20261207_world_spawn_lifecycle.sql",
         "20261208_world_spawn_corpses.sql",
-        "20261208_world_spawn_kill_xp.sql"
+        "20261208_world_spawn_kill_xp.sql",
+        "20261226_item_expiry.sql"
     });
 
     // Other governed components may legitimately record these unrelated migrations.
@@ -126,6 +127,7 @@ public static class SchemaContract
         Add("itemnames", "varchar", "Name");
         Add("item_instances", "int", "InstanceId ContainerType ContainerInstance ContainerPlacement ItemType LowId HighId Quality StackCount", false);
         Add("item_instances", "tinyint", "Source", true);
+        Add("item_instances", "bigint", "ExpiresAtUtcTicks", false);
         Add("item_instance_id_sequence", "tinyint", "Id", false);
         Add("item_instance_id_sequence", "int", "NextInstanceId", false);
         Add("schema_migrations", "varchar", "MigrationName");

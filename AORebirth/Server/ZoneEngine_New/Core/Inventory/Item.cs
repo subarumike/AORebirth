@@ -77,8 +77,15 @@ namespace ZoneEngine_New.Core.Inventory
         /// </summary>
         public bool Locked { get; set; }
 
-        /// <summary>Inventory lifetime for a temporary SpawnItem grant, scoped to the live character.</summary>
+        /// <summary>Absolute SpawnItem deadline. Timed armor carries this same deadline across equipment and session changes.</summary>
         internal DateTime? InventoryExpiryUtc { get; set; }
+
+        internal bool IsTimedArmor => InventoryExpiryUtc.HasValue && StackCount == 1
+            && (ItemClass)GetStat(CharacterStat.ItemClass) == ItemClass.Armor && Can(CanFlags.Wear);
+
+        internal bool CanMoveTimedArmor(Identity page, int owner)
+            => IsTimedArmor && page.Instance == owner && page.Type is IdentityType.Inventory or IdentityType.ArmorPage
+                && !IsExpiredInInventory(DateTime.UtcNow);
 
         internal bool IsExpiredInInventory(DateTime nowUtc) => InventoryExpiryUtc <= nowUtc;
 
@@ -166,7 +173,7 @@ namespace ZoneEngine_New.Core.Inventory
                 ItemType = ResolvedItemType,
                 LowId = StoredTemplatePair?.LowId ?? LowId,
                 HighId = StoredTemplatePair?.HighId ?? HighId,
-                Quality = Quality, StackCount = count, Source = Source
+                Quality = Quality, StackCount = count, Source = Source, ExpiresAtUtcTicks = InventoryExpiryUtc?.Ticks
             };
 
         /// <summary>True when the item's Can stat includes all of <paramref name="flags"/>.</summary>
@@ -442,7 +449,7 @@ namespace ZoneEngine_New.Core.Inventory
                 inventory.Discard(this, ConsumedGraveyard(player));
             }
 
-            Modules.ModuleHooks.ItemMoved(player, this, Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Inventory),
+            Modules.ModuleHooks.ItemMoved(player, this, ItemPlaces.Of(page),
                 Modules.ModuleHooks.Place(AORebirth.Modules.Events.ItemPlaceKind.Destroyed), count);
             player.Playfield?.GetRequiredService<InventoryFlushService>().NotifyDirty(player);
             return true;
