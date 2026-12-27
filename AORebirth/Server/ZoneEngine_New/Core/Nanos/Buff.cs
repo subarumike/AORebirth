@@ -61,9 +61,11 @@ namespace ZoneEngine_New.Core.Nanos
                 && stat is (int)CharacterStat.Health or (int)CharacterStat.CurrentNano or (int)CharacterStat.NanoPool;
 
         internal static bool NeedsDamageSource(ItemSpell row)
-            => row.Is(FunctionType.DrainHit) || row.Is(FunctionType.AreaHit)
-                || IsVitalHit(row) && row.TryReadInt(0, out int stat) && stat == (int)CharacterStat.Health
-                    && row.TryReadInt(1, out int low) && low < 0;
+            => row.Is(FunctionType.DrainHit) || row.Is(FunctionType.AreaHit) || IsHealthDamage(row);
+
+        static bool IsHealthDamage(ItemSpell row)
+            => IsVitalHit(row) && row.TryReadInt(0, out int stat) && stat == (int)CharacterStat.Health
+                && row.TryReadInt(1, out int low) && low < 0;
 
         internal static bool IsLaunch(ItemSpell spell)
             => (FunctionType)spell.FunctionType is FunctionType.CastNano or FunctionType.CastOnPets or FunctionType.CastChance
@@ -218,8 +220,18 @@ namespace ZoneEngine_New.Core.Nanos
             }
         }
 
+        internal bool HasPendingHealthDamage()
+        {
+            foreach (var effect in _periodic)
+                if (effect.IsPendingHealthDamage && effect.NextUtc < ExpiresAtUtc)
+                    return true;
+            return false;
+        }
+
         internal sealed class PeriodicEffect(ItemSpell spell, int remaining, DateTime nextUtc)
         {
+            internal bool IsPendingHealthDamage => Remaining > 0 && IsHealthDamage(Spell);
+
             public ItemSpell Spell { get; } = spell;
 
             public int Remaining { get; set; } = remaining;

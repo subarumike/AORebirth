@@ -572,6 +572,9 @@ public sealed partial class SelectedSummonTests
             var effect = player.Buffs.Single(buff => buff.Id == 229953);
             Assert.IsTrue(player.DrainExpiredBuffs(effect.ExpiresAtUtc.AddTicks(1)).Contains(effect));
             Assert.IsFalse(player.CombatRestricted);
+            player.SetFightingTarget(boss.Identity);
+            Assert.IsTrue(boss.SuppressPassiveHealthTick());
+            player.LeaveCombat();
             Assert.IsTrue(boss.ApplyDamage(player, boss.Stats.GetOrZero(CharacterStat.Health), HitType.Normal));
             Assert.IsTrue(boss.IsDead);
             boss.Tick(Character.CorpseSwapDelayMilliseconds / 1000d);

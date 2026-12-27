@@ -2179,6 +2179,15 @@ namespace ZoneEngine_New.Core.Entities
 
         void TickHealthRegeneration(double deltaTime, int breed, bool sitting)
         {
+            // Discard both the idle remainder and the combat interval before either rate path.
+            // Nano recovery and active healing run independently.
+            if (this is NpcCharacter npc && npc.SuppressPassiveHealthTick())
+            {
+                _healRegenElapsed = 0;
+                _lastNpcHealthRegenerationRate = null;
+                return;
+            }
+
             if (this is NpcCharacter { PetOwner: null, MobTemplate.HealthRegeneration: { UsesLegacyStats: false } policy })
             {
                 NpcHealthRegenerationRate rate = IsInCombat ? policy.InCombat : policy.Idle;
@@ -3762,6 +3771,18 @@ namespace ZoneEngine_New.Core.Entities
                     (_detachedEffects ??= new()).Add((removed, new Buff.PeriodicEffect(row, remaining,
                         nowUtc.AddTicks(first)), null));
             }
+        }
+
+        protected bool HasPendingHealthDamage()
+        {
+            for (int i = 0; i < _buffs.Count; i++)
+                if (_buffs[i].HasPendingHealthDamage())
+                    return true;
+            if (_detachedEffects != null)
+                foreach (var effect in _detachedEffects)
+                    if (effect.Source != null && effect.Effect.IsPendingHealthDamage)
+                        return true;
+            return false;
         }
 
         internal void ClearDetachedEffects() => _detachedEffects = null;

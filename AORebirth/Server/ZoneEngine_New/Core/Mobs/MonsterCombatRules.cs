@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.Mobs
     using System;
     using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Collections.Frozen;
     using System.IO;
     using System.Linq;
     using System.Text.Json;
@@ -17,7 +18,7 @@ namespace ZoneEngine_New.Core.Mobs
 
     /// <summary>
     /// GameData/MonsterCombatRules.json: combat behaviour keyed by mob hash.
-    /// Keys are NpcTemplates.json leaf hashes. Loaded once per GameData root (through the GameData override folder) and
+    /// Keys are NpcTemplates.json leaf hashes except the reserved $HealthRegeneration policy. Loaded once per GameData root (through the GameData override folder) and
     /// swapped whole by <see cref="Reload"/>: a lookup sees the old rules or the new, never a mix. NPCs already spawned
     /// keep what they read at spawn until they respawn.
     /// </summary>
@@ -44,9 +45,16 @@ namespace ZoneEngine_New.Core.Mobs
         readonly NpcPetSummonProfile? _petSummons;
         readonly HashSet<int> _creationItemIds;
 
-        MonsterCombatRulesCatalog(Dictionary<string, MonsterCombatRules> rules, NpcPetSummonProfile? petSummons)
+        readonly FrozenSet<int>? _combatRegenExclusions;
+
+        internal bool SuppressShadowlandsCombatRegen(int resourceId)
+            => _combatRegenExclusions != null && !_combatRegenExclusions.Contains(resourceId);
+
+        MonsterCombatRulesCatalog(Dictionary<string, MonsterCombatRules> rules, NpcPetSummonProfile? petSummons,
+            FrozenSet<int>? combatRegenExclusions)
         {
             _rules = rules;
+            _combatRegenExclusions = combatRegenExclusions;
             _petSummons = petSummons;
             _creationItemIds = petSummons == null ? [] : new HashSet<int>(petSummons.CreationItemTemplateIds);
         }
@@ -126,6 +134,10 @@ namespace ZoneEngine_New.Core.Mobs
                 throw new FileNotFoundException($"Mandatory NPC combat catalog {FileName} is missing.");
 
             _petSummons.ValidateReferences(items, gameData, templates);
+            if (_combatRegenExclusions != null)
+                foreach (int resource in _combatRegenExclusions)
+                    if (PlayfieldEntryFlags.ExpansionPlayfield(gameData.GetPlayfieldMetaData(resource)) != 1)
+                        throw new InvalidDataException($"{FileName}: regeneration exclusion {resource} requires an expansion-flagged playfield.");
 
             foreach ((string hash, MonsterCombatRules rule) in _rules)
             {
@@ -165,16 +177,44 @@ namespace ZoneEngine_New.Core.Mobs
         static MonsterCombatRulesCatalog Load(string root)
         {
             string path = AORebirth.Core.GameData.GameDataPaths.ResolveFile(root, FileName);
-            Dictionary<string, MonsterCombatRules>? file = File.Exists(path)
-                ? JsonSerializer.Deserialize<Dictionary<string, MonsterCombatRules>>(File.ReadAllText(path), JsonOptions)
-                    ?? throw new InvalidDataException($"{FileName}: expected a combat rule object.")
-                : null;
-            return new MonsterCombatRulesCatalog(ValidateRules(file, path), NpcPetSummonProfile.LoadOptional(root));
+            FrozenSet<int>? exclusions = null;
+            var rules = File.Exists(path)
+                ? ParseRules(JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(File.ReadAllText(path), JsonOptions), path, out exclusions)
+                : new Dictionary<string, MonsterCombatRules>(StringComparer.OrdinalIgnoreCase);
+            return new MonsterCombatRulesCatalog(rules, NpcPetSummonProfile.LoadOptional(root), exclusions);
         }
 
+        // Retained missions keep their individual NPC stats. The current playfield owns combat suppression.
         internal static Dictionary<string, MonsterCombatRules> ParseRetainedRules(ReadOnlySpan<byte> bytes)
-            => ValidateRules(JsonSerializer.Deserialize<Dictionary<string, MonsterCombatRules>>(bytes, JsonOptions)
-                ?? throw new InvalidDataException($"{FileName}: expected a combat rule object."), FileName);
+        {
+            if (bytes.StartsWith(System.Text.Encoding.UTF8.Preamble))
+                bytes = bytes[System.Text.Encoding.UTF8.Preamble.Length..];
+            return ParseRules(JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(bytes, JsonOptions), FileName, out _);
+        }
+
+        static Dictionary<string, MonsterCombatRules> ParseRules(Dictionary<string, JsonElement>? file, string path,
+            out FrozenSet<int>? exclusions)
+        {
+            exclusions = null;
+            if (file == null)
+                throw new InvalidDataException($"{path}: expected a combat rule object.");
+            if (file.Remove("$HealthRegeneration", out var scope))
+            {
+                var policy = scope.Deserialize<NpcCombatRegenerationScope>(JsonOptions)
+                    ?? throw new JsonException($"{FileName}: missing health regeneration scope.");
+                exclusions = policy.Validate();
+            }
+
+            var rules = new Dictionary<string, MonsterCombatRules>();
+            foreach (var (hash, entry) in file)
+            {
+                if (hash.TrimStart().StartsWith('$'))
+                    throw new JsonException($"{FileName}: unknown policy '{hash}'.");
+                rules.Add(hash, entry.Deserialize<MonsterCombatRules>(JsonOptions)
+                    ?? throw new InvalidDataException($"{FileName}: invalid NPC rule '{hash}'."));
+            }
+            return ValidateRules(rules, path);
+        }
 
         static Dictionary<string, MonsterCombatRules> ValidateRules(Dictionary<string, MonsterCombatRules>? file, string path)
         {

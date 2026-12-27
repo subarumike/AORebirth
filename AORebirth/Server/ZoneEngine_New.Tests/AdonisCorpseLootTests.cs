@@ -162,6 +162,7 @@ public sealed partial class AdonisCorpseLootTests
             Set("_lifecycleSync", new Lock()); Set("_tickSync", new Lock());
             Set("_pendingStatRebases", new ConcurrentDictionary<Character, byte>());
             Set("<ResourceId>k__BackingField", playfield);
+            Set("<MetaData>k__BackingField", data.GetPlayfieldMetaData(playfield)!);
             Set("<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield2, Instance = playfield });
             Set("<FightModes>k__BackingField", DistrictFightModes.None);
             Other.Playfield = field;

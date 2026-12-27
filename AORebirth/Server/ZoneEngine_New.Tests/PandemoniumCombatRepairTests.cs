@@ -51,8 +51,10 @@ public sealed class PandemoniumCombatRepairTests
 
     [TestMethod]
     [DataRow(4329, false)]
+    [DataRow(4329, true)]
+    [DataRow(4389, false)]
     [DataRow(4389, true)]
-    public void NightHeartRecoversExactlyOneAuthoredTickEveryThreeSeconds(int playfield, bool inCombat)
+    public void NightHeartRecoversOnlyWhileIdle(int playfield, bool inCombat)
     {
         using var world = World(playfield);
         var boss = Spawn(world, "THNI", 285, brain: inCombat);
@@ -72,8 +74,9 @@ public sealed class PandemoniumCombatRepairTests
 
         Console.WriteLine($"The Night Heart in PF{playfield}, combat={inCombat}: {firstTick}/tick, {Health(boss) - wounded}/minute");
         Assert.AreEqual(inCombat, boss.IsInCombat);
-        Assert.AreEqual(NightHeartHealDelta, firstTick);
-        Assert.AreEqual(NightHeartHealDelta * 20, Health(boss) - wounded);
+        int expected = inCombat ? 0 : NightHeartHealDelta;
+        Assert.AreEqual(expected, firstTick);
+        Assert.AreEqual(expected * 20, Health(boss) - wounded);
     }
 
     [TestMethod]
@@ -135,7 +138,7 @@ public sealed class PandemoniumCombatRepairTests
     }
 
     [TestMethod]
-    public void SixAttackersOutdamageNightHeartRegenerationAndEarnACorpse()
+    public void SixAttackersKillNightHeartWithoutPassiveHealingAndEarnACorpse()
     {
         using var world = World();
         var boss = Spawn(world, "THNI", 285);
@@ -158,8 +161,8 @@ public sealed class PandemoniumCombatRepairTests
 
         Console.WriteLine($"The Night Heart after {elapsed}s at 6000 damage/s: remaining HP={Health(boss)}, healing={healing}, dead={boss.IsDead}");
         Assert.IsTrue(boss.IsDead);
-        Assert.AreEqual(626, elapsed);
-        Assert.AreEqual(291200, healing);
+        Assert.AreEqual((NightHeartHealth - 1) / (attackers.Length * 1000), elapsed);
+        Assert.AreEqual(0, healing);
         Assert.IsTrue(boss.PlayersEarnedSpoils());
         var corpse = world.Spawns.SpawnCorpse(boss, new Random(9));
         Assert.AreEqual(boss.Identity, corpse.Owner);

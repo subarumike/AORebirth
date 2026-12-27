@@ -16,7 +16,7 @@ public sealed class BeastRegenerationTests
     {
         var data = RequirementMaskTests.Data;
         var row = data.GetPlayfieldSpawns(playfield).Spawns!.Single(s => s.HashText == "THBA");
-        using var world = new TriggerTestWorld();
+        using var world = ShadowlandsRegenerationTests.Area(playfield);
         Assert.IsTrue(data.TryResolveMobTemplate(row.HashText, 300, out var template));
         Assert.AreEqual("The Beast", template.Name);
         var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 111 }, new StubItemBuilder())
@@ -30,7 +30,7 @@ public sealed class BeastRegenerationTests
         Assert.AreEqual(7600000, npc.Stats.GetOrZero(CharacterStat.MaxHealth));
         Assert.AreEqual(63333, npc.Stats.GetOrZero(CharacterStat.HealDelta));
         Measure(Identity.None, 63333);
-        Measure(world.Second.Identity, 10000);
+        Measure(world.Second.Identity, 0);
         Measure(Identity.None, 63333);
 
         void Measure(Identity target, int perTick)

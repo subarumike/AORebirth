@@ -117,8 +117,7 @@ namespace ZoneEngine_New.Tests
                     accepted = await listener.AcceptSocketAsync(deadline.Token);
                     accepted.NoDelay = true;
                     var logger = new WireLogger();
-                    // No inbound packets are sent. Login is deliberately not exercised; the existing fixture
-                    // supplies synthetic in-play players, just as the non-network door tests do.
+                    // The fixture supplies in-play players and exercises gameplay independently of login.
                     var unusedLogin = (ZoneLoginHandler)RuntimeHelpers.GetUninitializedObject(typeof(ZoneLoginHandler));
                     var dispatcher = new ZoneMessageDispatcher(unusedLogin, logger);
                     session = new ZoneSession(Guid.NewGuid(), accepted, new ZoneMessageCodec(), dispatcher, logger);
@@ -136,6 +135,14 @@ namespace ZoneEngine_New.Tests
                     client.Dispose();
                     throw;
                 }
+            }
+
+            public async Task SendAsync(SmokeLounge.AOtomation.Messaging.Messages.MessageBody body)
+            {
+                using var deadline = new CancellationTokenSource(NetworkTimeout);
+                byte[] packet = new ZoneMessageCodec().Serialize(body, Player.Identity.Instance, 2);
+                Array.Resize(ref packet, (packet.Length + 3) & ~3);
+                await _client.GetStream().WriteAsync(packet, deadline.Token);
             }
 
             public async Task<byte[]> ReadPacketAsync()
