@@ -952,6 +952,9 @@ namespace ZoneEngine_New.Core.Playfield
                 _playfieldManager.RegisterPlayer(player);
                 _registry.Register(player);
                 registered = true;
+                // A fresh login can return to a field the character left through a door.
+                // Sample the landing alone, without sweeping from the previous session.
+                _playfield.GetService<WorldSimulationAccess>()?.Instance?.DropCharacterTriggerMemory(characterId);
                 _playfield.GetRequiredService<PlayfieldLocality>().RegisterDynel(player);
                 player.EnterOnline(session);
                 player.AttachOnlineOwnership(ownership);
