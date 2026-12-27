@@ -271,6 +271,9 @@ namespace ZoneEngine_New.Core.GameData
         public IReadOnlyList<EquipmentLootMember>? GetEquipmentLootMembers(string hash)
             => _hashItems.GetEquipmentLootMembers(hash);
 
+        public int GetSpawnWeight(string hash, string child)
+            => _hashItems.GetSpawnWeight(hash, child);
+
         public bool TryGetVendingMachine(int templateId, out VendingMachineDefinition definition)
         {
             if (templateId <= 0)
@@ -569,6 +572,7 @@ namespace ZoneEngine_New.Core.GameData
                 if (items != null)
                 {
                     loaded.ValidateDistinctLootReferences(items);
+                    loaded.ValidateWeightedLootReferences(_hashItems, items);
                     MonsterCombatRulesCatalog.For(rulesRoot).ValidateEncounterReferences(items, this, loaded);
                 }
                 _npcTemplates = loaded;

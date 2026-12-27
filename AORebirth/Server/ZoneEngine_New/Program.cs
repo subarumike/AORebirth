@@ -113,7 +113,11 @@ namespace ZoneEngine_New
                         gameData.MonsterDataCount));
                 logger.Info($"Shadowlands travel policy ready mode={shadowlandsTravel.Mode}");
                 IItemTemplateCatalog itemTemplates = rootServices.GetRequiredService<IItemTemplateCatalog>();
-                (gameData as GameDataStore)?.LoadedNpcTemplates.ValidateDistinctLootReferences(itemTemplates);
+                if (gameData is GameDataStore store)
+                {
+                    store.LoadedNpcTemplates.ValidateDistinctLootReferences(itemTemplates);
+                    store.LoadedNpcTemplates.ValidateWeightedLootReferences(store.LoadedHashItems, itemTemplates);
+                }
                 MonsterCombatRulesCatalog.For(gameData.RootPath).ValidateEncounterReferences(itemTemplates, gameData);
                 // NPC scripts compile now, so a bad program is reported at startup rather than at the first spawn.
                 rootServices.GetRequiredService<ZoneEngine_New.Core.NpcScripts.NpcScriptCatalog>();
@@ -140,6 +144,7 @@ namespace ZoneEngine_New
                 questDungeons = rootServices.GetRequiredService<QuestDungeonService>();
                 // Starts the sweep that removes characters of accounts suspended or banned since they logged in.
                 _ = rootServices.GetRequiredService<ZoneEngine_New.Core.Accounts.AccountSanctionService>();
+                playfieldManager.EnsureScheduledWorlds();
                 networkHost = rootServices.GetRequiredService<ZoneNetworkHost>();
                 networkHost.Start();
                 try

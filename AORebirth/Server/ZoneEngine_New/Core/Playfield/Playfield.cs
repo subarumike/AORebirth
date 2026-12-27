@@ -871,6 +871,7 @@ namespace ZoneEngine_New.Core.Playfield
                     return;
                 }
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("spawn.tick");
+                GetRequiredService<HashSpawnSystem>().TickScheduledEncounters();
                 spawn.Tick(deltaTime);
                 ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("npc.activation");
                 GetRequiredService<NpcContentActivationService>().Tick();

@@ -170,7 +170,8 @@ namespace ZoneEngine_New.Core.Inventory
                     new CooldownKey(CooldownKind.SkillLock, lockedStat), lockedFor);
             }
 
-            if (!item.CanBeginUse(player, useTarget, slot))
+            if (!item.CanBeginUse(player, useTarget, slot)
+                || !Nanos.NanoCastFunctions.CanDeliverRolledGift(player, useTarget, item, _items))
             {
                 bool noFightingTarget = item.UsesFightingTarget && player.TryResolveFightingTarget() == null;
                 if (noFightingTarget)

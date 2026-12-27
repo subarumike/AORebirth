@@ -1,0 +1,49 @@
+{
+  "Npcs": [
+    "W6AL"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "start": {
+      "Text": "I'm ready to help.",
+      "Goto": "start"
+    },
+    "finish": {
+      "Text": "May I collect my Wrapped Gift?",
+      "Goto": "finish"
+    },
+    "submit": {
+      "Text": "Put this wrapped box on the belt.",
+      "Goto": "submit"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "Get a box from the floor and a toy from the conveyor. Put the toy in the box and use it on the wrapping paper. Bring me each gift for the belt. Five must reach storage.",
+      "Replies": [
+        "start",
+        "finish",
+        "submit"
+      ]
+    },
+    "blocked": {
+      "Text": "Check your assignment and your inventory. Finish the task before collecting the reward."
+    },
+    "start": {
+      "Text": "{activity 8HQ8 start wrapping}If one starts fighting, kill it and we’ll start a new batch.",
+      "Fail": "blocked"
+    },
+    "finish": {
+      "Text": "{activity 8HQ8 finish wrapping}Thank you! Use the Express Elevator to get back. Make room in your inventory if your gift hasn't arrived.",
+      "Fail": "blocked"
+    },
+    "submit": {
+      "Text": "{activity 8HQ8 submit wrapping}There it goes! Check that it reaches storage safely.",
+      "Fail": "blocked"
+    }
+  }
+}

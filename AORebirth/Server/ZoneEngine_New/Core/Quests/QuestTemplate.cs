@@ -23,6 +23,7 @@ namespace ZoneEngine_New.Core.Quests
 
         public const string FindItemAction = "FindItem";
         public const string ReturnItemAction = "FindItem2";
+        public const string EntranceAction = "EnterPlayfield";
         public const string RepairAction = "UseItemOnItem";
 
         /// <summary>Finished by a tradeskill combine that makes the <see cref="QuestObjective.SpecItem"/> item.</summary>
@@ -117,6 +118,10 @@ namespace ZoneEngine_New.Core.Quests
         /// </summary>
         public QuestWaypoint? Waypoint { get; set; }
 
+        /// <summary>Other prerequisite in the same native OR expression. Does not assign that quest.</summary>
+        public string? AlternateEntranceCode { get; set; }
+        public QuestInstance? Instance { get; set; }
+
         /// <summary>
         /// The compass point as dumped from live's journal ([{Playfield, X, Y, Z}]). <see cref="QuestCatalog"/> folds the
         /// first into <see cref="Waypoint"/> when none is written, so an action with a journal layout gets its point.
@@ -150,9 +155,9 @@ namespace ZoneEngine_New.Core.Quests
 
         /// <summary>Generated return missions split pickup and delivery. A one-shot hand-in is a single objective.</summary>
         [JsonIgnore]
-        public int RequiredCount => string.Equals(Action, KillMultipleAction, StringComparison.Ordinal)
+        public int RequiredCount => Instance?.Required ?? (string.Equals(Action, KillMultipleAction, StringComparison.Ordinal)
             ? Math.Max(1, Objective.Count ?? 1)
-            : IsReturnItem && !Once ? 2 : 1;
+            : IsReturnItem && !Once ? 2 : 1);
     }
 
     public sealed class QuestObjective
@@ -162,6 +167,13 @@ namespace ZoneEngine_New.Core.Quests
 
         /// <summary>NPC META (spawn) hash from the quest dump.</summary>
         public string? Npc { get; set; }
+
+        /// <summary>When set, both this first contact and Npc inspect the complete set without taking it.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? InspectionNpc { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? InspectionItems { get; set; }
 
         /// <summary>
         /// Percent chance that each counted kill finishes the step early (Find a Bio Analyzing Computer: live it was

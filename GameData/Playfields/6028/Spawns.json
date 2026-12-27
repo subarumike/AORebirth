@@ -7,6 +7,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -34,6 +35,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -61,6 +63,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -88,6 +91,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -115,6 +119,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -142,6 +147,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -169,6 +175,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -196,6 +203,7 @@
       "districtIndex": 0,
       "hash": 1262701893,
       "hashText": "KCME",
+      "staticTemplateId": 294211,
       "manifestHash": 1162691403,
       "minLevel": 200,
       "maxLevel": 200,
@@ -406,7 +414,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294126,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -433,7 +454,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294126,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -460,7 +494,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294126,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -487,7 +534,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294126,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -514,7 +574,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294130,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -541,7 +614,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294130,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -568,7 +654,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294130,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -595,7 +694,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294130,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,
@@ -622,7 +734,20 @@
       ],
       "radius": 0.001,
       "additionalPoints": [],
-      "extensions": null
+      "staticTemplateId": 294144,
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "events": [
+          {
+            "name": "christmas_quests",
+            "active": true
+          },
+          {
+            "name": "christmas_all",
+            "active": true
+          }
+        ]
+      }
     },
     {
       "districtIndex": 0,

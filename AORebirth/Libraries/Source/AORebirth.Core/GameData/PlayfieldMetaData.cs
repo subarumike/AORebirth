@@ -210,6 +210,8 @@ namespace AORebirth.Core.GameData
     {
         /// <summary>Use a single ordinary team as the owner, with no personal raid locks.</summary>
         public bool TeamOnly { get; set; }
+        /// <summary>Use the character as owner. The linked mission controls every admission.</summary>
+        public bool SoloOnly { get; set; }
         /// <summary>A team member must hold one of these assignments to open a fresh instance.</summary>
         public string[] EntryQuests { get; set; } = Array.Empty<string>();
         public int[] EntryPlayfields { get; set; } = Array.Empty<int>();
@@ -229,6 +231,8 @@ namespace AORebirth.Core.GameData
                 || Progression == null || EntryQuests == null)
                 return false;
 
+            if (SoloOnly)
+                return !TeamOnly && !ParentPlayfield.HasValue && Progression.Count == 0 && EntryQuests.Length == 0;
             if (TeamOnly)
                 return !ParentPlayfield.HasValue && Progression.Count == 0 && EntryQuests.Length > 0
                     && EntryQuests.All(hash => hash != null && hash.Length == 4 && hash.All(IsHashCharacter))

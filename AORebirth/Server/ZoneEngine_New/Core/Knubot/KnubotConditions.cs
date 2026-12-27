@@ -134,6 +134,28 @@ public abstract record KnubotCondition(bool Negated)
                 condition = new KnubotAuthoredCondition(negated, words[1], words[2]);
                 return true;
 
+            case "activitychoice":
+                if (words.Length != 3 || !load.Quests.TryGet(words[1], out var root)
+                    || root.Instance is not { Sequence: null } instance || root.NextStep == null
+                    || !instance.Rooms.Any(r => r.Key == words[2]))
+                {
+                    error = "Unknown activity choice: " + trimmed;
+                    return false;
+                }
+                condition = new KnubotActivityChoice(negated, root, words[2]);
+                return true;
+
+            case "questprogress":
+                if (words.Length != 3 || !load.Quests.TryGet(words[1], out var mission)
+                    || !int.TryParse(words[2], NumberStyles.None, CultureInfo.InvariantCulture, out int progress)
+                    || progress >= mission.RequiredCount)
+                {
+                    error = "expected 'QuestProgress HASH count' with a known quest and active progress: " + trimmed;
+                    return false;
+                }
+                condition = new KnubotQuestCondition(negated, words[1], QuestState.Active, progress);
+                return true;
+
             case "hasquest":
                 if (words.Length != 2 || !load.Quests.TryGet(words[1], out _))
                 {
@@ -328,12 +350,29 @@ public abstract record KnubotCondition(bool Negated)
 }
 
 /// <summary><see cref="State"/> null means the player never held the quest.</summary>
-public sealed record KnubotQuestCondition(bool Negated, string Hash, QuestState? State) : KnubotCondition(Negated)
+public sealed record KnubotQuestCondition(bool Negated, string Hash, QuestState? State, int? Progress = null) : KnubotCondition(Negated)
 {
     protected override bool Test(KnubotContext context)
     {
         bool held = context.Quests.GetLog(context.Player).Quests.TryGetValue(Hash, out PlayerQuest? quest);
-        return State == null ? !held : held && quest!.State == State;
+        return State == null ? !held : held && quest!.State == State && (Progress == null || quest.Progress == Progress);
+    }
+}
+
+/// <summary>Only the already chosen room remains available on a return visit.</summary>
+public sealed record KnubotActivityChoice(bool Negated, QuestTemplate Root, string Room) : KnubotCondition(Negated)
+{
+    protected override bool Test(KnubotContext context)
+    {
+        var log = context.Quests.GetLog(context.Player).Quests;
+        var policy = Root.Instance!;
+        if (!log.TryGetValue(Root.Hash, out var assignment))
+            return false;
+        if (assignment.IsActive)
+            return assignment.Progress == 0 || policy.Selected(assignment.Progress)?.Key == Room;
+        return log.TryGetValue(Root.NextStep!, out var child) && child.IsActive
+            && child.Progress > 0 && child.Progress <= policy.Rooms.Length
+            && policy.Rooms[child.Progress - 1].Key == Room;
     }
 }
 

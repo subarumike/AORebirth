@@ -11,6 +11,7 @@ using AORebirth.Modules.Events;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
+using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
@@ -160,6 +161,18 @@ public sealed record KnubotStartEncounter(int Resource, QuestEncounterDefinition
         => Spawns(context)?.StartQuestEncounter(context.Player, context.Npc, Encounter) == true;
 }
 
+public sealed record KnubotActivity(QuestTemplate Root, string Operation, string Key, string Owner) : KnubotEffect
+{
+    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
+        => context.Player.Playfield?.ResourceId == Root.Objective.Playfield && context.Npc.SpawnHash == Owner
+            && context.Npc.Playfield == context.Player.Playfield && !context.Npc.IsDead && !context.Player.IsDead;
+
+    public override void Apply(KnubotContext context, KnubotEffectServices services) => TryApply(this, context, services);
+
+    protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
+        => context.Player.Playfield?.GetService<SpawnService>()?.Act(context.Player, context.Npc, this) == true;
+}
+
 /// <summary>Starts an accepted, data-bound NPC encounter from dialogue.</summary>
 public sealed record KnubotConversationObjective(string Hash) : KnubotEffect
 {
@@ -171,6 +184,110 @@ public sealed record KnubotConversationObjective(string Hash) : KnubotEffect
 
     protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
         => services.Quests.TryConversationObjective(context.Player, context.Npc, Hash);
+}
+
+/// <summary>Grant one fixed item while absent, without changing its flags or the ordinary spawn and trade rules.</summary>
+public sealed record KnubotClaimItem(string Hash, int TemplateId, int Quality) : KnubotEffect
+{
+    public override bool Check(KnubotContext context, KnubotPlan plan, KnubotEffectServices services)
+    {
+        plan.SlotsNeeded++;
+        return !context.Player.IsDead && !context.Player.IsPersistenceQuarantined
+            && context.Player.Inventory.Inventory.FindFreeSlot() >= 0;
+    }
+
+    public override void Apply(KnubotContext context, KnubotEffectServices services) => TryApply(this, context, services);
+
+    protected override bool ApplyChecked(KnubotContext context, KnubotEffectServices services)
+    {
+        var player = context.Player;
+        var inventory = player.Inventory.Inventory;
+        int slot = inventory.FindFreeSlot();
+        if (slot < 0 || !services.Minter.TryMint(Hash, Quality, ItemSource.Quest, out Item item)
+            || item.LowId != TemplateId || item.HighId != TemplateId || item.Quality != Quality || item.StackCount != 1
+            || item.Definition.UploadedNanoIds().Any(id => player.UploadedNanoIds.Contains(id)))
+            return false;
+
+        return services.InventoryActions.TryCommit(player, [new InventoryRowChange(item, inventory.Identity, slot, 1)],
+            () => !player.IsDead && inventory.FindFreeSlot() == slot && CanClaim(player, services.Trades),
+            () =>
+            {
+                if (!inventory.Add(slot, item))
+                    throw new InvalidOperationException("Validated dialogue reward slot changed.");
+                ModuleHooks.ItemMoved(player, item, ModuleHooks.Place(ItemPlaceKind.None), ModuleHooks.Place(ItemPlaceKind.Inventory));
+                player.Session?.Send(new AddTemplateMessage
+                {
+                    Identity = player.Identity, LowId = item.LowId, HighId = item.HighId, Quality = item.Quality, Count = 1
+                });
+            });
+    }
+
+    // Unlike ordinary Unique, a possession-limited claim must also account for banked items.
+    bool CanClaim(Player player, TradeService trades)
+    {
+        var inventory = player.Inventory;
+        if (player.Playfield?.GetService<IInventoryRepository>() is not { } repository
+            || UniqueItems.Holds(player, TemplateId, TemplateId))
+            return false;
+
+        var bags = new HashSet<int>();
+        bool CheckRows(IReadOnlyList<ItemInstanceRecord> rows)
+        {
+            foreach (var row in rows)
+            {
+                if (row.LowId == TemplateId || row.HighId == TemplateId)
+                    return false;
+                if ((IdentityType)row.ItemType is IdentityType.Container or IdentityType.Backpack)
+                    bags.Add(row.InstanceId);
+            }
+            return true;
+        }
+
+        if (!inventory.Bank.IsHydrated && !CheckRows(repository.GetBankItems(player.Identity.Instance)))
+            return false;
+        var roots = inventory.EnumerateHeldItems().Concat(inventory.Bank.Content.Values);
+        // An offer is removed from its carried page but remains owned until settlement.
+        if (trades.TryGetSession(player, out var session))
+            roots = roots.Concat(session.OfferFor(player).Items.Values);
+        foreach (var held in roots)
+        {
+            if (held.LowId == TemplateId || held.HighId == TemplateId)
+                return false;
+            if (InventoryMoveService.IsBagItem(held))
+                bags.Add(held.InstanceId);
+        }
+        // Read descendants of unopened bags in batches. An open page supersedes its possibly stale saved rows.
+        var visited = new HashSet<int>();
+        while (bags.Count > 0)
+        {
+            var pending = new List<int>();
+            int[] level = bags.ToArray();
+            bags.Clear();
+            foreach (int id in level)
+            {
+                if (id <= 0)
+                    return false;
+                if (!visited.Add(id))
+                    continue;
+                if (!inventory.TryGetBackpackPage(new Identity { Type = IdentityType.Container, Instance = id }, out var page)
+                    || !page.IsHydrated)
+                {
+                    pending.Add(id);
+                    continue;
+                }
+                foreach (var held in page.Content.Values)
+                {
+                    if (held.LowId == TemplateId || held.HighId == TemplateId)
+                        return false;
+                    if (InventoryMoveService.IsBagItem(held))
+                        bags.Add(held.InstanceId);
+                }
+            }
+            if (pending.Count > 0 && !CheckRows(repository.GetContainerItems(pending)))
+                return false;
+        }
+        return true;
+    }
 }
 
 /// <summary><c>{spawn ITEMHASH QL [count]}</c>: mints the item into the player's inventory.</summary>

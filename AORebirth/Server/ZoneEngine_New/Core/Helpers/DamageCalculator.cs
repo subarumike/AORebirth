@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.Helpers
 
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Inventory;
+    using ZoneEngine_New.Core.Mobs;
 
     /// <summary>
     /// Side-effect-free hit/damage rolls. Ports legacy CombatStrikeDamageCalculator weapon math.
@@ -83,7 +84,13 @@ namespace ZoneEngine_New.Core.Helpers
                     weaponMax = Math.Max(weaponMin, 1);
                     if (weaponCritBonus <= 0)
                         weaponCritBonus = NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.DamageBonus));
-                    attackDefendSource = null;
+                    // A proc-only weapon still needs to connect before its nano can fire.
+                    // Keep the fallback damage and opt in only actors with authored skill contests.
+                    if (attacker is not NpcCharacter npc || npc.MobTemplate?.Has(NpcFeature.UseOnHitWeaponRatings) != true
+                        || attackDefendSource.Attack is not { Count: > 0 } || attackDefendSource.Defend is not { Count: > 0 }
+                        || !weapon.SpellList.TryGetValue(EventType.OnHit, out var onHit)
+                        || !onHit.Exists(row => row.Is(FunctionType.CastChance)))
+                        attackDefendSource = null;
                 }
             }
             else

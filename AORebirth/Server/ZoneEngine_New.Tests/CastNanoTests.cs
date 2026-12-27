@@ -1304,6 +1304,47 @@ namespace ZoneEngine_New.Tests
             return item;
         }
 
+        [TestMethod]
+        public void ChristmasDeluxeGiftProtectsOverflowAndGivesOneSealPerNearbyPlayer()
+        {
+            var data = new GameDataStore(new StubLogger(), null, Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName)!);
+            var templates = QuestDungeonDestinationTests.RuntimeItems.Value;
+            var items = new ItemBuilder(templates, new StubInstanceIdAllocator(), new StubLogger());
+            var minter = new HashItemMinter(data, templates, items);
+            using var world = new FanoutWorld(items, data, minter);
+            var player = world.Player(101, 0, 0, 0);
+            var other = world.Player(102, 3, 0, 0);
+            world.Join(player, other);
+            world.MakeVisible(player, other);
+            var gift = items.CreateWithNewInstance(301826, 301826, 1, ItemSource.Other);
+            var slot = new Identity { Type = IdentityType.Inventory, Instance = 64 };
+            Assert.IsTrue(player.Inventory.Inventory.Add(64, gift));
+            Assert.IsTrue(NanoCastFunctions.CanDeliverRolledGift(player, player, gift, items));
+            var main = other.Inventory.Inventory;
+            for (int i = main.FindFreeSlot(); i >= 0; i = main.FindFreeSlot())
+                Assert.IsTrue(main.Add(i, TestWorld.CreateItem(instanceId: 1000 + i)));
+            for (int i = 0; i < OverflowGrants.Capacity(other); i++)
+                Assert.IsTrue(other.Inventory.TryAddToOverflow(TestWorld.CreateItem(instanceId: 2000 + i), out _, out _));
+            var overflow = other.Inventory.Overflow.Content.Values.ToArray();
+            var solo = items.CreateWithNewInstance(301824, 301824, 1, ItemSource.Other);
+            main.Remove(64);
+            Assert.IsTrue(main.Add(64, solo));
+            Assert.IsFalse(solo.Use(other, slot, new SilentInventory(), items));
+            Assert.AreSame(solo, main.Content[64]);
+            Assert.AreEqual(1, solo.StackCount);
+            Assert.IsFalse(NanoCastFunctions.CanDeliverRolledGift(player, player, gift, items));
+            Assert.IsFalse(gift.ExecuteUse(player, slot, new SilentInventory(), items));
+            Assert.AreSame(gift, player.Inventory.Inventory.Content.Values.Single());
+            Assert.AreEqual(1, gift.StackCount);
+            CollectionAssert.AreEqual(overflow, other.Inventory.Overflow.Content.Values.ToArray());
+            main.Remove(64);
+            Assert.IsTrue(gift.Use(player, slot, new SilentInventory(), items));
+            Assert.AreEqual(0, gift.StackCount);
+            foreach (var member in new[] { player, other })
+                Assert.AreEqual(1, member.Inventory.Inventory.Content.Values.Count(i => i.LowId is >= 301782 and <= 301806 or 301823));
+            CollectionAssert.AreEqual(overflow, other.Inventory.Overflow.Content.Values.ToArray());
+        }
+
         sealed class FanoutWorld : IDisposable
         {
             readonly ServiceProvider _services;
@@ -1313,7 +1354,7 @@ namespace ZoneEngine_New.Tests
 
             public Playfield Playfield { get; }
 
-            public FanoutWorld(StubItemBuilder items, StubGameData? gameData = null)
+            public FanoutWorld(IItemBuilder items, IGameData? gameData = null, HashItemMinter? minter = null)
             {
                 _registry = new DynelRegistry();
                 _manager = (PlayfieldManager)RuntimeHelpers.GetUninitializedObject(typeof(PlayfieldManager));
@@ -1333,6 +1374,9 @@ namespace ZoneEngine_New.Tests
                     .AddSingleton<WorldSimulationAccess>()
                     .AddSingleton<IItemBuilder>(items)
                     .AddSingleton<IInventoryRepository>(new SilentInventory());
+                if (minter != null)
+                    services.AddSingleton(minter).AddSingleton(_ => new InventoryFlushService(
+                        new Lazy<PlayfieldManager>(() => _manager), new DailyLoginRewardServiceTests.Coalesce(), new StubLogger()));
                 if (gameData != null)
                 {
                     services.AddSingleton<IGameData>(gameData);

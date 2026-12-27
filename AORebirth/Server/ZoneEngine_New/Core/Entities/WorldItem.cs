@@ -31,6 +31,14 @@ namespace ZoneEngine_New.Core.Entities
         // The client treats 109 as a literal. Authorize absence only for a world pickup
         // whose own SpawnItem resolves to exactly the Unique named in that condition.
         const int DoesNotHoldReward = 109;
+        internal string? UseQuestHash { get; set; }
+        internal Func<WorldItem, Player, bool>? EncounterUse { get; set; }
+
+        protected override bool OnUse(Player player)
+            => EncounterUse != null ? EncounterUse(this, player)
+                : UseQuestHash is not { } quest ? base.OnUse(player)
+                : Playfield?.GetService<Quests.QuestService>()?.TryCollectInspectionItem(player, this, quest) == true;
+
         public override Func<ItemRequirement, bool?> UseResolver(Player player)
         {
             var resolve = base.UseResolver(player);
@@ -77,7 +85,7 @@ namespace ZoneEngine_New.Core.Entities
         {
             ArgumentNullException.ThrowIfNull(player);
             CanFlags can = Template.Stats.TryGetValue(CharacterStat.Can, out int value) ? (CanFlags)(uint)value : 0;
-            return (can & CanFlags.Carry) != 0 && (Owner.Instance == 0 || Owner == player.Identity);
+            return EncounterUse == null && (can & CanFlags.Carry) != 0 && (Owner.Instance == 0 || Owner == player.Identity);
         }
 
         /// <summary>

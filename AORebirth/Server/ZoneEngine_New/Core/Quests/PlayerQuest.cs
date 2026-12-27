@@ -45,6 +45,7 @@ namespace ZoneEngine_New.Core.Quests
         public QuestState State { get; set; } = QuestState.Active;
 
         public int Progress { get; set; }
+        internal DateTime LastSavedUtc { get; set; }
 
         public int RequiredCount { get; set; }
 
@@ -76,5 +77,28 @@ namespace ZoneEngine_New.Core.Quests
     public sealed class QuestLog
     {
         public Dictionary<string, PlayerQuest> Quests { get; } = new(StringComparer.Ordinal);
+
+        // The native door tests a packed, big-endian quest code. Journal ids are session-independent
+        // display handles and cannot authorize travel. An offer alone never grants admission.
+        internal bool? HasEntrance(int code, int field, DateTime nowUtc)
+        {
+            bool? result = null;
+            foreach (var quest in Quests.Values)
+            {
+                if (quest.Source == QuestSource.Template && quest.IsActive && !quest.IsRewardPending
+                    && quest.Template.Action == QuestTemplate.EntranceAction
+                    && quest.Template.Waypoint?.Playfield == field
+                    && (quest.ExpiresAtUtc == null || quest.ExpiresAtUtc > nowUtc))
+                {
+                    if (QuestJournal.FourCc(quest.QuestId) == code)
+                        return true;
+                    // Evaluate both operands of a native OR. Unknown criteria elsewhere must still
+                    // abort the program, even when negated.
+                    if (quest.Template.AlternateEntranceCode is { } alternate && QuestJournal.FourCc(alternate) == code)
+                        result = false;
+                }
+            }
+            return result;
+        }
     }
 }

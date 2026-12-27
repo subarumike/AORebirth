@@ -27,6 +27,54 @@ public sealed partial class QuestService
 
     internal bool CanProgressObjective(Player player) => _completionDao != null && CanDeliver(player);
 
+    // A placement can restrict a single native inventory grant. Never reinterpret a client
+    // literal as permission on other items, or run an unguarded grant on a missing quest.
+    internal bool TryCollectInspectionItem(Player player, WorldItem source, string key)
+    {
+        lock (player.PersistenceGate)
+        {
+            if (key.Length != 4 || source.UseQuestHash != key || source.SpawnSource != SpawnSource.HashSpawn
+                || player.Playfield is not { } world || !ReferenceEquals(source.Playfield, world)
+                || !world.GetRequiredService<DynelRegistry>().TryGet(source.Identity, out var live) || live != source
+                || !source.CanBeginUse(player) || !CanProgressObjective(player)
+                || !GetLog(player).Quests.TryGetValue(key, out var quest) || quest.Source != QuestSource.Template
+                || !quest.IsActive || quest.Progress != 0 || quest.IsRewardPending
+                || quest.Template.Objective.InspectionItems is not { } allowed
+                || !TryReadInspectionGrant(source.Template, key, out var spell, out string hash)
+                || !allowed.Contains(hash, StringComparer.Ordinal)
+                || !world.GetRequiredService<IGameData>().TryGetHashInstance(hash, out var reward)
+                || reward.TemplateIds is not [var id] || !player.Inventory.IsHydrated
+                || player.Inventory.Inventory.FindFreeSlot() < 0 || UniqueItems.Holds(player, id, id))
+                return false;
+
+            return ItemUseFunctions.SpawnItem(player, spell);
+        }
+    }
+
+    internal static bool TryReadInspectionGrant(ItemTemplate template, string key, out ItemSpell spell, out string hash)
+    {
+        spell = null!;
+        hash = string.Empty;
+        if (key.Length != 4 || !template.SpellList.TryGetValue(EventType.OnUse, out var rows)
+            || rows is not [var grant] || !grant.Is(FunctionType.SpawnItem)
+            || grant.TickCount != 1 || grant.TickInterval != 0 || grant.Target != (int)ItemTarget.Wearer
+            || !grant.TryReadString(0, out hash) || string.IsNullOrWhiteSpace(hash)
+            || !grant.TryReadInt(1, out var quality) || quality < 1
+            || grant.ArgumentCount != 8 || !grant.TryReadInt(2, out var minimum) || minimum != 0
+            || !grant.TryReadInt(4, out var flags) || flags != 1 || !grant.TryReadInt(3, out var lifetime) || lifetime != -1
+            || !grant.TryReadInt(5, out var x) || x != 0 || !grant.TryReadInt(6, out var y) || y != 0
+            || !grant.TryReadInt(7, out var z) || z != 0)
+            return false;
+
+        int packed = key[0] << 24 | key[1] << 16 | key[2] << 8 | key[3];
+        if (grant.Requirements.Count != 0 && (grant.Requirements is not [var condition]
+            || (Operator)condition.Operator != RequirementPredicates.ActiveQuest
+            || condition.Target != (int)ItemTarget.Self || condition.StatNumber != 0 || condition.Value != packed))
+            return false;
+        spell = grant;
+        return true;
+    }
+
     internal bool TryEarnBoundObjective(Player player, PlayerQuest quest, QuestDungeonParameters? parameters,
         MissionItemInstanceData? removal, Item? tool = null)
     {
@@ -112,6 +160,43 @@ public sealed partial class QuestService
         return result.Status == (isReturn ? CharacterQuestCompletionStatus.Collected : CharacterQuestCompletionStatus.Earned);
     }
 
+    // The trade has returned the exact offer. Persist that return before publishing either contact's progress.
+    internal bool TryInspectTemplateItems(Player player, NpcCharacter npc, string hash, IReadOnlyList<Item> items)
+    {
+        if (!Monitor.IsEntered(player.PersistenceGate))
+            throw new InvalidOperationException("Quest inspection requires the player's persistence gate.");
+        if (!CanProgressObjective(player) || player.Playfield is not { } playfield || !ReferenceEquals(npc.Playfield, playfield)
+            || !GetLog(player).Quests.TryGetValue(hash, out var quest) || quest.Source != QuestSource.Template
+            || !quest.IsActive || quest.Progress is not (0 or 1) || quest.RequiredCount != 2
+            || quest.Template.Objective.InspectionNpc is not { } first || !quest.Template.IsReturnItem
+            || !Matches(npc, quest.Progress == 0 ? first : quest.Template.Objective.Npc)
+            || quest.Template.Objective.Playfield is int id && playfield.ResourceId != id
+            || quest.Template.Objective.InspectionItems is not { } required || required.Length != items.Count
+            || items.Any(item => !item.IsPersisted || item.InstanceId <= 0 || item.StackCount != 1)
+            || !required.All(key => items.Any(item => HashHolds(playfield.GetRequiredService<IGameData>(), key, item))))
+            return false;
+
+        if (quest.Progress == 1)
+        {
+            Complete(player, quest);
+            return quest.State == QuestState.Completed || quest.IsRewardPending;
+        }
+
+        try
+        {
+            _flush.HardFlush(player);
+            quest.Progress = 1;
+            Save(player, quest);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            quest.Progress = 0;
+            CompletionFailure(player, exception, false);
+            return false;
+        }
+    }
+
     internal bool TryTurnInTemplateItems(Player player, NpcCharacter npc, string hash,
         IReadOnlyList<Item> items, Action publishAcceptedTrade)
     {
@@ -120,6 +205,7 @@ public sealed partial class QuestService
         if (!CanProgressObjective(player) || player.Playfield is not { } playfield || !ReferenceEquals(npc.Playfield, playfield)
             || !GetLog(player).Quests.TryGetValue(hash, out var quest) || quest.Source != QuestSource.Template
             || !quest.IsActive || quest.IsRewardPending || !quest.Template.IsReturnItem
+            || quest.Template.Objective.InspectionNpc != null
             || quest.Template.Objective.Playfield is int id && playfield.ResourceId != id
             || !Matches(npc, quest.Template.Objective.Npc)
             || quest.Template.Objective.SpecItem is not { } target
@@ -231,6 +317,8 @@ public sealed partial class QuestService
                     RequireCurrent(stored, quest, player);
                     if (RequiresBoundObjective(quest) && stored.Progress < stored.RequiredCount)
                         throw new InvalidOperationException("Mission completion requires its committed exact objective event.");
+                if (quest.Template.Objective.InspectionNpc != null && (stored.RequiredCount != 2 || stored.Progress < 1))
+                    throw new InvalidOperationException("The first item inspection has not been saved.");
                     var result = EarnWithToken(tx, completion, player, quest, new()
                     {
                         QuestId = quest.QuestId, AssignedAtUtcTicks = stored.AssignedAtUtcTicks,
@@ -361,6 +449,7 @@ public sealed partial class QuestService
                     StatId = (int)pair.Key, StatValue = pair.Value
                 }).ToArray(), location: null);
                 quest.State = QuestState.Completed;
+                quest.LastSavedUtc = _now();
                 quest.RetiredTeamItems = result.RetiredDungeonItems.ToArray();
                 // Local playtest: AddTemplate fills the first free client slot, so publish before key deletion opens a hole.
                 try
@@ -430,9 +519,16 @@ public sealed partial class QuestService
         if (quest.Source == QuestSource.Generated)
             return SelectRewardRecord(quest, reward);
 
-        return _rewards != null && _rewards.TryResolve(reward?.Hash, player, quest, out IReadOnlyList<QuestRewardItem> mapped)
-            ? mapped
-            : [];
+        IReadOnlyList<QuestRewardItem> grants = _rewards != null
+            && _rewards.TryResolve(reward?.Hash, player, quest, out var mapped) ? mapped : [];
+        // The earned row persists the selected floor even after Progress becomes terminal.
+        if (quest.Template.Instance is { Sequence: null } policy && quest.Progress > 0)
+        {
+            int index = quest.RequiredCount - policy.Required;
+            if (index >= 0 && index < policy.Rooms.Length && policy.Rooms[index].Bonus is { } bonus)
+                return [.. grants, bonus];
+        }
+        return grants;
     }
 
     /// <summary>A generated quest's stored record; records are alternatives, one chosen per accepted run.</summary>

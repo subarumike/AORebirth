@@ -35,6 +35,7 @@ namespace ZoneEngine_New.Core.GameData
         readonly Dictionary<(int LowId, int HighId), string?> _assignedHashes;
         readonly HashSet<string> _spawnAll;
         readonly Dictionary<string, IReadOnlyList<EquipmentLootMember>> _equipmentLoot = new(StringComparer.Ordinal);
+        readonly Dictionary<string, Dictionary<string, int>> _spawnWeights = new(StringComparer.Ordinal);
         readonly Random _random;
         Dictionary<string, HashInstance> _equipmentOnly = new(StringComparer.Ordinal);
         readonly Dictionary<string, string> _invalidRows = new(StringComparer.Ordinal);
@@ -138,6 +139,17 @@ namespace ZoneEngine_New.Core.GameData
                     || (row.Children is not { Length: > 0 } && (row.Templates is not { Length: > 0 } || row.SpawnAll))
                     || (row.Templates is { } templateIds && Array.Exists(templateIds, id => id <= 0)))
                     catalog._invalidRows[hash] = JsonSerializer.Serialize(row, JsonOptions);
+
+                if (row?.SpawnWeights is { } weights)
+                {
+                    if (string.IsNullOrWhiteSpace(hash) || row.SpawnAll || row.EquipmentLootOnly || row.EquipmentLoot != null
+                        || row.Templates is { Length: > 0 } || row.Children is not { Length: > 0 } direct
+                        || weights.Count != direct.Length || direct.Distinct(StringComparer.Ordinal).Count() != direct.Length
+                        || direct.Any(child => string.IsNullOrWhiteSpace(child) || !instances.ContainsKey(child)
+                            || !weights.TryGetValue(child, out int weight) || weight <= 0))
+                        throw new FormatException("Invalid spawn weights for item hash " + hash);
+                    catalog._spawnWeights.Add(hash, weights);
+                }
 
                 if (row?.EquipmentLoot is not { } policy)
                     continue;
@@ -257,6 +269,9 @@ namespace ZoneEngine_New.Core.GameData
             if (visited != _categories.Count)
                 throw new FormatException("Item hash categories contain a cycle.");
         }
+
+        public int GetSpawnWeight(string hash, string child)
+            => _spawnWeights.TryGetValue(hash, out var weights) ? weights[child] : 1;
 
         public IReadOnlyList<EquipmentLootMember>? GetEquipmentLootMembers(string hash)
             => _equipmentLoot.GetValueOrDefault(hash);
@@ -602,6 +617,8 @@ namespace ZoneEngine_New.Core.GameData
             public bool EquipmentLootOnly { get; set; }
 
             public Dictionary<string, EquipmentLootSettings>? EquipmentLoot { get; set; }
+
+            public Dictionary<string, int>? SpawnWeights { get; set; }
 
             public CorpseLootSettings? CorpseLoot { get; set; }
         }

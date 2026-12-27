@@ -146,6 +146,9 @@ namespace ZoneEngine_New.Core.GameData
         /// <summary>Reconstructed families scoped to modifier equipment on outdoor Rubi-Ka bosses.</summary>
         IReadOnlyList<EquipmentLootMember>? GetEquipmentLootMembers(string hash) => null;
 
+        /// <summary>Relative weight among equally eligible SpawnItem families in this specific pool.</summary>
+        int GetSpawnWeight(string hash, string child) => 1;
+
         /// <summary>Shop stock table for a vending machine template id.</summary>
         bool TryGetVendingMachine(int templateId, out VendingMachineDefinition definition);
 

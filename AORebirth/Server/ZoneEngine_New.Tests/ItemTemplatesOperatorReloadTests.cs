@@ -192,6 +192,36 @@ public sealed class ItemTemplatesOperatorReloadTests
     }
 
     [TestMethod]
+    public void SpawnWeightsApplyOnlyToTheirParentAndRejectInvalidReloads()
+    {
+        const string initial = """
+            {"A":{"Templates":[1]},"B":{"Templates":[4]},"NORMAL":{"Children":["A","B"]},
+             "BOX":{"Children":["A","B"],"SpawnWeights":{"A":1,"B":1}}}
+            """;
+        using var fixture = new Fixture(initial);
+        fixture.Items.Add(4, 1);
+        int Draw(string key)
+        {
+            Assert.IsTrue(fixture.Minter.TryRollHighestUpTo(key, 1, new ChristmasLootTests.Draw(0, 1),
+                out int result, out _, out _));
+            return result;
+        }
+        Assert.AreEqual(1, Draw("BOX"));
+        string next = initial.Replace("\"B\":1", "\"B\":3", StringComparison.Ordinal);
+        fixture.Activate(next);
+        Assert.IsTrue(fixture.Registry.VerifyItemTemplates(Digest(next), null, fixture.Items, out _).Ok);
+        Assert.AreEqual(4, Draw("BOX"));
+        Assert.AreEqual(1, Draw("NORMAL"));
+        foreach (string invalid in new[] { "\"B\":0", "\"B\":-2", "\"X\":1", "\"B\":3,\"C\":1" })
+        {
+            string bad = next.Replace("\"B\":3", invalid, StringComparison.Ordinal);
+            fixture.Activate(bad);
+            Assert.IsFalse(fixture.Registry.VerifyItemTemplates(Digest(bad), null, fixture.Items, out _).Ok);
+            Assert.AreEqual(4, Draw("BOX"));
+        }
+    }
+
+    [TestMethod]
     public void EquipmentPoolActivatesThroughTheSameCatalogUsedForLoot()
     {
         const string initial = """

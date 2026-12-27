@@ -194,12 +194,17 @@ namespace ZoneEngine_New.Core.Entities
                 if (entry == null || !entry.DistinctItems.IsDefault || string.IsNullOrEmpty(entry.Hash) || entry.Repeats <= 0)
                     continue;
 
+                if (entry.RollTogether && (entry.Repeats > capacity - (into.Count - start)
+                    || entry.Chance <= 0 || entry.Chance < entry.ChanceOutOf && random.Next(entry.ChanceOutOf) >= entry.Chance))
+                    continue;
+
                 for (int repeat = 0; repeat < entry.Repeats; repeat++)
                 {
                     if (into.Count - start >= capacity)
                         return;
 
-                    if (entry.Chance <= 0 || (entry.Chance < entry.ChanceOutOf && random.Next(entry.ChanceOutOf) >= entry.Chance))
+                    if (!entry.RollTogether && (entry.Chance <= 0
+                        || entry.Chance < entry.ChanceOutOf && random.Next(entry.ChanceOutOf) >= entry.Chance))
                         continue;
 
                     spawned.Clear();

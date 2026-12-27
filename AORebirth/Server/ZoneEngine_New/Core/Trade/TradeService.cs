@@ -245,7 +245,8 @@ namespace ZoneEngine_New.Core.Trade
                     return false;
                 }
 
-                resolved[i] = new ShopStockSlot(row.TemplateId, row.TemplateId, row.Quality);
+                resolved[i] = new ShopStockSlot(row.TemplateId, row.TemplateId, row.Quality,
+                    protectOverflow: supplement.ProtectOverflow);
             }
 
             slots = resolved;
@@ -887,9 +888,9 @@ namespace ZoneEngine_New.Core.Trade
         }
 
         // Reserve only durable main-inventory locations. Offers remain untouched until COMMIT.
-        static void PlanDeliveries(IEnumerable<Item> items, Player receiver, List<Delivery> deliveries)
+        static void PlanDeliveries(IEnumerable<Item> items, Player receiver, List<Delivery> deliveries, bool protectOverflow = false)
         {
-            if (!TryPlanDeliveries(items, receiver, deliveries))
+            if (!TryPlanDeliveries(items, receiver, deliveries, protectOverflow))
                 throw new InvalidOperationException("Inventory has no durable location for the trade.");
         }
 
@@ -898,7 +899,7 @@ namespace ZoneEngine_New.Core.Trade
         /// existing stack merges into it (the client parks the AddTemplate copy in its first free slot and folds it
         /// in on the JoinItems echo, freeing that slot again); anything else takes the first free slot.
         /// </summary>
-        static bool TryPlanDeliveries(IEnumerable<Item> items, Player receiver, List<Delivery> deliveries)
+        static bool TryPlanDeliveries(IEnumerable<Item> items, Player receiver, List<Delivery> deliveries, bool protectOverflow = false)
         {
             Container page = receiver.Inventory.Inventory;
             Container overflow = receiver.Inventory.Overflow;
@@ -926,6 +927,9 @@ namespace ZoneEngine_New.Core.Trade
                     return false;
                 if (slot == page.Offset + page.Capacity)
                 {
+                    // A protected basket must fit the retained window, including earlier picks in this transaction.
+                    if (protectOverflow && overflowOccupied.Count >= OverflowGrants.Capacity(receiver))
+                        return false;
                     // No inventory room: the next free overflow slot, as the client fills it (trimmed after the commit).
                     int spare = overflow.Offset;
                     while (spare < overflow.Offset + overflow.Capacity && overflowOccupied.Contains(spare)) spare++;
@@ -1267,7 +1271,8 @@ namespace ZoneEngine_New.Core.Trade
                 item.AssignInstanceId(_ids.Allocate());
 
             // What does not fit in the inventory (or join a stack) goes to overflow, which is saved; only both full refuse.
-            if (!TryPlanDeliveries(bought, player, new List<Delivery>()))
+            bool protectOverflow = purchases.Any(purchase => purchase.Stock.ProtectOverflow);
+            if (!TryPlanDeliveries(bought, player, new List<Delivery>(), protectOverflow))
             {
                 ClientFeedback.Send(player, "Feedback_NoRoomInInventory");
                 return;
@@ -1282,7 +1287,7 @@ namespace ZoneEngine_New.Core.Trade
             {
                 _flush.WithExclusivePlayers(player, null, () =>
                 {
-                    PlanDeliveries(bought, player, deliveries);
+                    PlanDeliveries(bought, player, deliveries, protectOverflow);
                     PersistPlan(player, checked((int)finalCash), null, 0, deliveries, offer.Items.Values.ToArray(), machine.Identity,
                         currency, payInCash ? 0 : checked((int)finalCurrency));
                     durable = true;

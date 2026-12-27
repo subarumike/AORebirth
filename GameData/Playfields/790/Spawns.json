@@ -1157,7 +1157,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300853,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1166,11 +1168,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1203,7 +1207,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300849,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1212,11 +1218,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1249,7 +1257,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 259901,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1258,11 +1268,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1295,7 +1307,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301390,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1304,11 +1318,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1341,7 +1357,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300859,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1350,11 +1368,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],

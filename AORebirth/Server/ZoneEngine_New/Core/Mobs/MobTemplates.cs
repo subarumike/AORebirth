@@ -26,6 +26,10 @@ namespace ZoneEngine_New.Core.Mobs
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool WeightedPool { get; set; }
 
+        /// <summary>One chance roll for a batch of individual fixed-quality items.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool RollTogether { get; set; }
+
         public int LevelMod { get; set; }
 
         /// <summary>Fixed item templates drawn without replacement. Repeats is the guaranteed quantity.</summary>

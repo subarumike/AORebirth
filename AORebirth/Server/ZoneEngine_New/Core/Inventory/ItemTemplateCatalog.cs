@@ -26,6 +26,7 @@ namespace ZoneEngine_New.Core.Inventory
             ItemBehaviorContent behavior = ItemBehaviorContent.LoadForItemTemplates(gameData.RootPath);
             foreach (var program in behavior.PetShellPrograms)
                 program.Bind(_templates);
+            behavior.ApplyUseBindings(_templates);
             behavior.ApplyNanoOverrides(_templates);
             _tradableLootEndpointRepairQualities = behavior.ResolveTradableLootEndpointRepairs(_templates);
 

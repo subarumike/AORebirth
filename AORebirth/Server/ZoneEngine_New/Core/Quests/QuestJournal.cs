@@ -73,6 +73,8 @@ namespace ZoneEngine_New.Core.Quests
 
         static readonly Dictionary<string, ActionLayout> Layouts = new(StringComparer.Ordinal)
         {
+            // A passive deadline has no target or compass destination.
+            ["Wait"] = new(24, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
             // KION: version 1, target NpcHash:LE01 in UnknownId2, slot 0xD2FC.
             [QuestTemplate.KillOneAction] = new(1, 11330, 0xD2FC, TargetInSlot3: false),
             // KLTR: version 20, target 0:LE01 in UnknownId3, slot 0xD2FC.
@@ -89,6 +91,7 @@ namespace ZoneEngine_New.Core.Quests
         static readonly Dictionary<string, ActionLayout> WaypointLayouts = new(StringComparer.Ordinal)
         {
             ["TalkTo"] = new(24, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
+            [QuestTemplate.EntranceAction] = new(24, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
             ["UseItemOnCharacter"] = new(24, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
             ["UseItemOnCharacterDev"] = new(24, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
             ["ReturnToQuestGiver"] = new(23, DefaultIconId, 0xD2FC, TargetInSlot3: false, NamesTarget: false),
@@ -185,7 +188,9 @@ namespace ZoneEngine_New.Core.Quests
             QuestReward? reward = template.Reward;
             int journalInstance = authoredInstance ?? JournalInstance(quest.QuestId);
             ActionLayout? layout;
-            if (authoredInstance.HasValue || template.Objective.Interaction != null)
+            if (template.Instance?.Sequence != null && QuestTemplate.IsCode(template.Objective.Npc))
+                layout = Layouts[QuestTemplate.KillOneAction];
+            else if (authoredInstance.HasValue || template.Objective.Interaction != null)
             {
                 layout = TemplateLayout(template);
             }
@@ -552,7 +557,7 @@ namespace ZoneEngine_New.Core.Quests
         }
 
         /// <summary>A 4-character hash ("LE01") as the big-endian int retail sends in identity instances.</summary>
-        static int FourCc(string? hash)
+        internal static int FourCc(string? hash)
         {
             if (string.IsNullOrEmpty(hash))
                 return 0;

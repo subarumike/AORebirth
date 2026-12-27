@@ -29,6 +29,19 @@ namespace ZoneEngine_New.Core.Helpers
 
             if (OtherPlayerSide(attacker, target) is not null)
                 Flag(attacker);
+            else if (target is NpcCharacter npc)
+                OnEncounterAttack(attacker, npc);
+        }
+
+        // Splash damage and pet hits can reach an encounter without targeting it directly.
+        internal static void OnEncounterAttack(Character attacker, NpcCharacter target)
+        {
+            if (target.MobTemplate?.Has(Mobs.NpcFeature.FlagAttackers) != true
+                || target.PetOwner != null || !target.Attackable)
+                return;
+            if ((attacker as Player ?? (attacker as NpcCharacter)?.PetOwner as Player) is { } player
+                && ReferenceEquals(player.Playfield, target.Playfield))
+                Flag(player);
         }
 
         /// <summary><paramref name="helper"/> lands or starts a friendly effect on <paramref name="target"/>.</summary>

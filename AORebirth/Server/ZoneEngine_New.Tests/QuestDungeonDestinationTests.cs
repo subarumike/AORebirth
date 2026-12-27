@@ -65,11 +65,10 @@ public sealed class QuestDungeonDestinationTests
     public void AdriAfeliOpenerUsesActiveWeaponQuestBeforeCompletedHistory(
         string active, bool robotsDone, bool weaponDone, string expected)
     {
-        string root = Path.Combine(RepositoryRoot(), "GameData");
-        var data = new StubGameData(HashItemCatalog.Parse(File.ReadAllText(Path.Combine(root, "ItemTemplates.json"))), rootPath: root);
+        var data = RuntimeData.Value;
         var logger = new StubLogger();
         var catalog = new QuestCatalog(data, logger);
-        var scripts = new KnubotCatalog(data, catalog, new StubCatalog(), logger);
+        var scripts = new KnubotCatalog(data, catalog, RuntimeItems.Value, logger);
         var items = new StubItemBuilder();
         var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 2 }, items) { SpawnHash = "ADAF" };
         Assert.IsTrue(scripts.TryResolve(npc, out var script));
@@ -1143,7 +1142,8 @@ public sealed class QuestDungeonDestinationTests
                 new TradeService(_logger, RuntimeData.Value, _templates, minter, _ids, _flush, Persistence),
                 snapshots ?? Blank<CharacterSnapshotService>(), new PlayfieldMetricsRegistry(),
                 new TeamService(dispatchOnOwner: teamTest ? (_, action) => action() : null), authored, _templates, new Shops(), _quests,
-                dungeonPopulation: performance, dungeonObjectives: performance, dungeonDoors: dungeonDoors);
+                dungeonPopulation: performance, dungeonObjectives: performance, dungeonDoors: dungeonDoors,
+                inventoryActions: _actions);
             SetExteriorIdentity(Entrance.PlayfieldId);
             Player.Playfield = _exterior;
             Player.Position = new Vector3(Entrance.LocalX, Entrance.LocalY, Entrance.LocalZ);

@@ -514,5 +514,287 @@
   },
   "XUSH": {
     "SpawnProtection": { "EquipmentId": 242892, "NanoId": 242890 }
+  },
+  "FATM": {
+    "Features": [
+      "Boss",
+      "FlagAttackers"
+    ],
+    "SpawnProtection": {
+      "EquipmentId": 306202,
+      "NanoId": 306203,
+      "CastOnUse": true
+    },
+    "AttackNano": { "NanoId": 304323, "IntervalSeconds": 24 },
+    "WorldEvent": {
+      "Playfield": 615,
+      "ControlNano": 284263,
+      "ControlIntervalSeconds": 45,
+      "Evidence": "AO Universe Father Time. Native shield and messages. Provisional attack and control donors, intervals and loot rolls in docs/project/WORLD_ENCOUNTER.md."
+    }
+  },
+  "GFLE": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "PFPO": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "PFSL": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "PSSW": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "DNMR": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "DNSN": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "DRMC": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "ENEL": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "EXEL": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "EXEE": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "SDEL": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "W6AL": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "W6FO": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "W6FS": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "W6FE": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "W6SA": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "W6SC": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "W6EW": { "Features": ["NoCombat", "NoKillExperience"] },
+  "W6CP": { "Features": ["NoKillExperience"] },
+  "W6PG": { "Features": ["NoKillExperience"] },
+  "W6NG": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "W6EG": {
+    "Features": [
+      "NoCombat"
+    ]
+  },
+  "W6JA": {
+    "Hates": [
+      0
+    ]
+  },
+  "W6PR": {
+    "Features": [
+      "NoMove"
+    ]
+  },
+  "W6GR": {
+    "Features": [
+      "Boss",
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "W6WG": {
+    "Features": [
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "W6HG": {
+    "Features": [
+      "NoKillExperience",
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S7DO": {
+    "Features": [
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S7DB": {
+    "Features": [
+      "UseOnHitWeaponRatings"
+    ],
+    "AttackNano": {
+      "NanoId": 304324,
+      "IntervalSeconds": 10
+    }
+  },
+  "S7LS": {
+    "Features": [
+      "Boss",
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S7IG": {
+    "Features": [
+      "Boss",
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S7AD": {
+    "Features": [
+      "Boss",
+      "UseOnHitWeaponRatings"
+    ],
+    "AttackNano": {
+      "NanoId": 304324,
+      "IntervalSeconds": 10
+    }
+  },
+  "S7ME": {
+    "Features": [
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S7IS": {
+    "Features": [
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S7GS": {
+    "Features": [
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S7FF": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "S7CR": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "S7UI": {
+    "Features": [
+      "NoCombat",
+      "NoMove"
+    ]
+  },
+  "S8SL": {
+    "Features": []
+  },
+  "S8SP": {
+    "Features": [
+      "Invader",
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S8HG": {
+    "Features": [
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S8CO": {
+    "Features": [
+      "Invader",
+      "UseOnHitWeaponRatings"
+    ]
+  },
+  "S8GE": {
+    "Features": [
+      "Boss",
+      "Invader",
+      "UseOnHitWeaponRatings"
+    ],
+    "AttackNano": {
+      "NanoId": 128221,
+      "IntervalSeconds": 18
+    }
+  },
+  "S8DE": {
+    "Features": [
+      "Invader",
+      "UseOnHitWeaponRatings"
+    ],
+    "AttackNano": {
+      "NanoId": 125763,
+      "IntervalSeconds": 4,
+      "MinimumLevel": 154
+    }
+  },
+  "S8SE": {
+    "Features": [
+      "Boss",
+      "NoMove",
+      "Invader",
+      "UseOnHitWeaponRatings"
+    ],
+    "AttackNano": {
+      "NanoId": 304682,
+      "IntervalSeconds": 25
+    }
+  },
+  "S8FA": {
+    "Features": [
+      "Boss",
+      "Invader",
+      "UseOnHitWeaponRatings"
+    ]
   }
 }

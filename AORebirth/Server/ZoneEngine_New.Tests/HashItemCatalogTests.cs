@@ -164,7 +164,7 @@ namespace ZoneEngine_New.Tests
                 }
                 """,
                 new FixedRandom(0));
-            var minter = new HashItemMinter(new StubGameData(catalog), new StubCatalog(), new StubItemBuilder());
+            var minter = new HashItemMinter(new StubGameData(catalog), new StubCatalog().Add(1, 10).Add(2, 10), new StubItemBuilder());
             var items = new List<Item>();
 
             minter.MintSpawns("ALL", 10, ItemSource.Loot, items);

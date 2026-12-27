@@ -191,6 +191,39 @@ public static class KnubotParser
                         : new KnubotAcceptQuest(words[1], SkipCompleted: tag == "givequestonce"));
                     break;
 
+                case "activity":
+                    if (words.Length != 4 || !load.Quests.TryGet(words[1], out var root)
+                        || root.Instance is not { Sequence: null } instance)
+                    {
+                        errors.Add("expected {activity QUEST OPERATION KEY}");
+                        break;
+                    }
+                    var room = instance.Rooms.SingleOrDefault(r => r.Key == words[3]);
+                    var finale = instance.Final;
+                    var owner = words[2] switch
+                    {
+                        "select" when room != null || words[3] == finale.Key => instance.Master,
+                        "return" when words[3] == instance.Return => instance.Return,
+                        "return" when words[3] == instance.Exit => instance.Exit,
+                        "start" or "finish" when room != null => room.Contact,
+                        "submit" when room?.Kind == "Deliver" => room.Contact,
+                        "leave" when words[3] == finale.Key => finale.Contact,
+                        _ => null
+                    };
+                    if (owner == null || !load.GameData.TryResolveMobTemplate(owner, 1, out _)
+                        || instance.Rooms.SelectMany(r => new[] { r.Target, r.Decoy, r.Enemy, r.Captive })
+                            .Append(finale.Enemy).Append(finale.Boss)
+                            .Any(hash => hash.Length > 0 && !load.GameData.TryResolveMobTemplate(hash, 1, out _))
+                        || instance.Rooms.SelectMany(r => new[] { r.Item, r.Trap, r.Nano })
+                            .Concat(finale.Presents.Select(p => p.Id)).Append(finale.Device).Append(finale.Reaction)
+                            .Any(id => id > 0 && !load.Items.TryGet(id, out _)))
+                    {
+                        errors.Add("unresolved activity command or content: " + body);
+                        break;
+                    }
+                    Effect(new KnubotActivity(root, words[2], words[3], owner));
+                    break;
+
                 case "startencounter":
                     if (words.Length != 3 || !KnubotCondition.TryPositive(words[1], out int encounterPlayfield)
                         || load.GameData.GetPlayfieldNpcs(encounterPlayfield).QuestEncounters
@@ -206,6 +239,17 @@ public static class KnubotParser
                     }
 
                     Effect(new KnubotStartEncounter(encounterPlayfield, encounter));
+                    break;
+
+                case "claimitem":
+                    if (words.Length != 3 || !KnubotCondition.TryPositive(words[2], out int claimQuality)
+                        || !load.TryItemTemplates(words[1], out var claimIds) || claimIds.Count != 1
+                        || !load.Items.TryGet(claimIds.Single(), out _))
+                    {
+                        errors.Add("expected {claimitem ITEMHASH QL} with a single fixed item template: {" + body + "}");
+                        break;
+                    }
+                    Effect(new KnubotClaimItem(words[1], claimIds.Single(), claimQuality));
                     break;
 
                 case "spawn":

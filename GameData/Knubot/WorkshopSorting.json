@@ -1,0 +1,40 @@
+{
+  "Npcs": [
+    "W6FO"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "start": {
+      "Text": "I'm ready to help.",
+      "Goto": "start"
+    },
+    "finish": {
+      "Text": "May I collect my Wrapped Gift?",
+      "Goto": "finish"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "The alien gifts are headed for the elevator. Stop them before they escape. You have ten minutes. Even one escape restarts the task.",
+      "Replies": [
+        "start",
+        "finish"
+      ]
+    },
+    "blocked": {
+      "Text": "Check your assignment and your inventory. Finish the task before collecting the reward."
+    },
+    "start": {
+      "Text": "{activity 8HQ8 start sorting}Watch the belt! We have three batches to sort.",
+      "Fail": "blocked"
+    },
+    "finish": {
+      "Text": "{activity 8HQ8 finish sorting}Thank you! Use the Express Elevator to get back. Make room in your inventory if your gift hasn't arrived.",
+      "Fail": "blocked"
+    }
+  }
+}

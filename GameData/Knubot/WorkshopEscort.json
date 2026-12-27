@@ -1,0 +1,40 @@
+{
+  "Npcs": [
+    "W6SC"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "start": {
+      "Text": "I'm ready to help.",
+      "Goto": "start"
+    },
+    "finish": {
+      "Text": "May I collect my Wrapped Gift?",
+      "Goto": "finish"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "You don't look like one of them. Can you get me to the elevator? Watch my back and take out anything that follows us.",
+      "Replies": [
+        "start",
+        "finish"
+      ]
+    },
+    "blocked": {
+      "Text": "Check your assignment and your inventory. Finish the task before collecting the reward."
+    },
+    "start": {
+      "Text": "{activity 8HQ8 start escort}Stay close. I know the way past the crates.",
+      "Fail": "blocked"
+    },
+    "finish": {
+      "Text": "{activity 8HQ8 finish escort}Thank you! Use the Express Elevator to get back. Make room in your inventory if your gift hasn't arrived.",
+      "Fail": "blocked"
+    }
+  }
+}

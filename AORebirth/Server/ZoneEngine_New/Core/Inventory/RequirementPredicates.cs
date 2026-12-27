@@ -13,6 +13,7 @@ internal static class RequirementPredicates
     internal const Operator TemporaryUniqueItemCheck = (Operator)109;
     internal const Operator NoVehicle = (Operator)111;
     internal const Operator DifferentSide = (Operator)114;
+    internal const Operator ActiveQuest = (Operator)117;
     internal const Operator InGrace = (Operator)119;
     internal const Operator LandControlDistrict = (Operator)120;
     internal const Operator InRaid = (Operator)121;

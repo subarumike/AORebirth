@@ -22,6 +22,7 @@ public sealed class ItemBehaviorContent
     public static ItemBehaviorContent Current => Runtime.Value;
     public int[] ProtectedItems { get; set; } = [];
     public ItemPackageContent[] Packages { get; set; } = [];
+    public ItemUseBinding[] UseBindings { get; set; } = [];
     public VitalItemContent[] VitalItems { get; set; } = [];
     public FistWeaponContent[] FistWeapons { get; set; } = [];
 
@@ -48,6 +49,11 @@ public sealed class ItemBehaviorContent
         options.Converters.Add(new JsonStringEnumConverter());
         var result = JsonSerializer.Deserialize<ItemBehaviorContent>(json, options)
             ?? throw new InvalidDataException("Item behavior content is empty.");
+        if (result.UseBindings == null || result.UseBindings.Any(binding => binding?.TemplateIds is not { Length: > 0 }
+                || binding.TemplateIds.Any(id => id <= 0) || !Enum.IsDefined(binding.Policy) || binding.Policy == ItemUsePolicy.Default)
+            || result.UseBindings.SelectMany(binding => binding.TemplateIds).Distinct().Count()
+                != result.UseBindings.Sum(binding => binding.TemplateIds.Length))
+            throw new InvalidDataException("Invalid or duplicate item use binding.");
         if (result.ProtectedItems.Any(id => id <= 0) || result.Packages.Any(p => p.SourceIds.Length == 0
             || p.SourceIds.Any(id => id <= 0) || p.ProductLowId <= 0 || p.ProductHighId <= 0 || p.Quality <= 0)
             || result.VitalItems.Any(v => v.TemplateIds.Length == 0 || v.TemplateIds.Any(id => id <= 0)
@@ -103,6 +109,41 @@ public sealed class ItemBehaviorContent
 
     internal static ItemBehaviorContent LoadForItemTemplates(string gameDataRoot)
         => File.Exists(Path.Combine(gameDataRoot, FileName)) ? Load(gameDataRoot) : new();
+
+    internal void ApplyUseBindings(IReadOnlyDictionary<int, ItemTemplate> templates)
+    {
+        foreach (var binding in UseBindings)
+        foreach (int id in binding.TemplateIds)
+        {
+            if (!templates.TryGetValue(id, out var item) || item.IsNanoProgram
+                || !item.SpellList.TryGetValue(EventType.OnUse, out var rows)
+                || !rows.TrueForAll(row => row.Target == (int)ItemTarget.Wearer && row.TickCount == 1 && row.TickInterval == 0))
+                throw new InvalidDataException($"Item {id} requires an immediate self-use program.");
+
+            bool consumes = (UseTargetRules.CanOf(item) & CanFlags.Consume) != 0;
+            bool valid = binding.Policy switch
+            {
+                ItemUsePolicy.InventoryBundle => rows.Count >= (consumes ? 1 : 2) && (UseTargetRules.CanOf(item) & CanFlags.Stackable) == 0
+                    && (consumes || rows[^1].Is(FunctionType.DestroyItem)
+                        && rows[^1].ArgumentCount == 0 && rows[^1].Requirements.Count == 0)
+                    && rows.Take(consumes ? rows.Count : rows.Count - 1).All(row => row.Is(FunctionType.SpawnItem)
+                        && row.TryReadInt(3, out int lifetime) && lifetime is 0 or -1
+                        && ItemUseFunctions.TryReadInventoryExchangeReward(row, out _, out _, lifetime)),
+                ItemUsePolicy.ClientHeadText => rows.Count == 1 && rows[0].Is(FunctionType.HeadText)
+                    && rows[0].TryReadString(0, out string text) && text.Length > 0 && rows[0].TryReadInt(1, out _),
+                ItemUsePolicy.TemporaryToy => !consumes && rows.Count == 3 && rows[0].Is(FunctionType.SpawnMonster2)
+                    && rows[0].TryReadInt(2, out int seconds) && seconds > 0
+                    && rows[1].Is(FunctionType.LockSkill) && rows[2].Is(FunctionType.SystemText),
+                ItemUsePolicy.ReusableInventoryGrant => !consumes && rows.Count == 2 && rows[0].Is(FunctionType.LockSkill)
+                    && rows[1].Is(FunctionType.SpawnItem) && rows.TrueForAll(row => row.Requirements.Count == 0)
+                    && ItemUseFunctions.TryReadInventoryExchangeReward(rows[1], out _, out _, -1),
+                _ => false
+            };
+            if (!valid)
+                throw new InvalidDataException($"Item {id} is incompatible with use policy {binding.Policy}.");
+            item.UsePolicy = binding.Policy;
+        }
+    }
 
     internal Dictionary<(int LowId, int HighId), int> ResolveTradableLootEndpointRepairs(
         IReadOnlyDictionary<int, ItemTemplate> templates)
@@ -218,6 +259,14 @@ public sealed class FistWeaponContent
     public int MidId { get; set; }
 
     public int MidQuality { get; set; }
+}
+
+public enum ItemUsePolicy { Default, InventoryBundle, ClientHeadText, TemporaryToy, ReusableInventoryGrant }
+
+public sealed class ItemUseBinding
+{
+    public int[] TemplateIds { get; set; } = [];
+    public ItemUsePolicy Policy { get; set; }
 }
 
 public sealed class ItemPackageContent

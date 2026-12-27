@@ -14,6 +14,24 @@
     }
   ],
   "NcuExemptServiceNanos": [157490],
+  "UseBindings": [
+    {
+      "TemplateIds": [274213, 285004, 289240, 289572, 294035, 294036, 303442],
+      "Policy": "InventoryBundle"
+    },
+    {
+      "TemplateIds": [284980, 284981, 284982, 284983, 284999, 285000, 284985, 284986],
+      "Policy": "ReusableInventoryGrant"
+    },
+    {
+      "TemplateIds": [259922, 289461, 289501, 289527],
+      "Policy": "ClientHeadText"
+    },
+    {
+      "TemplateIds": [259894, 274313, 274320, 289274, 289275, 289276],
+      "Policy": "TemporaryToy"
+    }
+  ],
   "ServiceDurationMessages": [
     {
       "TemplateId": 295742,

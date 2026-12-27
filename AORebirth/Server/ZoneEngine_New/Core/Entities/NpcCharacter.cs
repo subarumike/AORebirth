@@ -330,6 +330,11 @@ namespace ZoneEngine_New.Core.Entities
         internal AORebirth.Interfaces.Persistence.World.WorldSpawnCorpse? DurableCorpse { get; set; }
         internal IReadOnlyList<AORebirth.Interfaces.Persistence.World.WorldQuestKillCredit>? FrozenWorldKillCredits { get; set; }
         internal bool WorldKillXpCaptured { get; set; }
+        internal bool AwaitingObjectiveCredit { get; set; }
+        internal bool ObjectiveCreditDeferred { get; set; }
+
+        // Passive area emitters are legal nano sources, never attack or kill-credit targets.
+        internal bool IsHazardEmitter { get; set; }
         internal Action? SpawnCombatReset { get; set; }
 
         /// <summary>
@@ -518,6 +523,7 @@ namespace ZoneEngine_New.Core.Entities
         {
             if (attacker != this)
                 _damagedSinceTick = true;
+            Helpers.PvpAttackerFlag.OnEncounterAttack(attacker, this);
             // A player's pet draws threat like its owner does, so a mob turns on the pet that hits it, and its owner
             // takes a share (NpcBrain.AddThreatFrom). Another NPC's hit counts the same way: the victim fights back and
             // calls its kind for help (Gameplay.json socialAggro.npcVsNpcDefaultRadius) as it would against a player.

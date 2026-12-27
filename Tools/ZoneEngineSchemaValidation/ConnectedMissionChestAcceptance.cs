@@ -52,7 +52,11 @@ static partial class ConnectedAcceptanceSmoke
             var xml = XDocument.Load(fixture.ConfigPath);
             xml.Root!.SetElementValue("LoginPort", fixture.LoginPort);
             xml.Save(fixture.ConfigPath);
-            fixture.ConfigureOwnedWorld();
+            bool father = !lifecycleOnly && Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_CHRISTMAS") == "father";
+            bool workshop = !lifecycleOnly && Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_CHRISTMAS") == "workshop";
+            bool slush = !lifecycleOnly && Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_CHRISTMAS") == "slush";
+            bool skroog = !lifecycleOnly && Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_CHRISTMAS") == "skroog";
+            fixture.ConfigureOwnedWorld(multiplayer: father || workshop || slush || skroog);
             if (lifecycleOnly)
             {
                 using var lifecycleWorld = new ConnectedEngineProcess(worldBinary, false, fixture, gameDataRoot, world: true);
@@ -81,9 +85,23 @@ static partial class ConnectedAcceptanceSmoke
                 EnsureChestFixtureTable(connection, table);
             }
             var accounts = new List<(int Owner, string Account, int Gm)> { (Owner, Account, 1), (ChestPeerOwner, ChestPeerAccount, 1), (ChestNonGmOwner, ChestNonGmAccount, 0) };
+#if MISSION_CHEST_CONNECTED_TESTS
+            if (father)
+                accounts.AddRange(FatherGuests.Select(guest => (guest.Owner, guest.Account, 0)));
+#endif
             bool christmas = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_CHRISTMAS") == "1";
+            bool winterInventory = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_CHRISTMAS") == "inventory";
+            if (winterInventory)
+                accounts.AddRange(WinterInventoryGuests.Select(guest => (guest.Owner, guest.Account, 0)));
+            if (workshop)
+                accounts.AddRange(WorkshopGuests.Select(guest => (guest.Owner, guest.Account, 0)));
+            if (slush || skroog)
+                accounts.AddRange(SlushGuests.Select(guest => (guest.Owner, guest.Account, 0)));
             if (christmas)
-                accounts.AddRange(WinterFields.Select(id => (WinterOwner(id), WinterAccount(id), 1)));
+            {
+                accounts.AddRange(WinterFields.Select(id => (WinterOwner(id), WinterAccount(id), 0)));
+                accounts.Add((WinterOwner(0), WinterAccount(0), 0));
+            }
             foreach ((int owner, string account, int gm) in accounts)
             {
                 using (var command = new MySqlCommand("INSERT INTO login (Id,CreationDate,Email,FirstName,LastName,Username,Password,AllowedCharacters,Flags,AccountFlags,Expansions,GM) VALUES (@owner,'2026-10-24','fixture@invalid','','',@account,@hash,6,0,0,2047,@gm)", connection))
@@ -116,8 +134,15 @@ static partial class ConnectedAcceptanceSmoke
             stats[CharacterStat.Health] = stats[CharacterStat.MaxHealth] = 1000000;
             stats[CharacterStat.ExternalPlayfieldInstance] = stats[CharacterStat.ExternalDoorInstance] = 0;
             foreach (var stat in stats)
-                foreach (int owner in accounts.Select(a => a.Owner))
-                    FixtureSql.Execute(connection, $"INSERT INTO stats (Type,Instance,StatId,StatValue) VALUES (50000,{owner},{(int)stat.Key},{(owner == ChestNonGmOwner && stat.Key == CharacterStat.GmLevel ? 0 : stat.Value)})");
+                foreach (var (owner, _, gm) in accounts)
+                {
+                    int value = stat.Key == CharacterStat.GmLevel ? gm : stat.Value;
+                    // Observe at the encounter's level. The level 60 fixture attracts the ordinary
+                    // level 80-140 population here, which prevents a normal logout during combat.
+                    if (christmas && owner == WinterOwner(615) && stat.Key == CharacterStat.Level)
+                        value = 220;
+                    FixtureSql.Execute(connection, $"INSERT INTO stats (Type,Instance,StatId,StatValue) VALUES (50000,{owner},{(int)stat.Key},{value})");
+                }
             var repository = new MySqlInventoryRepository(new SilentLogger());
             int retainedItem = repository.LeaseInstanceIdBlock(1);
             repository.Insert(new ItemInstanceRecord { InstanceId = retainedItem, ContainerType = 104, ContainerInstance = Owner,
@@ -136,8 +161,57 @@ static partial class ConnectedAcceptanceSmoke
             using var world = new ConnectedEngineProcess(worldBinary, false, fixture, gameDataRoot, world: true);
             Console.WriteLine("CONNECTED_CHEST_WORLD=OWNED_LOOPBACK_ONLY BINARY_SHA256=" + world.BinarySha256);
             using var login = new ConnectedEngineProcess(loginBinary, true, fixture, gameDataRoot);
+            if (winterInventory)
+            {
+                ValidateWinterInventory(zoneBinary, fixture, connection, gameDataRoot, data, password, repository);
+                login.Stop();
+                world.Stop();
+                Console.WriteLine("CONNECTED_WINTER_INVENTORY=PASS VIA=TCP GM=0 SCHEMA=DISPOSABLE PRODUCTION_CONTACT=NO");
+                return;
+            }
+            if (skroog)
+            {
+                string scope = ValidateSkroog(zoneBinary, fixture, connection, gameDataRoot, data, password, inventory, repository);
+                login.Stop();
+                world.Stop();
+                Console.WriteLine($"CONNECTED_SKROOG=PASS SCOPE={scope} VIA=TCP GM=0 PRODUCTION_CONTACT=NO SCHEMA=DISPOSABLE");
+                return;
+            }
+            if (slush)
+            {
+                string scope = ValidateSlush(zoneBinary, fixture, connection, gameDataRoot, data, password, inventory, repository);
+                login.Stop();
+                world.Stop();
+                Console.WriteLine($"CONNECTED_SLUSH=PASS SCOPE={scope} VIA=TCP GM=0 PRODUCTION_CONTACT=NO SCHEMA=DISPOSABLE");
+                return;
+            }
+#if MISSION_CHEST_CONNECTED_TESTS
+            if (father)
+            {
+                ValidateFatherTime(zoneBinary, fixture, connection, gameDataRoot, data, password, inventory, repository);
+                login.Stop();
+                world.Stop();
+                Console.WriteLine("CONNECTED_FATHER=PASS VIA=TCP GM=0 SCHEMA=DISPOSABLE PRODUCTION_CONTACT=NO TEAM=6 BOSS_START_HP=1574354 OFFLINE_FIXTURE=DEADLINES_ONLY");
+                return;
+            }
+#endif
+            if (workshop)
+            {
+                string scope = ValidateWorkshop(zoneBinary, fixture, connection, gameDataRoot, data, password, inventory, repository);
+                login.Stop();
+                world.Stop();
+                Console.WriteLine((scope == "all" ? "CONNECTED_WORKSHOP=PASS" : "CONNECTED_WORKSHOP_DIAGNOSTIC=PASS ROOM=" + scope)
+                    + " VIA=TCP GM=0 PRODUCTION_CONTACT=NO MIGRATIONS_EXECUTED=0");
+                return;
+            }
             if (christmas)
                 ValidateChristmas(zoneBinary, fixture, connection, gameDataRoot, data, password, inventory);
+            // The combined seasonal journey also loads the scheduled outdoor encounter.
+            // Keep its two chest control processes on the fixture's bounded initial/recent logs.
+            string? chestArtifacts = christmas ? Path.Combine(ArtifactRoot(), "connected-winter-control-" + fixture.FixtureId) : null;
+            static bool ChestEvidence(string line) => line.Contains("Mission chests loaded quest=", StringComparison.Ordinal)
+                || line.Contains("Mission chest population planned quest=", StringComparison.Ordinal)
+                || line.Contains("Despawned lootable Chest id=", StringComparison.Ordinal);
             string questId;
             QuestDungeonParameters parameters;
             string[] frozenFlags;
@@ -147,7 +221,8 @@ static partial class ConnectedAcceptanceSmoke
             PersistedItemData taken;
             PersistedItemData[] remainder;
             int firstProcess;
-            using (var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot))
+            using (var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot, artifactDirectory: chestArtifacts,
+                retainOutput: christmas ? ChestEvidence : null))
             {
                 firstProcess = zone.Id;
                 Console.WriteLine("CONNECTED_CHEST_ENGINE_PID_BEFORE=" + firstProcess + " BINARY_SHA256=" + zone.BinarySha256);
@@ -257,7 +332,8 @@ static partial class ConnectedAcceptanceSmoke
             // Never inject rows into an online server or alter a previously generated/player-owned row.
             (PersistedItemData Row, string ExactJson) restricted = SeedRestrictedChestAuditRow(fixture, connection,
                 firstProcess, repository, inventory, chest, allChests, data, rkPolicy, parameters.Quality);
-            using (var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot))
+            using (var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot, artifactDirectory: chestArtifacts,
+                retainOutput: christmas ? ChestEvidence : null))
             {
                 Require(zone.Id != firstProcess, "chest-distinct-process-restart");
                 Console.WriteLine("CONNECTED_CHEST_ENGINE_PID_AFTER=" + zone.Id + " BINARY_SHA256=" + zone.BinarySha256);

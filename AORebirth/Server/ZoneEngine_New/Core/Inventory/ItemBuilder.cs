@@ -256,6 +256,7 @@ namespace ZoneEngine_New.Core.Inventory
             return new ItemTemplate
             {
                 Id = source.Id,
+                UsePolicy = source.UsePolicy,
                 IsNanoProgram = source.IsNanoProgram,
                 Name = source.Name,
                 Quality = quality,

@@ -233,6 +233,7 @@
                       "null"
                     ]
                   },
+                  "RollTogether": { "type": "boolean" },
                   "WeightedPool": {
                     "type": "boolean"
                   },

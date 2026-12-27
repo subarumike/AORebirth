@@ -1196,6 +1196,8 @@ namespace ZoneEngine_New.Core.Nanos
 
         static void CastExecuted(Character caster, PendingNanoCast cast, DateTime nowUtc)
         {
+            if (caster is Player player && player.Playfield is { } field)
+                field.GetService<SpawnService>()?.OnActivityCast(player, cast.Target, cast.Spell.Id);
             if (caster is NpcCharacter npc && cast.Target == caster.Identity)
                 npc.Brain?.OnSelfNanoExecuted(cast.Spell.Id, nowUtc);
             CastResolved(caster, cast, PlayerActionOutcome.Executed);

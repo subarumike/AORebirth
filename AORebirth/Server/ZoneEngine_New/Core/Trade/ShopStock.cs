@@ -14,7 +14,8 @@ namespace ZoneEngine_New.Core.Trade
     public readonly struct ShopStockSlot
     {
         public ShopStockSlot(int lowId, int highId, int quality, string itemHash = "", int pricePercent = 100,
-            int serviceNanoId = 0, int crystalNanoId = 0, int minimumRecipientLevel = 0, bool usesNativeRecipientRequirements = false)
+            int serviceNanoId = 0, int crystalNanoId = 0, int minimumRecipientLevel = 0, bool usesNativeRecipientRequirements = false,
+            bool protectOverflow = false)
         {
             LowId = lowId;
             HighId = highId;
@@ -25,6 +26,7 @@ namespace ZoneEngine_New.Core.Trade
             CrystalNanoId = crystalNanoId;
             MinimumRecipientLevel = minimumRecipientLevel;
             UsesNativeRecipientRequirements = usesNativeRecipientRequirements;
+            ProtectOverflow = protectOverflow;
         }
 
         /// <summary>Server-side fulfillment for an NPC nano service; zero delivers the stocked item.</summary>
@@ -36,6 +38,8 @@ namespace ZoneEngine_New.Core.Trade
         public int MinimumRecipientLevel { get; }
 
         internal bool UsesNativeRecipientRequirements { get; }
+
+        internal bool ProtectOverflow { get; }
 
         /// <summary>The line's price as a percentage of the item's normal shop price (vending machine stock entry; 100 = normal).</summary>
         public int PricePercent { get; }

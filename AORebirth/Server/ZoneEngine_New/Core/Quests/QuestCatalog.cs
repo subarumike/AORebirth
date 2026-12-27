@@ -65,6 +65,8 @@ namespace ZoneEngine_New.Core.Quests
                 }
                 if (template.Once && template.IsReturnItem)
                     RequireSameItem(objective.SpecItem);
+                foreach (string item in objective.InspectionItems ?? [])
+                    RequireSameItem(item);
                 RequireSameItem(objective.KillWeapon);
                 RequireSameItem(template.RetireItemOnExpiry);
 
@@ -176,6 +178,15 @@ namespace ZoneEngine_New.Core.Quests
             foreach (var template in templates.Values)
             {
                 var objective = template.Objective;
+                template.Instance?.Validate(template, templates);
+                if (template.AlternateEntranceCode is { } alternate && (template.Action != QuestTemplate.EntranceAction
+                    || !QuestTemplate.IsCode(alternate) || alternate == template.Hash))
+                    throw new InvalidDataException("Invalid alternate entrance prerequisite: " + template.Hash);
+                if (template.Action == QuestTemplate.EntranceAction && (!QuestTemplate.IsCode(template.Hash)
+                    || template.Waypoint is not { Playfield: > 0, Position.Length: 3 } entrance
+                    || entrance.Position.Any(coordinate => !float.IsFinite(coordinate))
+                    || objective.Playfield is not > 0 || objective.Playfield == entrance.Playfield))
+                    throw new InvalidDataException("Invalid mission entrance: " + template.Hash);
                 if (objective.KillWeapon != null && (!template.IsKill || !SingleItem(objective.KillWeapon))
                     || objective.KillWeaponProc is int proc && (proc <= 0 || objective.KillWeapon == null))
                     throw new InvalidDataException("Invalid killing weapon or proc: " + template.Hash);
@@ -196,6 +207,15 @@ namespace ZoneEngine_New.Core.Quests
                 if (template.Once && template.IsReturnItem && (!SingleItem(objective.SpecItem)
                     || !QuestTemplate.IsCode(objective.Npc) || objective.Playfield is not > 0))
                     throw new InvalidDataException("Invalid quest exchange: " + template.Hash);
+                if ((objective.InspectionNpc != null || objective.InspectionItems != null)
+                    && (!template.IsReturnItem || template.Once || objective.Interaction != null || objective.Consume
+                        || !QuestTemplate.IsCode(objective.InspectionNpc) || !QuestTemplate.IsCode(objective.Npc)
+                        || objective.InspectionNpc == objective.Npc || objective.SpecItem == null
+                        || objective.InspectionItems is not { Length: > 0 } inspections
+                        || !inspections.Contains(objective.SpecItem, StringComparer.Ordinal)
+                        || inspections.Distinct(StringComparer.Ordinal).Count() != inspections.Length
+                        || !inspections.All(SingleItem)))
+                    throw new InvalidDataException("Invalid two-contact item inspection: " + template.Hash);
                 if (objective.ProvokeTarget && objective.Interaction != "UseOnSelectedNpc"
                     || objective.SpawnNativeEncounter && objective.Interaction != "ItemOnWorld"
                     || objective.Interaction != "ConversationEncounter"

@@ -76,6 +76,9 @@ public sealed class KnubotTradeFile
     /// </summary>
     public bool InspectItems { get; set; }
 
+    /// <summary>Inspect the exact set defined by this return mission and advance the matching contact.</summary>
+    public string? InspectQuest { get; set; }
+
     public string? TimedTurnIn { get; set; }
     public string? CompletesQuest { get; set; }
     public string? Prompt { get; set; }
@@ -233,9 +236,9 @@ public sealed record KnubotReply(string Id, KnubotTextPiece[] Text, KnubotCondit
 /// </summary>
 public sealed record KnubotTrade(string Id, KnubotCondition[] If, KnubotTradeItem[] Items, int Credits, string Goto,
     bool InspectItems, TimedTurnInDefinition? TimedTurnIn = null, string? Prompt = null, string? CompletesQuest = null,
-    string? InteractionAction = null)
+    string? InteractionAction = null, string? InspectQuest = null)
 {
-    public bool HasTransactionalTurnIn => CompletesQuest != null || InteractionAction != null;
+    public bool HasTransactionalTurnIn => CompletesQuest != null || InteractionAction != null || InspectQuest != null;
     /// <summary>
     /// True when <paramref name="offered"/> is exactly this trade: every item counts toward one wanted hash, every
     /// count is met, nothing is left over, and the credits are exact.

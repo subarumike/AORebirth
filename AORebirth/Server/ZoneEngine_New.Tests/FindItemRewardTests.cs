@@ -467,6 +467,253 @@ public sealed class FindItemRewardTests
         f.AssertNoErrors();
     }
 
+    [TestMethod]
+    public void ChristmasStolenGiftsRequireTwoOrderedInspectionsAndReturnTheSameInstances()
+    {
+        var logger = new StubLogger();
+        var dao = new CompletionDao();
+        using var snapshots = new CharacterSnapshotService(dao, dao, logger);
+        var templates = QuestDungeonDestinationTests.RuntimeItems.Value;
+        var ids = new StubInstanceIdAllocator();
+        var items = new ItemBuilder(templates, ids, logger);
+        var inventory = new MissionChestObjectiveIntegrationTests.ObjectiveInventory(new AuthoredMissionTestDao());
+        using var f = new Fixture(dao, items, snapshots: snapshots, templates: templates, inventory: inventory, ids: ids);
+        dao.Fixture = f;
+        var world = f.CreateWorld(25);
+        f.Player.Playfield = world;
+        f.Player.Stats.Set(CharacterStat.Level, 25);
+        Assert.IsTrue(f.GameData.TryGetXpLevel(25, out var level));
+        f.Player.Stats.Set(CharacterStat.XP, level.FloorXp);
+        var minter = new HashItemMinter(f.GameData, templates, items);
+        var store = new ScannerStore();
+        using var flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => f.Manager), store, logger);
+        var quests = new QuestService(new QuestCatalog(f.GameData, logger, minter), f.Store, items, flush, logger,
+            dao, snapshots, new QuestRewardTable(f.GameData, minter, logger));
+        var trades = new TradeService(logger, f.GameData, templates, minter, ids, flush, store);
+        var scripts = new KnubotCatalog(f.GameData, quests.Catalog, templates, logger);
+        long now = 0;
+        var chat = new KnubotService(scripts, new(quests, minter, flush, trades, f.Actions), logger, () => now);
+        var registry = world.GetRequiredService<DynelRegistry>();
+        registry.Register(f.Player);
+        NpcCharacter Contact(int instance, string hash)
+        {
+            var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = instance }, items)
+                { SpawnHash = hash, Playfield = world, Position = f.Player.Position };
+            npc.Stats.Set(CharacterStat.Health, 100);
+            Assert.IsTrue(registry.TryRegister(npc));
+            Assert.IsTrue(scripts.TryResolve(npc, out var script), hash);
+            Assert.AreEqual(6, script.TradeSlots);
+            return npc;
+        }
+        var giver = Contact(211, "GFLE");
+        var santa = Contact(212, "SALE");
+        void Pump()
+        {
+            for (int i = 0; i < 10; i++) { now += 100; chat.Tick(world); }
+        }
+        void Answer(NpcCharacter npc)
+        {
+            Assert.IsTrue(chat.TryOpen(f.Session, npc.Identity));
+            Pump();
+            Assert.IsTrue(chat.TryAnswer(f.Session, npc.Identity, 0));
+            Pump();
+        }
+        int[] sources = [289573, 289574, 289575, 289576, 289577, 289586];
+        int[] gifts = [289475, 289578, 289580, 289588, 289587, 289596];
+        var boxes = sources.Select(id => new WorldItem(registry.AllocateStaticDynelIdentity(),
+            items.CreateTemplate(id, id, 1), id, id, 1)
+        {
+            Playfield = world, Position = f.Player.Position, SpawnSource = SpawnSource.HashSpawn, UseQuestHash = "NB35"
+        }).ToArray();
+        foreach (var box in boxes)
+        {
+            Assert.IsTrue(registry.TryRegister(box));
+            Assert.IsFalse(box.ExecuteUse(f.Player));
+        }
+        Answer(giver);
+        chat.TryClose(f.Session, giver.Identity);
+        Assert.AreEqual(0, quests.GetLog(f.Player).Quests["NB35"].Progress);
+        Assert.IsFalse(quests.TryComplete(f.Player, "NB35", out _));
+        foreach (var box in boxes)
+        {
+            Assert.IsTrue(box.ExecuteUse(f.Player), $"Collect {box.Template.Id}: {logger.LastError}");
+            Assert.IsFalse(quests.TryCollectInspectionItem(f.Player, box, "NB35"));
+        }
+        flush.HardFlush(f.Player);
+        var original = f.Player.Inventory.Inventory.Content.Values.ToDictionary(item => item.LowId, item => item.InstanceId);
+        CollectionAssert.AreEquivalent(gifts, original.Keys.ToArray());
+        void Inspect(NpcCharacter npc, int count = 6, bool decline = false, bool direct = false)
+        {
+            if (direct) Assert.IsTrue(chat.TryStartTrade(f.Session, npc.Identity));
+            else Answer(npc);
+            Assert.IsTrue(trades.TryGetKnubot(f.Player, npc, out var session));
+            foreach (int id in gifts.Take(count))
+            {
+                int slot = f.Player.Inventory.Inventory.Content.Single(pair => pair.Value.LowId == id).Key;
+                Assert.IsTrue(chat.TryTrade(f.Session, new KnuBotTradeMessage
+                {
+                    Identity = f.Player.Identity, Target = npc.Identity, Action = KnuBotTradeAction.Add,
+                    Container = new Identity { Type = IdentityType.Inventory, Instance = slot }
+                }));
+            }
+            Assert.AreEqual(count, session.InitiatorOffer.Items.Count);
+            Assert.IsTrue(chat.TryFinishTrade(f.Session, npc.Identity, decline, 0));
+            chat.TryFinishTrade(f.Session, npc.Identity, decline, 0);
+            Pump();
+            chat.TryClose(f.Session, npc.Identity);
+            foreach (int id in gifts)
+                Assert.AreEqual(original[id], f.Player.Inventory.Inventory.Content.Values.Single(item => item.LowId == id).InstanceId);
+        }
+        Inspect(santa, direct: true);
+        Inspect(giver, count: 5);
+        Inspect(giver, decline: true);
+        Assert.AreEqual(0, f.Store.Character!.Progress);
+        Inspect(giver);
+        f.Player.QuestLog = null;
+        Assert.AreEqual(1, quests.GetLog(f.Player).Quests["NB35"].Progress);
+        Assert.IsFalse(quests.TryComplete(f.Player, "NB35", out _));
+        Inspect(giver, direct: true);
+        Inspect(santa, count: 5);
+        Assert.AreEqual(0, dao.Completed);
+        Inspect(santa);
+        Assert.AreEqual(1, dao.Completed, $"Progress {f.Store.Character!.Progress}: {logger.LastError}");
+        CollectionAssert.AreEquivalent(new[] { 284567, 289481 }, dao.Grants.Select(item => item.LowId).ToArray());
+        foreach (int bag in new[] { 284567, 289481 })
+        {
+            var received = f.Player.Inventory.Inventory.Content.Values.Single(item => item.LowId == bag);
+            Assert.IsTrue(InventoryMoveService.IsBagItem(received));
+            Assert.IsTrue(received.IsPersisted);
+        }
+        Assert.AreEqual(0, f.Player.Stats.GetOrZero(CharacterStat.Cash));
+        Assert.AreEqual(level.FloorXp, f.Player.Stats.GetOrZero(CharacterStat.XP));
+        Answer(giver);
+        Assert.AreEqual(0, quests.GetLog(f.Player).Quests["NB35"].Progress);
+        f.AssertNoErrors();
+    }
+
+    [TestMethod]
+    public void ChristmasGingerleetNeedsReassuranceAndGrantsEachAbsentGiftAtomically()
+    {
+        const int lantern = 279551, tent = 279539;
+        var logger = new StubLogger();
+        var templates = QuestDungeonDestinationTests.RuntimeItems.Value;
+        var ids = new StubInstanceIdAllocator();
+        var items = new ItemBuilder(templates, ids, logger);
+        var stored = new AuthoredMissionTestDao();
+        var inventory = new MissionChestObjectiveIntegrationTests.ObjectiveInventory(stored);
+        using var f = new Fixture(items: items, templates: templates, inventory: inventory, ids: ids);
+        var world = f.CreateWorld(25);
+        f.Player.Playfield = world;
+        var minter = new HashItemMinter(f.GameData, templates, items);
+        var store = new ScannerStore();
+        using var flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => f.Manager), store, logger);
+        var trades = new TradeService(logger, f.GameData, templates, minter, ids, flush, store);
+        var scripts = new KnubotCatalog(f.GameData, new QuestCatalog(f.GameData, logger, minter), templates, logger);
+        var actions = new InventoryActionService(f.Persistence, flush, ids, logger);
+        long now = 0;
+        var chat = new KnubotService(scripts, new(f.Quests, minter, flush, trades, actions), logger, () => now);
+        var registry = world.GetRequiredService<DynelRegistry>();
+        registry.Register(f.Player);
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 223 }, items)
+            { SpawnHash = "GERL", Playfield = world, Position = f.Player.Position };
+        npc.Stats.Set(CharacterStat.Health, 100);
+        Assert.IsTrue(registry.TryRegister(npc));
+        var main = f.Player.Inventory.Inventory;
+        void Pump()
+        {
+            for (int i = 0; i < 10; i++) { now += 100; chat.Tick(world); }
+        }
+        void Choose(int choice, Action? beforeClaim = null)
+        {
+            Assert.IsTrue(chat.TryOpen(f.Session, npc.Identity));
+            Pump();
+            var start = f.Session.Sent.OfType<KnuBotAnswerListMessage>().Last().DialogOptions;
+            Assert.IsTrue(start[0].Text.Contains("Promise", StringComparison.Ordinal));
+            Assert.IsTrue(chat.TryAnswer(f.Session, npc.Identity, 0));
+            Pump();
+            var options = f.Session.Sent.OfType<KnuBotAnswerListMessage>().Last().DialogOptions;
+            Assert.AreEqual("Snowball Lantern", options[0].Text);
+            Assert.AreEqual("Gingerbread Yutto Tent", options[1].Text);
+            beforeClaim?.Invoke();
+            Assert.IsTrue(chat.TryAnswer(f.Session, npc.Identity, choice));
+            chat.TryAnswer(f.Session, npc.Identity, choice);
+            Pump();
+            chat.TryClose(f.Session, npc.Identity);
+        }
+        var filler = new List<int>();
+        for (int slot = main.FindFreeSlot(); slot >= 0; slot = main.FindFreeSlot())
+        {
+            filler.Add(slot);
+            Assert.IsTrue(main.Add(slot, TestWorld.CreateItem()));
+        }
+        Choose(0);
+        Assert.AreEqual(0, f.Persistence.MutationCalls);
+        foreach (int index in filler)
+            main.Remove(index);
+        f.Persistence.BeforeMutation = _ => throw new InvalidOperationException("Refuse grant before commit.");
+        Choose(0);
+        Assert.AreEqual(1, f.Persistence.MutationCalls);
+        Assert.AreEqual(0, main.Content.Count);
+        Assert.IsFalse(f.Player.IsPersistenceQuarantined);
+        var committed = new List<int>();
+        f.Persistence.BeforeMutation = batch =>
+        {
+            Assert.IsTrue(Monitor.IsEntered(f.Player.PersistenceGate));
+            var row = batch.Inserts.Single();
+            Assert.AreEqual(1, row.Quality);
+            Assert.IsFalse(main.Content.ContainsKey(row.ContainerPlacement));
+            committed.Add(row.LowId);
+        };
+        Choose(0);
+        Choose(0);
+        var pair = main.Content.Single();
+        Assert.IsTrue(pair.Value.IsPersisted);
+        Assert.IsTrue(f.Player.Inventory.Equipment.Add(6, main.Remove(pair.Key)!));
+        Choose(0);
+        f.Player.Inventory.Equipment.Remove(6);
+        var bag = items.CreateWithNewInstance(284567, 284567, 1, ItemSource.Quest);
+        Assert.IsTrue(main.Add(pair.Key, bag));
+        stored.Items[812] = new MissionItemInstanceData
+        {
+            InstanceId = 812, ContainerType = (int)IdentityType.Container, ContainerInstance = bag.InstanceId,
+            ItemType = (int)IdentityType.Container, LowId = 289481, HighId = 289481, Quality = 1, StackCount = 1
+        };
+        stored.Items[pair.Value.InstanceId] = new MissionItemInstanceData
+        {
+            InstanceId = pair.Value.InstanceId, ContainerType = (int)IdentityType.Container, ContainerInstance = 812,
+            LowId = lantern, HighId = lantern, Quality = 1, StackCount = 1
+        };
+        Choose(0);
+        var partner = TestWorld.CreatePlayer(224);
+        partner.Playfield = world;
+        partner.Position = f.Player.Position;
+        partner.Stats.Set(CharacterStat.Health, 100);
+        var partnerSession = new InventoryActionTests.Session();
+        partnerSession.BindPlayer(partner);
+        partner.Session = partnerSession;
+        registry.Register(partner);
+        Choose(0, () =>
+        {
+            trades.Handle(f.Player, new TradeMessage { Action = TradeAction.Open, Target = partner.Identity });
+            Assert.IsTrue(trades.TryGetSession(f.Player, out var attempt));
+            Assert.AreEqual(TradeKind.Player, attempt.Kind);
+            Assert.AreEqual(0, attempt.OfferFor(f.Player).Add(main.Remove(pair.Key)!));
+        });
+        CollectionAssert.AreEqual(new[] { lantern }, committed);
+        Assert.IsTrue(trades.TryGetSession(f.Player, out var offered));
+        Assert.IsTrue(main.Add(pair.Key, offered.OfferFor(f.Player).Remove(0)!));
+        trades.Decline(f.Player, offered);
+        Choose(1);
+        Choose(1);
+        CollectionAssert.AreEqual(new[] { lantern, tent }, committed, string.Join(",", committed));
+        stored.Items.Remove(pair.Value.InstanceId);
+        Choose(0);
+        CollectionAssert.AreEqual(new[] { lantern, tent, lantern }, committed);
+        Assert.AreEqual(3, f.Session.Sent.OfType<AddTemplateMessage>().Count(m => m.LowId is lantern or tent));
+        Assert.AreEqual(0, f.Player.Stats.GetOrZero(CharacterStat.Cash));
+        f.AssertNoErrors();
+    }
+
     sealed class ScannerStore : ICharacterCoalesceCommit, ITradePersistence
     {
         internal readonly List<ItemInstanceRecord> Inserted = [];

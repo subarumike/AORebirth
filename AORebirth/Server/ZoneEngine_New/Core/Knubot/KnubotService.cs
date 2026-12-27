@@ -393,7 +393,14 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
             // Inspected, not given: everything offered goes back (as on a refusal), then the trade's line runs.
             if (trade.InspectItems)
+            {
                 effects.Trades.EndKnubot(player, npc, refund, "inspected");
+                if (trade.InspectQuest is { } hash && !effects.Quests.TryInspectTemplateItems(player, npc, hash, offered))
+                {
+                    ResumeAfterTrade(conversation, conversation.Script.TradeRefused);
+                    return true;
+                }
+            }
 
             logger.Info(string.Format(CultureInfo.InvariantCulture, "Knubot {0}: trade '{1}' {2} char={3}",
                 conversation.Script.Id, trade.Id, trade.InspectItems ? "inspected for" : "taken from", player.Identity.Instance));

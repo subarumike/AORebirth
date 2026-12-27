@@ -71,6 +71,27 @@
             }
         ]
     },
+    "155530": {
+        "NativeStockSupplement": {
+            "Playfields": [790],
+            "ProtectOverflow": true,
+            "Items": [
+                {"TemplateId": 274124, "Quality": 1},
+                {"TemplateId": 274123, "Quality": 1},
+                {"TemplateId": 274122, "Quality": 1}
+            ]
+        }
+    },
+    "156004": {
+        "NativeStockSupplement": {
+            "Playfields": [565],
+            "ProtectOverflow": true,
+            "Items": [
+                {"TemplateId": 274126, "Quality": 1},
+                {"TemplateId": 274130, "Quality": 1}
+            ]
+        }
+    },
     "223551": {
         "NativeStockSupplement": {
             "Playfields": [4676, 4677, 4678, 4679, 4680, 4681],

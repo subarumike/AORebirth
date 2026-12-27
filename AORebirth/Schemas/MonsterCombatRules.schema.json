@@ -95,6 +95,27 @@
         ],
         "additionalProperties": false
       },
+      "AttackNano": {
+        "type": "object",
+        "properties": {
+          "NanoId": { "type": "integer", "minimum": 1 },
+          "IntervalSeconds": { "type": "number", "exclusiveMinimum": 0 },
+          "MinimumLevel": { "type": "integer", "minimum": 1 }
+        },
+        "required": ["NanoId", "IntervalSeconds"],
+        "additionalProperties": false
+      },
+      "WorldEvent": {
+        "type": "object",
+        "properties": {
+          "Playfield": { "type": "integer", "minimum": 1 },
+          "ControlNano": { "type": "integer", "minimum": 1 },
+          "ControlIntervalSeconds": { "type": "number", "exclusiveMinimum": 0 },
+          "Evidence": { "type": "string", "minLength": 1 }
+        },
+        "required": ["Playfield", "ControlNano", "ControlIntervalSeconds", "Evidence"],
+        "additionalProperties": false
+      },
       "SpawnProtection": {
         "type": [
           "object",

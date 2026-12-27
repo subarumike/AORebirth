@@ -37,6 +37,24 @@ static partial class ConnectedAcceptanceSmoke
             if (File.Exists(Path.Combine(directory.FullName, "AI_START_HERE.md"))) return directory.FullName;
         throw new FixtureFailure("connected-repository-root-not-found");
     }
+
+    public static string ArtifactRoot()
+    {
+        string? path = Environment.GetEnvironmentVariable("AO_REBIRTH_TEST_ARTIFACTS");
+        string? token = Environment.GetEnvironmentVariable("AO_REBIRTH_STORAGE_TOKEN");
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(token) || !Path.IsPathFullyQualified(path))
+            throw new FixtureFailure("connected-managed-storage-lease-required");
+        string full = Path.GetFullPath(path);
+        string owner = Path.Combine(Path.GetDirectoryName(full)!, ".owner.json");
+        using var lease = System.Text.Json.JsonDocument.Parse(File.ReadAllText(owner));
+        if (lease.RootElement.GetProperty("token").GetString() != token)
+            throw new FixtureFailure("connected-storage-owner-mismatch");
+        for (var directory = new DirectoryInfo(full); directory != null; directory = directory.Parent)
+            if (directory.Exists && (directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new FixtureFailure("connected-storage-reparse-refused");
+        Directory.CreateDirectory(full);
+        return full;
+    }
 #if !MISSION_CHEST_CONNECTED_TESTS
     public static void Validate(string zoneBinary, string loginBinary, DisposableSchemaDatabase fixture, MySqlConnection connection)
     {

@@ -175,6 +175,8 @@ namespace ZoneEngine_New.Core.Playfield
             _emptyPlayfieldSweep = new Timer(
                 _ =>
                 {
+                    try { EnsureScheduledWorlds(); }
+                    catch (Exception exception) { _logger.Error(exception, "Scheduled world activation failed."); }
                     SweepEmptyPlayfields(DateTime.UtcNow);
                     try { Teams.AdvanceTeamLevels(); }
                     catch (Exception exception) { _logger.Error(exception, "Local team coordination sweep failed"); }
@@ -191,6 +193,27 @@ namespace ZoneEngine_New.Core.Playfield
         internal WorldKillXpDelivery? WorldKillXp { get; }
 
         private int _sweepingWorldCorpses;
+
+        // Use normal World assignment and the same playfield constructor as a player admission.
+        // The existing empty-world sweep also notices automatic schedules and configuration reloads.
+        internal void EnsureScheduledWorlds()
+        {
+            if (_disposed || Gameplay == null || World is not { IsServing: true } || _gameData is not GameDataStore data)
+                return;
+
+            var settings = Gameplay.Events.Seasonal;
+            foreach (var (hash, policy) in Mobs.MonsterCombatRulesCatalog.For(data.RootPath).WorldEvents)
+            {
+                if (TryGet(policy.Playfield, out _))
+                    continue;
+                var placement = data.GetPlayfieldSpawns(policy.Playfield).Spawns?.SingleOrDefault(point => point.HashText == hash);
+                if (placement?.Extensions?.SeasonalMaster is not string master
+                    || !settings.TryGetValue(master, out var season) || !season.IsActive(null, DateTime.UtcNow))
+                    continue;
+                try { GetOrCreate(policy.Playfield); }
+                catch (PlayfieldHostedElsewhereException) { /* The assigned Zone owns this clock. */ }
+            }
+        }
 
         private void SweepExpiredWorldCorpses()
         {
@@ -337,9 +360,12 @@ namespace ZoneEngine_New.Core.Playfield
                 {
                     Identity = player.Identity,
                     Text = RaidPolicy(RaidPlayfieldIds.TryGetResource(requestedPlayfield, out int resource)
-                        ? resource : requestedPlayfield)?.TeamOnly == true
-                        ? "A team and an eligible mission are required to enter this instance."
-                        : "Your raid cannot enter that instance."
+                        ? resource : requestedPlayfield) switch
+                    {
+                        { SoloOnly: true } => "You need an eligible mission to enter this instance.",
+                        { TeamOnly: true } => "A team and an eligible mission are required to enter this instance.",
+                        _ => "Your raid cannot enter that instance."
+                    }
                 });
                 return false;
             }
@@ -704,19 +730,24 @@ namespace ZoneEngine_New.Core.Playfield
                     || RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _))
                 && _raidPlayfields.TryEnter(source.Identity.Instance, source.ResourceId, destination,
                     policy, player.Identity.Instance, Teams.GetTeam(player), out target,
-                    canCreate: !policy.TeamOnly || HasInstanceEntryQuest(policy, player));
+                    canCreate: policy.SoloOnly ? CanEnterSoloInstance(player, destination)
+                        : !policy.TeamOnly || HasInstanceEntryQuest(policy, player));
         }
+
+        private bool CanEnterSoloInstance(Player player, int resource)
+            => Gameplay is { } settings && Quests?.CanEnterInstance(player, resource, settings) == true;
 
         private static bool HasInstanceEntryQuest(RaidInstancePolicy policy, Player player)
             => player.QuestLog is { } journal && policy.EntryQuests.Any(hash =>
                 journal.Quests.TryGetValue(hash, out PlayerQuest? quest) && quest.IsActive);
 
         internal bool CanTransferToRaid(int destination, Player player, Playfield source)
-            => !RaidPlayfieldIds.TryGetResource(destination, out _)
+            => !RaidPlayfieldIds.TryGetResource(destination, out int resource)
                 ? RaidPolicy(destination) == null
                 : (RaidPolicy(source.ResourceId) == null || RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out _))
                     && _raidPlayfields.CanTransfer(destination, source.Identity.Instance, source.ResourceId,
-                        player.Identity.Instance, Teams.GetTeam(player));
+                        player.Identity.Instance, Teams.GetTeam(player))
+                    && RaidPolicy(resource) is { } policy && (!policy.SoloOnly || CanEnterSoloInstance(player, resource));
 
         internal void ReleaseVacantTeamPlayfield(int instanceId) => _raidPlayfields?.ReleaseVacantTeam(instanceId);
 
@@ -727,24 +758,55 @@ namespace ZoneEngine_New.Core.Playfield
         }
 
         internal bool CanReconnectToRaid(Playfield playfield, Player player)
-            => !RaidPlayfieldIds.TryGetResource(playfield.Identity.Instance, out _)
-                || _raidPlayfields.CanReenterSavedInstance(playfield.Identity.Instance, player.Identity.Instance,
-                    Teams.GetTeam(player));
+            => !RaidPlayfieldIds.TryGetResource(playfield.Identity.Instance, out int resource)
+                || (_raidPlayfields.CanReenterSavedInstance(playfield.Identity.Instance, player.Identity.Instance,
+                    Teams.GetTeam(player))
+                    && RaidPolicy(resource) is { } policy && (!policy.SoloOnly || CanEnterSoloInstance(player, resource)));
+
+        internal bool ReturnFromSoloInstance(Player player)
+        {
+            if (player.Playfield is not { } source || player.Session is not { IsTransferring: false }
+                || !RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out int resource)
+                || RaidPolicy(resource) is not { SoloOnly: true } policy)
+                return false;
+
+            var landing = ReturnPosition(policy);
+            var heading = player.Rotation;
+            return WithPlayfield(policy.ReturnPlayfield, player, destination =>
+            {
+                if (ReferenceEquals(player.Playfield, source) && player.Session is { IsTransferring: false } session)
+                    session.TransferToPlayfield(destination, destination.SnapFeetToFloor(landing), heading);
+            }, new RemoteArrival(landing, heading, AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport,
+                Prepare: () => ReferenceEquals(player.Playfield, source) && player.Session is { IsTransferring: false }));
+        }
+
+        internal void OnInstanceDeparture(Playfield source, Player player)
+        {
+            if (RaidPlayfieldIds.TryGetResource(source.Identity.Instance, out int resource)
+                && RaidPolicy(resource)?.SoloOnly == true)
+                Quests?.OnInstanceDeparture(player, resource);
+        }
+
+        private static AORebirth.Core.Vector.Vector3 ReturnPosition(RaidInstancePolicy policy)
+            => new(policy.ReturnPosition[0], policy.ReturnPosition[1], policy.ReturnPosition[2]);
 
         internal bool TryResolveExpiredRaidLogin(int storedPlayfield, int character, out int exterior, out AORebirth.Core.Vector.Vector3 landing)
         {
             exterior = 0;
             landing = default!;
-            if (!RaidPlayfieldIds.TryGetResource(storedPlayfield, out int resource))
+            bool isPrivate = RaidPlayfieldIds.TryGetResource(storedPlayfield, out int resource);
+            if (!isPrivate)
                 resource = storedPlayfield;
-            else if (_raidPlayfields.CanReenterSavedInstance(storedPlayfield, character))
-                return false;
-
             if (RaidPolicy(resource) is not { } policy)
                 return false;
 
+            // A cold login has no hydrated journal. Route it through the entrance for a fresh mission
+            // check, even if this private slot has since been reused. Retained players reconnect above.
+            if (isPrivate && !policy.SoloOnly && _raidPlayfields.CanReenterSavedInstance(storedPlayfield, character))
+                return false;
+
             exterior = policy.ReturnPlayfield;
-            landing = new AORebirth.Core.Vector.Vector3(policy.ReturnPosition[0], policy.ReturnPosition[1], policy.ReturnPosition[2]);
+            landing = ReturnPosition(policy);
             return true;
         }
 
@@ -812,7 +874,8 @@ namespace ZoneEngine_New.Core.Playfield
                     TimeSpan lifetime = _raidPlayfields?.ResetsWhenVacant(playfield.Identity.Instance) == true
                         ? TimeSpan.Zero : EmptyPlayfieldLifetime;
                     if (!playfield.TryBeginIdleRetirement(nowUtc, lifetime,
-                        () => _raidPlayfields?.RequiresLoadedWorld(playfield.Identity.Instance) == true))
+                        () => _raidPlayfields?.RequiresLoadedWorld(playfield.Identity.Instance) == true
+                            || playfield.GetRequiredService<HashSpawnSystem>().RequiresScheduledWorld))
                         continue;
 
                     try

@@ -195,8 +195,14 @@ namespace ZoneEngine_New.Core.GameData
                 if (row == null)
                     continue;
                 if (row.ChanceOutOf <= 0 || row.FixedQuality is <= 0
-                    || row.WeightedPool && string.IsNullOrEmpty(row.Hash))
+                    || row.RollTogether && (!row.DistinctItems.IsDefault || row.WeightedPool || row.FixedQuality == null
+                        || row.Repeats < 1 || row.Repeats > remaining || row.Chance <= 0 || row.Chance > row.ChanceOutOf
+                        || string.IsNullOrWhiteSpace(row.Hash))
+                    || row.WeightedPool && (string.IsNullOrWhiteSpace(row.Hash) || row.Chance < 0
+                        || row.Chance > row.ChanceOutOf || row.Repeats <= 0))
                     throw new JsonException($"NPC '{hash}' at level {band.Level} has invalid loot roll parameters.");
+                if (row.RollTogether)
+                    remaining -= row.Repeats;
                 if (row.DistinctItems.IsDefault)
                     continue;
                 if (!string.IsNullOrEmpty(row.Hash) || row.LevelMod != 0 || row.Chance != 100
@@ -209,6 +215,29 @@ namespace ZoneEngine_New.Core.GameData
                     if (item.TemplateId <= 0 || item.Weight <= 0 || !identities.Add(item.TemplateId))
                         throw new JsonException($"NPC '{hash}' at level {band.Level} has an invalid or overlapping distinct loot item {item.TemplateId}.");
             }
+        }
+
+        internal void ValidateWeightedLootReferences(HashItemCatalog pools, IItemTemplateCatalog items)
+        {
+            var checkedPools = new HashSet<string>(StringComparer.Ordinal);
+            foreach (NpcLeaf leaf in _leaves.Values)
+                foreach (NpcLevelBand band in leaf.Bands)
+                    foreach (MobItemTableEntry row in band.LootTable ?? [])
+                    {
+                        if (row is { RollTogether: true } && (!pools.TryGetInstance(row.Hash, out var leafItem)
+                            || leafItem.TemplateIds.Length != 1 || !items.TryGet(leafItem.TemplateIds[0], out var template)
+                            || template.Quality != row.FixedQuality))
+                            throw new InvalidDataException($"NPC '{leaf.Hash}' needs a fixed template and QL for '{row.Hash}'.");
+                        if (row is not { WeightedPool: true } || !checkedPools.Add(row.Hash))
+                            continue;
+                        var members = pools.GetEquipmentLootMembers(row.Hash);
+                        if (members is not { Count: > 0 })
+                            throw new InvalidDataException($"NPC '{leaf.Hash}' has an unknown weighted loot pool '{row.Hash}'.");
+                        foreach (var member in members)
+                            foreach (int id in member.Family.TemplateIds)
+                                if (!items.TryGet(id, out _))
+                                    throw new InvalidDataException($"Weighted loot pool '{row.Hash}' has an unknown item {id}.");
+                    }
         }
 
         internal void ValidateDistinctLootReferences(IItemTemplateCatalog items)
@@ -728,6 +757,7 @@ namespace ZoneEngine_New.Core.GameData
                         ChanceOutOf = entry.ChanceOutOf,
                         FixedQuality = entry.FixedQuality,
                         WeightedPool = entry.WeightedPool,
+                        RollTogether = entry.RollTogether,
                         LevelMod = entry.LevelMod,
                         DistinctItems = entry.DistinctItems
                     });
