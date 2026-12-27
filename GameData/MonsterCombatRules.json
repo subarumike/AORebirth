@@ -1,4 +1,11 @@
 {
+  "$HealthRegeneration": {
+    "DisableInShadowlands": true,
+    "ExcludedPlayfields": [
+      1404, 6011, 6012, 6013, 6014, 6015, 6017, 6020, 6021, 6022, 6024,
+      6041, 6056, 6057, 6061, 7010, 8020, 8030, 8045, 8046, 8050
+    ]
+  },
   "ABGU": {
     "Features": [
       "NoCombat"
@@ -311,7 +318,7 @@
   "THBA": {
     "HealthRegeneration": {
       "Idle": { "Enabled": true, "HealthPerTick": 63333, "IntervalSeconds": 2 },
-      "InCombat": { "Enabled": true, "HealthPerTick": 10000, "IntervalSeconds": 2 }
+      "InCombat": { "Enabled": false }
     }
   },
   "TRWK": {

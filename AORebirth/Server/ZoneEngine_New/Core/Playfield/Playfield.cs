@@ -242,6 +242,10 @@ namespace ZoneEngine_New.Core.Playfield
         /// <summary>Null for playfields with no extracted GameData; those resolve to an indoor layout.</summary>
         public PlayfieldMetaData? MetaData { get; }
 
+        // NPCs bind the current combat catalog on entry, including private copies of this map.
+        internal bool SuppressNpcCombatRegen => PlayfieldEntryFlags.ExpansionPlayfield(MetaData) == 1
+            && MonsterCombatRulesCatalog.For(GetRequiredService<IGameData>().RootPath).SuppressShadowlandsCombatRegen(ResourceId);
+
         /// <summary>Parsed Walls.dat / Dynels.dat / Doors.dat / Collision.dat; members null when files are missing.</summary>
         public PlayfieldGeometryData Geometry { get; }
 

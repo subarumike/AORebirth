@@ -235,6 +235,24 @@ namespace ZoneEngine_New.Core.Entities
 
         public bool IsAiBusy => Brain?.IsBusy == true;
 
+        bool _suppressCombatRegen;
+        bool _damagedSinceTick;
+
+        protected override void OnEnteredPlayfield(ZoneEngine_New.Core.Playfield.Playfield playfield)
+        {
+            base.OnEnteredPlayfield(playfield);
+            _suppressCombatRegen = playfield.SuppressNpcCombatRegen;
+            _damagedSinceTick = false;
+        }
+
+        internal bool SuppressPassiveHealthTick()
+        {
+            bool damaged = _damagedSinceTick;
+            _damagedSinceTick = false;
+            return _suppressCombatRegen && PetOwner == null
+                && (damaged || IsInCombat || IsAiBusy || HasPendingHealthDamage());
+        }
+
         /// <summary>
         /// Holds an item SpawnItem gave this NPC until its corpse loots it alongside the item table roll. False once
         /// the NPC already carries a full corpse's worth.
@@ -498,6 +516,8 @@ namespace ZoneEngine_New.Core.Entities
 
         protected override void OnDamaged(Character attacker, int hpRemoved, HitType hitType)
         {
+            if (attacker != this)
+                _damagedSinceTick = true;
             // A player's pet draws threat like its owner does, so a mob turns on the pet that hits it, and its owner
             // takes a share (NpcBrain.AddThreatFrom). Another NPC's hit counts the same way: the victim fights back and
             // calls its kind for help (Gameplay.json socialAggro.npcVsNpcDefaultRadius) as it would against a player.

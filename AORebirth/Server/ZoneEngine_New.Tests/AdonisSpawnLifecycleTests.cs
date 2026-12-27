@@ -44,6 +44,7 @@ public sealed partial class AdonisCorpseLootTests
             Assert.AreEqual(point.MinLevel, first.Stats.GetOrZero(CharacterStat.Level));
             Assert.IsTrue(system.TryGetSpawnPoint(first, out var owner));
             Assert.AreSame(point, owner);
+            AssertCombatSuppressed(first);
             string name = first.Name;
             Assert.IsTrue(hash is not ("AXIS" or "CUSP") || name == "Corrupt Spirit");
             DateTime deadline = point.NextSpawnTime;
@@ -55,6 +56,7 @@ public sealed partial class AdonisCorpseLootTests
             Assert.IsTrue((bool)InvokeSpawn(system, "TrySpawn", point, false)!);
             var restored = (NpcCharacter)point.MembersSnapshot().Single();
             Assert.AreEqual(name, restored.Name);
+            AssertCombatSuppressed(restored);
             Assert.AreEqual(first.Stats.GetOrZero(CharacterStat.Level), restored.Stats.GetOrZero(CharacterStat.Level));
 
             // Exercise the production death callback without inventing a combat or corpse observation.
@@ -76,7 +78,17 @@ public sealed partial class AdonisCorpseLootTests
                 Assert.IsTrue(point.NextSpawnTime >= rollStarted.AddSeconds(1500));
             }
             else
+            {
+                AssertCombatSuppressed((NpcCharacter)point.MembersSnapshot().Single());
                 InvokeSpawn(system, "DespawnForSleep", point);
+            }
+
+            void AssertCombatSuppressed(NpcCharacter npc)
+            {
+                npc.SetFightingTarget(world.Player.Identity);
+                Assert.IsTrue(npc.SuppressPassiveHealthTick(), hash);
+                npc.LeaveCombat();
+            }
         }
     }
 
