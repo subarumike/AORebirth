@@ -194,6 +194,9 @@ namespace ZoneEngine_New.Core.Playfield
 
         private int _sweepingWorldCorpses;
 
+        private sealed class WorldRecoveringException(int field)
+            : InvalidOperationException(FormattableString.Invariant($"World could not assign playfield {field}: world_recovering")) { }
+
         // Use normal World assignment and the same playfield constructor as a player admission.
         // The existing empty-world sweep also notices automatic schedules and configuration reloads.
         internal void EnsureScheduledWorlds()
@@ -211,6 +214,13 @@ namespace ZoneEngine_New.Core.Playfield
                     || !settings.TryGetValue(master, out var season) || !season.IsActive(null, DateTime.UtcNow))
                     continue;
                 try { GetOrCreate(policy.Playfield); }
+                catch (WorldRecoveringException)
+                {
+                    // Registration precedes assignment readiness on a cold start. The next
+                    // scheduled sweep retries through World without claiming the field locally.
+                    _logger.Info("Scheduled playfield activation deferred until World finishes recovery.");
+                    return;
+                }
                 catch (PlayfieldHostedElsewhereException) { /* The assigned Zone owns this clock. */ }
             }
         }
@@ -681,6 +691,8 @@ namespace ZoneEngine_New.Core.Playfield
                     + " cannot be assigned.");
             AORebirth.World.Contracts.V1.ResolveReply reply =
                 World.ResolveAsync(playfieldId, requireAffinity: requireAffinity).GetAwaiter().GetResult();
+            if (!reply.Accepted && reply.Reason == "world_recovering")
+                throw new WorldRecoveringException(playfieldId);
             if (!reply.Accepted)
                 throw new InvalidOperationException("World could not assign playfield " + playfieldId.ToString(CultureInfo.InvariantCulture)
                     + ": " + reply.Reason);
