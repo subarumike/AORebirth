@@ -62,10 +62,21 @@ static partial class ConnectedAcceptanceSmoke
         var point = data.GetPlayfieldSpawns(field).Spawns.Single(row => row.HashText == "FATM");
         string binary = WinterZone(source, fixture, root);
         string artifacts = Path.Combine(ArtifactRoot(), "connected-father-" + fixture.FixtureId);
-        var dao = new MySqlWorldSpawnLifecycleDao(() => new MySqlConnection(fixture.ConnectionString));
+        var observer = new MySqlConnectionStringBuilder(fixture.ConnectionString) { ConnectionTimeout = 10 };
+        var dao = new MySqlWorldSpawnLifecycleDao(() => new MySqlConnection(observer.ConnectionString));
         var scope = new WorldSpawnScope(field, field);
-        IReadOnlyDictionary<string, WorldSpawnLifecycleState> Read() =>
-            dao.LoadAsync(scope, CancellationToken.None).GetAwaiter().GetResult();
+        IReadOnlyDictionary<string, WorldSpawnLifecycleState> Read()
+        {
+            // A transient loopback connection failure can occur while the fixture restarts Zone.
+            // Repeat only the read, never a mutation or a gameplay request.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            try { return dao.LoadAsync(scope, timeout.Token).GetAwaiter().GetResult(); }
+            catch (MySqlException error) when (error.Number == 1042)
+            {
+                Console.WriteLine("FATHER_OBSERVER_RECONNECT=1042");
+                return dao.LoadAsync(scope, timeout.Token).GetAwaiter().GetResult();
+            }
+        }
         WorldSpawnLifecycleState State() => Read().Single().Value;
         void AdvanceDeadline(DateTime dueUtc)
         {
@@ -172,7 +183,9 @@ static partial class ConnectedAcceptanceSmoke
         using (var zone = Start())
         {
             winner.FatherAbsent();
-            Require(State().DeadlineUtc == saved.DeadlineUtc && State().Version == saved.Version, "father-lost-death-clock");
+            var restored = State();
+            Require(restored.DeadlineUtc == saved.DeadlineUtc && restored.Version == saved.Version, "father-lost-death-clock");
+            Console.WriteLine($"FATHER_DEATH_CLOCK_RECOVERED={restored.DeadlineUtc:O}");
             zone.Stop();
             winner.Dispose();
         }
