@@ -288,7 +288,7 @@ namespace ZoneEngine_New.Core.Inventory
                     continue;
                 if ((target == null || ReferenceEquals(player, target)) && action.Requirements is [var gate]
                     && (Operator)gate.Operator == RequirementPredicates.MinimumFreeSlots
-                    && TryReadInventoryDraws(gate.Value, out string hash, out int quality))
+                    && TryReadInventoryDraws(gate.Value, out string drawHash, out int drawQuality))
                 {
                     // A queued use can lose its required slots before execution. Never spill these grants into overflow.
                     var main = player.Inventory.Inventory;
@@ -301,7 +301,7 @@ namespace ZoneEngine_New.Core.Inventory
                         var minter = field.GetRequiredService<HashItemMinter>();
                         for (int i = 0; i < gate.Value; i++)
                         {
-                            minter.MintHighestUpToSpawns(hash, quality, ItemSource.Other, rewards);
+                            minter.MintHighestUpToSpawns(drawHash, drawQuality, ItemSource.Other, rewards);
                             if (rewards.Count != i + 1)
                                 return false;
                         }
