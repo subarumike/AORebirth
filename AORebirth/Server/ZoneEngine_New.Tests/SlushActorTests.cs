@@ -139,6 +139,7 @@ public sealed class SlushActorTests
                 Assert.AreEqual(equipment ? (boss ? (50, 100) : (1, 8))
                     : (boss ? (supplemental ? 50 : 100, 100) : (25, 100)), (row.Chance, row.ChanceOutOf));
                 Assert.IsTrue(row.WeightedPool && row.Repeats == 1);
+                Assert.AreEqual(equipment ? (int?)0 : null, row.QualityRadius);
                 var members = minter.GetEquipmentLootMembers(row.Hash)!;
                 Assert.AreEqual(expected.Length, members.Count(m => m.MinCenter <= level && m.MaxCenter >= level));
                 Assert.IsTrue(members.All(member => member.Weight == 1));

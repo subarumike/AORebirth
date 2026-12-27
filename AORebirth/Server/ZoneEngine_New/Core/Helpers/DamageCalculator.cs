@@ -59,6 +59,7 @@ namespace ZoneEngine_New.Core.Helpers
             int rawDamageType;
             int amsCap;
             ItemTemplate? attackDefendSource;
+            bool procOnly = false;
 
             if (weapon != null && weapon.LowId > 0)
             {
@@ -76,7 +77,12 @@ namespace ZoneEngine_New.Core.Helpers
 
                 // Fist / incomplete templates often lack min/max. Fall back to natural damage so
                 // the swing still lands and AttackInfo can drive the client animation.
-                if (weaponMin <= 0 && weaponMax <= 0)
+                procOnly = attacker is NpcCharacter && weaponMin == 0 && weaponMax == 0
+                    && minDamageOverride == null && maxDamageOverride == null && specialAttackStat == null
+                    && weapon.Definition.Stats.ContainsKey(CharacterStat.MinDamage)
+                    && weapon.Definition.Stats.ContainsKey(CharacterStat.MaxDamage)
+                    && weapon.Definition.Attack is { Count: > 0 } && weapon.SpellList.ContainsKey(EventType.OnHit);
+                if (!procOnly && weaponMin <= 0 && weaponMax <= 0)
                 {
                     weaponMin = Math.Max(
                         NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.MinDamage)),
@@ -132,6 +138,10 @@ namespace ZoneEngine_New.Core.Helpers
 
             if (!alwaysHits && !ResolveHit(attackRating, defenseRating, target.Stats.GetOrZero(CharacterStat.AggDef), random))
                 return new DamageResult(false, 0, HitType.Normal);
+
+            // Explicit zero-damage NPC weapons still contest their declared skills and deliver OnHit.
+            if (procOnly)
+                return new DamageResult(true, 0, HitType.Normal);
 
             int overrideType = NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.DamageOverrideType));
             if (overrideType > 0)

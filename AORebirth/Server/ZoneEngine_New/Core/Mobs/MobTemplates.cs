@@ -23,6 +23,9 @@ namespace ZoneEngine_New.Core.Mobs
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? FixedQuality { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? QualityRadius { get; set; }
+
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool WeightedPool { get; set; }
 

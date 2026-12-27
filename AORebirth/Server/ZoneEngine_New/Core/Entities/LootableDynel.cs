@@ -210,6 +210,8 @@ namespace ZoneEngine_New.Core.Entities
                     spawned.Clear();
                     (int minQuality, int maxQuality) = entry.FixedQuality is int fixedQuality
                         ? (fixedQuality, fixedQuality)
+                        : entry.QualityRadius is int radius
+                        ? (Math.Max(1, level - radius), Math.Max(1, level + radius))
                         : QualityWindow(level, entry.LevelMod > 0 ? entry.LevelMod : qualityVariancePercent);
                     int desired = random.Next(minQuality, maxQuality + 1);
                     if (entry.WeightedPool)

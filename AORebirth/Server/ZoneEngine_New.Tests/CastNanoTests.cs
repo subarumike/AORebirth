@@ -242,6 +242,7 @@ namespace ZoneEngine_New.Tests
         {
             NanoSpell parent = TestNanos.Create(
                 BuffId,
+                flags: NanoFlags.IsBuff,
                 modifiers: [Cast(FunctionType.CastNano, ChildId)]);
             var items = new StubItemBuilder().Add(parent).Add(Timed(ChildId));
             Player player = ReadyPlayer(1);
@@ -695,6 +696,7 @@ namespace ZoneEngine_New.Tests
             Player teammate = world.Player(2, 1, 0, 0);
             Player thirdMember = world.Player(3, 2, 0, 0);
             Player unrelatedOwner = world.Player(4, 3, 0, 0);
+            unrelatedOwner.ActionRestrictionFlags = ActionRestrictionFlags.PvPEnabled;
             world.Join(caster, teammate);
             world.Join(caster, thirdMember);
             if (raid)
@@ -739,6 +741,7 @@ namespace ZoneEngine_New.Tests
             Player owner = world.Player(1, 0, 0, 0);
             Player teammate = world.Player(2, 1, 0, 0);
             Player unrelatedOwner = world.Player(3, 2, 0, 0);
+            unrelatedOwner.ActionRestrictionFlags = ActionRestrictionFlags.PvPEnabled;
             world.Join(owner, teammate);
             NpcCharacter caster = world.Npc(10, 3, 0, 0, attackable: true);
             NpcCharacter siblingPet = world.Npc(11, 4, 0, 0, attackable: true);

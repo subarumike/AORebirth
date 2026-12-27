@@ -291,6 +291,7 @@ public sealed partial class SelectedSummonTests
 
     sealed class MinimumLootRoll : Random
     {
+        public override int Next(int maxValue) => 0;
         public override int Next(int minValue, int maxValue) => minValue;
     }
 

@@ -105,6 +105,8 @@ namespace ZoneEngine_New.Core.GameData
 
                 string[]? children = pair.Value.Children;
                 NpcLevelBand[]? bands = pair.Value.Templates;
+                if (pair.Value.ExactLevelStats != null && (bands is not { Length: > 0 } || children?.Length > 0))
+                    throw new JsonException("Exact level stats require a template leaf: " + hash);
                 if (pair.Value.IdentityOnly is { } identity)
                 {
                     if (string.IsNullOrWhiteSpace(hash) || hash == MobTemplate.FallbackHash
@@ -140,6 +142,9 @@ namespace ZoneEngine_New.Core.GameData
                     throw new JsonException("Invalid level band or mesh in NPC template " + hash);
                 foreach (NpcLevelBand band in bands)
                 {
+                    if (band.Equipment?.Any(entry => entry is { Count: > 3 }
+                        || entry is { Count: 3 } && entry[2] is < 1 or > 500) == true)
+                        throw new JsonException($"NPC '{hash}' at level {band.Level} has invalid equipment quality.");
                     ValidateDistinctLoot(hash, band);
                     if (band.IncarnatorStatOverrides is not { } overrides)
                         continue;
@@ -157,7 +162,16 @@ namespace ZoneEngine_New.Core.GameData
                     }
                 }
                 Array.Sort(bands, static (left, right) => left.Level.CompareTo(right.Level));
-                leaves[hash] = new NpcLeaf(hash, bands);
+                var leaf = new NpcLeaf(hash, bands);
+                if (pair.Value.ExactLevelStats is { } points)
+                {
+                    foreach (var (level, stats) in points)
+                        if (level < leaf.MinLevel || level > leaf.MaxLevel || stats is not { Count: > 0 }
+                            || stats.ContainsKey((int)CharacterStat.Level))
+                            throw new JsonException($"Invalid exact stats for {hash} at {level}.");
+                    leaf.ExactLevelStats = points.ToImmutableDictionary(p => p.Key, p => p.Value.ToImmutableDictionary());
+                }
+                leaves[hash] = leaf;
             }
 
             if (identityOnly.Count > 0)
@@ -198,6 +212,8 @@ namespace ZoneEngine_New.Core.GameData
                     || row.RollTogether && (!row.DistinctItems.IsDefault || row.WeightedPool || row.FixedQuality == null
                         || row.Repeats < 1 || row.Repeats > remaining || row.Chance <= 0 || row.Chance > row.ChanceOutOf
                         || string.IsNullOrWhiteSpace(row.Hash))
+                    || row.QualityRadius is < 0 or > 400
+                    || row.QualityRadius.HasValue && (row.FixedQuality.HasValue || row.LevelMod != 0 || !row.DistinctItems.IsDefault)
                     || row.WeightedPool && (string.IsNullOrWhiteSpace(row.Hash) || row.Chance < 0
                         || row.Chance > row.ChanceOutOf || row.Repeats <= 0))
                     throw new JsonException($"NPC '{hash}' at level {band.Level} has invalid loot roll parameters.");
@@ -576,6 +592,10 @@ namespace ZoneEngine_New.Core.GameData
                 foreach (var (stat, value) in overrides)
                     stats[stat] = value;
             }
+            // An observation is exact at one level. It never changes interpolation on either side.
+            if (leaf.ExactLevelStats.TryGetValue(level, out var measured))
+                foreach (var (stat, value) in measured)
+                    stats[stat] = value;
             stats[(int)CharacterStat.Level] = level;
             bool isFallback = string.Equals(leaf.Hash, MobTemplate.FallbackHash, StringComparison.Ordinal);
             MonsterCombatRules? rules = CombatRules?.Invoke(leaf.Hash);
@@ -756,6 +776,7 @@ namespace ZoneEngine_New.Core.GameData
                         Chance = entry.Chance,
                         ChanceOutOf = entry.ChanceOutOf,
                         FixedQuality = entry.FixedQuality,
+                        QualityRadius = entry.QualityRadius,
                         WeightedPool = entry.WeightedPool,
                         RollTogether = entry.RollTogether,
                         LevelMod = entry.LevelMod,
@@ -807,6 +828,8 @@ namespace ZoneEngine_New.Core.GameData
             public string[]? Children { get; set; }
 
             public NpcLevelBand[]? Templates { get; set; }
+
+            public Dictionary<int, Dictionary<int, int>>? ExactLevelStats { get; set; }
 
             public NpcIdentity? IdentityOnly { get; set; }
 
@@ -891,6 +914,9 @@ namespace ZoneEngine_New.Core.GameData
         public string Hash { get; }
 
         public NpcLevelBand[] Bands { get; }
+
+        internal ImmutableDictionary<int, ImmutableDictionary<int, int>> ExactLevelStats { get; set; }
+            = ImmutableDictionary<int, ImmutableDictionary<int, int>>.Empty;
 
         public int MinLevel => Bands[0].Level;
 
