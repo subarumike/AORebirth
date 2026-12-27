@@ -252,6 +252,18 @@ static partial class ConnectedAcceptanceSmoke
             {
                 player.Login(615);
                 Require(player.Father().Identity == boss.Identity, "father-shared-world");
+            }
+            // The local CharInPlay reply can precede World's name and level publication.
+            // Use the same presence barrier as the connected team missions before inviting anyone.
+            WaitForTeamWorldStatus(fixture, state => team.All(member => state.GetProperty("leases").EnumerateArray()
+                .Any(lease => lease.GetProperty("character").GetInt32() == member.OwnerId
+                    && lease.GetProperty("name").GetString() == $"ChestConnectedFixture{member.OwnerId}"
+                    && lease.GetProperty("state").GetString() == "InPlay"
+                    && !lease.GetProperty("linkDead").GetBoolean()
+                    && lease.GetProperty("playfield").GetInt32() == 615))
+                ? "hydrated-world-cards" : null, "father-world-presence-not-ready");
+            foreach (var player in team.Skip(1))
+            {
                 var full = player.wire.Received.OfType<FullCharacterMessage>().Last(m => m.Identity == player.Actor);
                 if ((full.Unknown10 & 1) == 0)
                     FormWorldKillXpTeam(wire, player.wire, OwnerId, player.OwnerId);

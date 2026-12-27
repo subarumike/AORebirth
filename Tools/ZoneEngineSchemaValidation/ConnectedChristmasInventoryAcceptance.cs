@@ -72,6 +72,7 @@ static partial class ConnectedAcceptanceSmoke
         string root, GameDataStore data, string password, MySqlInventoryRepository repository)
     {
         var templates = new ItemTemplateCatalog(data, new SilentLogger());
+        var items = new ItemBuilder(templates, new SilentLogger());
         int next = repository.LeaseInstanceIdBlock(WinterInventoryGuests.Sum(guest => guest.Stock.Length));
         foreach (var guest in WinterInventoryGuests)
         {
@@ -81,13 +82,10 @@ static partial class ConnectedAcceptanceSmoke
             int slot = 64;
             foreach (int id in guest.Stock)
             {
-                var template = templates.Require(id);
-                repository.Insert(new ItemInstanceRecord
-                {
-                    InstanceId = next++, ContainerType = (int)IdentityType.Inventory, ContainerInstance = guest.Owner,
-                    ContainerPlacement = slot++, ItemType = template.ItemType, LowId = id, HighId = id,
-                    Quality = Math.Max(1, template.Quality), StackCount = 1, Source = ItemSource.Loot
-                });
+                // Seed the same resolved dynel type that a real grant persists. A raw template
+                // ItemType can be zero and would fail the exchange's expected-source check.
+                var item = items.Create(id, id, Math.Max(1, templates.Require(id).Quality), ItemSource.Loot, instanceId: next++);
+                repository.Insert(item.ToRecord(new Identity { Type = IdentityType.Inventory, Instance = guest.Owner }, slot++, 1));
             }
         }
 
