@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Core.Nanos
 {
     using System;
+    using System.Collections.Generic;
 
     using AORebirth.Enums;
 
@@ -8,6 +9,7 @@ namespace ZoneEngine_New.Core.Nanos
 
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Entities;
+    using ZoneEngine_New.Core.GameData;
     using ZoneEngine_New.Core.Helpers;
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Playfield;
@@ -232,10 +234,72 @@ namespace ZoneEngine_New.Core.Nanos
             if (!TryResolveChild(items, nanoId, out NanoSpell? child) || child == null)
                 return false;
 
+            foreach (var candidate in TeamRecipients(recipient))
+                if (!candidate.IsDead && child.MeetsRecipientRequirements(caster, candidate))
+                    NanoRuntime.TryApplyTeamChild(caster, candidate, child, items, inventory, nowUtc);
+            return true;
+        }
+
+        // A consumed team gift must never evict a teammate's existing overflow item.
+        // Check the child before any sibling (including DestroyItem) is dispatched.
+        internal static bool CanDeliverRolledGift(Player caster, Character target, Item item, IItemBuilder items)
+        {
+            static bool RolledReward(ItemSpell grant) => grant.Is(FunctionType.SpawnItem)
+                && grant.TryReadInt(4, out int flags) && (flags & 1) != 0
+                && grant.Requirements.Exists(req => req.StatNumber == (int)CharacterStat.Rnd);
+
+            static bool HasRoom(Player player)
+            {
+                var inventory = player.Inventory;
+                return player.Session != null && !player.IsPersistenceQuarantined && inventory.IsHydrated
+                    && (inventory.Inventory.FindFreeSlot() >= 0 || inventory.Overflow.FindFreeSlot() >= 0
+                        && inventory.Overflow.Content.Count < OverflowGrants.Capacity(player));
+            }
+
+            if (!item.SpellList.TryGetValue(EventType.OnUse, out var rows))
+                return true;
+            // Check before the reusable tool takes its skill lock and again when its use completes.
+            if (item.Definition.UsePolicy == ItemUsePolicy.ReusableInventoryGrant)
+                return HasRoom(caster);
+            if (item.Can(CanFlags.Consume) && rows.TrueForAll(row => row.Is(FunctionType.SpawnItem))
+                && rows.Exists(RolledReward))
+                return HasRoom(caster);
+            if (!rows.Exists(row => row.Is(FunctionType.TeamCastNano))
+                || !rows.Exists(row => row.Is(FunctionType.DestroyItem)))
+                return true;
+            foreach (var row in rows)
+            {
+                if (!row.Is(FunctionType.TeamCastNano))
+                    continue;
+                if (!row.TryReadInt(0, out int id) || !TryResolveChild(items, id, out var child) || child == null)
+                    return false;
+                if (!child.SpellList.TryGetValue(EventType.OnUse, out var grants)
+                    || !grants.Exists(RolledReward))
+                    continue;
+                if (caster.Playfield?.GetService<IGameData>() is not { } data
+                    || SpawnHashCheck.TryFindMissingHash(child, data, out _))
+                    return false;
+                bool any = false;
+                foreach (var candidate in TeamRecipients(row.Target == (int)ItemTarget.Wearer ? caster : target))
+                {
+                    if (candidate is not Player mate || mate.IsDead || !child.MeetsRecipientRequirements(caster, mate))
+                        continue;
+                    if (!HasRoom(mate))
+                        return false;
+                    any = true;
+                }
+                if (!any)
+                    return false;
+            }
+            return true;
+        }
+
+        static IEnumerable<Character> TeamRecipients(Character recipient)
+        {
             if (recipient is not Player player)
             {
-                ApplyTo(recipient);
-                return true;
+                yield return recipient;
+                yield break;
             }
 
             Playfield? playfield = player.Playfield;
@@ -245,8 +309,8 @@ namespace ZoneEngine_New.Core.Nanos
             TeamSnapshot? team = teams?.GetImmediateTeam(player);
             if (team == null || manager == null)
             {
-                ApplyTo(player);
-                return true;
+                yield return player;
+                yield break;
             }
 
             // Only teammates the team's centre can see: on its playfield and in its client's cell visibility
@@ -260,18 +324,7 @@ namespace ZoneEngine_New.Core.Nanos
                     && (!ReferenceEquals(mate.Playfield, playfield) || locality == null || !locality.IsVisibleTo(mate, player)))
                     continue;
 
-                ApplyTo(mate);
-            }
-
-            return true;
-
-            void ApplyTo(Character candidate)
-            {
-                if (candidate.IsDead
-                    || !child.MeetsRecipientRequirements(caster, candidate))
-                    return;
-
-                NanoRuntime.TryApplyTeamChild(caster, candidate, child, items, inventory, nowUtc);
+                yield return mate;
             }
         }
 

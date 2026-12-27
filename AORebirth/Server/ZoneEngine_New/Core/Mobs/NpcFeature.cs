@@ -31,5 +31,17 @@ namespace ZoneEngine_New.Core.Mobs
         /// (BreedHostility 0). Without it, only aggressive NPCs and guards join a fight they were not part of.
         /// </summary>
         Social,
+
+        /// <summary>Attacking this world encounter flags a player through the existing PvP rules.</summary>
+        FlagAttackers,
+
+        /// <summary>Use explicit attack and defense skills on zero-damage weapons that cast a nano on hit.</summary>
+        UseOnHitWeaponRatings,
+
+        /// <summary>Participates in the normal invasion kill and alien XP rules despite its specialized family.</summary>
+        Invader,
+
+        /// <summary>Repeatable objective actors that must not award ambient kill XP.</summary>
+        NoKillExperience,
     }
 }

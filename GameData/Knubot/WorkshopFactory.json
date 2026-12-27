@@ -1,0 +1,40 @@
+{
+  "Npcs": [
+    "W6FS"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "start": {
+      "Text": "I'm ready to help.",
+      "Goto": "start"
+    },
+    "finish": {
+      "Text": "May I collect my Wrapped Gift?",
+      "Goto": "finish"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "Break the Kyr'Ozch prisons, free the elfleets and clear out the invaders. Mind the mines!",
+      "Replies": [
+        "start",
+        "finish"
+      ]
+    },
+    "blocked": {
+      "Text": "Check your assignment and your inventory. Finish the task before collecting the reward."
+    },
+    "start": {
+      "Text": "{activity 8HQ8 start factory}Get the captives out of all six prisons.",
+      "Fail": "blocked"
+    },
+    "finish": {
+      "Text": "{activity 8HQ8 finish factory}Thank you! Use the Express Elevator to get back. Make room in your inventory if your gift hasn't arrived.",
+      "Fail": "blocked"
+    }
+  }
+}

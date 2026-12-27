@@ -61,6 +61,9 @@ namespace ZoneEngine_New.Core.Mobs
 
         public int Count => _rules.Count;
 
+        internal IEnumerable<(string Hash, MonsterWorldEvent Event)> WorldEvents
+            => _rules.Where(pair => pair.Value.WorldEvent != null).Select(pair => (pair.Key, pair.Value.WorldEvent!));
+
         /// <summary>The current rules for <paramref name="gameDataRoot"/>; take it once per lookup.</summary>
         public static MonsterCombatRulesCatalog For(string gameDataRoot)
         {
@@ -142,7 +145,7 @@ namespace ZoneEngine_New.Core.Mobs
             foreach ((string hash, MonsterCombatRules rule) in _rules)
             {
                 if (rule.Pets == null && rule.HealthRegeneration == null && rule.SpawnProtection == null
-                    && rule.TriggeredSelfNanos is not { Count: > 0 } && rule.Reinforcement == null)
+                    && rule.TriggeredSelfNanos is not { Count: > 0 } && rule.Reinforcement == null && rule.AttackNano == null)
                     continue;
                 if (!(templates?.HasTemplate(hash) ?? gameData.HasMobTemplate(hash)))
                     throw new InvalidDataException($"{FileName}: encounter rule refers to unknown NPC template '{hash}'.");
@@ -150,9 +153,13 @@ namespace ZoneEngine_New.Core.Mobs
                 if (bands is { Length: 0 })
                     throw new InvalidDataException($"{FileName}: encounter rule requires an NPC leaf template for '{hash}'.");
                 rule.SpawnProtection?.ValidateReferences(hash, items, bands);
+                if (rule.WorldEvent is { } encounter)
+                    encounter.Validate(hash, rule, items, gameData);
                 if (rule.Pets is { MaxPets: > 0 } && bands != null
                     && bands.Any(band => band.Equipment.Count(pair => HasEquipmentBinding(pair, IsPetCreationItem)) != 1))
                     throw new InvalidDataException($"{FileName}: NPC '{hash}' needs one bound pet creation item in each level band.");
+                if (rule.AttackNano is { } attack && !items.TryGet(attack.NanoId, out _))
+                    throw new InvalidDataException($"{FileName}: missing triggered attack nano for '{hash}'.");
                 if (rule.Reinforcement is { } reinforcement
                     && (!gameData.TryResolveMobTemplate(reinforcement.Hash, reinforcement.Level, out MobTemplate template)
                         || template.Hash != reinforcement.Hash || !NpcTemplateValidation.CanSpawn(template)
@@ -228,6 +235,13 @@ namespace ZoneEngine_New.Core.Mobs
                     && (gender == Gender.None || !Enum.IsDefined(gender)))
                     throw new JsonException($"{FileName}: NPC '{entry.Key}' needs a valid ExcludedProximityAggroTargetGender.");
 
+                if (entry.Value.WorldEvent is { } encounter && (encounter.Playfield <= 0
+                    || entry.Value.SpawnProtection == null || entry.Value.AttackNano == null
+                    || entry.Value.Features?.Contains(NpcFeature.Boss) != true
+                    || encounter.ControlNano <= 0 || !double.IsFinite(encounter.ControlIntervalSeconds)
+                    || encounter.ControlIntervalSeconds is <= 0 or > 86400 || string.IsNullOrWhiteSpace(encounter.Evidence)))
+                    throw new JsonException($"{path}: '{entry.Key}' needs a protected boss, playfield, attacks and sourcing.");
+
                 if (entry.Value.SpawnProtection is { } protection
                     && (protection.EquipmentId <= 0 || protection.NanoId <= 0
                         || entry.Key.Trim().Equals(MobTemplate.FallbackHash, StringComparison.OrdinalIgnoreCase)
@@ -235,6 +249,9 @@ namespace ZoneEngine_New.Core.Mobs
                     throw new JsonException($"{path}: '{entry.Key}' needs positive spawn protection IDs and a combat-capable template.");
                 entry.Value.Pets?.Validate($"{FileName}: NPC '{entry.Key}'");
                 entry.Value.HealthRegeneration?.Validate($"{path}: {entry.Key}.HealthRegeneration");
+                if (entry.Value.AttackNano is { } attack
+                    && (attack.MinimumLevel < 1 || attack.NanoId <= 0 || !double.IsFinite(attack.IntervalSeconds) || attack.IntervalSeconds <= 0))
+                    throw new JsonException($"{path}: invalid attack nano for '{entry.Key}'.");
                 if (entry.Value.Reinforcement is { } timed
                     && (string.IsNullOrWhiteSpace(timed.Hash) || timed.Hash.Equals(entry.Key, StringComparison.OrdinalIgnoreCase)
                         || timed.Level <= 0 || !double.IsFinite(timed.DelaySeconds) || timed.DelaySeconds <= 0
@@ -284,6 +301,10 @@ namespace ZoneEngine_New.Core.Mobs
 
         public NpcSpawnProtection? SpawnProtection { get; init; }
 
+        public MonsterWorldEvent? WorldEvent { get; init; }
+
+        public TimedAttackNano? AttackNano { get; init; }
+
         public MonsterTimedReinforcement? Reinforcement { get; init; }
 
         /// <summary>Health-triggered self casts with per-fight limits; excluded from ordinary casting.</summary>
@@ -310,10 +331,14 @@ namespace ZoneEngine_New.Core.Mobs
     /// <summary>A single timed self cast on wear. Its native duration owns the protection deadline.</summary>
     public sealed record NpcSpawnProtection(int EquipmentId, int NanoId)
     {
+        public bool CastOnUse { get; init; }
+
         internal void ValidateReferences(string hash, IItemTemplateCatalog items, NpcLevelBand[]? bands)
         {
             if (!items.TryGet(EquipmentId, out ItemTemplate item)
-                || !item.SpellList.TryGetValue(EventType.OnWear, out var wear)
+                || !item.SpellList.TryGetValue(CastOnUse ? EventType.OnUse : EventType.OnWear, out var wear)
+                || CastOnUse && (wear.Count != 1 || wear[0].TickCount != 1 || wear[0].TickInterval != 0
+                    || item.SpellList.ContainsKey(EventType.OnWear) || item.SpellList.ContainsKey(EventType.OnWield))
                 || wear.Count(spell => spell.Is(FunctionType.CastNano) && spell.Target == (int)ItemTarget.Wearer
                     && spell.Requirements.Count == 0 && spell.TryReadInt(0, out int id) && id == NanoId) != 1
                 || !items.TryGet(NanoId, out ItemTemplate nano)
@@ -334,6 +359,47 @@ namespace ZoneEngine_New.Core.Mobs
 
     public sealed record MonsterTimedReinforcement(string Hash, int Level, double DelaySeconds,
         int HealthBelowPercent, string Evidence);
+
+    /// <summary>One scheduled, durable open-world encounter with notices from its native wear nano.</summary>
+    public sealed record MonsterWorldEvent(int Playfield, int ControlNano, double ControlIntervalSeconds, string Evidence)
+    {
+        internal static string Notice(ItemTemplate shield, EventType phase)
+        {
+            if (shield.SpellList.TryGetValue(phase, out var effects))
+            {
+                var rows = effects.Where(row => row.Is(FunctionType.GlobalNotice)).ToArray();
+                if (rows.Length == 1 && rows[0].Requirements.Count == 0 && rows[0].TryReadString(0, out string text)
+                    && !string.IsNullOrWhiteSpace(text))
+                    return text;
+            }
+            throw new InvalidDataException($"World encounter requires one unconditional global notice for {phase}.");
+        }
+
+        internal void Validate(string hash, MonsterCombatRules rule, IItemTemplateCatalog items, IGameData gameData)
+        {
+            var points = gameData.GetPlayfieldSpawns(Playfield).Spawns?.Where(point => point.HashText == hash).ToArray();
+            if (points is not { Length: 1 } || points[0].Extensions?.SeasonalMaster == null
+                || points[0].Extensions.Events is not { Length: 1 } || points[0].RespawnTime <= 0 || points[0].RespawnChance != 100
+                || points[0].MinLevel != points[0].MaxLevel || points[0].NpcTemplateHash != hash
+                || !items.TryGet(rule.SpawnProtection!.NanoId, out var shield)
+                || !items.TryGet(ControlNano, out var control) || NanoSpell.From(control) is not { IsBuff: true, IsHostile: true }
+                || !control.SpellList.TryGetValue(EventType.OnUse, out var actions)
+                || actions.Count != 1 || !actions[0].Is(FunctionType.MindControl) || actions[0].Requirements.Count != 0
+                || !items.TryGet(rule.AttackNano!.NanoId, out var attack)
+                || !attack.SpellList.TryGetValue(EventType.OnUse, out var attacks)
+                || !attacks.Any(row => row.Is(FunctionType.AreaCastNano) && row.TryReadInt(0, out int id)
+                    && row.TryReadInt(1, out int radius) && radius > 0
+                    && items.TryGet(id, out var child) && NanoSpell.From(child).IsHostile
+                    && child.SpellList.TryGetValue(EventType.OnUse, out var effects)
+                    && effects.Any(effect => effect.Is(FunctionType.Hit) && effect.TryReadInt(0, out int stat)
+                        && stat == (int)CharacterStat.Health && effect.TryReadInt(1, out int minimum) && minimum < 0)))
+                throw new InvalidDataException($"Invalid scheduled world encounter '{hash}' in playfield {Playfield}.");
+            Notice(shield, EventType.OnUse);
+            Notice(shield, EventType.OnTerminate);
+        }
+    }
+
+    public sealed record TimedAttackNano(int NanoId, double IntervalSeconds, int MinimumLevel = 1);
 
     /// <summary>A health threshold rolls once per fight; selected casts use their own count and cooldown.</summary>
     public sealed class MonsterTriggeredSelfNano

@@ -199,6 +199,8 @@ namespace ZoneEngine_New.Core.Playfield
         internal string? Key { get; set; }
 
         internal HashSpawnFollowUp? FollowUp { get; set; }
+        internal NanoSpell? WorldShield { get; set; }
+        internal bool Durable => FollowUp != null || WorldShield != null;
         internal WorldSpawnLifecycleState? Lifecycle { get; set; }
         internal WorldSpawnPhase Phase => Lifecycle?.Phase ?? WorldSpawnPhase.Ready;
         internal bool LifecycleWritePending { get; set; }
@@ -335,7 +337,7 @@ namespace ZoneEngine_New.Core.Playfield
 
                 foreach (HashSpawnPoint point in points)
                 {
-                    if (point.Retired || point.IsStatic || point.FollowUp != null || point.Source.StandaloneShopKey != null)
+                    if (point.Retired || point.IsStatic || point.Durable || point.Source.StandaloneShopKey != null)
                         continue;
 
                     RetireEncounterPoint(point);
@@ -956,7 +958,7 @@ namespace ZoneEngine_New.Core.Playfield
                 var extension = point.Source.Extensions;
                 string master = extension.SeasonalMaster;
                 var tags = extension.Events;
-                string category = tags[0].Name == master ? tags[1].Name : tags[0].Name;
+                string? category = tags.Length == 1 ? null : tags[0].Name == master ? tags[1].Name : tags[0].Name;
                 point.SeasonClosed = !schedule.TryGetValue(master, out SeasonalEvent? season)
                     || !season.IsActive(category, now);
                 if (point.SeasonClosed && point.MemberCount != 0)
@@ -1111,7 +1113,7 @@ namespace ZoneEngine_New.Core.Playfield
             var saved = new Dictionary<string, ProtectedSpawn>(StringComparer.Ordinal);
             foreach (HashSpawnPoint point in _allPoints)
             {
-                if (point.Retired || point.FollowUp != null || point.Key == null
+                if (point.Retired || point.Durable || point.Key == null
                     || point.ProtectionExpiresUtc is not DateTime expiry)
                     continue;
 
@@ -1124,7 +1126,7 @@ namespace ZoneEngine_New.Core.Playfield
         {
             foreach (HashSpawnPoint point in _allPoints)
             {
-                if (point.Key == null || point.FollowUp != null || !saved.TryGetValue(point.Key, out var prior))
+                if (point.Key == null || point.Durable || !saved.TryGetValue(point.Key, out var prior))
                     continue;
 
                 point.HasSpawned = true;
@@ -1143,21 +1145,21 @@ namespace ZoneEngine_New.Core.Playfield
             if (point.SeasonClosed)
                 return false;
 
-            if (point.FollowUp is not null && (point.LifecycleWritePending
+            if (point.Durable && (point.LifecycleWritePending
                 || point.LifecycleFaulted || !PrepareEncounterSpawn(point)))
                 return false;
 
             // A 0% point never spawns, first time included.
             DateTime? respawnUtc = null;
             bool firstSpawn = !point.HasSpawned && point.RespawnChance > 0;
-            if (point.FollowUp is null && point.State == HashSpawnState.Dead
+            if (!point.Durable && point.State == HashSpawnState.Dead
                 && !skipRespawnChance && !firstSpawn && !TryConsumeRespawnChance(point, out respawnUtc))
                 return false;
 
             try
             {
                 int? level = point.HoldsRoll ? point.RolledLevel : RollLevel(point);
-                int spawned = point.Phase == WorldSpawnPhase.ActiveSuccessor ? SpawnFollowUp(point)
+                int spawned = point.FollowUp != null && point.Phase == WorldSpawnPhase.ActiveSuccessor ? SpawnFollowUp(point)
                     : point.IsStatic ? SpawnStaticBranches(point, level) : SpawnMobBranches(point, level, respawnUtc);
                 point.HoldsRoll = false;
                 point.HeldMobs = null;
@@ -1343,6 +1345,8 @@ namespace ZoneEngine_New.Core.Playfield
                 {
                     DateTime? retained = point.State == HashSpawnState.Alive ? point.ProtectionExpiresUtc : null;
                     configure += npc => point.ProtectionExpiresUtc = npc.AlignSpawnProtection(respawnUtc, retained, Now);
+                    if (point.WorldShield != null && point.Phase == WorldSpawnPhase.ActiveSuccessor)
+                        configure += npc => RestoreEncounterCombat(npc, point.Lifecycle!);
                 }
 
                 NpcCharacter character = _spawnService.SpawnMob(
@@ -1386,8 +1390,10 @@ namespace ZoneEngine_New.Core.Playfield
             if (RaidPlayfieldIds.TryGetResource(_playfield.Identity.Instance, out _))
                 npc.CombatDeathConfirmed += OnCombatDeathConfirmed;
             npc.Died += OnSpawnedDied;
-            if (point.FollowUp != null)
+            if (point.Durable)
+            {
                 TrackEncounterMember(point, npc);
+            }
         }
 
         private void StopTrackingMob(HashSpawnPoint point, NpcCharacter npc)
@@ -1436,6 +1442,8 @@ namespace ZoneEngine_New.Core.Playfield
                 if (dynel == null)
                     continue;
 
+                if (dynel is WorldItem item)
+                    item.UseQuestHash = point.Source.UseQuestHash;
                 point.AddMember(dynel);
                 _pointBySpawned[dynel] = point;
                 LogSpawn("spawn", point, dynel.Identity.Instance, dynel.Template.Name, position);
@@ -1463,6 +1471,9 @@ namespace ZoneEngine_New.Core.Playfield
 
         private void DespawnForSleep(HashSpawnPoint point)
         {
+            if (point.WorldShield != null && !point.LifecycleFaulted)
+                return;
+
             if (point.Retired)
                 return;
 
@@ -1502,7 +1513,7 @@ namespace ZoneEngine_New.Core.Playfield
             }
 
             // Stay Alive — sleep-despawned; respawn on next awake tick with the same roll (its survivors only), not a new one.
-            if (point.FollowUp == null)
+            if (!point.Durable)
                 point.State = HashSpawnState.Alive;
             if (point.FrozenTemplates == null && point.State == HashSpawnState.Alive)
             {
@@ -1576,7 +1587,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (npc.Playfield != null)
                 _spawnService.DespawnNpc(npc);
 
-            if (point.FollowUp != null && point.State == HashSpawnState.Dead)
+            if (point.Durable && point.State == HashSpawnState.Dead)
             {
                 LogSpawnDeath(point, instance, name);
                 return;
@@ -1624,7 +1635,7 @@ namespace ZoneEngine_New.Core.Playfield
                 || !_pointBySpawned.TryGetValue(npc, out HashSpawnPoint? point)
                 || point.SeasonClosed || !point.RespawnsAfterDeath
                 || EncounterRespawnSuppressed(point)
-                || point.FollowUp != null
+                || point.Durable
                 || point.Retired)
                 return false;
 
@@ -1689,10 +1700,10 @@ namespace ZoneEngine_New.Core.Playfield
                 removed = true;
             }
 
-            if (!removed || point.MemberCount > 0 || (point.FollowUp != null && point.State == HashSpawnState.Dead))
+            if (!removed || point.MemberCount > 0 || (point.Durable && point.State == HashSpawnState.Dead))
                 return;
 
-            if (point.FollowUp != null)
+            if (point.Durable)
             {
                 if (!point.LifecycleWritePending && !point.LifecycleFaulted)
                     CommitCooldown(point, Now, null);

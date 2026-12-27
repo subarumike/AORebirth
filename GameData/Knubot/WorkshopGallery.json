@@ -1,0 +1,52 @@
+{
+  "Npcs": [
+    "SDEL"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "crystal": {
+      "Text": "Can I have the snowball nano?",
+      "Goto": "crystal",
+      "If": [
+        "HasQuest 8HQ8"
+      ]
+    },
+    "start": {
+      "Text": "I'm ready to help.",
+      "Goto": "start"
+    },
+    "finish": {
+      "Text": "May I collect my Wrapped Gift?",
+      "Goto": "finish"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "The aliens are hiding among the good presents. Learn Throw Snowball v2.2 and hit ten alien gifts. You have five minutes. Hitting a worker or ordinary gift resets the score. Keep throwing!",
+      "Replies": [
+        "crystal",
+        "start",
+        "finish"
+      ]
+    },
+    "blocked": {
+      "Text": "Check your assignment and your inventory. Finish the task before collecting the reward."
+    },
+    "crystal": {
+      "Text": "{claimitem XMS294023 1}Upload this crystal before you start.",
+      "Fail": "blocked"
+    },
+    "start": {
+      "Text": "{activity 8HQ8 start gallery}Steady aim! Leave the ordinary wrapped gifts alone.",
+      "Fail": "blocked"
+    },
+    "finish": {
+      "Text": "{activity 8HQ8 finish gallery}Thank you! Use the Express Elevator to get back. Make room in your inventory if your gift hasn't arrived.",
+      "Fail": "blocked"
+    }
+  }
+}

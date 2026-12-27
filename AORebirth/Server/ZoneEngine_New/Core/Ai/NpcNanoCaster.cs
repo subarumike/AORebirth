@@ -65,6 +65,11 @@ namespace ZoneEngine_New.Core.Ai
         readonly TriggeredSelfNano[] _triggeredSelfNanos = Array.Empty<TriggeredSelfNano>();
         TriggeredSelfNano? _triggerInFlight;
 
+        readonly TimedAttackNano? _attack;
+        DateTime? _nextAttackUtc;
+        readonly MonsterWorldEvent? _worldEvent;
+        DateTime? _nextControlUtc;
+
         public NpcNanoCaster(NpcBrain brain)
         {
             _brain = brain;
@@ -77,6 +82,12 @@ namespace ZoneEngine_New.Core.Ai
                 if (!(catalog.TryGet(Npc.SpawnHash, out MonsterCombatRules combatRules)
                     && combatRules.TriggeredSelfNanos is { Count: > 0 }))
                     catalog.TryGet(Npc.MobTemplate?.Hash, out combatRules);
+                _attack = catalog.TryGet(Npc.SpawnHash, out var spawn) && spawn.AttackNano != null
+                    ? spawn.AttackNano : combatRules?.AttackNano;
+                if (combatRules?.WorldEvent is { } policy && policy.Playfield == Npc.Playfield.ResourceId)
+                    _worldEvent = policy;
+                if (_attack is { } timed && Npc.Stats.GetOrOne(CharacterStat.Level) < timed.MinimumLevel)
+                    _attack = null;
                 if (combatRules?.TriggeredSelfNanos is { Count: > 0 } triggers)
                 {
                     _triggeredSelfNanos = new TriggeredSelfNano[triggers.Count];
@@ -112,8 +123,71 @@ namespace ZoneEngine_New.Core.Ai
             return false;
         }
 
+        void TryAttackPulse(DateTime nowUtc)
+        {
+            if (!InCombat)
+            {
+                _nextAttackUtc = null;
+                return;
+            }
+
+            var rule = _attack!;
+            _nextAttackUtc ??= nowUtc.AddSeconds(rule.IntervalSeconds);
+            if (nowUtc < _nextAttackUtc || Npc.IsDead || Npc.IsPacified || Npc.IsStunned || _brain.IsEvading
+                || Npc.IsCastingNano || Npc.Playfield is not { } field || Npc.TryResolveFightingTarget() is not { } target
+                || !Helpers.CombatRules.CanAttack(Npc, target) || Resolve(rule.NanoId) is not { } spell
+                || !InRange(spell, target, NpcAiRules.NearbyRange))
+                return;
+
+            _nextAttackUtc = nowUtc.AddSeconds(rule.IntervalSeconds);
+            NanoRuntime.TryApplyImmediate(Npc, target, rule.NanoId,
+                field.GetRequiredService<IItemBuilder>(), field.GetRequiredService<Data.IInventoryRepository>(), nowUtc);
+        }
+
+        void TryControlPulse(MonsterWorldEvent policy, DateTime nowUtc)
+        {
+            if (!InCombat)
+            {
+                _nextControlUtc = null;
+                return;
+            }
+            _nextControlUtc ??= nowUtc.AddSeconds(policy.ControlIntervalSeconds);
+            if (nowUtc < _nextControlUtc || Npc.IsDead || !Npc.Attackable || Npc.IsPacified || Npc.IsStunned
+                || _brain.IsEvading || Npc.IsCastingNano || Npc.Playfield is not { } field)
+                return;
+
+            _nextControlUtc = nowUtc.AddSeconds(policy.ControlIntervalSeconds);
+            Player? victim = Npc.TryResolveFightingTarget() switch
+            {
+                Player player => player,
+                NpcCharacter { PetOwner: Player owner } => owner,
+                _ => null
+            };
+            if (victim == null || victim.IsAiControlled || Resolve(policy.ControlNano) is not { } spell
+                || !InRange(spell, victim, NpcAiRules.NearbyRange)
+                || field.GetService<Teams.TeamService>()?.GetImmediateTeam(victim) is not { } team
+                || field.GetService<PlayfieldManager>() is not { } manager)
+                return;
+
+            foreach (int id in team.MemberIds)
+            {
+                if (!manager.FindPlayer(id, out Player mate) || !victim.CanCompel(Npc, mate)
+                    || !InRange(spell, mate, NpcAiRules.NearbyRange) || !victim.HasLineOfSightTo(mate))
+                    continue;
+                if (NanoRuntime.TryApplyImmediate(Npc, victim, policy.ControlNano, field.GetRequiredService<IItemBuilder>(),
+                    field.GetRequiredService<Data.IInventoryRepository>(), nowUtc)
+                    && victim.TryGetBuff(policy.ControlNano, out Buff? control) && control != null)
+                    victim.CompelFight(Npc, mate, control);
+                return;
+            }
+        }
+
         public void Tick(DateTime nowUtc)
         {
+            if (_attack != null)
+                TryAttackPulse(nowUtc);
+            if (_worldEvent != null)
+                TryControlPulse(_worldEvent, nowUtc);
             // Damage can cross a threshold during an offensive cast. Keep that roll until a legal opportunity.
             ObserveHealth();
             if (_triggerInFlight != null && !Npc.IsCastingNano)
@@ -166,6 +240,7 @@ namespace ZoneEngine_New.Core.Ai
 
         public void ResetFight()
         {
+            _nextAttackUtc = null;
             if (_triggerInFlight is { } inFlight && Npc.PendingCast is { } cast
                 && cast.Spell.Id == inFlight.Spell.Id && cast.Target == Npc.Identity)
                 NanoRuntime.InterruptCast(Npc);

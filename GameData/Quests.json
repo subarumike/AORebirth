@@ -48359,6 +48359,12 @@
     "Action": "ReturnToQuestGiver",
     "Flags": "NoXp, NoCash",
     "Hash": "OQTF",
+    "Description": "Find Gingerleet in Stret West Bank and convince her that you are a friend.",
+    "Waypoint": {
+      "Playfield": 790,
+      "Target": "GERL",
+      "Position": [1190, 5, 2834]
+    },
     "MissionBit": null,
     "Name": "Find Gingerleet",
     "NextStep": null,
@@ -73331,6 +73337,589 @@
     "PreviousStep": "WFLZ",
     "Reward": {
       "Hash": "7OB1",
+      "Credits": 0,
+      "Xp": 0
+    }
+  },
+  {
+    "Hash": "8HQ8",
+    "AlternateEntranceCode": "15UR",
+    "NextStep": "15UR",
+    "Reward": { "Hash": "8HQ8", "Credits": 0, "Xp": 0 },
+    "Instance": {
+      "Master": "ENEL",
+      "Return": "EXEL",
+      "Exit": "EXEE",
+      "Season": "christmas_all",
+      "Category": "christmas_quests",
+      "Cooldown": "5YOV",
+      "Lobby": [198.65,1.02,28],
+      "Rooms": [
+        {
+          "Key": "gallery",
+          "Kind": "Aim",
+          "Contact": "SDEL",
+          "Placed": true,
+          "Position": [193.00058,1.4096,53.99693],
+          "Landing": [199,1,54],
+          "Goal": 10,
+          "Target": "W6EG",
+          "Decoy": "W6NG",
+          "Nano": 294174,
+          "Timer": "W6GT",
+          "Alternatives": ["W6EW"],
+          "TargetLevel": 1,
+          "Interval": 6.22,
+          "Chance": 0.54,
+          "Path": [
+            [195.01,2,65.01], [197.01,2,65.01], [199.01,2,65.01],
+            [201.01,2,65.01], [203.01,2,65.01]
+          ],
+          "Failure": "Start the count again. Hit only the infested gifts!"
+        },
+        {
+          "Key": "wrapping",
+          "Kind": "Deliver",
+          "Contact": "W6AL",
+          "Position": [196,1,82],
+          "Landing": [199,1,82],
+          "Goal": 5,
+          "Target": "W6WG",
+          "Decoy": "W6NG",
+          "Item": 294131,
+          "Chance": 0.12,
+          "Path": [
+            [203,1,83],
+            [203,1,98]
+          ],
+          "Run": true,
+          "Failure": "It's alive! Kill the alien, then talk to me to start again."
+        },
+        {
+          "Key": "sorting",
+          "Kind": "Intercept",
+          "Contact": "W6FO",
+          "Position": [201.01,1.02,115.01],
+          "Landing": [199,2,112],
+          "Goal": 3,
+          "Target": "W6PG",
+          "Timer": "W6ST",
+          "Bonus": { "Id": 294023, "Name": "Nano Crystal (Throw Snowball v2.2)", "Quality": 1 },
+          "Path": [
+            [189.01,3,109.01], [189.3,1,112], [190.7,1,133],
+            [207,1,133], [207,1,111], [198.92,1.2,109.6]
+          ],
+          "Run": false,
+          "Interval": 8.26,
+          "Limit": 1,
+          "Waves": [1,2,3],
+          "Failure": "A gift escaped to the elevator! Talk to me to start over."
+        },
+        {
+          "Key": "factory",
+          "Kind": "Rescue",
+          "Contact": "W6FS",
+          "Position": [196,1,144],
+          "Landing": [199,1,144],
+          "Goal": 6,
+          "Target": "W6PR",
+          "Enemy": "W6JA",
+          "Captive": "W6FE",
+          "Path": [
+            [192,1,146],
+            [192,1,153],
+            [192,1,159],
+            [206,1,146],
+            [206,1,153],
+            [206,1,159]
+          ],
+          "Trap": 294211,
+          "Nano": 294212,
+          "Radius": 1.5
+        },
+        {
+          "Key": "escort",
+          "Kind": "Escort",
+          "Contact": "W6SC",
+          "Position": [208.6,1,190],
+          "Landing": [199,1,174],
+          "Goal": 1,
+          "Enemy": "W6JA",
+          "Path": [
+            [202,1,190],
+            [202,1,185],
+            [194,1,185],
+            [194,1,180],
+            [199,1,181.5],
+            [199,1,174.8]
+          ],
+          "Ambush": [1,4],
+          "Patrol": [196,1,179],
+          "Run": false,
+          "Failure": "The escort has fallen. Find the leet again in the north-east corner."
+        }
+      ],
+      "Final": {
+        "Key": "transport",
+        "Contact": "W6SA",
+        "Position": [161.01,2,23.01],
+        "Landing": [161,2,24],
+        "Boss": "W6GR",
+        "Spawn": [161.01,1.98,39.01],
+        "Enemy": "W6HG",
+        "Interval": 3,
+        "Thresholds": [90,80,70,50,30,20,10,5],
+        "Summons": [
+          { "Actor": "W6HG", "Count": 2, "AttackNano": 294044, "Positions": [[166.01,1.02,34.01],[156.01,1.02,44.01]] },
+          { "Actor": "W6HG", "Count": 2, "AttackNano": 294044, "Positions": [[156.01,1.02,34.01],[166.01,1.02,44.01]] },
+          { "Actor": "W6CP", "Count": 2, "SelfNano": 294052, "Positions": [[162.01,1.02,42.01],[148.01,1.02,50.01]] },
+          { "Actor": "W6CP", "Count": 3, "SelfNano": 294052, "AttackNano": 294043, "Positions": [[152.01,1.02,41.01],[162.01,1.02,42.01],[176.01,1.02,21.01]] },
+          { "Actor": "W6HG", "Count": 1 },
+          { "Actor": "W6HG", "Count": 1 },
+          { "Actor": "W6HG", "Count": 1 },
+          { "Actor": "W6HG", "Count": 1 }
+        ],
+        "Renew": 23,
+        "Device": 294106,
+        "Reaction": 128221,
+        "Presents": [
+          {
+            "Id": 294103,
+            "Position": [154.01,1.02,40.72]
+          },
+          {
+            "Id": 294105,
+            "Position": [171.72,1.02,26.82]
+          },
+          {
+            "Id": 294104,
+            "Position": [171.43,1.02,44.79]
+          },
+          {
+            "Id": 294103,
+            "Position": [153.2,1.4096059,26.7]
+          }
+        ],
+        "Victory": "The commander is down! Talk to Santa Leet by the elevator to leave."
+      },
+      "Success": "You did it! Come talk to me for your Wrapped Gift."
+    },
+    "Scope": "Solo",
+    "Name": "Investigate Santa Leet's Gift Factory",
+    "Description": "Look for the small entrance beside Uncle Bazzit's shop in Meetmedere. Santa Leet needs help with the aliens in his workshop.",
+    "Action": "EnterPlayfield",
+    "Flags": "NoXp, NoCash",
+    "ExpiresAfterHours": 24,
+    "Objective": {
+      "Playfield": 6028
+    },
+    "Waypoint": {
+      "Playfield": 565,
+      "Position": [1555.4915, 31.4064, 2718.4285]
+    }
+  },
+  {
+    "Hash": "15UR",
+    "AlternateEntranceCode": "8HQ8",
+    "Scope": "Solo",
+    "Name": "Defeat the Alien Commander",
+    "Description": "Defeat Fleet Commander - Grin'Cha in the Transportation Room. You can leave and return before this assignment expires.",
+    "Action": "EnterPlayfield",
+    "Flags": "NoXp, NoCash",
+    "ExpiresAfterSeconds": 3600,
+    "Objective": { "Playfield": 6028 },
+    "Waypoint": { "Playfield": 565, "Position": [1555.4915, 31.4064, 2718.4285] }
+  },
+  {
+    "Hash": "W6GT",
+    "Scope": "Solo",
+    "Name": "Assist the Elfleet.",
+    "Description": "Land ten consecutive snowballs on Alien Infested Gifts. Spare the workers and ordinary gifts.",
+    "Flags": "NoXp, NoCash, NoDelete",
+    "Action": "Wait",
+    "ExpiresAfterSeconds": 300,
+    "Objective": {}
+  },
+  {
+    "Hash": "W6ST",
+    "Scope": "Solo",
+    "Name": "Stop the Presents",
+    "Description": "Stop every panicked gift before it escapes to the elevator.",
+    "Flags": "NoXp, NoCash, NoDelete",
+    "Action": "Wait",
+    "ExpiresAfterSeconds": 600,
+    "Objective": {}
+  },
+  {
+    "Hash": "5YOV",
+    "Scope": "Solo",
+    "Name": "Santa Leet\u0027s Workshop Cleanup",
+    "Description": "The elfleets are tidying up before your next assignment.",
+    "Flags": "NoXp, NoCash, NoDelete",
+    "Action": "Wait",
+    "ExpiresAfterSeconds": 600,
+    "Objective": {}
+  },
+  {
+    "Hash": "S7CD",
+    "Scope": "Solo",
+    "Name": "Slush to Slush - Cooldown",
+    "Flags": "NoXp, NoCash, NoDelete",
+    "Action": "Wait",
+    "IconId": 244818,
+    "QasInstance": 105436,
+    "ExpiresAfterSeconds": 1200,
+    "Objective": {}
+  },
+  {
+    "Hash": "H03B",
+    "Scope": "Solo",
+    "Name": "Slush to Slush",
+    "Description": "Investigate the dig site in Broken Shores. Someone has been opening Christmas presents early.",
+    "Action": "EnterPlayfield",
+    "Flags": "NoXp, NoCash, NoDelete",
+    "IconId": 11330,
+    "QasInstance": 105435,
+    "NextStep": "S7CD",
+    "ExpiresAfterHours": 24,
+    "Instance": {
+      "Season": "christmas_all",
+      "Category": "christmas_quests",
+      "Cooldown": "S7CD",
+      "Sequence": {
+        "LevelMultiplier": 1.05,
+        "Stages": [
+          {
+            "BossSlot": 18,
+            "Portal": 304343,
+            "Actors": [
+              { "Slot": 5, "Source": "DTBX", "Hash": "S7DB", "Position": [204, 6, 72] },
+              { "Slot": 4, "Source": "DOBP", "Hash": "S7DO", "Position": [199, 6, 87] },
+              { "Slot": 6, "Source": "DTBX", "Hash": "S7DB", "Position": [212, 6, 96] },
+              { "Slot": 1, "Source": "DOBP", "Hash": "S7DO", "Position": [222, 6, 102] },
+              { "Slot": 13, "Source": "EFEW", "Hash": "S7ME", "Position": [225, 6, 90] },
+              { "Slot": 7, "Source": "DTBX", "Hash": "S7DB", "Position": [230, 6, 123] },
+              { "Slot": 15, "Source": "GDSE", "Hash": "S7GS", "Position": [216, 5, 142] },
+              { "Slot": 14, "Source": "GDSE", "Hash": "S7GS", "Position": [234, 5, 141] },
+              { "Slot": 18, "Source": "LHSI", "Hash": "S7LS", "Position": [225, 7, 177] }
+            ],
+            "Formations": [
+              {
+                "Marker": "S7CR",
+                "Damage": 304324,
+                "Radius": 10,
+                "Interval": 15,
+                "Warning": 4,
+                "Pulses": 1,
+                "MarkerLevel": 300,
+                "Patterns": [
+                  [
+                    [215, 6.07, 177],
+                    [220, 6.15, 177],
+                    [225, 6.32, 177],
+                    [230, 6.08, 177],
+                    [235, 6.07, 177]
+                  ],
+                  [
+                    [221, 6.07, 167],
+                    [221, 6.07, 172],
+                    [221, 6.2, 177],
+                    [221, 6.07, 182]
+                  ],
+                  [
+                    [218, 6.06, 170],
+                    [221.5, 6.09, 173.5],
+                    [225, 6.32, 177],
+                    [228.5, 6.07, 180.5],
+                    [232, 6.07, 184]
+                  ],
+                  [
+                    [232, 6.07, 170],
+                    [228.5, 6.08, 173.5],
+                    [225, 6.32, 177],
+                    [221.5, 6.08, 180.5],
+                    [218, 6.07, 184]
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "BossSlot": 17,
+            "Portal": 304344,
+            "Actors": [
+              { "Slot": 20, "Source": "RXXB", "Hash": "S7IS", "Position": [224, 6, 255] },
+              { "Slot": 19, "Source": "RXXB", "Hash": "S7IS", "Position": [233, 6, 244] },
+              { "Slot": 11, "Source": "EFEW", "Hash": "S7ME", "Position": [255, 6, 246] },
+              { "Slot": 10, "Source": "EFEW", "Hash": "S7ME", "Position": [286, 14, 255] },
+              { "Slot": 21, "Source": "RXXB", "Hash": "S7IS", "Position": [285, 21, 273] },
+              { "Slot": 17, "Source": "IEGL", "Hash": "S7IG", "Position": [284, 24, 302] }
+            ],
+            "Formations": [
+              {
+                "Marker": "S7UI",
+                "Damage": 304355,
+                "Debuff": 304356,
+                "Emitter": true,
+                "Radius": 5,
+                "Interval": 13,
+                "Warning": 2,
+                "Pulses": 3,
+                "PulseInterval": 4,
+                "Patterns": [
+                  [
+                    [285.01, 22.0200024, 281.01],
+                    [285.01, 21.53915, 275.01],
+                    [291.01, 23.0782261, 300.01],
+                    [284.01, 22.0200024, 294.01]
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "BossSlot": 0,
+            "Portal": 304345,
+            "WarpInterval": 10,
+            "WarpRange": 30,
+            "WarpStun": 128221,
+            "Actors": [
+              { "Slot": 2, "Source": "DOBP", "Hash": "S7DO", "Position": [130, 6, 115] },
+              { "Slot": 16, "Source": "GDSE", "Hash": "S7GS", "Position": [127, 7, 142] },
+              { "Slot": 8, "Source": "DTBX", "Hash": "S7DB", "Position": [113, 6, 148] },
+              { "Slot": 12, "Source": "EFEW", "Hash": "S7ME", "Position": [137, 6, 149] },
+              { "Slot": 3, "Source": "DOBP", "Hash": "S7DO", "Position": [140, 7, 170] },
+              { "Slot": 9, "Source": "DTBX", "Hash": "S7DB", "Position": [110, 8, 186] },
+              { "Slot": 0, "Source": "AFDE", "Hash": "S7AD", "Position": [127, 8, 183] }
+            ],
+            "Formations": [
+              {
+                "Marker": "S7CR",
+                "MarkerLevel": 300,
+                "Radius": 2.5,
+                "Interval": 10,
+                "Delay": 1.25,
+                "Warning": 2.1,
+                "Pulses": 1,
+                "Origin": {"Marker": "S7FF", "Level": 1, "Duration": 0.25, "Positions": [[127.01, 9.0, 187.01]]},
+                "Contact": {"Item": 304335, "Duration": 1.65, "Lifetime": 4.35},
+                "Patterns": [
+                  [
+                    [127.01, 6.643, 158.01],
+                    [127.01, 6.425, 154.01],
+                    [127.01, 8.01, 182.01],
+                    [127.01, 7.015, 178.01],
+                    [127.01, 7.01, 174.01],
+                    [127.01, 7.01, 170.01],
+                    [127.01, 6.09, 166.01],
+                    [127.01, 6.01, 162.01]
+                  ]
+                ]
+              },
+              {
+                "Marker": "S7CR",
+                "MarkerLevel": 300,
+                "Radius": 2.5,
+                "Interval": 10,
+                "Delay": 3.25,
+                "Warning": 2.1,
+                "Pulses": 1,
+                "Origin": {"Marker": "S7FF", "Level": 1, "Duration": 0.25, "Positions": [[114.01, 9.020002, 191.01], [140.01, 9.020002, 192.01]]},
+                "Contact": {"Item": 304335, "Duration": 1.65, "Lifetime": 4.35},
+                "Patterns": [
+                  [
+                    [140.01, 6.515, 167.01],
+                    [126.01, 6.215, 143.109],
+                    [140.01, 6.01, 163.01],
+                    [114.01, 8.01, 186.01],
+                    [114.01, 8.01, 182.01],
+                    [114.01, 7.015, 178.01],
+                    [114.01, 7.01, 174.01],
+                    [114.01, 7.01, 170.01],
+                    [114.01, 6.015, 166.01],
+                    [114.395, 6.01, 162.01],
+                    [140.01, 8.01, 187.01],
+                    [140.01, 8.01, 183.01],
+                    [140.01, 7.515, 179.01],
+                    [140.01, 7.01, 175.01],
+                    [140.01, 7.01, 171.01]
+                  ]
+                ]
+              },
+              {
+                "Marker": "S7UI",
+                "Damage": 304355,
+                "Debuff": 304356,
+                "Emitter": true,
+                "Radius": 5,
+                "Interval": 10,
+                "Warning": 0.02,
+                "Pulses": 3,
+                "PulseInterval": 4,
+                "Patterns": [
+                  [
+                    [127.01, 6.66793537, 158.01],
+                    [127.01, 6.129959, 166.01],
+                    [114.01, 7.02000237, 173.01],
+                    [139.01, 8.020002, 185.01],
+                    [143.01, 6.02000237, 165.01]
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "Objective": {
+      "Npc": "AFDE",
+      "Playfield": 8070
+    },
+    "Waypoint": {
+      "Playfield": 665,
+      "Position": [904, 0, 1693]
+    }
+  },
+  {
+    "Hash": "1YRS",
+    "Scope": "Solo",
+    "Name": "Skroog'd",
+    "Description": "Defeat Fleet Admiral - Skroog'Khazoh aboard the crashed alien destroyer in Holes in the Wall, west of Last Ditch.",
+    "Action": "EnterPlayfield",
+    "Flags": "NoXp, NoCash, NoDelete",
+    "Objective": {
+      "Playfield": 8080,
+      "Npc": "FACG"
+    },
+    "Waypoint": {
+      "Playfield": 791,
+      "Position": [
+        832,
+        6,
+        1523
+      ]
+    },
+    "IconId": 11330,
+    "QasInstance": 105451,
+    "ExpiresAfterHours": 24,
+    "NextStep": "S8CD",
+    "Instance": {
+      "Season": "christmas_all",
+      "Category": "christmas_quests",
+      "Cooldown": "S8CD",
+      "Sequence": {
+        "LevelMultiplier": 1.0363636363636364,
+        "Stages": [
+          {
+            "BossSlot": 16,
+            "Portal": 304811,
+            "PortalSource": "ELEP",
+            "PortalPosition": [
+              143.01,
+              5.575,
+              79.01
+            ],
+            "Actors": [
+              {"Slot": 2, "Source": "GODB", "Hash": "S8SP", "Position": [17, 2, 78], "Facing": 360},
+              {"Slot": 5, "Source": "GODB", "Hash": "S8SP", "Position": [47, 2, 118], "Facing": 90},
+              {"Slot": 6, "Source": "HEWR", "Hash": "S8HG", "Position": [17, 2, 38], "Facing": 360},
+              {"Slot": 10, "Source": "HEWR", "Hash": "S8HG", "Position": [59, 2, 98], "Facing": 90},
+              {"Slot": 11, "Source": "HEWR", "Hash": "S8HG", "Position": [44, 2, 59], "Facing": 45},
+              {"Slot": 13, "Source": "MCFG", "Hash": "S8CO", "Position": [52, 2, 79], "Facing": 360},
+              {"Slot": 16, "Source": "NWSX", "Hash": "S8GE", "Position": [143, 7, 79], "Facing": 80},
+              {"Slot": 18, "Source": "MDCK", "Hash": "S8SL", "Position": [130, 7, 70], "Facing": 0, "LevelBands": [[1, 5], [11, 15], [21, 25], [31, 35], [41, 45], [51, 55], [61, 65], [71, 75], [81, 85], [91, 95], [101, 105], [111, 115], [121, 125], [131, 135], [141, 145], [151, 155], [161, 165], [171, 175], [181, 185], [191, 195], [201, 205], [211, 215], [220, 230]]},
+              {"Slot": 19, "Source": "S8DE", "Hash": "S8DE", "Position": [138, 5.585, 76], "Facing": 0, "AfterBoss": true}
+            ],
+            "Formations": []
+          },
+          {
+            "BossSlot": -1,
+            "Portal": 304812,
+            "PortalSource": "LEPO",
+            "PortalPosition": [
+              202.5,
+              0.2,
+              17
+            ],
+            "Actors": [
+              {"Slot": 1, "Source": "GODB", "Hash": "S8SP", "Position": [232, 1, 36], "Facing": 45},
+              {"Slot": 3, "Source": "GODB", "Hash": "S8SP", "Position": [232, 1, 67], "Facing": 180},
+              {"Slot": 8, "Source": "HEWR", "Hash": "S8HG", "Position": [212, 1, 26], "Facing": 90},
+              {"Slot": 9, "Source": "HEWR", "Hash": "S8HG", "Position": [252, 7, 1], "Facing": 180},
+              {"Slot": 12, "Source": "MCFG", "Hash": "S8CO", "Position": [192, 10, 78], "Facing": 90}
+            ],
+            "Formations": []
+          },
+          {
+            "BossSlot": 17,
+            "Portal": 304813,
+            "PortalSource": "EPOR",
+            "PortalPosition": [
+              302.01,
+              1.455,
+              16.01
+            ],
+            "Actors": [
+              {"Slot": 4, "Source": "GODB", "Hash": "S8SP", "Position": [312, 7, 96], "Facing": 360},
+              {"Slot": 7, "Source": "HEWR", "Hash": "S8HG", "Position": [313, 20, 89], "Facing": 360},
+              {"Slot": 14, "Source": "MCFG", "Hash": "S8CO", "Position": [294, 25, 99], "Facing": 45},
+              {"Slot": 15, "Source": "MCFG", "Hash": "S8CO", "Position": [303, 2, 60], "Facing": 360},
+              {"Slot": 17, "Source": "QINN", "Hash": "S8SE", "Position": [302, 2, 16], "Facing": 180}
+            ],
+            "Formations": []
+          },
+          {
+            "BossSlot": 0,
+            "Portal": 304814,
+            "PortalSource": "KLNL",
+            "PortalPosition": [
+              355.01,
+              21.445,
+              44.01
+            ],
+            "Actors": [
+              {"Slot": 0, "Source": "FACG", "Hash": "S8FA", "Position": [355, 23, 44], "Facing": 180, "GroundY": 21.455}
+            ],
+            "Formations": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "Hash": "S8CD",
+    "Scope": "Solo",
+    "Name": "Skroog'd cooldown",
+    "Description": "Wait for the crashed ship to be ready again.",
+    "Flags": "NoXp, NoCash, NoDelete",
+    "IconId": 244818,
+    "QasInstance": 105452,
+    "Action": "Wait",
+    "ExpiresAfterSeconds": 1200,
+    "Objective": {}
+  },
+  {
+    "Hash": "NB35",
+    "Scope": "Solo",
+    "Name": "Return the Stolen Gifts",
+    "Description": "Return the Stolen Gifts<BR><BR>Find six stolen gifts hidden in Borealis. Show all six to the Gift Wrapped Leet, then take them to Santa Leet in Old Athen, ICC or Omni-1 Trade.",
+    "Flags": "NoXp, NoCash",
+    "Action": "FindItem2",
+    "Objective": {
+      "InspectionNpc": "GFLE",
+      "Npc": "SALE",
+      "SpecItem": "LEFZ",
+      "InspectionItems": [
+        "LEFZ",
+        "BXHA",
+        "FEVV",
+        "HIHR",
+        "CPCN",
+        "FLWN"
+      ]
+    },
+    "Reward": {
+      "Hash": "NB35",
       "Credits": 0,
       "Xp": 0
     }

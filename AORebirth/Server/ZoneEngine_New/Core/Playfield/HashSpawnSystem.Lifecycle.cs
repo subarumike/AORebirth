@@ -30,6 +30,7 @@ public sealed partial class HashSpawnSystem
     /// <summary>Hydrates only authored bindings, before the playfield accepts admissions or ticks.</summary>
     internal async Task LoadEncounterLifecyclesAsync()
     {
+        BindScheduledEncounters();
         if (_encounters.Count == 0)
             return;
 
@@ -43,13 +44,14 @@ public sealed partial class HashSpawnSystem
             if (!states.TryGetValue(point.Key!, out WorldSpawnLifecycleState? saved))
                 continue;
 
-            HashSpawnFollowUp followUp = point.FollowUp!;
+            HashSpawnFollowUp? followUp = point.FollowUp;
             bool hasSuccessor = saved.Phase is WorldSpawnPhase.PendingSuccessor or WorldSpawnPhase.ActiveSuccessor;
             bool hasDeadline = saved.Phase is WorldSpawnPhase.PendingSuccessor or WorldSpawnPhase.Cooldown;
             if (!Enum.IsDefined(saved.Phase) || saved.Version <= 0 || saved.Cycle <= 0 || saved.Operation == Guid.Empty
                 || hasDeadline != saved.DeadlineUtc.HasValue
                 || (hasSuccessor
-                    ? saved.SuccessorHash != followUp.Hash || saved.SuccessorLevel != followUp.Level
+                    ? saved.SuccessorHash != (followUp?.Hash ?? point.HashText)
+                        || saved.SuccessorLevel != (followUp?.Level ?? point.MinLevel)
                     : saved.SuccessorHash != null || saved.SuccessorLevel != null)
                 || (saved.Health.HasValue && (saved.Phase != WorldSpawnPhase.ActiveSuccessor || saved.Health <= 0))
                 || (saved.Damage != null && !saved.Health.HasValue))
@@ -63,6 +65,9 @@ public sealed partial class HashSpawnSystem
 
     private bool PrepareEncounterSpawn(HashSpawnPoint point)
     {
+        if (point.WorldShield != null)
+            return point.Phase is WorldSpawnPhase.PendingSuccessor or WorldSpawnPhase.ActiveSuccessor;
+
         switch (point.Phase)
         {
             case WorldSpawnPhase.PendingSuccessor:
@@ -86,7 +91,9 @@ public sealed partial class HashSpawnSystem
     {
         npc.CommitSpawnTermination = (combatDeath, complete) =>
             BeginEncounterTermination(point, npc, combatDeath, complete);
-        if (point.Phase != WorldSpawnPhase.ActiveSuccessor)
+        // A shielded actor keeps its identity when it becomes vulnerable. Subscribe once, at spawn.
+        // CheckpointEncounterCombat still admits health writes only once the active phase is durable.
+        if (point.Phase != WorldSpawnPhase.ActiveSuccessor && point.WorldShield == null)
             return;
 
         point.ObserveHealth = (stat, _, value, initial) =>
@@ -149,8 +156,8 @@ public sealed partial class HashSpawnSystem
             return;
 
         DateTime now = Now;
-        HashSpawnFollowUp followUp = point.FollowUp!;
-        bool spawnSuccessor = combatDeath && point.Phase == WorldSpawnPhase.Ready
+        HashSpawnFollowUp? followUp = point.FollowUp;
+        bool spawnSuccessor = combatDeath && followUp != null && point.Phase == WorldSpawnPhase.Ready
             && npc.Equipment.Content.Values.Any(item => item.LowId == followUp.ItemLowId
                 && item.HighId == followUp.ItemHighId && followUp.Matches(item.Definition));
         WorldSpawnCorpse? draft = null;
@@ -188,7 +195,7 @@ public sealed partial class HashSpawnSystem
             }
             // Roll the remains once and persist them with the phase before publishing any death effects.
             WorldSpawnPhase phase = spawnSuccessor ? WorldSpawnPhase.PendingSuccessor : WorldSpawnPhase.Cooldown;
-            int delay = spawnSuccessor ? followUp.DelaySeconds : point.RespawnTimeSeconds;
+            int delay = spawnSuccessor ? followUp!.DelaySeconds : point.RespawnTimeSeconds;
             PersistEncounter(point, CreateEncounterState(point, phase, now.AddSeconds(delay),
                 startCycle: point.Phase == WorldSpawnPhase.Ready, operation: experience?.Operation),
                 complete, npc, draft, experience);
@@ -207,12 +214,13 @@ public sealed partial class HashSpawnSystem
     private static WorldSpawnLifecycleState CreateEncounterState(
         HashSpawnPoint point, WorldSpawnPhase phase, DateTime? deadline = null, bool startCycle = false, Guid? operation = null)
     {
-        HashSpawnFollowUp followUp = point.FollowUp!;
+        HashSpawnFollowUp? followUp = point.FollowUp;
         bool successor = phase is WorldSpawnPhase.PendingSuccessor or WorldSpawnPhase.ActiveSuccessor;
         return new WorldSpawnLifecycleState(
             checked((point.Lifecycle?.Version ?? 0) + 1), operation ?? Guid.NewGuid(),
             checked((point.Lifecycle?.Cycle ?? 0) + (startCycle ? 1 : 0)),
-            phase, successor ? followUp.Hash : null, successor ? followUp.Level : null, deadline, null, null);
+            phase, successor ? (followUp?.Hash ?? point.HashText) : null,
+            successor ? (followUp?.Level ?? point.MinLevel) : null, deadline, null, null);
     }
 
     private static void ApplyEncounterPhase(HashSpawnPoint point, WorldSpawnLifecycleState next)
@@ -221,6 +229,17 @@ public sealed partial class HashSpawnSystem
         point.HasSpawned = true;
         point.State = next.DeadlineUtc.HasValue ? HashSpawnState.Dead : HashSpawnState.Alive;
         point.NextSpawnTime = next.DeadlineUtc ?? DateTime.MinValue;
+        if (point.WorldShield != null)
+        {
+            if (next.Phase == WorldSpawnPhase.PendingSuccessor)
+                point.State = HashSpawnState.Alive;
+            point.ProtectionExpiresUtc = next.Phase switch
+            {
+                WorldSpawnPhase.PendingSuccessor => next.DeadlineUtc,
+                WorldSpawnPhase.ActiveSuccessor => DateTime.UnixEpoch,
+                _ => null
+            };
+        }
     }
 
     private void PersistEncounter(HashSpawnPoint point, WorldSpawnLifecycleState next, Action? continuation = null,

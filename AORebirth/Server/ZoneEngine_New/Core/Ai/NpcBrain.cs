@@ -292,6 +292,7 @@ namespace ZoneEngine_New.Core.Ai
         ScriptMoveResult _scriptedResult;
 
         public bool ScriptHoldsMovement => _scriptedDestination is not null;
+        internal bool ScriptedMovementOnly { get; set; }
 
         /// <summary>The held scripted walk goes straight to its point instead of along the navmesh.</summary>
         public bool ScriptMovesDirect => _scriptedDirect && _scriptedDestination is not null;
@@ -315,7 +316,9 @@ namespace ZoneEngine_New.Core.Ai
             StopPathing();
             // A shared script destination is spread per NPC so a group does not pile onto one point. A direct leg is
             // an exact off-mesh bridge (a ramp) and is walked as given.
-            _scriptedDestination = direct
+            // A single actor following a fixed path has no pack to spread. Keep the exact
+            // waypoint while still using the normal pathfinder on non-direct legs.
+            _scriptedDestination = direct || ScriptedMovementOnly
                 ? new Vector3(destination.x, destination.y, destination.z)
                 : NpcSpread.Destination(Npc, destination);
             _scriptedRun = run;
@@ -610,6 +613,16 @@ namespace ZoneEngine_New.Core.Ai
             }
             EndFlight();
 
+            // A target on a scripted route is still hittable, but has no combat AI.
+            if (ScriptedMovementOnly)
+            {
+                if (Npc.IsPacified)
+                    StopPathing();
+                else
+                    TickScriptedMove();
+                return;
+            }
+
             TickStallWatch.Stage("brain.scan", Npc.Identity.Instance);
             // A pet picks its fights from its owner, never from who happens to walk by.
             if (Pet == null)
@@ -672,7 +685,7 @@ namespace ZoneEngine_New.Core.Ai
         public void AddThreat(Identity identity, float amount, bool fromDamage = false)
         {
             // Pacified NPCs keep no hate.
-            if (_evading || Npc.IsPacified)
+            if (ScriptedMovementOnly || _evading || Npc.IsPacified)
                 return;
             bool newAttacker = !Hate.Contains(identity);
             AddHate(identity, amount);

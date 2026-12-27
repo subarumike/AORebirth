@@ -223,6 +223,7 @@ namespace ZoneEngine_New.Core.Quests
             ArgumentNullException.ThrowIfNull(player);
             RetryPendingRewards(player, force: true);
             var log = GetLog(player);
+            RestoreInstanceSteps(player, log);
             // Delivery is durable before the next assignment. Repair only the missing half of a
             // declared one-shot edge on reconnect, never replace an existing run or repay its parent.
             foreach (var parent in log.Quests.Values.Where(q => q.Source == QuestSource.Template
@@ -254,6 +255,11 @@ namespace ZoneEngine_New.Core.Quests
             }
 
             QuestLog log = GetLog(player);
+            if (!CanAssignInstanceStep(player, template, log))
+            {
+                result = "This assignment is unavailable during cleanup or another pending objective.";
+                return false;
+            }
             if (template.PreviousStep is { } previous && (!log.Quests.TryGetValue(previous, out var parent)
                 || parent.Source != QuestSource.Template || parent.State != QuestState.Completed))
             {
@@ -285,7 +291,9 @@ namespace ZoneEngine_New.Core.Quests
             }
 
             if ((RequiresBoundObjective(quest) || quest.Source == QuestSource.Template
-                && (quest.Template.Objective.Interaction != null || quest.Template.Once && (quest.Template.IsKill || quest.Template.IsReturnItem)))
+                && (quest.Template.Instance != null || IsInstanceFollowUp(quest.Template) || quest.Template.IsNoDelete && quest.Template.Action == "Wait"
+                    || quest.Template.Objective.Interaction != null || quest.Template.Objective.InspectionNpc != null
+                    || quest.Template.Once && (quest.Template.IsKill || quest.Template.IsReturnItem)))
                 && !quest.IsRewardPending)
             {
                 result = "The accepted mission's exact objective must be completed first.";
@@ -426,6 +434,8 @@ namespace ZoneEngine_New.Core.Quests
             for (int p = 0; p < players.Count; p++)
             {
                 Player player = players[p];
+                if (npc.SpawnSource == SpawnSource.QuestEncounter)
+                    npc.Playfield?.GetService<Playfield.SpawnService>()?.RecordStageKill(player, npc);
                 List<PlayerQuest>? advanced = null;
                 foreach (PlayerQuest quest in GetLog(player).Quests.Values)
                 {
@@ -590,9 +600,9 @@ namespace ZoneEngine_New.Core.Quests
         }
 
         PlayerQuest Assign(Player player, QuestLog log, string questId, QuestSource source, QuestTemplate template,
-            DateTime? expiresAtUtc, string? acgJson)
+            DateTime? expiresAtUtc, string? acgJson, DateTime? accepted = null, bool announce = true)
         {
-            DateTime assignedAtUtc = _now();
+            DateTime assignedAtUtc = accepted ?? _now();
             var quest = new PlayerQuest
             {
                 QuestId = questId,
@@ -606,10 +616,13 @@ namespace ZoneEngine_New.Core.Quests
                 AcgBuildingGeneratorJson = acgJson
             };
 
+            if (source == QuestSource.Template)
+                CarryRoomSelection(log, quest);
             log.Quests[questId] = quest;
             Save(player, quest);
             // The announce flag makes the client print "You got a new mission" itself.
-            QuestJournal.Send(player, quest, announce: true);
+            if (announce)
+                QuestJournal.Send(player, quest, announce: true);
             GrantStartItems(player, quest);
             return quest;
         }
@@ -720,6 +733,7 @@ namespace ZoneEngine_New.Core.Quests
                     State = (QuestState)row.State,
                     Progress = row.Progress,
                     RequiredCount = row.RequiredCount,
+                    LastSavedUtc = new DateTime(row.UpdatedAtUtcTicks, DateTimeKind.Utc),
                     AssignedAtUtc = assignedAtUtc,
                     // A template quest's expiry follows from when it was assigned, so it needs no stored column.
                     ExpiresAtUtc = definition != null ? new DateTime(definition.ExpiresAtUtcTicks, DateTimeKind.Utc) : template.ExpiresAt(assignedAtUtc),

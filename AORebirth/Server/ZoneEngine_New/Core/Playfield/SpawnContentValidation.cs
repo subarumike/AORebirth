@@ -12,6 +12,8 @@ internal static class SpawnContentValidation
             && entry.MinLevel > 0 && entry.MaxLevel >= entry.MinLevel
             && entry.RespawnChance >= 0 && entry.RespawnChance <= 100 && entry.RespawnTime >= 0
             && (!entry.StaticTemplateId.HasValue || entry.StaticTemplateId.Value > 0)
+            && (entry.UseQuestHash == null || (entry.StaticTemplateId.HasValue && entry.UseQuestHash.Length == 4
+                && entry.UseQuestHash.All(char.IsAsciiLetterOrDigit)))
             && (!entry.SuppressRespawnAfterEncounterProgress
                 || (!entry.StaticTemplateId.HasValue && entry.StandaloneShopKey == null))
             && (entry.NpcTemplateHash == null || (!entry.StaticTemplateId.HasValue && !string.IsNullOrWhiteSpace(entry.NpcTemplateHash)))
@@ -29,7 +31,7 @@ internal static class SpawnContentValidation
         // A family match alone never approves a seasonal placement.
         return !string.IsNullOrWhiteSpace(master) && (entry.StaticTemplateId.HasValue || entry.NpcTemplateHash != null)
             && !entry.SuppressRespawnAfterEncounterProgress
-            && entry.Extensions.Events is { Length: 2 } events
+            && entry.Extensions.Events is { Length: 1 or 2 } events
             && events.All(tag => !string.IsNullOrWhiteSpace(tag?.Name) && !HashSpawnSystem.IsHalloweenEvent(tag.Name))
             && events.Count(tag => tag.Name == master) == 1;
     }

@@ -34,5 +34,11 @@
   "unknownV9D": 15,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "raidInstance": {
+    "soloOnly": true,
+    "entryPlayfields": [791],
+    "returnPlayfield": 791,
+    "returnPosition": [838, 1, 1523]
+  }
 }

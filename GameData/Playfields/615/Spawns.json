@@ -85,6 +85,50 @@
       "extensions": null
     },
     {
+      "districtIndex": 2,
+      "hash": 1178686541,
+      "hashText": "FATM",
+      "manifestHash": 1297367366,
+      "minLevel": 220,
+      "maxLevel": 220,
+      "respawnChance": 100,
+      "flags": 4,
+      "respawnTime": 32400,
+      "version7Extra": 0,
+      "hasOptionalFlagBlock": false,
+      "nativeFlags": 0,
+      "moreFlags": 0,
+      "assistanceRadius": 0,
+      "unknownOptionalU8": 0,
+      "angle": 0,
+      "angleW": 1,
+      "position": [
+        2853.7139,
+        13,
+        283.8478
+      ],
+      "radius": 1,
+      "additionalPoints": [],
+      "extensions": {
+        "seasonalMaster": "christmas_all",
+        "field0": 1,
+        "field1": 32,
+        "field2": 55,
+        "count3F1": 2018,
+        "events": [
+          {
+            "unknown1": 1,
+            "unknown2": 1,
+            "name": "christmas_all",
+            "active": true
+          }
+        ],
+        "trailingUnknown": 0,
+        "opaqueTail": ""
+      },
+      "npcTemplateHash": "FATM"
+    },
+    {
       "districtIndex": 5,
       "hash": 1179406152,
       "hashText": "FLOH",

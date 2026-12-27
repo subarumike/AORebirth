@@ -54,10 +54,15 @@
             "Equipment": {
               "type": "array",
               "items": {
+                "description": "Item template endpoints with an optional fixed quality. Without a fixed quality, equipment uses the NPC level.",
                 "type": "array",
-                "items": {
-                  "type": "integer"
-                }
+                "minItems": 1,
+                "maxItems": 3,
+                "prefixItems": [
+                  { "type": "integer" },
+                  { "type": "integer" },
+                  { "type": "integer", "minimum": 1, "maximum": 500 }
+                ]
               }
             },
             "FixedShop": {
@@ -233,6 +238,15 @@
                       "null"
                     ]
                   },
+                  "QualityRadius": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 400
+                  },
+                  "RollTogether": { "type": "boolean" },
                   "WeightedPool": {
                     "type": "boolean"
                   },
@@ -260,6 +274,18 @@
             }
           },
           "additionalProperties": false
+        }
+      },
+      "ExactLevelStats": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
         }
       },
       "IdentityOnly": {

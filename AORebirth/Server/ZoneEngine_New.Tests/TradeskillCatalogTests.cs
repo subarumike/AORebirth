@@ -508,6 +508,87 @@ public sealed class TradeskillCatalogTests
         return TradeskillCatalog.Load(root!);
     }
 
+    [TestMethod]
+    public void ChristmasRecipePairsConsumeOnlyTheirDocumentedInputs()
+    {
+        string? root = Environment.GetEnvironmentVariable("AO_REBIRTH_CHRISTMAS_GAMEDATA_PATH");
+        if (string.IsNullOrWhiteSpace(root))
+            Assert.Inconclusive("Select the canonical Christmas dataset.");
+        var logger = new StubLogger();
+        var templates = new ItemTemplateCatalog(new StubGameData(HashItemCatalog.Parse("{}"), rootPath: root!), logger);
+        var catalog = TradeskillCatalog.Load(root!, templateExists: id => templates.TryGet(id, out _));
+        (int Source, int Target, int Result)[] recipes =
+        [
+            (245649,245609,245611),
+            (274122,274121,274137), (274137,274130,274140), (274126,274140,274116),
+            (274123,274121,274138), (274138,274130,274141), (274126,274141,274118),
+            (274124,274121,274139), (274139,274130,274142), (274126,274142,274120),
+            (150922,294048,294413), (150922,294413,294048),
+            (296604,296603,296666), (296605,296666,296658), (296606,296658,296659),
+            (296608,296659,296660), (296607,296660,296661), (296610,296661,296611), (296609,296661,296612),
+            (284972,284636,284973), (284973,284720,284974), (284974,284721,284975), (284975,284722,284976),
+            (284976,284739,284977), (284977,284742,284978), (284978,284776,284979), (284979,284780,284980),
+            (150922,294520,294519), (150922,294519,294520), (150922,284642,290968), (150922,290968,284642),
+            (150922,294039,294038), (150922,294038,294039), (150922,289596,290970), (150922,290970,289596),
+            (150922,290969,289234), (294130,294126,294127),
+            (150922,294040,294041), (150922,294041,294040), (150922,289234,290969),
+            (150922,294521,294669), (150922,294669,294521), (150922,294192,294669), (150922,294438,294192),
+            (150922,284980,284981), (150922,284981,284982), (150922,284982,284983), (150922,284983,284999),
+            (150922,284999,285000), (150922,285000,284985), (150922,284985,284986), (150922,284986,284980)
+        ];
+        Assert.AreEqual(52, recipes.Select(r => (r.Source, r.Target)).Distinct().Count());
+        foreach (var (source, target, result) in recipes)
+        {
+            string pair = $"{source}>{target}";
+            bool retainSource = source is 150922 or 274122 or 274123 or 274124;
+            bool retainTarget = target == 274130;
+            Assert.IsTrue(catalog.TryMatch(source, source, target, target, out var row, out bool swapped), pair);
+            Assert.IsFalse(swapped, pair);
+            Assert.AreEqual(0, row.Skills.Count, pair);
+            Assert.AreEqual((!retainSource, !retainTarget), (row.ConsumeSource, row.ConsumeTarget), pair);
+            Assert.AreEqual(TradeskillResultQl.Fixed, row.ResultQl, pair);
+            Assert.AreEqual(1, row.FixedQl, pair);
+            using var world = new InventoryActionTests.World();
+            var items = new ItemBuilder(templates, world.Ids, logger);
+            var service = new TradeskillService(catalog, world.Actions, items, templates, logger);
+            var tool = items.CreateWithNewInstance(source, source, templates.Require(source).Quality, ItemSource.Other);
+            var input = items.CreateWithNewInstance(target, target, 1, ItemSource.Other);
+            AddIngredient(world, tool, ToolSlot);
+            AddIngredient(world, input, InputSlot);
+            if (target == 294040)
+            {
+                world.Persistence.Failure = new InvalidOperationException("Reject the holiday conversion before commit.");
+                Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+                AssertInputsUnchanged(world, tool, input);
+                world.Persistence.Failure = null;
+            }
+            int previousCalls = world.Persistence.Calls;
+            Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot),
+                pair);
+            var content = world.Player.Inventory.Inventory.Content;
+            var output = content.Values.Single(item => item.LowId == result);
+            Assert.AreEqual((result, 1, 1), (output.HighId, output.Quality, output.StackCount), pair);
+            Assert.AreEqual(retainSource, content.Values.Contains(tool), pair);
+            Assert.AreEqual(retainTarget, content.Values.Contains(input), pair);
+            Assert.AreEqual(retainSource || retainTarget ? 2 : 1, content.Count, pair);
+            Assert.AreEqual(previousCalls + 1, world.Persistence.Calls, pair);
+            Assert.AreEqual(1, world.Persistence.Rows[output.InstanceId].Quality, pair);
+            foreach (var item in new[] { tool, input })
+                Assert.AreEqual((int)(content.Values.Contains(item) ? IdentityType.Inventory : IdentityType.None),
+                    world.Persistence.Rows[item.InstanceId].ContainerType, pair);
+        }
+
+        using var invalid = new InventoryActionTests.World();
+        var combine = new TradeskillService(catalog, invalid.Actions, new ItemBuilder(templates, invalid.Ids, logger), templates, logger);
+        var driver = TestWorld.CreateItem(150922, 150922, 10, instanceId: 1010);
+        var malformed = TestWorld.CreateItem(294040, 294040, 2, instanceId: 1011);
+        AddIngredient(invalid, driver, ToolSlot);
+        AddIngredient(invalid, malformed, InputSlot);
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, combine.TryCombineDrag(invalid.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(0, invalid.Persistence.Calls);
+        AssertInputsUnchanged(invalid, driver, malformed);
+    }
+
     static void AddIngredient(InventoryActionTests.World world, Item item, Identity slot)
     {
         Container inventory = world.Player.Inventory.Inventory;

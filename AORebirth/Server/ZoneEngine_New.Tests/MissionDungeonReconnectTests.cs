@@ -10,8 +10,10 @@ using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Movement;
 using ZoneEngine_New.Core.Playfield;
+using ZoneEngine_New.Core.Quests;
 using ZoneEngine_New.Core.WorldSimulation;
 using Fixture = QuestDungeonDestinationTests.Fixture;
 using Session = QuestDungeonDestinationTests.Session;
@@ -22,6 +24,71 @@ using Vector3 = AORebirth.Core.Vector.Vector3;
 public sealed class MissionDungeonReconnectTests
 {
     public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public async Task WorkshopColdLoginDoesNotSweepFromThePreviousBodyOnTheEntrance()
+    {
+        const int character = 31001;
+        var store = new LoginSnapshots();
+        using var snapshots = new CharacterSnapshotService(store, store, new StubLogger());
+        var templates = QuestDungeonDestinationTests.RuntimeItems.Value;
+        using var fixture = new Fixture(snapshots: snapshots, templates: templates);
+        DestinationsCatalog.Instance.ConfigureRoot(fixture.GameData.RootPath);
+        var catalog = new QuestCatalog(fixture.GameData, new StubLogger(),
+            new HashItemMinter(fixture.GameData, templates, fixture.Items));
+        Assert.IsTrue(catalog.TryGet("8HQ8", out var quest));
+        Assert.IsTrue(fixture.Manager.TryResolveExpiredRaidLogin(6028, character, out int field, out Vector3 landing));
+        Assert.AreEqual(quest.Waypoint!.Playfield, field);
+        float[] point = quest.Waypoint.Position;
+        var pad = new Vector3(point[0], point[1], point[2]);
+        Playfield exterior = fixture.Manager.GetOrCreate(field);
+        var world = exterior.WorldAccess.Instance!;
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.IsTrue(exterior.Dispatch(() =>
+        {
+            try
+            {
+                SpawnService spawn = exterior.GetRequiredService<SpawnService>();
+                // Remember an overlap at the original pad. No intermediate tick with a loading
+                // session may erase this sample before the next body is acknowledged.
+                Player old = spawn.SpawnPlayer(new Session(), Hydration(character, field, pad));
+                try
+                {
+                    old.MarkClientInPlay(DateTime.UtcNow);
+                    old.Motor.Warp(pad);
+                    world.TickSoftTriggers(exterior, 0.1);
+                }
+                finally { spawn.LogoutPlayer(old); }
+
+                var session = new Session();
+                Player player = spawn.SpawnPlayer(session, Hydration(character, field, landing));
+                try
+                {
+                    var now = DateTime.UtcNow;
+                    player.QuestLog = new QuestLog();
+                    player.QuestLog.Quests.Add(quest.Hash, new PlayerQuest
+                    {
+                        QuestId = quest.Hash, Template = quest, Source = QuestSource.Template,
+                        AssignedAtUtc = now, RequiredCount = quest.RequiredCount, ExpiresAtUtc = quest.ExpiresAt(now)
+                    });
+                    // This fixture has no active season. A valid door program reaches the solo
+                    // eligibility refusal synchronously, without starting an instance build.
+                    int Requests() => session.Sent.OfType<ChatTextMessage>()
+                        .Count(m => m.Text == "You need an eligible mission to enter this instance.");
+                    player.MarkClientInPlay(now);
+                    world.TickSoftTriggers(exterior, 0.1);
+                    Assert.AreEqual(0, Requests(), "A cold login must start sampling at the exterior landing.");
+                    player.Motor.Warp(pad);
+                    world.TickSoftTriggers(exterior, 0.1);
+                    Assert.AreEqual(1, Requests(), "A deliberate walk back must still reach the native admission check.");
+                }
+                finally { spawn.LogoutPlayer(player); }
+                finished.SetResult();
+            }
+            catch (Exception exception) { finished.SetException(exception); }
+        }));
+        await finished.Task.WaitAsync(TimeSpan.FromSeconds(15));
+    }
 
     [TestMethod]
     [DataRow(1)]

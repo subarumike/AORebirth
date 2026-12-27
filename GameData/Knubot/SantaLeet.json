@@ -1,0 +1,163 @@
+{
+  "Npcs": [
+    "SALE"
+  ],
+  "Openers": [
+    {
+      "Say": "return",
+      "If": [
+        "QuestProgress NB35 1"
+      ]
+    },
+    {
+      "Say": "mission"
+    }
+  ],
+  "Replies": {
+    "help": {
+      "Text": "What do you need help with?",
+      "Goto": "help"
+    },
+    "factory": {
+      "Text": "I can help at the workshop.",
+      "Goto": "factory",
+      "If": [
+        "!HasQuest 8HQ8",
+        "!HasQuest 5YOV"
+      ]
+    },
+    "kids": {
+      "Text": "Who is opening the presents early?",
+      "Goto": "kids",
+      "If": [
+        "!HasQuest H03B",
+        "!HasQuest S7CD"
+      ]
+    },
+    "again": {
+      "Text": "Haven't I saved your workshop before?",
+      "Goto": "again",
+      "If": [
+        "!HasQuest 1YRS",
+        "!HasQuest S8CD"
+      ]
+    },
+    "ginger": {
+      "Text": "Where can I find Gingerleet?",
+      "Goto": "ginger",
+      "If": [
+        "!HasQuest OQTF"
+      ]
+    },
+    "stolen": {
+      "Text": "I heard about some stolen gifts.",
+      "Goto": "stolen"
+    },
+    "tree": {
+      "Text": "How do I decorate a tree?",
+      "Goto": "tree"
+    },
+    "pine": {
+      "Text": "I need a Pine Tree.",
+      "Goto": "pine"
+    },
+    "ornaments": {
+      "Text": "I need Christmas Tree Ornaments.",
+      "Goto": "ornaments"
+    },
+    "back": {
+      "Text": "What else can I do?",
+      "Goto": "mission"
+    },
+    "show": {
+      "Text": "Return the stolen gifts.",
+      "Goto": "inspect",
+      "If": [
+        "QuestProgress NB35 1"
+      ]
+    }
+  },
+  "Lines": {
+    "mission": {
+      "Text": "Hai! Got a minute for a very busy leet?",
+      "Replies": [
+        "help",
+        "stolen",
+        "ginger",
+        "tree"
+      ]
+    },
+    "help": {
+      "Text": "Aliens in my workshop, kids opening presents early... How'm I supposed to get anything wrapped?",
+      "Replies": [
+        "factory",
+        "again",
+        "kids",
+        "back"
+      ]
+    },
+    "factory": {
+      "Text": "{givequest 8HQ8}I've marked the workshop on your map. Look for a leet-sized door near Uncle Bazzit's shop in Meetmedere."
+    },
+    "kids": {
+      "Text": "{givequest H03B}Follow the marker to the dig site in Broken Shores. Find out who's been opening those presents!"
+    },
+    "again": {
+      "Text": "{givequest 1YRS}I marked the wreck in Holes in the Wall. Watch out for Skroog'Khazoh!"
+    },
+    "ginger": {
+      "Text": "{givequest OQTF}She's hiding in Stret West Bank. Tell her you won't eat her!"
+    },
+    "stolen": {
+      "Text": "Look for the Gift-Wrapped Leet under the tree in Borealis. Show him all six gifts before you bring them to me.",
+      "Replies": [
+        "back"
+      ]
+    },
+    "tree": {
+      "Text": "Put Christmas Tree Ornaments on a Pine Tree. Which part do you need?",
+      "Replies": [
+        "pine",
+        "ornaments",
+        "back"
+      ]
+    },
+    "pine": {
+      "Text": "{claimitem DLHK 1}Here's a little Pine Tree.",
+      "Fail": "unavailable"
+    },
+    "ornaments": {
+      "Text": "{claimitem CMTA 1}Here are your Christmas Tree Ornaments.",
+      "Fail": "unavailable"
+    },
+    "unavailable": {
+      "Text": "Check whether you already have one and leave a free slot for it."
+    },
+    "return": {
+      "Text": "Bring the six stolen gifts to Santa Leet.",
+      "Replies": [
+        "show",
+        "help",
+        "ginger",
+        "tree"
+      ]
+    },
+    "inspect": {
+      "Text": "{opentrade}Show the six stolen gifts together."
+    },
+    "keep": {
+      "Text": "The six gifts are yours to keep."
+    }
+  },
+  "Trades": {
+    "gifts": {
+      "If": [
+        "QuestProgress NB35 1"
+      ],
+      "InspectItems": true,
+      "InspectQuest": "NB35",
+      "Goto": "keep"
+    }
+  },
+  "TradeRefused": "return"
+}

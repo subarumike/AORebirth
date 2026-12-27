@@ -1,0 +1,31 @@
+{
+  "Npcs": [
+    "EXEL"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "back": {
+      "Text": "Navigation Room",
+      "Goto": "back"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "Express Elevator",
+      "Replies": [
+        "back"
+      ]
+    },
+    "blocked": {
+      "Text": "Finish your assignment and collect your reward first."
+    },
+    "back": {
+      "Text": "{activity 8HQ8 return EXEL}Returning to the Navigation Room.",
+      "Fail": "blocked"
+    }
+  }
+}

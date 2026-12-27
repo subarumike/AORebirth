@@ -115,6 +115,10 @@ namespace ZoneEngine_New.Core.Inventory
 
         /// <summary>The ids and QL <see cref="TryMintHighestUpTo"/> would mint, without creating an <see cref="Item"/>.</summary>
         public bool TryRollHighestUpTo(string hash, int desiredQuality, out int lowId, out int highId, out int quality)
+            => TryRollHighestUpTo(hash, desiredQuality, Random.Shared, out lowId, out highId, out quality);
+
+        internal bool TryRollHighestUpTo(string hash, int desiredQuality, Random random,
+            out int lowId, out int highId, out int quality)
         {
             lowId = 0;
             highId = 0;
@@ -125,7 +129,7 @@ namespace ZoneEngine_New.Core.Inventory
             int wanted = desiredQuality < 1 ? 1 : desiredQuality;
             LeafRange[] leaves = _caches.LeafRanges.GetOrAdd(hash, BuildLeafRanges);
             int best = 0;
-            int ties = 0;
+            long totalWeight = 0;
             HashInstance? picked = null;
             for (int i = 0; i < leaves.Length; i++)
             {
@@ -137,12 +141,14 @@ namespace ZoneEngine_New.Core.Inventory
                 if (reached > best)
                 {
                     best = reached;
-                    ties = 1;
+                    totalWeight = leaf.Weight;
                     picked = leaf.Instance;
                 }
-                else if (reached == best && Random.Shared.Next(++ties) == 0)
+                else if (reached == best)
                 {
-                    picked = leaf.Instance;
+                    totalWeight += leaf.Weight;
+                    if (random.NextInt64(totalWeight) < leaf.Weight)
+                        picked = leaf.Instance;
                 }
             }
 
@@ -240,7 +246,7 @@ namespace ZoneEngine_New.Core.Inventory
                 }
 
                 if (min <= max)
-                    ranges.Add(new LeafRange(instance, min, max));
+                    ranges.Add(new LeafRange(instance, min, max, _gameData.GetSpawnWeight(hash, instance.Hash)));
             }
 
             return ranges.ToArray();
@@ -549,7 +555,7 @@ namespace ZoneEngine_New.Core.Inventory
 
         readonly record struct FamilySpan(int Min, int Max, bool Special, bool AllTemplatesPresent);
 
-        readonly record struct LeafRange(HashInstance Instance, int Min, int Max);
+        readonly record struct LeafRange(HashInstance Instance, int Min, int Max, int Weight);
 
         int CatalogQuality(int aoid)
         {

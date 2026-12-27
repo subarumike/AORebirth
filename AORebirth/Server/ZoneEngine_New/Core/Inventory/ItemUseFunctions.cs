@@ -138,7 +138,11 @@ namespace ZoneEngine_New.Core.Inventory
                 case FunctionType.TeleportProxy2:
                     return target is Player proxyPlayer && TeleportProxy2(proxyPlayer, spell);
                 case FunctionType.SpawnMonster2:
-                    return SpawnMonster2(target, source, spell);
+                    return SpawnMonster2(target, source, spell, sourceTemplate?.UsePolicy == ItemUsePolicy.TemporaryToy);
+                case FunctionType.HeadText:
+                    // AnnounceUsed publishes the native Use action to the owner and nearby clients.
+                    return sourceTemplate?.UsePolicy == ItemUsePolicy.ClientHeadText && target is Player
+                        && ReferenceEquals(source, target) && ReferenceEquals(criteria?.Subject?.Definition, sourceTemplate);
                 case FunctionType.SummonPet:
                     return SummonPet(target, spell, sourceTemplate);
                 case FunctionType.DestroyItem:
@@ -1475,7 +1479,7 @@ namespace ZoneEngine_New.Core.Inventory
                 .Summon(target, hash, level, duration, summonRequirements) != null;
         }
 
-        static bool SpawnMonster2(Character target, Character? source, ItemSpell spell)
+        static bool SpawnMonster2(Character target, Character? source, ItemSpell spell, bool temporaryToy)
         {
             Playfield? playfield = target.Playfield;
             if (playfield == null)
@@ -1498,6 +1502,14 @@ namespace ZoneEngine_New.Core.Inventory
                 DateTime? expires = source is NpcCharacter { ExpiresAtUtc: { } parentExpiry }
                     && spell.TryReadInt(2, out int lifetime) && lifetime > 0
                     ? spawns.ChildSummonExpiry(parentExpiry, lifetime) : null;
+                if (temporaryToy)
+                {
+                    if (source is not Player || !ReferenceEquals(source, target)
+                        || !spell.TryReadInt(2, out int seconds) || seconds <= 0
+                        || !gameData.TryResolveMobTemplate(hash, level, out var toy) || !toy.Has(Mobs.NpcFeature.NoCombat))
+                        return false;
+                    expires = spawns.ChildSummonExpiry(DateTime.MaxValue, seconds);
+                }
                 IReadOnlyList<NpcCharacter> spawned = spawns.SpawnBranches(
                     hash,
                     target.Position,

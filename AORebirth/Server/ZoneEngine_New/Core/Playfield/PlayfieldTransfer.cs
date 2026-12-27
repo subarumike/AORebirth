@@ -102,6 +102,7 @@ namespace ZoneEngine_New.Core.Playfield
                     Player.Rotation = Heading;
                     // An aborted handoff leaves the source character and its recorded entrance intact.
                     _returnEntrance?.Apply(Player);
+                    Source.GetService<PlayfieldManager>()?.OnInstanceDeparture(Source, Player);
                     foreach (byte[] packet in packets) Session.Send(packet);
                     // Keep the same character authority while the client reconnects, but use
                     // the existing reconnect grace so an abandoned redirect cannot live forever.

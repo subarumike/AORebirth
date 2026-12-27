@@ -488,6 +488,24 @@ public sealed class KnubotCatalog
                     items.Add(new KnubotTradeItem(hash, templates, item.Count));
             }
 
+            if (source.InspectQuest is { } inspection)
+            {
+                if (!source.InspectItems || items.Count != 0 || !load.Quests.TryGet(inspection, out var mission)
+                    || mission.Objective.InspectionItems is not { } required || required.Length > Trade.TradeOffer.Capacity
+                    || !npcs.All(npc => npc == mission.Objective.InspectionNpc || npc == mission.Objective.Npc))
+                    tradeErrors.Add("InspectQuest needs InspectItems, the mission's own NPCs and no separate item list");
+                else
+                {
+                    var resolved = new HashSet<int>();
+                    foreach (string hash in required)
+                    {
+                        if (!load.TryItemTemplates(hash, out var ids) || ids.Count != 1 || !resolved.Add(ids.Single()))
+                            tradeErrors.Add("Inspection items must resolve to distinct single templates: " + hash);
+                        else
+                            items.Add(new KnubotTradeItem(hash, ids, 1));
+                    }
+                }
+            }
             if (source.Credits < 0)
                 tradeErrors.Add("Credits cannot be negative");
             if (source.TimedTurnIn == null && items.Count == 0 && source.Credits == 0 && tradeErrors.Count == 0)
@@ -529,7 +547,7 @@ public sealed class KnubotCatalog
             if (source.CompletesQuest is string questHash
                 && (source.TimedTurnIn != null || source.InspectItems || source.Credits != 0 || items.Count == 0
                     || items.Any(item => item.Count != 1) || items.Count > Trade.TradeOffer.Capacity
-                    || !load.Quests.TryGet(questHash, out var quest) || !quest.IsReturnItem
+                    || !load.Quests.TryGet(questHash, out var quest) || !quest.IsReturnItem || quest.Objective.InspectionNpc != null
                     || quest.Objective.Npc is not { } turnInNpc || !npcs.Contains(turnInNpc, StringComparer.Ordinal)
                     || !items.Any(item => item.Hash == quest.Objective.SpecItem)))
                 tradeErrors.Add("CompletesQuest requires an exact return-item quest for this NPC and unstacked items including its objective item");
@@ -538,7 +556,7 @@ public sealed class KnubotCatalog
                 errors.Add("trade '" + pair.Key + "': " + error);
 
             trades.Add(new KnubotTrade(pair.Key, conditions, items.ToArray(), source.Credits, target, source.InspectItems,
-                timed, source.Prompt, source.CompletesQuest, source.InteractionAction));
+                timed, source.Prompt, source.CompletesQuest, source.InteractionAction, source.InspectQuest));
         }
 
         if (trades.Any(trade => trade.HasTransactionalTurnIn)
@@ -555,6 +573,11 @@ public sealed class KnubotCatalog
 
         foreach (KnubotLine line in lines.Values)
         {
+            if (line.Effects.Any(effect => effect is KnubotClaimItem) && (line.Effects.Length != 1 || line.Fail == null))
+                errors.Add("line '" + line.Id + "': {claimitem} needs a Fail line and must be its only effect");
+            if (line.Effects.OfType<KnubotActivity>().Any(effect => line.Effects.Length != 1 || line.Fail == null
+                || !npcs.Contains(effect.Owner, StringComparer.Ordinal)))
+                errors.Add("line '" + line.Id + "': activity needs its own NPC, Fail line and no other effects");
             if (line.Effects.OfType<KnubotStartEncounter>().Any(effect => !npcs.Contains(effect.Encounter.Contact, StringComparer.Ordinal)))
                 errors.Add("line '" + line.Id + "' names an encounter owned by another NPC");
             if (trades.Count == 0 && Array.Exists(line.Effects, x => x is KnubotOpenTrade))

@@ -46,6 +46,13 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(inventory);
 
             ApplyEvent(wearer, item, EventType.OnWear, items, inventory, heldWearRestrictions);
+            // Explicitly selected single protection casts use the same retained deadline as wear effects.
+            if (wearer is NpcCharacter npc && npc.MobTemplate?.SpawnProtection is { CastOnUse: true } policy
+                && item.LowId == policy.EquipmentId && item.HighId == policy.EquipmentId
+                && item.SpellList.TryGetValue(EventType.OnUse, out var use) && use is [var cast]
+                && cast.Is(FunctionType.CastNano) && cast.Target == (int)ItemTarget.Wearer
+                && cast.Requirements.Count == 0 && cast.TryReadInt(0, out int id) && id == policy.NanoId)
+                ApplyEvent(wearer, item, EventType.OnUse, items, inventory, heldWearRestrictions);
             if (includeWield)
                 ApplyEvent(wearer, item, EventType.OnWield, items, inventory, heldWearRestrictions);
         }

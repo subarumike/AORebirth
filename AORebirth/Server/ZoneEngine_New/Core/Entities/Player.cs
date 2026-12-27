@@ -367,6 +367,8 @@ namespace ZoneEngine_New.Core.Entities
             return (Operator)requirement.Operator switch
             {
                 Operator.HasPerk => TrainedPerks.Contains(id),
+                RequirementPredicates.ActiveQuest when requirement.StatNumber == 0 && Playfield != null
+                    => QuestLog?.HasEntrance(id, Playfield.ResourceId, DateTime.UtcNow),
                 Operator.HasNotPerk => !TrainedPerks.Contains(id),
                 Operator.IsPerkLocked => PerkLocks.IsLocked(id, DateTime.UtcNow),
                 Operator.IsPerkUnlocked => !PerkLocks.IsLocked(id, DateTime.UtcNow),

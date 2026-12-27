@@ -1,0 +1,72 @@
+{
+  "Npcs": [
+    "GFLE"
+  ],
+  "Openers": [
+    {
+      "Say": "deliver",
+      "If": [
+        "QuestProgress NB35 1"
+      ]
+    },
+    {
+      "Say": "search",
+      "If": [
+        "QuestProgress NB35 0"
+      ]
+    },
+    {
+      "Say": "mission"
+    }
+  ],
+  "Replies": {
+    "accept": {
+      "Text": "Find the stolen gifts.",
+      "Goto": "accept",
+      "If": [
+        "!HasQuest NB35"
+      ]
+    },
+    "show": {
+      "Text": "Show all six gifts.",
+      "Goto": "inspect",
+      "If": [
+        "QuestProgress NB35 0"
+      ]
+    }
+  },
+  "Lines": {
+    "mission": {
+      "Text": "Return the Stolen Gifts",
+      "Replies": [
+        "accept"
+      ]
+    },
+    "accept": {
+      "Text": "{givequest NB35}Find the six stolen gifts hidden around Borealis and bring them back to the Gift Wrapped Leet."
+    },
+    "search": {
+      "Text": "Return all six stolen gifts to the Gift Wrapped Leet.",
+      "Replies": [
+        "show"
+      ]
+    },
+    "inspect": {
+      "Text": "{opentrade}Show the six stolen gifts together."
+    },
+    "deliver": {
+      "Text": "Take all six gifts to Santa Leet in Old Athen, ICC or Omni-1 Trade."
+    }
+  },
+  "Trades": {
+    "gifts": {
+      "If": [
+        "QuestProgress NB35 0"
+      ],
+      "InspectItems": true,
+      "InspectQuest": "NB35",
+      "Goto": "deliver"
+    }
+  },
+  "TradeRefused": "search"
+}

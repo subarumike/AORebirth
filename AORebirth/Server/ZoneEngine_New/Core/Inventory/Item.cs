@@ -286,6 +286,31 @@ namespace ZoneEngine_New.Core.Inventory
             {
                 if (action.ActionType != (int)ActionType.ToUse)
                     continue;
+                if ((target == null || ReferenceEquals(player, target)) && action.Requirements is [var gate]
+                    && (Operator)gate.Operator == RequirementPredicates.MinimumFreeSlots
+                    && TryReadInventoryDraws(gate.Value, out string drawHash, out int drawQuality))
+                {
+                    // A queued use can lose its required slots before execution. Never spill these grants into overflow.
+                    var main = player.Inventory.Inventory;
+                    if (!player.Inventory.IsHydrated || main.Capacity - main.Content.Count < gate.Value
+                        || main.HasReservations || player.Playfield is not { } field)
+                        return false;
+                    if (gate.Value > 1)
+                    {
+                        var rewards = new List<Item>(gate.Value);
+                        var minter = field.GetRequiredService<HashItemMinter>();
+                        for (int i = 0; i < gate.Value; i++)
+                        {
+                            minter.MintHighestUpToSpawns(drawHash, drawQuality, ItemSource.Other, rewards);
+                            if (rewards.Count != i + 1)
+                                return false;
+                        }
+                        if (!field.GetRequiredService<InventoryActionService>().TryExchangeBundle(player, slotIdentity, this, rewards))
+                            return false;
+                        AnnounceUsed(player, slotIdentity, player);
+                        return true;
+                    }
+                }
                 foreach (ItemRequirement requirement in action.Requirements)
                 {
                     if (ItemUseFunctions.ResolveTemporarySpawnRequirement(player, Definition, requirement) is not bool allowed)
@@ -314,6 +339,8 @@ namespace ZoneEngine_New.Core.Inventory
                 AnnounceUsed(player, slotIdentity, player);
                 return true;
             }
+            if (!Nanos.NanoCastFunctions.CanDeliverRolledGift(player, target ?? player, this, items))
+                return false;
 
             // The user is the source: Fightingtarget functions resolve through it and damage is credited to it.
             if (!Definition.ExecuteOnUseSpells(
@@ -324,8 +351,32 @@ namespace ZoneEngine_New.Core.Inventory
                     criteria: new SpellCriteria { Subject = this, SubjectSlot = slotIdentity }))
                 return false;
             AnnounceUsed(player, slotIdentity, target ?? player);
-            if (Can(CanFlags.Consume))
+            // InventoryBundle already retires the original instance in the reward transaction.
+            if (Can(CanFlags.Consume) && Definition.UsePolicy != ItemUsePolicy.InventoryBundle)
                 ConsumeCharge(player, slotIdentity);
+            return true;
+        }
+
+        // Only independent draws from one pool. Preserve normal dispatch for stackable crafting
+        // containers, multi-piece equipment sets and programs with additional effects or conditions.
+        internal bool TryReadInventoryDraws(int count, out string hash, out int quality)
+        {
+            hash = string.Empty;
+            quality = 0;
+            if (!Can(CanFlags.Consume) || Can(CanFlags.Stackable) || count < 1
+                || !SpellList.TryGetValue(EventType.OnUse, out var grants) || grants.Count != count)
+                return false;
+            foreach (var grant in grants)
+            {
+                if (!grant.Is(FunctionType.SpawnItem) || grant.Target != (int)ItemTarget.Wearer
+                    || grant.TickCount != 1 || grant.TickInterval != 0 || grant.Requirements.Count != 0
+                    || !grant.TryReadInt(4, out int flags) || flags != 3
+                    || !ItemUseFunctions.TryReadInventoryExchangeReward(grant, out string key, out int ql, -1)
+                    || hash.Length > 0 && (hash != key || quality != ql))
+                    return false;
+                hash = key;
+                quality = ql;
+            }
             return true;
         }
 

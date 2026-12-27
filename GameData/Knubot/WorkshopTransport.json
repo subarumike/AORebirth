@@ -1,0 +1,31 @@
+{
+  "Npcs": [
+    "EXEE"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "back": {
+      "Text": "Navigation Room",
+      "Goto": "back"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "Express Elevator",
+      "Replies": [
+        "back"
+      ]
+    },
+    "blocked": {
+      "Text": "Out of order. Please speak with Santa Leet."
+    },
+    "back": {
+      "Text": "{activity 8HQ8 return EXEE}Returning to the Navigation Room.",
+      "Fail": "blocked"
+    }
+  }
+}

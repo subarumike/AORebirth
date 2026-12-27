@@ -23,8 +23,15 @@ namespace ZoneEngine_New.Core.Mobs
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? FixedQuality { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? QualityRadius { get; set; }
+
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool WeightedPool { get; set; }
+
+        /// <summary>One chance roll for a batch of individual fixed-quality items.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool RollTogether { get; set; }
 
         public int LevelMod { get; set; }
 

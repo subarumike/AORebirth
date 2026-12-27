@@ -1,0 +1,94 @@
+{
+  "Npcs": [
+    "ENEL"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "gallery": {
+      "Text": "Snowball Throwing Gallery",
+      "Goto": "gallery",
+      "If": [
+        "ActivityChoice 8HQ8 gallery"
+      ]
+    },
+    "wrapping": {
+      "Text": "Gift Wrapping Room",
+      "Goto": "wrapping",
+      "If": [
+        "ActivityChoice 8HQ8 wrapping"
+      ]
+    },
+    "sorting": {
+      "Text": "Package Sorting Room",
+      "Goto": "sorting",
+      "If": [
+        "ActivityChoice 8HQ8 sorting"
+      ]
+    },
+    "factory": {
+      "Text": "Factory Room",
+      "Goto": "factory",
+      "If": [
+        "ActivityChoice 8HQ8 factory"
+      ]
+    },
+    "escort": {
+      "Text": "Factory Storage Room",
+      "Goto": "escort",
+      "If": [
+        "ActivityChoice 8HQ8 escort"
+      ]
+    },
+    "transport": {
+      "Text": "Transportation Room",
+      "Goto": "transport",
+      "If": [
+        "HasAnyQuest 8HQ8,15UR"
+      ]
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "Welcome to the Navigation Room. Choose one assignment. After you finish, you can face the alien commander or leave through the door.",
+      "Replies": [
+        "gallery",
+        "wrapping",
+        "sorting",
+        "factory",
+        "escort",
+        "transport"
+      ]
+    },
+    "blocked": {
+      "Text": "This floor is locked. You can take one assignment per visit. The Transportation Room opens after you collect your reward."
+    },
+    "gallery": {
+      "Text": "{activity 8HQ8 select gallery}Going to the Snowball Throwing Gallery.",
+      "Fail": "blocked"
+    },
+    "wrapping": {
+      "Text": "{activity 8HQ8 select wrapping}Going to the Gift Wrapping Room.",
+      "Fail": "blocked"
+    },
+    "sorting": {
+      "Text": "{activity 8HQ8 select sorting}Going to the Package Sorting Room.",
+      "Fail": "blocked"
+    },
+    "factory": {
+      "Text": "{activity 8HQ8 select factory}Going to the Factory Room.",
+      "Fail": "blocked"
+    },
+    "escort": {
+      "Text": "{activity 8HQ8 select escort}Going to the Factory Storage Room.",
+      "Fail": "blocked"
+    },
+    "transport": {
+      "Text": "{activity 8HQ8 select transport}Going to the Transportation Room.",
+      "Fail": "blocked"
+    }
+  }
+}

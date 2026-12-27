@@ -298,7 +298,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 259901,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -307,11 +309,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -344,7 +348,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -353,11 +359,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -390,7 +398,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -399,11 +409,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -436,7 +448,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -445,11 +459,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -482,7 +498,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -491,11 +509,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -528,7 +548,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -537,11 +559,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -574,7 +598,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -583,11 +609,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -620,7 +648,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -629,11 +659,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -666,7 +698,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -675,11 +709,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -712,7 +748,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -721,11 +759,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -758,7 +798,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -767,11 +809,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -804,7 +848,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -813,11 +859,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -850,7 +898,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -859,11 +909,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -896,7 +948,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -905,11 +959,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -942,7 +998,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -951,11 +1009,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -988,7 +1048,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -997,11 +1059,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1034,7 +1098,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1043,11 +1109,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1080,7 +1148,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1089,11 +1159,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1126,7 +1198,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1135,11 +1209,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1172,7 +1248,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1181,11 +1259,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1218,7 +1298,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1227,11 +1309,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1264,7 +1348,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1273,11 +1359,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1310,7 +1398,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1319,11 +1409,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1356,7 +1448,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1365,11 +1459,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1402,7 +1498,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1411,11 +1509,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1448,7 +1548,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1457,11 +1559,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1494,7 +1598,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1503,11 +1609,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1540,7 +1648,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1549,11 +1659,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1586,7 +1698,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1595,11 +1709,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1632,7 +1748,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1641,11 +1759,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1678,7 +1798,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1687,11 +1809,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1724,7 +1848,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1733,11 +1859,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1770,7 +1898,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1779,11 +1909,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1816,7 +1948,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1825,11 +1959,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1862,7 +1998,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1871,11 +2009,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1908,7 +2048,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1917,11 +2059,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -1954,7 +2098,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -1963,11 +2109,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2000,7 +2148,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2009,11 +2159,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2046,7 +2198,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2055,11 +2209,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2092,7 +2248,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2101,11 +2259,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2138,7 +2298,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2147,11 +2309,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2184,7 +2348,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2193,11 +2359,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2230,7 +2398,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2239,11 +2409,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2276,7 +2448,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2285,11 +2459,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2322,7 +2498,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2331,11 +2509,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2368,7 +2548,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2377,11 +2559,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2414,7 +2598,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2423,11 +2609,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2460,7 +2648,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2469,11 +2659,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2506,7 +2698,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2515,11 +2709,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2552,7 +2748,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2561,11 +2759,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2598,7 +2798,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2607,11 +2809,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2644,7 +2848,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2653,11 +2859,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2690,7 +2898,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2699,11 +2909,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2736,7 +2948,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2745,11 +2959,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2782,7 +2998,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2791,11 +3009,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2828,7 +3048,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2837,11 +3059,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2874,7 +3098,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2883,11 +3109,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2920,7 +3148,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2929,11 +3159,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -2966,7 +3198,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -2975,11 +3209,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -3012,7 +3248,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -3021,11 +3259,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -3058,7 +3298,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -3067,11 +3309,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -3104,7 +3348,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -3113,11 +3359,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -3150,7 +3398,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -3159,11 +3409,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -3196,7 +3448,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -3205,11 +3459,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4247,7 +4503,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 259901,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4256,11 +4514,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4293,7 +4553,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 274318,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4302,11 +4564,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4339,7 +4603,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 274319,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4348,11 +4614,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4385,7 +4653,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 274314,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4394,11 +4664,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4431,7 +4703,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 274316,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4440,11 +4714,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4477,7 +4753,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 274317,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4486,11 +4764,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4523,7 +4803,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 274315,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4532,11 +4814,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4569,7 +4853,7 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
-      "staticTemplateId": 259914,
+      "staticTemplateId": 259916,
       "extensions": {
         "seasonalMaster": "christmas_all",
         "field0": 1,
@@ -4580,7 +4864,7 @@
           {
             "unknown1": 1,
             "unknown2": 1,
-            "active": false,
+            "active": true,
             "name": "christmas_decor"
           },
           {
@@ -4619,7 +4903,7 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
-      "staticTemplateId": 259914,
+      "staticTemplateId": 259917,
       "extensions": {
         "seasonalMaster": "christmas_all",
         "field0": 1,
@@ -4630,7 +4914,7 @@
           {
             "unknown1": 1,
             "unknown2": 1,
-            "active": false,
+            "active": true,
             "name": "christmas_decor"
           },
           {
@@ -4669,7 +4953,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300853,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4678,11 +4964,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4715,7 +5003,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300853,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4724,11 +5014,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4761,7 +5053,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300853,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4770,11 +5064,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4807,7 +5103,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300853,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4816,11 +5114,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4853,7 +5153,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300853,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4862,11 +5164,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4899,7 +5203,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300859,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4908,11 +5214,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4945,7 +5253,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300859,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -4954,11 +5264,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -4991,7 +5303,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300859,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5000,11 +5314,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5037,7 +5353,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301389,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5046,11 +5364,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5083,7 +5403,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 259901,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5092,11 +5414,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5129,7 +5453,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301389,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5138,11 +5464,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5175,7 +5503,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301389,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5184,11 +5514,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5221,7 +5553,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301389,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5230,11 +5564,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5267,7 +5603,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 259901,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5276,11 +5614,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5313,7 +5653,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301389,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5322,11 +5664,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5359,7 +5703,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301389,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5368,11 +5714,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5405,7 +5753,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301390,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5414,11 +5764,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5451,7 +5803,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301390,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5460,11 +5814,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5497,7 +5853,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301388,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5506,11 +5864,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5543,7 +5903,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 301388,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5552,11 +5914,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5589,7 +5953,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5598,11 +5964,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5635,7 +6003,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5644,11 +6014,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5681,7 +6053,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5690,11 +6064,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5727,7 +6103,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5736,11 +6114,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5773,7 +6153,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5782,11 +6164,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5819,7 +6203,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5828,11 +6214,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5865,7 +6253,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5874,11 +6264,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5911,7 +6303,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5920,11 +6314,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -5957,7 +6353,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -5966,11 +6364,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6003,7 +6403,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6012,11 +6414,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6049,7 +6453,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6058,11 +6464,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6095,7 +6503,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6104,11 +6514,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6141,7 +6553,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6150,11 +6564,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6187,7 +6603,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6196,11 +6614,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6233,7 +6653,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6242,11 +6664,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6279,7 +6703,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6288,11 +6714,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6325,7 +6753,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6334,11 +6764,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6371,7 +6803,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6380,11 +6814,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6417,7 +6853,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6426,11 +6864,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6463,7 +6903,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6472,11 +6914,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6509,7 +6953,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6518,11 +6964,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6555,7 +7003,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6564,11 +7014,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6601,7 +7053,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6610,11 +7064,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6647,7 +7103,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6656,11 +7114,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6693,7 +7153,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6702,11 +7164,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6739,7 +7203,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6748,11 +7214,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6785,7 +7253,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6794,11 +7264,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6831,7 +7303,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6840,11 +7314,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6877,7 +7353,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6886,11 +7364,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6923,7 +7403,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6932,11 +7414,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -6969,7 +7453,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -6978,11 +7464,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7015,7 +7503,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7024,11 +7514,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7061,7 +7553,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7070,11 +7564,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7107,7 +7603,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7116,11 +7614,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7153,7 +7653,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7162,11 +7664,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7199,7 +7703,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7208,11 +7714,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7245,7 +7753,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7254,11 +7764,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7291,7 +7803,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7300,11 +7814,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7337,7 +7853,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7346,11 +7864,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7383,7 +7903,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7392,11 +7914,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7429,7 +7953,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7438,11 +7964,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7475,7 +8003,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7484,11 +8014,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7521,7 +8053,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7530,11 +8064,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7567,7 +8103,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7576,11 +8114,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7613,7 +8153,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7622,11 +8164,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7659,7 +8203,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7668,11 +8214,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7705,7 +8253,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7714,11 +8264,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7751,7 +8303,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7760,11 +8314,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7797,7 +8353,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7806,11 +8364,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7843,7 +8403,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7852,11 +8414,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7889,7 +8453,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7898,11 +8464,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7935,7 +8503,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7944,11 +8514,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -7981,7 +8553,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -7990,11 +8564,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8027,7 +8603,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8036,11 +8614,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8073,7 +8653,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8082,11 +8664,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8119,7 +8703,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8128,11 +8714,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8165,7 +8753,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8174,11 +8764,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8211,7 +8803,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8220,11 +8814,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8257,7 +8853,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8266,11 +8864,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8303,7 +8903,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8312,11 +8914,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8349,7 +8953,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8358,11 +8964,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8395,7 +9003,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8404,11 +9014,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8441,7 +9053,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8450,11 +9064,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8487,7 +9103,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8496,11 +9114,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8533,7 +9153,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8542,11 +9164,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8579,7 +9203,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8588,11 +9214,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8625,7 +9253,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8634,11 +9264,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8671,7 +9303,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8680,11 +9314,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8717,7 +9353,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8726,11 +9364,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8763,7 +9403,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8772,11 +9414,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8809,7 +9453,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8818,11 +9464,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8855,7 +9503,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8864,11 +9514,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8901,7 +9553,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8910,11 +9564,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8947,7 +9603,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -8956,11 +9614,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -8993,7 +9653,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9002,11 +9664,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9039,7 +9703,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9048,11 +9714,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9085,7 +9753,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9094,11 +9764,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9131,7 +9803,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9140,11 +9814,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9177,7 +9853,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9186,11 +9864,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9223,7 +9903,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9232,11 +9914,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9269,7 +9953,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9278,11 +9964,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9315,7 +10003,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9324,11 +10014,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9361,7 +10053,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9370,11 +10064,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9407,7 +10103,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9416,11 +10114,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9453,7 +10153,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9462,11 +10164,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9499,7 +10203,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9508,11 +10214,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9545,7 +10253,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9554,11 +10264,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9591,7 +10303,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9600,11 +10314,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9637,7 +10353,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9646,11 +10364,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9683,7 +10403,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9692,11 +10414,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9729,7 +10453,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9738,11 +10464,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9775,7 +10503,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9784,11 +10514,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9821,7 +10553,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9830,11 +10564,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9867,7 +10603,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9876,11 +10614,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9913,7 +10653,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9922,11 +10664,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -9959,7 +10703,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -9968,11 +10714,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10005,7 +10753,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10014,11 +10764,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10051,7 +10803,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10060,11 +10814,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10097,7 +10853,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10106,11 +10864,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10143,7 +10903,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10152,11 +10914,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10189,7 +10953,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10198,11 +10964,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10235,7 +11003,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10244,11 +11014,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10281,7 +11053,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10290,11 +11064,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10327,7 +11103,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10336,11 +11114,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10373,7 +11153,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "2CIE",
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10382,11 +11164,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_leets"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],
@@ -10469,7 +11253,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "staticTemplateId": 300849,
       "extensions": {
+        "seasonalMaster": "christmas_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -10478,11 +11264,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_decor"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "christmas_all"
           }
         ],

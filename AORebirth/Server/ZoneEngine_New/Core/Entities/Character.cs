@@ -82,7 +82,7 @@ namespace ZoneEngine_New.Core.Entities
     {
         internal const int MaxXpLevel = 220;
 
-        /// <summary>NPCFamily of alien NPCs; only these grant alien XP.</summary>
+        /// <summary>Default NPC family for invasion kills and alien XP.</summary>
         const int AlienNpcFamily = 220;
 
         /// <summary>Damage shares are split out of this so each killer's fraction survives integer math.</summary>
@@ -461,6 +461,61 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>MonsterScale sent for a character with no Scale stat: full size.</summary>
         const int DefaultMonsterScale = 100;
 
+        private sealed record CompelledFight(NpcCharacter Controller, Buff Control, Player Opponent, Identity Previous);
+        private CompelledFight? _compelled;
+
+        internal bool CanCompel(NpcCharacter controller, Player teammate)
+            => this is Player actor && !ReferenceEquals(actor, teammate) && actor.Session != null && teammate.Session != null
+                && !actor.IsPersistenceQuarantined && !teammate.IsPersistenceQuarantined
+                && Playfield != null && ReferenceEquals(controller.Playfield, Playfield) && ReferenceEquals(teammate.Playfield, Playfield)
+                && controller.Pet == null && controller.Attackable && !controller.IsEvading && controller.IsInCombat
+                && CombatRules.IsPvpEnabled(actor) && CombatRules.IsPvpEnabled(teammate)
+                && CombatRules.CanAttack(controller, actor) && CombatRules.CanAttack(controller, teammate)
+                && !CombatRestricted && !CombatRules.IsInRestrictedGas(actor)
+                && PvpLevelRange.Allows(actor, teammate)
+                && Playfield.GetService<TeamService>()?.AreTeammates(actor, teammate) == true;
+
+        internal void CompelFight(NpcCharacter controller, Player opponent, Buff effect)
+        {
+            if (!CanCompel(controller, opponent) || !HasBuffFunction(FunctionType.MindControl)
+                || !TryGetBuff(effect.Id, out var current) || !ReferenceEquals(current, effect) || effect.Source != controller.Identity)
+                return;
+            _compelled = new(controller, effect, opponent, FightingTarget);
+            RefreshCompelledFight();
+        }
+
+        private bool StillCompelled(CompelledFight fight)
+            => !fight.Control.IsExpired(DateTime.UtcNow) && TryGetBuff(fight.Control.Id, out var current)
+                && ReferenceEquals(current, fight.Control) && CanCompel(fight.Controller, fight.Opponent);
+
+        private void RefreshCompelledFight()
+        {
+            if (_compelled is not { } fight)
+                return;
+            if (StillCompelled(fight))
+            {
+                if (FightingTarget != fight.Opponent.Identity)
+                    StartFighting(fight.Opponent.Identity, 0);
+                return;
+            }
+
+            _compelled = null;
+            if (TryGetBuff(fight.Control.Id, out var current) && ReferenceEquals(current, fight.Control))
+                TryRemoveBuff(fight.Control.Id, BuffRemovalReason.Stripped, out _);
+            if (FightingTarget != fight.Opponent.Identity)
+                return;
+            SetFightingTarget(Identity.None);
+            Cell?.Announce(new StopFightMessage { Identity = Identity, Unknown1 = 1 });
+            if (fight.Previous == fight.Controller.Identity && ReferenceEquals(fight.Controller.Playfield, Playfield)
+                && Playfield != null && CombatRules.CanAttack(this, fight.Controller))
+                StartFighting(fight.Previous, 0);
+        }
+
+        // Do not grant player-initiated attacks, pets, nanos or specials a team exception.
+        private bool CanWeaponAttack(Character target)
+            => _compelled is { } fight ? ReferenceEquals(fight.Opponent, target) && StillCompelled(fight)
+                : CombatRules.CanAttack(this, target);
+
         /// <summary>Current auto-attack target; <see cref="Identity.None"/> when not fighting.</summary>
         public Identity FightingTarget { get; private set; } = Identity.None;
 
@@ -542,10 +597,11 @@ namespace ZoneEngine_New.Core.Entities
             RaiseModuleDeathEvents(killer, credited);
         }
 
-        /// <summary>An alien NPC (NPCFamily 220) itself; pets never count.</summary>
+        /// <summary>Pets never count as the invading character.</summary>
         static bool IsInvader(Character? killer)
             => killer is NpcCharacter { PetOwner: null } alien
-                && alien.Stats.GetOrZero(CharacterStat.NPCFamily) == AlienNpcFamily;
+                && (alien.Stats.GetOrZero(CharacterStat.NPCFamily) == AlienNpcFamily
+                    || alien.MobTemplate?.Has(NpcFeature.Invader) == true);
 
         /// <summary>Adds one to a counter stat (saved and sent like any changed stat).</summary>
         void IncrementStat(CharacterStat stat)
@@ -1046,7 +1102,8 @@ namespace ZoneEngine_New.Core.Entities
 
             int family = Stats.Get(CharacterStat.NPCFamily);
             long pool = 0;
-            if (!GivesNoKillXp(playfield.GetService<NoKillXpFamilyCatalog>(), xpRules, family))
+            if (!(this is NpcCharacter victim && victim.MobTemplate?.Has(NpcFeature.NoKillExperience) == true)
+                && !GivesNoKillXp(playfield.GetService<NoKillXpFamilyCatalog>(), xpRules, family))
             {
                 pool = gameData.TryGetXpLevel(victimLevel, out XpLevelEntry extract) ? Math.Max(0, extract.KillAward) : 0;
                 pool += Math.Max(0, Stats.GetOrZero(CharacterStat.XP));
@@ -1054,7 +1111,8 @@ namespace ZoneEngine_New.Core.Entities
             DynelRegistry registry = playfield.GetRequiredService<DynelRegistry>();
             List<int> damagers = CollectPresentDamagers(registry);
             KillXpGroup[] regular = pool > 0 ? Groups((int)Math.Min(pool, int.MaxValue), allowRaids: false) : [];
-            KillXpGroup[] alien = family == AlienNpcFamily ? Groups(AlienShareBasis, allowRaids: true) : [];
+            KillXpGroup[] alien = family == AlienNpcFamily || this is NpcCharacter { PetOwner: null } invader
+                && invader.MobTemplate?.Has(NpcFeature.Invader) == true ? Groups(AlienShareBasis, allowRaids: true) : [];
             FactionKillPolicy? faction = FactionPolicy(playfield, gameData);
             KillXpGroup[] factionGroups = faction == null ? [] : Groups(AlienShareBasis, faction.AllowRaids);
             return new KillXpAttribution(victimLevel, regular, alien, factionGroups, faction,
@@ -1559,7 +1617,8 @@ namespace ZoneEngine_New.Core.Entities
             => _killRewards.TryGetLootWinner(out identity);
 
         /// <summary>Players did enough of the damage for this death to leave spoils (<see cref="KillRewardResolver.PlayersEarnedSpoils"/>).</summary>
-        public bool PlayersEarnedSpoils() => _killRewards.PlayersEarnedSpoils();
+        public bool PlayersEarnedSpoils() => this is not NpcCharacter { AwaitingObjectiveCredit: true }
+            && _killRewards.PlayersEarnedSpoils();
 
         /// <summary>True when actual player damage qualifies for kill credit, independently of quest eligibility.</summary>
         internal bool HasPlayerKillCredit() => _killRewards.GetQualifyingPlayerInstances().Count != 0;
@@ -1740,7 +1799,7 @@ namespace ZoneEngine_New.Core.Entities
             if (Playfield != null
                 && Playfield.GetRequiredService<DynelRegistry>().TryGet(target, out Dynel? dynel)
                 && dynel is Character resolved
-                && !CombatRules.CanAttack(this, resolved))
+                && !CanWeaponAttack(resolved))
                 return;
 
             Motor.StandUp();
@@ -2118,7 +2177,9 @@ namespace ZoneEngine_New.Core.Entities
             if (_corpseSwapPending)
             {
                 _corpseSwapRemainingSeconds -= deltaTime;
-                if (_corpseSwapRemainingSeconds <= 0.0)
+                // Let the normal animation run during the XP drain. Its corpse must wait
+                // until durable objective credit determines whether the kill earns loot.
+                if (_corpseSwapRemainingSeconds <= 0.0 && this is not NpcCharacter { ObjectiveCreditDeferred: true })
                 {
                     CompleteCorpseSwap();
                     // NPC death listeners despawn this dynel; skip further tick work.
@@ -2131,6 +2192,8 @@ namespace ZoneEngine_New.Core.Entities
             TickStallWatch.Stage("char.motor", instance);
             Motor.Tick(deltaTime);
             TickStallWatch.Stage("char.combat", instance);
+            if (_compelled != null)
+                RefreshCompelledFight();
             if (FightingTarget.Instance != 0 && TryResolveFightingTarget() != null)
                 TickCombat(deltaTime);
             else
@@ -2334,7 +2397,7 @@ namespace ZoneEngine_New.Core.Entities
             if (target == null)
                 return;
 
-            if (!CombatRules.CanAttack(this, target))
+            if (!CanWeaponAttack(target))
                 return;
 
             if (!HasLineOfSightTo(target))
@@ -2398,7 +2461,7 @@ namespace ZoneEngine_New.Core.Entities
             DamageReturn.Announce(this, target, returned);
             // Resolve the absorb layer, PvP cap and nano shield before announcing damage or a killing hit.
             damage = target.TakeOffShields(this, damage, damageType, CharacterStat.AttackShield);
-            damage = target.ResolveHealthDamage(this, damage);
+            damage = target.ResolveHealthDamage(this, damage, weaponSwing: true);
             bool killingHit = damage > 0 && damage >= target.Stats.GetOrZero(CharacterStat.Health);
             Cell?.Announce(
                 new AttackInfoMessage
@@ -2480,13 +2543,14 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         /// <summary>Validates damage and pays its nano-shield cost once before any HP announcement.</summary>
-        int ResolveHealthDamage(Character attacker, int damage)
+        int ResolveHealthDamage(Character attacker, int damage, bool weaponSwing = false)
         {
             if (_deathNotified || damage <= 0 || IsEvading)
                 return 0;
 
             // Same-character hits are item and status effects. Cross-character damage is an attack.
-            if (!ReferenceEquals(attacker, this) && !CombatRules.CanAttack(attacker, this))
+            if (!ReferenceEquals(attacker, this)
+                && !(weaponSwing ? attacker.CanWeaponAttack(this) : CombatRules.CanAttack(attacker, this)))
                 return 0;
 
             return damage - AbsorbIntoNano(damage);

@@ -802,6 +802,7 @@ namespace ZoneEngine_New.Core.Playfield
             PublishRecoveredWorldCorpses();
             TickEquipmentDeathSpawns();
             TickQuestEncounters();
+            TickInstanceActivities(elapsed);
             TickObjectiveEncounters(elapsed);
             _playfield.GetRequiredService<Pets.PetService>().DismissUnclaimed(DateTime.UtcNow);
             _registry.CopyDynels(_tickSnapshot);
@@ -951,6 +952,9 @@ namespace ZoneEngine_New.Core.Playfield
                 _playfieldManager.RegisterPlayer(player);
                 _registry.Register(player);
                 registered = true;
+                // A fresh login can return to a field the character left through a door.
+                // Sample the landing alone, without sweeping from the previous session.
+                _playfield.GetService<WorldSimulationAccess>()?.Instance?.DropCharacterTriggerMemory(characterId);
                 _playfield.GetRequiredService<PlayfieldLocality>().RegisterDynel(player);
                 player.EnterOnline(session);
                 player.AttachOnlineOwnership(ownership);
@@ -1375,6 +1379,8 @@ namespace ZoneEngine_New.Core.Playfield
                 throw new InvalidOperationException("Player is not on this playfield.");
 
             // Zoning ends a /terminate countdown.
+            if (ReferenceEquals(_stages?.Recipient, player))
+                ResetFormations();
             player.CancelSelfTermination();
             _playfield.GetService<Organizations.OrgMembershipService>()?.Detach(player);
             _playfield.GetService<Characters.CharacterPlayedClock>()?.Stop(player.Identity.Instance);
@@ -1746,6 +1752,8 @@ namespace ZoneEngine_New.Core.Playfield
             if (player.SaveState.DeferProgression(() => DespawnPlayer(player)))
                 return;
 
+            if (ReferenceEquals(_stages?.Recipient, player))
+                ResetFormations();
             int characterId = player.Identity.Instance;
             player.CancelSelfTermination();
             _playfield.GetService<Organizations.OrgMembershipService>()?.Detach(player);

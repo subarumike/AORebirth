@@ -352,6 +352,9 @@ namespace AORebirth.Enums
         /// </summary>
         MindControl = 53232,
 
+        /// <summary>A global notice carried by an authored world encounter transition.</summary>
+        GlobalNotice = 53244,
+
         /// <summary>
         /// </summary>
         Modify = 53045,

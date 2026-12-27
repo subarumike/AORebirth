@@ -101,8 +101,7 @@ sealed class ConnectedEngineProcess : IDisposable
         var deadline = Stopwatch.StartNew();
         while (deadline.Elapsed < TimeSpan.FromSeconds(15))
         {
-            string text;
-            lock (output) text = output.ToString();
+            string text = CapturedOutput();
             var match = System.Text.RegularExpressions.Regex.Match(text, pattern);
             if (match.Success)
             {
@@ -119,8 +118,7 @@ sealed class ConnectedEngineProcess : IDisposable
 
     public string ChestPlanMetrics(string quest, int expectedGenerated)
     {
-        string text;
-        lock (output) text = output.ToString();
+        string text = CapturedOutput();
         var match = System.Text.RegularExpressions.Regex.Match(text,
             "Mission chest population planned quest=" + System.Text.RegularExpressions.Regex.Escape(quest)
             + @" [^\r\n]* totalCells=(\d+) placementSeed=(-?\d+) eligibleRooms=(\d+) requested=(\d+) generated=(\d+) candidates=(\d+)");
@@ -139,11 +137,8 @@ sealed class ConnectedEngineProcess : IDisposable
         var deadline = Stopwatch.StartNew();
         while (deadline.Elapsed < TimeSpan.FromSeconds(15))
         {
-            lock (output)
-            {
-                if (output.ToString().Contains(marker, StringComparison.Ordinal))
-                    return;
-            }
+            if (CapturedOutput().Contains(marker, StringComparison.Ordinal))
+                return;
             if (process.HasExited)
                 throw new FixtureFailure("chest-engine-exited-before-empty-retirement");
             Thread.Sleep(20);

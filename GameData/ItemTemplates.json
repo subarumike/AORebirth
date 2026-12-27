@@ -16793,8 +16793,9 @@
   },
   "AAAA": {
     "Children": [
-      "WAHE",
-      "PFMN",
+      "XMSWAH",
+      "XMSPFM",
+      "ICRO",
       "ADMI"
     ]
   },
@@ -236218,13 +236219,6 @@
   },
   "HINS": {
     "Templates": [
-      284636,
-      284720,
-      284721,
-      284722,
-      284739,
-      284742,
-      284776,
       284780
     ]
   },
@@ -238078,38 +238072,17 @@
   },
   "HLNN": {
     "Templates": [
-      284636,
-      284720,
-      284721,
-      284722,
-      284739,
-      284742,
-      284776,
-      284780
+      284739
     ]
   },
   "HLNO": {
     "Templates": [
-      284636,
-      284720,
-      284721,
-      284722,
-      284739,
-      284742,
-      284776,
-      284780
+      284742
     ]
   },
   "HLNS": {
     "Templates": [
-      284636,
-      284720,
-      284721,
-      284722,
-      284739,
-      284742,
-      284776,
-      284780
+      284776
     ]
   },
   "HLNT": {
@@ -339774,12 +339747,15 @@
       "GING",
       "GERB",
       "RBRE",
+      "XMS273999",
       "TANU",
+      "XMS274003",
       "GNHO",
-      "NOWM",
+      "XMS274261",
       "SDLO",
       "DOCN",
-      "SCSJ"
+      "XMS274175",
+      "XMS296559"
     ]
   },
   "M9KD": {
@@ -696602,6 +696578,1906 @@
     ],
     "CorpseLoot": {
       "UseTemplateQuality": true
+    }
+  },
+  "XMS294055": {
+    "Templates": [
+      294055
+    ]
+  },
+  "XMS294061": {
+    "Templates": [
+      294061
+    ]
+  },
+  "W6BC": {
+    "Children": [
+      "XMS294055",
+      "XMS294061"
+    ]
+  },
+  "XMS274209": {
+    "Templates": [
+      274209
+    ]
+  },
+  "XMS274210": {
+    "Templates": [
+      274210
+    ]
+  },
+  "XMS274211": {
+    "Templates": [
+      274211
+    ]
+  },
+  "XMS274212": {
+    "Templates": [
+      274212
+    ]
+  },
+  "XMS274213": {
+    "Templates": [
+      274213
+    ]
+  },
+  "W6BG": {
+    "Children": [
+      "XMS274209",
+      "XMS274210",
+      "XMS274211",
+      "XMS274212",
+      "XMS274213"
+    ]
+  },
+  "XMS296559": {
+    "Templates": [
+      296559
+    ]
+  },
+  "AAIQ": {
+    "Templates": [
+      301761
+    ]
+  },
+  "BCWH": {
+    "Templates": [
+      289565
+    ]
+  },
+  "BXHA": {
+    "Templates": [
+      289578
+    ]
+  },
+  "CANY": {
+    "Templates": [
+      284636
+    ]
+  },
+  "CASV": {
+    "Templates": [
+      301763
+    ]
+  },
+  "CGBT": {
+    "Templates": [
+      301765
+    ]
+  },
+  "CINY": {
+    "Templates": [
+      284722
+    ]
+  },
+  "CLHT": {
+    "Templates": [
+      301767
+    ]
+  },
+  "CMGV": {
+    "Templates": [
+      301779
+    ]
+  },
+  "CMJA": {
+    "Templates": [
+      301764
+    ]
+  },
+  "CMNS": {
+    "Templates": [
+      284721
+    ]
+  },
+  "CPCN": {
+    "Templates": [
+      289587
+    ]
+  },
+  "CSNR": {
+    "Templates": [
+      284720
+    ]
+  },
+  "CUPT": {
+    "Templates": [
+      301766
+    ]
+  },
+  "CVPH": {
+    "Templates": [
+      301760
+    ]
+  },
+  "D1FL": {
+    "Children": [
+      "XMS_301782",
+      "XMS_301823"
+    ]
+  },
+  "D7EQ": {
+    "Children": [
+      "GING",
+      "GERB",
+      "RBRE",
+      "XMS273999",
+      "TANU",
+      "XMS274003",
+      "GNHO",
+      "XMS274261",
+      "SDLO",
+      "DOCN",
+      "XMS274175"
+    ]
+  },
+  "DMRR": {
+    "Templates": [
+      301758
+    ]
+  },
+  "FEVV": {
+    "Templates": [
+      289580
+    ]
+  },
+  "FIUN": {
+    "Children": [
+      "XMS294534",
+      "XMS294535",
+      "XMS294536",
+      "XMS294537",
+      "XMS294538",
+      "XMS294539"
+    ],
+    "SpawnWeights": {
+      "XMS294534": 1,
+      "XMS294535": 1,
+      "XMS294536": 1,
+      "XMS294537": 1,
+      "XMS294538": 1,
+      "XMS294539": 1
+    }
+  },
+  "FLWN": {
+    "Templates": [
+      289596
+    ]
+  },
+  "HIHR": {
+    "Templates": [
+      289588
+    ]
+  },
+  "HIXW": {
+    "Templates": [
+      301762
+    ]
+  },
+  "HPSW": {
+    "Templates": [
+      294036
+    ]
+  },
+  "IATE": {
+    "Templates": [
+      301770
+    ]
+  },
+  "ICDA": {
+    "Templates": [
+      301771
+    ]
+  },
+  "JBX9": {
+    "Children": [
+      "XMS_301789",
+      "XMS_301793",
+      "XMS_301794",
+      "XMS_301795",
+      "XMS_301796",
+      "XMS_301797",
+      "XMS_301798",
+      "XMS_301799",
+      "XMS_301800",
+      "XMS_301801",
+      "XMS_301802",
+      "XMS_301803",
+      "XMS_301804",
+      "XMS_301805",
+      "XMS_301806"
+    ]
+  },
+  "LEFZ": {
+    "Templates": [
+      289475
+    ]
+  },
+  "LFNQ": {
+    "Templates": [
+      301673
+    ]
+  },
+  "LVWS": {
+    "Templates": [
+      300847
+    ]
+  },
+  "M5VI": {
+    "Children": [
+      "MOSU",
+      "DNML",
+      "SFET",
+      "XMS300793"
+    ],
+    "SpawnWeights": {
+      "MOSU": 1,
+      "DNML": 1,
+      "SFET": 1,
+      "XMS300793": 1
+    }
+  },
+  "MTNI": {
+    "Templates": [
+      289566
+    ]
+  },
+  "NEYE": {
+    "Templates": [
+      289527
+    ]
+  },
+  "NRZP": {
+    "Templates": [
+      300851
+    ]
+  },
+  "PALM": {
+    "Templates": [
+      294431
+    ]
+  },
+  "PANY": {
+    "Templates": [
+      303467
+    ]
+  },
+  "PFMN": {
+    "Children": [
+      "XMSPFM"
+    ]
+  },
+  "PHLN": {
+    "Templates": [
+      289420
+    ]
+  },
+  "PHSN": {
+    "Templates": [
+      294472
+    ]
+  },
+  "PRNL": {
+    "Templates": [
+      303473
+    ]
+  },
+  "PUWT": {
+    "Templates": [
+      301749
+    ]
+  },
+  "PVOX": {
+    "Templates": [
+      289570
+    ]
+  },
+  "PXST": {
+    "Templates": [
+      301759
+    ]
+  },
+  "QLTX": {
+    "Templates": [
+      294035
+    ]
+  },
+  "RNMS": {
+    "Templates": [
+      289442
+    ]
+  },
+  "SAMK": {
+    "Templates": [
+      289521
+    ]
+  },
+  "SKFY": {
+    "Templates": [
+      301751
+    ]
+  },
+  "SLLW": {
+    "Templates": [
+      303468
+    ]
+  },
+  "SNZV": {
+    "Templates": [
+      289571
+    ]
+  },
+  "TAPY": {
+    "Templates": [
+      301750
+    ]
+  },
+  "TELP": {
+    "Templates": [
+      303469
+    ]
+  },
+  "VYZR": {
+    "Children": [
+      "XMS_301783",
+      "XMS_301784",
+      "XMS_301785",
+      "XMS_301786",
+      "XMS_301787",
+      "XMS_301788",
+      "XMS_301790",
+      "XMS_301791",
+      "XMS_301792"
+    ]
+  },
+  "WGAK": {
+    "Templates": [
+      301781
+    ]
+  },
+  "WNLT": {
+    "Templates": [
+      303470
+    ]
+  },
+  "WRPR": {
+    "Templates": [
+      294131
+    ]
+  },
+  "XMS273999": {
+    "Templates": [
+      273999
+    ]
+  },
+  "XMS296475": {
+    "Templates": [
+      296475
+    ]
+  },
+  "XMS304223": {
+    "Templates": [
+      304223
+    ]
+  },
+  "XMS274003": {
+    "Templates": [
+      274003
+    ]
+  },
+  "XMS274175": {
+    "Templates": [
+      274175
+    ]
+  },
+  "XMS274261": {
+    "Templates": [
+      274261
+    ]
+  },
+  "XMS294023": {
+    "Templates": [
+      294023
+    ]
+  },
+  "XMS294532": {
+    "Templates": [
+      294532
+    ]
+  },
+  "XMS294533": {
+    "Templates": [
+      294533
+    ]
+  },
+  "XMS294534": {
+    "Templates": [
+      294534
+    ]
+  },
+  "XMS294535": {
+    "Templates": [
+      294535
+    ]
+  },
+  "XMS294536": {
+    "Templates": [
+      294536
+    ]
+  },
+  "XMS294537": {
+    "Templates": [
+      294537
+    ]
+  },
+  "XMS294538": {
+    "Templates": [
+      294538
+    ]
+  },
+  "XMS294539": {
+    "Templates": [
+      294539
+    ]
+  },
+  "XMS296603": {
+    "Templates": [
+      296603
+    ]
+  },
+  "XMS296604": {
+    "Templates": [
+      296604
+    ]
+  },
+  "XMS296605": {
+    "Templates": [
+      296605
+    ]
+  },
+  "XMS296606": {
+    "Templates": [
+      296606
+    ]
+  },
+  "XMS296607": {
+    "Templates": [
+      296607
+    ]
+  },
+  "XMS296608": {
+    "Templates": [
+      296608
+    ]
+  },
+  "XMS296609": {
+    "Templates": [
+      296609
+    ]
+  },
+  "XMS296610": {
+    "Templates": [
+      296610
+    ]
+  },
+  "XMS300793": {
+    "Templates": [
+      300793
+    ]
+  },
+  "XMSGIFTS": {
+    "Children": [
+      "XMS294532",
+      "XMS294533",
+      "XMS294534",
+      "XMS294535",
+      "XMS294536",
+      "XMS294537",
+      "XMS294538",
+      "XMS294539"
+    ],
+    "EquipmentLoot": {
+      "XMS294532": {
+        "Weight": 7,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS294533": {
+        "Weight": 7,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS294534": {
+        "Weight": 7,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS294535": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS294536": {
+        "Weight": 7,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS294537": {
+        "Weight": 7,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS294538": {
+        "Weight": 7,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS294539": {
+        "Weight": 7,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      }
+    }
+  },
+  "XMSICEPARTS": {
+    "Children": [
+      "XMS296603",
+      "XMS296604",
+      "XMS296605",
+      "XMS296606",
+      "XMS296607",
+      "XMS296608",
+      "XMS296609",
+      "XMS296610",
+      "SFET",
+      "CANY",
+      "CSNR",
+      "CMNS",
+      "CINY",
+      "HLNN",
+      "HLNO",
+      "HLNS",
+      "HINS"
+    ],
+    "EquipmentLoot": {
+      "XMS296603": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS296604": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS296605": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS296606": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS296607": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS296608": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS296609": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "XMS296610": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "SFET": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "CANY": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "CSNR": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "CMNS": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "CINY": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "HLNN": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "HLNO": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "HLNS": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      },
+      "HINS": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 17
+      }
+    }
+  },
+  "XMSLAN": {
+    "Templates": [
+      279551
+    ]
+  },
+  "XMSPFM": {
+    "Templates": [
+      156763
+    ]
+  },
+  "XMSTNT": {
+    "Templates": [
+      279539
+    ]
+  },
+  "XMSWAH": {
+    "Templates": [
+      156762
+    ]
+  },
+  "XMS_301782": {
+    "Templates": [
+      301782
+    ]
+  },
+  "XMS_301783": {
+    "Templates": [
+      301783
+    ]
+  },
+  "XMS_301784": {
+    "Templates": [
+      301784
+    ]
+  },
+  "XMS_301785": {
+    "Templates": [
+      301785
+    ]
+  },
+  "XMS_301786": {
+    "Templates": [
+      301786
+    ]
+  },
+  "XMS_301787": {
+    "Templates": [
+      301787
+    ]
+  },
+  "XMS_301788": {
+    "Templates": [
+      301788
+    ]
+  },
+  "XMS_301789": {
+    "Templates": [
+      301789
+    ]
+  },
+  "XMS_301790": {
+    "Templates": [
+      301790
+    ]
+  },
+  "XMS_301791": {
+    "Templates": [
+      301791
+    ]
+  },
+  "XMS_301792": {
+    "Templates": [
+      301792
+    ]
+  },
+  "XMS_301793": {
+    "Templates": [
+      301793
+    ]
+  },
+  "XMS_301794": {
+    "Templates": [
+      301794
+    ]
+  },
+  "XMS_301795": {
+    "Templates": [
+      301795
+    ]
+  },
+  "XMS_301796": {
+    "Templates": [
+      301796
+    ]
+  },
+  "XMS_301797": {
+    "Templates": [
+      301797
+    ]
+  },
+  "XMS_301798": {
+    "Templates": [
+      301798
+    ]
+  },
+  "XMS_301799": {
+    "Templates": [
+      301799
+    ]
+  },
+  "XMS_301800": {
+    "Templates": [
+      301800
+    ]
+  },
+  "XMS_301801": {
+    "Templates": [
+      301801
+    ]
+  },
+  "XMS_301802": {
+    "Templates": [
+      301802
+    ]
+  },
+  "XMS_301803": {
+    "Templates": [
+      301803
+    ]
+  },
+  "XMS_301804": {
+    "Templates": [
+      301804
+    ]
+  },
+  "XMS_301805": {
+    "Templates": [
+      301805
+    ]
+  },
+  "XMS_301806": {
+    "Templates": [
+      301806
+    ]
+  },
+  "XMS_301823": {
+    "Templates": [
+      301823
+    ]
+  },
+  "ZZFP": {
+    "Children": [
+      "DCSA",
+      "SDLO",
+      "DLHK",
+      "XMS294023"
+    ],
+    "SpawnWeights": {
+      "DCSA": 1,
+      "SDLO": 1,
+      "DLHK": 1,
+      "XMS294023": 1
+    }
+  },
+  "S7I304218": {
+    "Templates": [
+      304218
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I289447": {
+    "Templates": [
+      289447
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I289532": {
+    "Templates": [
+      289532
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I285057": {
+    "Templates": [
+      285057
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I294047": {
+    "Templates": [
+      294047
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I296545": {
+    "Templates": [
+      296545
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304222": {
+    "Templates": [
+      304222
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304221": {
+    "Templates": [
+      304221
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304238": {
+    "Templates": [
+      304238,
+      304239
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304240": {
+    "Templates": [
+      304240,
+      304241
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304242": {
+    "Templates": [
+      304242,
+      304243
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304244": {
+    "Templates": [
+      304244,
+      304245
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304246": {
+    "Templates": [
+      304246,
+      304247
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304248": {
+    "Templates": [
+      304248,
+      304249
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304250": {
+    "Templates": [
+      304250,
+      304251
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304252": {
+    "Templates": [
+      304252
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7SOC": {
+    "Children": [
+      "CHLI",
+      "DRMC",
+      "S7I304218",
+      "S7I289447",
+      "SWPA",
+      "S7I289532",
+      "XMS273999",
+      "XMS274003",
+      "TANU",
+      "S7I285057",
+      "WNSR",
+      "S7I294047"
+    ],
+    "EquipmentLoot": {
+      "CHLI": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "DRMC": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304218": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289447": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "SWPA": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289532": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS273999": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS274003": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "TANU": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I285057": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "WNSR": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I294047": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7GEAR": {
+    "Children": [
+      "S7I304238",
+      "S7I304240",
+      "S7I304242",
+      "S7I304244",
+      "S7I304246",
+      "S7I304248",
+      "S7I304250",
+      "S7I304252",
+      "S7I304239",
+      "S7I304241",
+      "S7I304243",
+      "S7I304245",
+      "S7I304247",
+      "S7I304249",
+      "S7I304251"
+    ],
+    "EquipmentLoot": {
+      "S7I304238": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 219
+      },
+      "S7I304240": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 219
+      },
+      "S7I304242": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 219
+      },
+      "S7I304244": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 219
+      },
+      "S7I304246": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 219
+      },
+      "S7I304248": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 219
+      },
+      "S7I304250": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 219
+      },
+      "S7I304252": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304239": {
+        "Weight": 1,
+        "MinCenter": 220,
+        "MaxCenter": 300
+      },
+      "S7I304241": {
+        "Weight": 1,
+        "MinCenter": 220,
+        "MaxCenter": 300
+      },
+      "S7I304243": {
+        "Weight": 1,
+        "MinCenter": 220,
+        "MaxCenter": 300
+      },
+      "S7I304245": {
+        "Weight": 1,
+        "MinCenter": 220,
+        "MaxCenter": 300
+      },
+      "S7I304247": {
+        "Weight": 1,
+        "MinCenter": 220,
+        "MaxCenter": 300
+      },
+      "S7I304249": {
+        "Weight": 1,
+        "MinCenter": 220,
+        "MaxCenter": 300
+      },
+      "S7I304251": {
+        "Weight": 1,
+        "MinCenter": 220,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I304239": {
+    "Templates": [
+      304239
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304241": {
+    "Templates": [
+      304241
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304243": {
+    "Templates": [
+      304243
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304245": {
+    "Templates": [
+      304245
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304247": {
+    "Templates": [
+      304247
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304249": {
+    "Templates": [
+      304249
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304251": {
+    "Templates": [
+      304251
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I296544": {
+    "Templates": [
+      296544
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I304220": {
+    "Templates": [
+      304220
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7DBSIDE": {
+    "Children": [
+      "S7I296544",
+      "KAPR",
+      "S7I304220"
+    ],
+    "EquipmentLoot": {
+      "S7I296544": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "KAPR": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304220": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I294530": {
+    "Templates": [
+      294530
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I284718": {
+    "Templates": [
+      284718
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7DOSIDE": {
+    "Children": [
+      "DOCN",
+      "S7I294530",
+      "S7I284718"
+    ],
+    "EquipmentLoot": {
+      "DOCN": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I294530": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I284718": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I289552": {
+    "Templates": [
+      289552
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I296558": {
+    "Templates": [
+      296558
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I294040": {
+    "Templates": [
+      294040
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7GSSIDE": {
+    "Children": [
+      "S7I289552",
+      "S7I296558",
+      "S7I294040"
+    ],
+    "EquipmentLoot": {
+      "S7I289552": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I296558": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I294040": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I284658": {
+    "Templates": [
+      284658
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I294669": {
+    "Templates": [
+      294669
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7ISSIDE": {
+    "Children": [
+      "S7I284658",
+      "S7I294669"
+    ],
+    "EquipmentLoot": {
+      "S7I284658": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I294669": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I284651": {
+    "Templates": [
+      284651
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7LSMAIN": {
+    "Children": [
+      "CHLI",
+      "DRMC",
+      "S7I304218",
+      "S7I289447",
+      "SWPA",
+      "S7I289532",
+      "XMS273999",
+      "XMS274003",
+      "TANU",
+      "S7I285057",
+      "WNSR",
+      "S7I294047",
+      "S7I296545",
+      "CWOF",
+      "S7I304222",
+      "S7I304221",
+      "HOHO",
+      "HLHO",
+      "HOHL",
+      "S7I284651"
+    ],
+    "EquipmentLoot": {
+      "CHLI": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "DRMC": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304218": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289447": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "SWPA": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289532": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS273999": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS274003": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "TANU": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I285057": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "WNSR": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I294047": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I296545": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "CWOF": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304222": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304221": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HOHO": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HLHO": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HOHL": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I284651": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I289461": {
+    "Templates": [
+      289461
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7LSSIDE0": {
+    "Children": [
+      "S7I289461"
+    ],
+    "EquipmentLoot": {
+      "S7I289461": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7LSSIDE1": {
+    "Children": [
+      "S7I296544"
+    ],
+    "EquipmentLoot": {
+      "S7I296544": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I294034": {
+    "Templates": [
+      294034
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7IGSIDE0": {
+    "Children": [
+      "S7I294034"
+    ],
+    "EquipmentLoot": {
+      "S7I294034": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I296955": {
+    "Templates": [
+      296955
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7IGSIDE1": {
+    "Children": [
+      "S7I296955"
+    ],
+    "EquipmentLoot": {
+      "S7I296955": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I296581": {
+    "Templates": [
+      296581
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7IGSIDE2": {
+    "Children": [
+      "S7I296581"
+    ],
+    "EquipmentLoot": {
+      "S7I296581": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7ADMAIN": {
+    "Children": [
+      "CHLI",
+      "DRMC",
+      "S7I304218",
+      "S7I289447",
+      "SWPA",
+      "S7I289532",
+      "XMS273999",
+      "XMS274003",
+      "TANU",
+      "S7I285057",
+      "WNSR",
+      "S7I294047",
+      "S7I296545",
+      "CWOF",
+      "S7I304222",
+      "S7I304221",
+      "HOHO",
+      "HLHO",
+      "HOHL",
+      "BUBW"
+    ],
+    "EquipmentLoot": {
+      "CHLI": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "DRMC": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304218": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289447": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "SWPA": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289532": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS273999": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS274003": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "TANU": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I285057": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "WNSR": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I294047": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I296545": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "CWOF": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304222": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304221": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HOHO": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HLHO": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HOHL": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "BUBW": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I284657": {
+    "Templates": [
+      284657
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7ADSIDE0": {
+    "Children": [
+      "S7I284657"
+    ],
+    "EquipmentLoot": {
+      "S7I284657": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7ADSIDE1": {
+    "Children": [
+      "S7I284658"
+    ],
+    "EquipmentLoot": {
+      "S7I284658": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7ADSIDE2": {
+    "Children": [
+      "DOCN"
+    ],
+    "EquipmentLoot": {
+      "DOCN": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7I294443": {
+    "Templates": [
+      294443
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7I296557": {
+    "Templates": [
+      296557
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S7MESIDE": {
+    "Children": [
+      "S7I294443",
+      "S7I296557",
+      "S7I289461"
+    ],
+    "EquipmentLoot": {
+      "S7I294443": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I296557": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289461": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S7FEST": {
+    "Children": [
+      "CHLI",
+      "DRMC",
+      "S7I304218",
+      "S7I289447",
+      "SWPA",
+      "S7I289532",
+      "XMS273999",
+      "XMS274003",
+      "TANU",
+      "S7I285057",
+      "WNSR",
+      "S7I294047",
+      "S7I296545",
+      "CWOF",
+      "S7I304222",
+      "S7I304221",
+      "HOHO",
+      "HLHO",
+      "HOHL"
+    ],
+    "EquipmentLoot": {
+      "CHLI": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "DRMC": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304218": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289447": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "SWPA": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I289532": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS273999": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "XMS274003": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "TANU": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I285057": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "WNSR": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I294047": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I296545": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "CWOF": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304222": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S7I304221": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HOHO": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HLHO": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "HOHL": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S8I156763": {
+    "Templates": [
+      156763
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S8I294047": {
+    "Templates": [
+      294047
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S8SOC": {
+    "Children": [
+      "S8I156763",
+      "S8I294047"
+    ],
+    "EquipmentLoot": {
+      "S8I156763": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      },
+      "S8I294047": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S8I304790": {
+    "Templates": [
+      304790
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S8NOSE": {
+    "Children": [
+      "S8I304790"
+    ],
+    "EquipmentLoot": {
+      "S8I304790": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
+    }
+  },
+  "S8I304822": {
+    "Templates": [
+      304822
+    ],
+    "EquipmentLootOnly": true
+  },
+  "S8LIST": {
+    "Children": [
+      "S8I304822"
+    ],
+    "EquipmentLoot": {
+      "S8I304822": {
+        "Weight": 1,
+        "MinCenter": 1,
+        "MaxCenter": 300
+      }
     }
   }
 }

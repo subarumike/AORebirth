@@ -251,6 +251,59 @@ namespace ZoneEngine_New.Core.Inventory
                 }, expectedSources: expectedSources);
         }
 
+        // Each grant requires its own free slot before consumption. Publish in that same order so
+        // the client's first-free placement agrees even when the wrapper is in an earlier slot.
+        internal bool TryExchangeBundle(Player player, Identity slot, Item source, IReadOnlyList<Item> rewards)
+        {
+            if (player.IsDead || rewards.Count < 2 || source.StackCount != 1 || InventoryMoveService.IsBagItem(source)
+                || !TryResolveStackSlot(player, slot, out Container page, out int placement, out Item current)
+                || !ReferenceEquals(source, current) || UniqueItems.HasRepeatedUnique(rewards, out _))
+                return false;
+
+            Container main = player.Inventory.Inventory;
+            IEnumerable<int> Slots() => Enumerable.Range(main.Offset, main.Capacity)
+                .Where(i => !main.Content.ContainsKey(i)).Take(rewards.Count);
+            bool Duplicate(Item item) => Trade.TradeRules.IsUnique(item)
+                && Trade.TradeRules.WouldDuplicateUnique(player, item.LowId, item.HighId);
+            int[] targets = Slots().ToArray();
+            if (main.HasReservations || targets.Length != rewards.Count || rewards.Any(Duplicate))
+                return false;
+
+            var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
+            var changes = new List<InventoryRowChange> { new(source, graveyard, source.InstanceId, 1, Retired: true) };
+            for (int i = 0; i < rewards.Count; i++)
+                changes.Add(new InventoryRowChange(rewards[i], main.Identity, targets[i], rewards[i].StackCount));
+            return TryCommit(player, changes,
+                () => !player.IsDead && source.StackCount == 1
+                    && TryResolveStackSlot(player, slot, out Container owned, out int at, out Item occupant)
+                    && ReferenceEquals(owned, page) && at == placement && ReferenceEquals(occupant, source)
+                    && !main.HasReservations && Slots().SequenceEqual(targets) && !rewards.Any(Duplicate),
+                () =>
+                {
+                    for (int i = 0; i < rewards.Count; i++)
+                    {
+                        Item gift = rewards[i];
+                        if (!main.Add(targets[i], gift))
+                            throw new InvalidOperationException("Validated bundle slot changed.");
+                        player.Session?.Send(new AddTemplateMessage
+                        {
+                            Identity = player.Identity, LowId = gift.LowId, HighId = gift.HighId,
+                            Quality = gift.Quality, Count = gift.StackCount
+                        });
+                    }
+                    if (!ReferenceEquals(page.Remove(placement), source))
+                        throw new InvalidOperationException("Validated bundle source changed.");
+                    source.StackCount = 0;
+                    player.Session?.Send(new CharacterActionMessage
+                    {
+                        Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = slot
+                    });
+                    ModuleHooks.ItemMoved(player, source, ItemPlaces.Of(page), ModuleHooks.Place(ItemPlaceKind.Destroyed), 1);
+                    foreach (Item gift in rewards)
+                        ModuleHooks.ItemMoved(player, gift, ModuleHooks.Place(ItemPlaceKind.None), ItemPlaces.Of(main));
+                }, expectedSources: source.IsPersisted ? [source.ToRecord(page.Identity, placement, 1)] : []);
+        }
+
         static int FindRetainedOverflowSlot(Player player)
             => player.Inventory.Overflow.Content.Count < OverflowGrants.Capacity(player)
                 ? player.Inventory.Overflow.FindFreeSlot() : -1;

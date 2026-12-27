@@ -37,7 +37,8 @@ namespace ZoneEngine_New.Core.Helpers
             ArgumentNullException.ThrowIfNull(attacker);
             ArgumentNullException.ThrowIfNull(target);
 
-            if (attacker.IsDead || target.IsDead || ReferenceEquals(attacker, target))
+            if (attacker.IsDead || target.IsDead || ReferenceEquals(attacker, target)
+                || target is NpcCharacter { IsHazardEmitter: true })
                 return false;
 
             if (IsShieldedByGas(target) || IsInRestrictedGas(attacker))

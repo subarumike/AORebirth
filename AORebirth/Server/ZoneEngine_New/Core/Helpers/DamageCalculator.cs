@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.Helpers
 
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Inventory;
+    using ZoneEngine_New.Core.Mobs;
 
     /// <summary>
     /// Side-effect-free hit/damage rolls. Ports legacy CombatStrikeDamageCalculator weapon math.
@@ -58,6 +59,7 @@ namespace ZoneEngine_New.Core.Helpers
             int rawDamageType;
             int amsCap;
             ItemTemplate? attackDefendSource;
+            bool procOnly = false;
 
             if (weapon != null && weapon.LowId > 0)
             {
@@ -75,7 +77,12 @@ namespace ZoneEngine_New.Core.Helpers
 
                 // Fist / incomplete templates often lack min/max. Fall back to natural damage so
                 // the swing still lands and AttackInfo can drive the client animation.
-                if (weaponMin <= 0 && weaponMax <= 0)
+                procOnly = attacker is NpcCharacter && weaponMin == 0 && weaponMax == 0
+                    && minDamageOverride == null && maxDamageOverride == null && specialAttackStat == null
+                    && weapon.Definition.Stats.ContainsKey(CharacterStat.MinDamage)
+                    && weapon.Definition.Stats.ContainsKey(CharacterStat.MaxDamage)
+                    && weapon.Definition.Attack is { Count: > 0 } && weapon.SpellList.ContainsKey(EventType.OnHit);
+                if (!procOnly && weaponMin <= 0 && weaponMax <= 0)
                 {
                     weaponMin = Math.Max(
                         NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.MinDamage)),
@@ -83,7 +90,13 @@ namespace ZoneEngine_New.Core.Helpers
                     weaponMax = Math.Max(weaponMin, 1);
                     if (weaponCritBonus <= 0)
                         weaponCritBonus = NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.DamageBonus));
-                    attackDefendSource = null;
+                    // A proc-only weapon still needs to connect before its nano can fire.
+                    // Keep the fallback damage and opt in only actors with authored skill contests.
+                    if (attacker is not NpcCharacter npc || npc.MobTemplate?.Has(NpcFeature.UseOnHitWeaponRatings) != true
+                        || attackDefendSource.Attack is not { Count: > 0 } || attackDefendSource.Defend is not { Count: > 0 }
+                        || !weapon.SpellList.TryGetValue(EventType.OnHit, out var onHit)
+                        || !onHit.Exists(row => row.Is(FunctionType.CastChance)))
+                        attackDefendSource = null;
                 }
             }
             else
@@ -125,6 +138,10 @@ namespace ZoneEngine_New.Core.Helpers
 
             if (!alwaysHits && !ResolveHit(attackRating, defenseRating, target.Stats.GetOrZero(CharacterStat.AggDef), random))
                 return new DamageResult(false, 0, HitType.Normal);
+
+            // Explicit zero-damage NPC weapons still contest their declared skills and deliver OnHit.
+            if (procOnly)
+                return new DamageResult(true, 0, HitType.Normal);
 
             int overrideType = NormalizeStat(attacker.Stats.GetOrZero(CharacterStat.DamageOverrideType));
             if (overrideType > 0)

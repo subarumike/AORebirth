@@ -1,0 +1,39 @@
+{
+  "Npcs": [
+    "W6SA"
+  ],
+  "Openers": [
+    {
+      "Say": "hello"
+    }
+  ],
+  "Replies": {
+    "leave": {
+      "Text": "I'm ready to leave.",
+      "Goto": "leave"
+    },
+    "stay": {
+      "Text": "I want to stay a little longer.",
+      "Goto": "stay"
+    }
+  },
+  "Lines": {
+    "hello": {
+      "Text": "You saved the workshop! I can't let any more gifts out until we check them for aliens. Shall I help you out?",
+      "Replies": [
+        "leave",
+        "stay"
+      ]
+    },
+    "blocked": {
+      "Text": "Please wait a moment and try again."
+    },
+    "leave": {
+      "Text": "{activity 8HQ8 leave transport}Happy holidays!",
+      "Fail": "blocked"
+    },
+    "stay": {
+      "Text": "I’ll wait here. Watch out for any surviving aliens."
+    }
+  }
+}

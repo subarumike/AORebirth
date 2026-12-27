@@ -30,6 +30,7 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(other);
 
             Id = other.Id;
+            UsePolicy = other.UsePolicy;
             Name = other.Name;
             Quality = other.Quality;
             Flags = other.Flags;
@@ -51,6 +52,8 @@ namespace ZoneEngine_New.Core.Inventory
         }
 
         public int Id { get; init; }
+
+        internal ItemUsePolicy UsePolicy { get; set; }
 
         public string Name { get; init; } = string.Empty;
 
@@ -738,6 +741,8 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             criteria ??= new SpellCriteria();
+            if (eventType == EventType.OnUse && UsePolicy == ItemUsePolicy.InventoryBundle)
+                return TryExchangeInventoryBundle(spells, target, source, criteria);
             if (eventType == EventType.OnUse && ReferenceEquals(criteria.Subject?.Definition, this)
                 && TryExecuteInventoryExchange(spells, target, source, criteria) is { } exchanged)
                 return exchanged;
@@ -755,6 +760,14 @@ namespace ZoneEngine_New.Core.Inventory
                 if (required != null && !shell.CanBeginUse(owner, target, criteria.SubjectSlot))
                     return false;
             }
+            // A fixed item-on-target conversion spends the supplied item, not the stationary template.
+            // Never fall through to separate consumption and delivery if the exchange is refused.
+            if (eventType == EventType.OnUseItemOn && spells is [var grant, var spend]
+                && grant.Is(FunctionType.SpawnItem) && spend.Is(FunctionType.DestroyItem)
+                && grant.Requirements is [{ StatNumber: (int)CharacterStat.SecondaryItemTemplate, Operator: (int)Operator.EqualTo }]
+                && grant.TryReadInt(3, out int lifetime) && lifetime is -1 or 0)
+                return criteria.Subject is { } input && criteria.SecondaryItemTemplate == input.LowId
+                    && TryExecuteInventoryExchange(spells, target, source, criteria, lifetime) == true;
 
             bool executed = false;
             // An item used on a target is used up before anything it pays out: a reward or teleport that ran first could
@@ -799,7 +812,8 @@ namespace ZoneEngine_New.Core.Inventory
                 }
                 bool applied = ExecuteSpell(target, source, spell, inventoryRepository, items, skipPassiveModifiers, criteria,
                     weaponHit: eventType == EventType.OnHit, effectUtc: effectUtc);
-                if (!applied && ReferenceEquals(required, spell))
+                if (!applied && (ReferenceEquals(required, spell)
+                    || UsePolicy == ItemUsePolicy.TemporaryToy && spell.Is(FunctionType.SpawnMonster2)))
                     return false;
                 executed |= applied;
             }
@@ -807,9 +821,42 @@ namespace ZoneEngine_New.Core.Inventory
             return executed;
         }
 
-        // A self-use reward with the same gate on SpawnItem and DestroyItem is one inventory exchange
+        // Resolve the applicable native branches before consuming the package. A rejected operand,
+        // occupied slot or stale source must not leave half a set or run the trailing DestroyItem.
+        bool TryExchangeInventoryBundle(List<ItemSpell> spells, Character target, Character? source, SpellCriteria criteria)
+        {
+            if (source is not Player player || !ReferenceEquals(target, player) || player.Playfield is not { } field
+                || criteria.Subject is not { } item || !ReferenceEquals(item.Definition, this)
+                || criteria.SubjectSlot is not { Type: IdentityType.Inventory or IdentityType.Backpack } slot)
+                return false;
+
+            var rewards = new List<Item>();
+            var minter = field.GetRequiredService<HashItemMinter>();
+            int count = item.Can(CanFlags.Consume) ? spells.Count : spells.Count - 1;
+            for (int index = 0; index < count; index++)
+            {
+                var grant = spells[index];
+                bool? matches = EvaluateProgram(grant.Requirements, EffectContext(player, player, player, criteria, grant.Requirements));
+                if (matches == false)
+                    continue;
+                if (matches == null || !grant.TryReadInt(3, out int lifetime)
+                    || !ItemUseFunctions.TryReadInventoryExchangeReward(grant, out string hash, out int quality, lifetime))
+                    return false;
+                int before = rewards.Count;
+                minter.MintHighestUpToSpawns(hash, quality, ItemSource.Other, rewards);
+                if (rewards.Count != before + 1)
+                    return false;
+            }
+            var actions = field.GetRequiredService<InventoryActionService>();
+            return count == 1
+                ? rewards.Count == 1 && actions.TryExchangeUsedItem(player, slot, item, rewards[0])
+                : actions.TryExchangeBundle(player, slot, item, rewards);
+        }
+
+        // A reward with the same gate on SpawnItem and DestroyItem is one inventory exchange
         // when it resolves to one fixed template. Keep other event programs on their existing dispatch path.
-        static bool? TryExecuteInventoryExchange(List<ItemSpell> spells, Character target, Character? source, SpellCriteria criteria)
+        static bool? TryExecuteInventoryExchange(List<ItemSpell> spells, Character target, Character? source,
+            SpellCriteria criteria, int expectedLifetime = 0)
         {
             if (source is not Player player || !ReferenceEquals(target, player) || criteria.Subject is not { } item
                 || criteria.SubjectSlot is not { Type: IdentityType.Inventory or IdentityType.Backpack } slot
@@ -822,7 +869,7 @@ namespace ZoneEngine_New.Core.Inventory
                 || reward.Target != (int)ItemTarget.Wearer || consume.Target != reward.Target
                 || reward.TickCount != 1 || consume.TickCount != 1 || reward.TickInterval != 0 || consume.TickInterval != 0
                 || consume.ArgumentCount != 0 || !SameExchangeRequirements(reward, consume)
-                || !ItemUseFunctions.TryReadInventoryExchangeReward(reward, out string hash, out int quality))
+                || !ItemUseFunctions.TryReadInventoryExchangeReward(reward, out string hash, out int quality, expectedLifetime))
                 return null;
 
             var playfield = player.Playfield;

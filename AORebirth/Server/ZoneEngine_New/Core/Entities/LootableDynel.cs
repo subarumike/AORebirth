@@ -194,17 +194,24 @@ namespace ZoneEngine_New.Core.Entities
                 if (entry == null || !entry.DistinctItems.IsDefault || string.IsNullOrEmpty(entry.Hash) || entry.Repeats <= 0)
                     continue;
 
+                if (entry.RollTogether && (entry.Repeats > capacity - (into.Count - start)
+                    || entry.Chance <= 0 || entry.Chance < entry.ChanceOutOf && random.Next(entry.ChanceOutOf) >= entry.Chance))
+                    continue;
+
                 for (int repeat = 0; repeat < entry.Repeats; repeat++)
                 {
                     if (into.Count - start >= capacity)
                         return;
 
-                    if (entry.Chance <= 0 || (entry.Chance < entry.ChanceOutOf && random.Next(entry.ChanceOutOf) >= entry.Chance))
+                    if (!entry.RollTogether && (entry.Chance <= 0
+                        || entry.Chance < entry.ChanceOutOf && random.Next(entry.ChanceOutOf) >= entry.Chance))
                         continue;
 
                     spawned.Clear();
                     (int minQuality, int maxQuality) = entry.FixedQuality is int fixedQuality
                         ? (fixedQuality, fixedQuality)
+                        : entry.QualityRadius is int radius
+                        ? (Math.Max(1, level - radius), Math.Max(1, level + radius))
                         : QualityWindow(level, entry.LevelMod > 0 ? entry.LevelMod : qualityVariancePercent);
                     int desired = random.Next(minQuality, maxQuality + 1);
                     if (entry.WeightedPool)

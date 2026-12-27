@@ -52,6 +52,9 @@ namespace ZoneEngine_New.Core.GameData
         public required int[] Playfields { get; init; }
         public required NativeShopStockItem[] Items { get; init; }
 
+        /// <summary>Refuse a purchase containing these lines if it would retire an existing overflow item.</summary>
+        public bool ProtectOverflow { get; init; }
+
         internal void Validate(int shopTemplate)
         {
             if (Playfields is not { Length: > 0 } || Playfields.Any(id => id <= 0)

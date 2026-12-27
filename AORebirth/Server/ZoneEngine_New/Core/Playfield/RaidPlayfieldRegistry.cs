@@ -38,16 +38,17 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
     private readonly Dictionary<int, int> _nextSlot = [];
 
     internal bool TryEnter(int sourceId, int sourceResource, int resource, RaidInstancePolicy policy, int character,
-        TeamSnapshot? raid, out int runtimeId, bool canCreate = true)
+        TeamSnapshot? raid, out int runtimeId, bool? canCreate = null)
     {
         runtimeId = 0;
-        if (raid == null || !IsEligible(policy, raid, character) || !policy.EntryPlayfields.Contains(sourceResource))
+        if (!TryOwner(policy, raid, character, out int owner) || !policy.EntryPlayfields.Contains(sourceResource)
+            || (policy.SoloOnly && canCreate != true))
             return false;
 
         lock (_sync)
         {
             DateTime now = utcNow();
-            if (!CanUsePrivateSource(sourceId, sourceResource, character, raid.TeamId, now))
+            if (!CanUsePrivateSource(sourceId, sourceResource, character, owner, now))
                 return false;
 
             Instance? parent = null;
@@ -56,16 +57,16 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
                     || parent.Parent != null))
                 return false;
 
-            var ownerKey = (resource, raid.TeamId);
+            var ownerKey = (resource, owner);
             _owned.TryGetValue(ownerKey, out Instance? instance);
-            if (instance != null && !ReferenceEquals(instance.Parent, parent))
+            if (instance != null && (instance.Policy.SoloOnly != policy.SoloOnly || !ReferenceEquals(instance.Parent, parent)))
                 return false;
             if (!HasCompatibleLock(parent?.Resource ?? resource, character, parent?.Id ?? instance?.Id ?? 0, now))
                 return false;
 
             if (instance == null)
             {
-                if (!canCreate)
+                if (canCreate == false)
                     return false;
                 int slot = _nextSlot.GetValueOrDefault(resource);
                 for (int attempt = 0; attempt < RaidPlayfieldIds.SlotsPerResource; attempt++)
@@ -75,7 +76,7 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
                     if (_instances.ContainsKey(id))
                         continue;
 
-                    instance = new Instance(id, resource, raid.TeamId, policy, now, parent);
+                    instance = new Instance(id, resource, owner, policy, now, parent);
                     _instances.Add(id, instance);
                     _owned.Add(ownerKey, instance);
                     _nextSlot[resource] = slot;
@@ -98,28 +99,36 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
         {
             DateTime now = utcNow();
             return _instances.TryGetValue(runtimeId, out Instance? instance) && !instance.Vacated
-                && raid != null && raid.TeamId == instance.RaidId && IsEligible(instance.Policy, raid, character)
+                && TryOwner(instance.Policy, raid, character, out int owner) && owner == instance.RaidId
                 && instance.Policy.EntryPlayfields.Contains(sourceResource)
                 && (instance.Parent == null || instance.Parent.Id == sourceId)
                 && HasCompatibleLock(instance.Lockout.Resource, character, instance.Lockout.Id, now)
-                && CanUsePrivateSource(sourceId, sourceResource, character, raid.TeamId, now);
+                && CanUsePrivateSource(sourceId, sourceResource, character, owner, now);
         }
     }
 
-    private static bool IsEligible(RaidInstancePolicy policy, TeamSnapshot team, int character)
-        => (policy.TeamOnly ? !team.IsRaid && team.MemberIds.Count is >= 2 and <= TeamService.TeamMemberLimit : team.IsRaid)
+    private static bool TryOwner(RaidInstancePolicy policy, TeamSnapshot? team, int character, out int owner)
+    {
+        owner = policy.SoloOnly ? character : team?.TeamId ?? 0;
+        if (policy.SoloOnly)
+            return character > 0;
+
+        return team != null
+            && (policy.TeamOnly ? !team.IsRaid && team.MemberIds.Count is >= 2 and <= TeamService.TeamMemberLimit : team.IsRaid)
             && team.MemberIds.Contains(character);
+    }
 
     private bool CanUsePrivateSource(int sourceId, int sourceResource, int character, int raidId, DateTime now)
         => !RaidPlayfieldIds.TryGetResource(sourceId, out _)
             || (_instances.TryGetValue(sourceId, out Instance? source) && !source.Vacated && source.Resource == sourceResource
-                && source.RaidId == raidId && source.AdmittedCharacters.Contains(character)
+                && !source.Policy.SoloOnly && source.RaidId == raidId && source.AdmittedCharacters.Contains(character)
                 && HasCompatibleLock(source.Lockout.Resource, character, source.Lockout.Id, now));
 
     internal void RecordArrival(int runtimeId, int character)
     {
         lock (_sync)
-            if (_instances.TryGetValue(runtimeId, out Instance? instance) && !instance.Vacated)
+            if (_instances.TryGetValue(runtimeId, out Instance? instance) && !instance.Vacated
+                && (!instance.Policy.SoloOnly || instance.RaidId == character))
                 instance.AdmittedCharacters.Add(character);
     }
 
@@ -130,7 +139,7 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
             DateTime now = utcNow();
             return _instances.TryGetValue(runtimeId, out Instance? instance) && !instance.Vacated
                 && instance.AdmittedCharacters.Contains(character)
-                && ((raid != null && raid.TeamId == instance.RaidId && IsEligible(instance.Policy, raid, character)
+                && ((TryOwner(instance.Policy, raid, character, out int owner) && owner == instance.RaidId
                         && HasCompatibleLock(instance.Lockout.Resource, character, instance.Lockout.Id, now))
                     || (_locks.TryGetValue((instance.Lockout.Resource, character), out CharacterLock? personal)
                         && personal.InstanceId == instance.Lockout.Id && personal.Expires > now));
@@ -196,7 +205,7 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
     {
         lock (_sync)
         {
-            if (_instances.TryGetValue(identity, out Instance? instance) && instance.Policy.TeamOnly
+            if (_instances.TryGetValue(identity, out Instance? instance) && (instance.Policy.TeamOnly || instance.Policy.SoloOnly)
                 && !instance.Vacated && instance.AdmittedCharacters.Count != 0)
             {
                 instance.Vacated = true;
@@ -208,7 +217,7 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
     internal bool ResetsWhenVacant(int identity)
     {
         lock (_sync)
-            return _instances.TryGetValue(identity, out Instance? instance) && instance.Policy.TeamOnly;
+            return _instances.TryGetValue(identity, out Instance? instance) && (instance.Policy.TeamOnly || instance.Policy.SoloOnly);
     }
 
     internal bool RequiresLoadedWorld(int identity)

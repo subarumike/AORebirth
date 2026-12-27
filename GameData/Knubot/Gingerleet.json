@@ -1,0 +1,73 @@
+{
+  "Npcs": [
+    "GERL"
+  ],
+  "Openers": [
+    {
+      "Say": "greeting"
+    }
+  ],
+  "Replies": {
+    "found": {
+      "Text": "Promise not to eat Gingerleet.",
+      "Goto": "found",
+      "If": [
+        "HasQuest OQTF"
+      ]
+    },
+    "promise": {
+      "Text": "Promise not to eat Gingerleet.",
+      "Goto": "choose",
+      "If": [
+        "!HasQuest OQTF"
+      ]
+    },
+    "bake": {
+      "Text": "Can you help me make gingerbread?",
+      "Goto": "bake"
+    },
+    "lantern": {
+      "Text": "Snowball Lantern",
+      "Goto": "lantern"
+    },
+    "tent": {
+      "Text": "Gingerbread Yutto Tent",
+      "Goto": "tent"
+    }
+  },
+  "Lines": {
+    "greeting": {
+      "Text": "Eep! You're not here to eat me, are you?",
+      "Replies": [
+        "found",
+        "promise"
+      ]
+    },
+    "choose": {
+      "Text": "Phew! Then we're friends. Would you like a lantern or a tent?",
+      "Replies": [
+        "lantern",
+        "tent",
+        "bake"
+      ]
+    },
+    "found": {
+      "Text": "{completequest OQTF}Santa sent you? Then we're friends!{goto choose}"
+    },
+    "bake": {
+      "Text": "{claimitem GIDO 1}Use a cookie cutter on this dough, bake the shape in a cooker, then add frosting.",
+      "Fail": "unavailable"
+    },
+    "lantern": {
+      "Text": "{claimitem XMSLAN 1}Snowball Lantern",
+      "Fail": "unavailable"
+    },
+    "tent": {
+      "Text": "{claimitem XMSTNT 1}Gingerbread Yutto Tent",
+      "Fail": "unavailable"
+    },
+    "unavailable": {
+      "Text": "No gift was added. Check for an existing copy and leave a free inventory slot."
+    }
+  }
+}

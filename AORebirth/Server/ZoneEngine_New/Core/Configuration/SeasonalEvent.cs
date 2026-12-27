@@ -42,9 +42,9 @@ public sealed class SeasonalEvent
     private static int Minute(DateTime value)
         => ((value.Month * 100 + value.Day) * 24 + value.Hour) * 60 + value.Minute;
 
-    internal bool IsActive(string category, DateTime utc)
+    internal bool IsActive(string? category, DateTime utc)
     {
-        if (!Categories.TryGetValue(category, out bool enabled) || !enabled)
+        if (category != null && (!Categories.TryGetValue(category, out bool enabled) || !enabled))
             return false;
         if (Mode != "automatic")
             return Mode == "manual";

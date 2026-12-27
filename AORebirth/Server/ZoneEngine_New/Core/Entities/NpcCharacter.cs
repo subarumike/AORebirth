@@ -330,6 +330,11 @@ namespace ZoneEngine_New.Core.Entities
         internal AORebirth.Interfaces.Persistence.World.WorldSpawnCorpse? DurableCorpse { get; set; }
         internal IReadOnlyList<AORebirth.Interfaces.Persistence.World.WorldQuestKillCredit>? FrozenWorldKillCredits { get; set; }
         internal bool WorldKillXpCaptured { get; set; }
+        internal bool AwaitingObjectiveCredit { get; set; }
+        internal bool ObjectiveCreditDeferred { get; set; }
+
+        // Passive area emitters are legal nano sources, never attack or kill-credit targets.
+        internal bool IsHazardEmitter { get; set; }
         internal Action? SpawnCombatReset { get; set; }
 
         /// <summary>
@@ -518,6 +523,7 @@ namespace ZoneEngine_New.Core.Entities
         {
             if (attacker != this)
                 _damagedSinceTick = true;
+            Helpers.PvpAttackerFlag.OnEncounterAttack(attacker, this);
             // A player's pet draws threat like its owner does, so a mob turns on the pet that hits it, and its owner
             // takes a share (NpcBrain.AddThreatFrom). Another NPC's hit counts the same way: the victim fights back and
             // calls its kind for help (Gameplay.json socialAggro.npcVsNpcDefaultRadius) as it would against a player.
@@ -578,10 +584,10 @@ namespace ZoneEngine_New.Core.Entities
 
             _equipmentSawHashes.Clear();
             _combatWeaponSlots.Clear();
-            int quality = Stats.GetOrOne(CharacterStat.Level);
+            int level = Stats.GetOrOne(CharacterStat.Level);
             List<List<int>> pairs = template.Equipment;
             TickStallWatch.Stage("equip.bossmod", Identity.Instance);
-            (HashSet<int> bossModifiers, int keptBossModifier) = PickBossModifier(pairs, quality);
+            (HashSet<int> bossModifiers, int keptBossModifier) = PickBossModifier(pairs, level);
             for (int i = 0; i < pairs.Count; i++)
             {
                 List<int> pair = pairs[i];
@@ -594,6 +600,7 @@ namespace ZoneEngine_New.Core.Entities
 
                 int lowId = pair[0];
                 int highId = pair.Count >= 2 && pair[1] > 0 ? pair[1] : lowId;
+                int quality = EquipmentQuality(pair, level);
                 TickStallWatch.Stage("equip.create", lowId);
                 Item item = _items.CreateWithNewInstance(lowId, highId, quality, ItemSource.Other);
                 TickStallWatch.Stage("equip.add", lowId);
@@ -643,7 +650,7 @@ namespace ZoneEngine_New.Core.Entities
         /// The template equipment entries that are boss modifiers, and the one picked for this spawn (-1 when there
         /// are none). Names come from the item templates, so no instance is created for the discarded ones.
         /// </summary>
-        (HashSet<int> Modifiers, int Kept) PickBossModifier(List<List<int>> pairs, int quality)
+        (HashSet<int> Modifiers, int Kept) PickBossModifier(List<List<int>> pairs, int level)
         {
             var modifiers = new HashSet<int>();
             for (int i = 0; i < pairs.Count; i++)
@@ -654,7 +661,7 @@ namespace ZoneEngine_New.Core.Entities
 
                 int lowId = pair[0];
                 int highId = pair.Count >= 2 && pair[1] > 0 ? pair[1] : lowId;
-                string? name = _items.CreateTemplate(lowId, highId, quality).Name;
+                string? name = _items.CreateTemplate(lowId, highId, EquipmentQuality(pair, level)).Name;
                 if (IsBossModifier(name))
                     modifiers.Add(i);
             }
@@ -671,6 +678,9 @@ namespace ZoneEngine_New.Core.Entities
 
             return (modifiers, -1);
         }
+
+        // Template entries are [lowId, highId] or [lowId, highId, fixedQuality].
+        static int EquipmentQuality(List<int> entry, int level) => entry.Count == 3 ? entry[2] : level;
 
         void TryExpandMonsterWeapon(IGameData gameData, Item item, int quality, IZoneLogger? logger)
         {
