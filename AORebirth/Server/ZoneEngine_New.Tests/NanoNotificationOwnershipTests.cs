@@ -132,6 +132,67 @@ public sealed class NanoNotificationOwnershipTests
     }
 
     [TestMethod]
+    [DataRow(721, 200)]
+    [DataRow(722, 350)]
+    [DataRow(723, 505)]
+    [DataRow(724, 650)]
+    [DataRow(725, 775)]
+    [DataRow(726, 825)]
+    [DataRow(727, 985)]
+    [DataRow(728, 1250)]
+    [DataRow(729, 1500)]
+    public void SpiritOfBlessingHealsTeamButNotBystanders(int rank, int amount)
+    {
+        var teams = new TeamService(dispatchOnOwner: (_, action) => action());
+        using var world = World(teams);
+        var session = new RecordingZoneSession { State = SessionState.InPlay };
+        var root = GameDataPaths.ResolveRuntimeRoot();
+        var mp = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = 10 }, new StubLogger(), items)
+        {
+            Playfield = world.Playfield, Session = session,
+            PerkCatalog = PerkCatalog.Load(root), PerkActionCatalog = PerkActionCatalog.Load(root)
+        };
+        session.BindPlayer(mp);
+        mp.Inventory.Apply(new CharacterHydrationResult(), mp.Identity.Instance, items);
+        world.Registry.Register(mp);
+        world.Locality.RegisterDynel(mp);
+        world.Playfield.GetRequiredService<PlayfieldManager>().RegisterPlayer(mp);
+        var mate = world.First;
+        foreach (var player in new[] { mp, mate })
+        {
+            Prepare(player);
+            teams.AttachPlayer(player);
+            world.Locality.ActivatePlayerVisibility(player);
+        }
+        Assert.IsTrue(teams.TryHandle(mp, new CharacterActionMessage
+        {
+            Identity = mp.Identity, Action = CharacterActionType.TeamRequestInvite, Target = mate.Identity
+        }));
+        Assert.IsTrue(teams.TryHandle(mate, new CharacterActionMessage
+        {
+            Identity = mate.Identity, Action = CharacterActionType.TeamRequestReply, Target = mp.Identity, Parameter2 = 1
+        }));
+        Assert.IsTrue(teams.AreTeammates(mp, mate));
+        mp.Stats.Set(CharacterStat.Profession, (int)Profession.Metaphysicist);
+        mp.LoadTrainedPerks(Enumerable.Range(720, rank - 719));
+        foreach (var actor in new[] { mp, mate, world.Second })
+        {
+            actor.Stats.Set(CharacterStat.MaxHealth, 5000);
+            actor.Stats.Set(CharacterStat.Health, 1000);
+        }
+        int hash = PerkActionCatalog.PackHash("STOB");
+        var uses = new ItemUseService(world.Playfield, new StubLogger(),
+            world.Playfield.GetRequiredService<InventoryMoveService>(), new StubInventoryRepository(), items);
+        Assert.AreNotEqual(ItemUseStart.Rejected, uses.TryBeginPerkAction(mp, hash));
+        uses.Tick(5);
+        Assert.IsFalse(uses.HasPending(mp.Identity.Instance));
+        Assert.AreEqual(1000 + amount, mp.Stats.Get(CharacterStat.Health));
+        Assert.AreEqual(1000 + amount, mate.Stats.Get(CharacterStat.Health));
+        Assert.AreEqual(1000, world.Second.Stats.Get(CharacterStat.Health));
+        Assert.AreEqual(ItemUseStart.Rejected, uses.TryBeginPerkAction(mp, hash));
+    }
+
+    [TestMethod]
     public void CrusadeSixInsightAppliesToTeamButOnlyPerformerOwnsTheAction()
     {
         var teams = new TeamService(dispatchOnOwner: (_, action) => action());
