@@ -611,7 +611,7 @@ public sealed class WorldKillXpPlanTests
             if (delivery != null)
             {
                 Set(_manager, "<WorldKillXp>k__BackingField", delivery);
-                services.AddSingleton(delivery);
+                // As in production, the playfield exposes the manager, not the root service provider.
             }
             Set(_manager, "_sync", new Lock());
             Set(_manager, "_playersByCharacterId", new Dictionary<int, Player>());

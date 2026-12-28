@@ -250,6 +250,7 @@ public sealed partial class WorldKillXpDelivery(ICharacterPersistenceDao dao, Ch
             WorldKillXpPlan plan = remembered?.AwardPlan(player) ?? (grant.Progression is { } progression
                 ? player.RestoreWorldKillXpPlan(progression, gameData)
                 : player.PlanWorldKillXp(grant.Grants, gameData, playfield.GetService<GameplaySettings>()));
+            plan.RequirePersistedArmor();
             player.SaveState.BeginProgression(plan.Mutation.Stats);
             drain.InFlight = plan;
             _ = CommitAsync(player, playfield, drain, pending, index, plan);
