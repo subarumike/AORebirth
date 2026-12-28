@@ -1,4 +1,181 @@
 {
+    "43578": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4575
+            ],
+            "Items": [
+                {
+                    "TemplateId": 29202,
+                    "Quality": 37
+                }
+            ]
+        }
+    },
+    "43577": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4575
+            ],
+            "Items": [
+                {
+                    "TemplateId": 28780,
+                    "Quality": 7
+                }
+            ]
+        }
+    },
+    "43576": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4575
+            ],
+            "Items": [
+                {
+                    "TemplateId": 29195,
+                    "Quality": 20
+                }
+            ]
+        }
+    },
+    "43575": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4575
+            ],
+            "Items": [
+                {
+                    "TemplateId": 28950,
+                    "Quality": 20
+                }
+            ]
+        }
+    },
+    "43574": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4575
+            ],
+            "Items": [
+                {
+                    "TemplateId": 29192,
+                    "Quality": 10
+                }
+            ]
+        }
+    },
+    "301625": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4575
+            ],
+            "Items": [
+                {
+                    "TemplateId": 42111,
+                    "Quality": 1
+                }
+            ]
+        }
+    },
+    "43570": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4575
+            ],
+            "Items": [
+                {
+                    "TemplateId": 29102,
+                    "Quality": 33
+                },
+                {
+                    "TemplateId": 29103,
+                    "Quality": 33
+                }
+            ]
+        }
+    },
+    "46520": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4576
+            ],
+            "Items": [
+                {
+                    "TemplateId": 117242,
+                    "Quality": 80
+                },
+                {
+                    "TemplateId": 117244,
+                    "Quality": 83
+                },
+                {
+                    "TemplateId": 117250,
+                    "Quality": 86
+                },
+                {
+                    "TemplateId": 117248,
+                    "Quality": 90
+                },
+                {
+                    "TemplateId": 117249,
+                    "Quality": 96
+                },
+                {
+                    "TemplateId": 117243,
+                    "Quality": 99
+                }
+            ]
+        }
+    },
+    "223493": {
+        "NativeStockSupplement": {
+            "Playfields": [
+                4577
+            ],
+            "Items": [
+                {
+                    "TemplateId": 117242,
+                    "Quality": 80
+                },
+                {
+                    "TemplateId": 117244,
+                    "Quality": 83
+                },
+                {
+                    "TemplateId": 117250,
+                    "Quality": 86
+                },
+                {
+                    "TemplateId": 117248,
+                    "Quality": 90
+                },
+                {
+                    "TemplateId": 117249,
+                    "Quality": 96
+                },
+                {
+                    "TemplateId": 117243,
+                    "Quality": 99
+                },
+                {
+                    "TemplateId": 117252,
+                    "Quality": 103
+                },
+                {
+                    "TemplateId": 117251,
+                    "Quality": 109
+                },
+                {
+                    "TemplateId": 117245,
+                    "Quality": 113
+                },
+                {
+                    "TemplateId": 117246,
+                    "Quality": 119
+                }
+            ]
+        }
+    },
     "223535": {
         "NativeStockSupplement": {
             "Playfields": [
