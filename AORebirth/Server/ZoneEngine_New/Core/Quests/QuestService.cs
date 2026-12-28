@@ -225,9 +225,10 @@ namespace ZoneEngine_New.Core.Quests
             var log = GetLog(player);
             RestoreInstanceSteps(player, log);
             // Delivery is durable before the next assignment. Repair only the missing half of a
-            // declared one-shot edge on reconnect, never replace an existing run or repay its parent.
+            // one-shot or explicitly recoverable edge on reconnect, never replace an existing run or repay its parent.
             foreach (var parent in log.Quests.Values.Where(q => q.Source == QuestSource.Template
-                && q.State == QuestState.Completed && q.Template.Once && q.Template.NextStep != null).ToArray())
+                && q.State == QuestState.Completed && (q.Template.Once || q.Template.RecoverNextStep)
+                && q.Template.NextStep != null).ToArray())
                 if (!log.Quests.ContainsKey(parent.Template.NextStep!))
                     TryAssignTemplate(player, parent.Template.NextStep!, out _);
 

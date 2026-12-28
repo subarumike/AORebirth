@@ -83,6 +83,9 @@ namespace ZoneEngine_New.Core.Quests
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool Once { get; set; }
 
+        /// <summary>Recover a missing successor on reconnect without making the quest non-repeatable.</summary>
+        public bool RecoverNextStep { get; set; }
+
         /// <summary>
         /// Hours a template quest stays active after it is assigned, then it expires like a generated one, with the journal
         /// timer: the Perk-Reset Service Provider's 48 hour Full Perk Points Reset Service, or live's 18 hour DOJA cooldown
