@@ -8,11 +8,15 @@ namespace AORebirth.WindowsLocalLauncher
     using System.IO;
     using System.Linq;
     using System.Net;
+    using System.Net.NetworkInformation;
     using System.Net.Sockets;
     using System.Reflection;
     using System.Reflection.Emit;
+    using System.Security.Cryptography;
     using System.Text;
     using System.Threading;
+    using System.Web.Script.Serialization;
+    using System.Xml.Linq;
     using Microsoft.CSharp;
 
     internal static class StartupLifecycleValidation
@@ -33,6 +37,8 @@ namespace AORebirth.WindowsLocalLauncher
             reservation.Start();
             fixturePort = ((IPEndPoint)reservation.LocalEndpoint).Port;
             reservation.Stop();
+            Assert(fixturePort != PackageTopology.DefaultChatPort && !PackageTopology.FixedPorts.Contains(fixturePort),
+                "The test fixture must use an isolated ephemeral port.");
             hostTemplate = Path.Combine(fixtureParent, "startup-host-" + Guid.NewGuid().ToString("N") + ".exe");
             BuildHost();
             var tests = new Dictionary<string, Action>
@@ -44,8 +50,20 @@ namespace AORebirth.WindowsLocalLauncher
                 ["FOREIGN_LISTENER_PRESERVED"] = ForeignListener,
                 ["SAME_HOST_DIFFERENT_DLL_PRESERVED"] = DifferentDll,
                 ["SAME_HOST_OUTSIDE_SIGNAL_PRESERVED"] = OutsideSignal,
+                ["PREVIOUS_INSTALL_RECORDED_CHAT_STOP"] = () => PreviousServer(true, false),
+                ["PREVIOUS_INSTALL_UNRECORDED_CHAT_STOP"] = () => PreviousServer(false, false),
+                ["PREVIOUS_INSTALL_CHAT_AND_WORLD_CLEANUP"] = () => PreviousServer(true, true),
+                ["ACTIVE_PREVIOUS_INSTALL_PRESERVED"] = ActivePreviousServer,
+                ["PREVIOUS_INSTALL_WRONG_DLL_PRESERVED"] = () => PreviousForeign("server/Other/Other.dll", false),
+                ["PREVIOUS_INSTALL_OUTSIDE_SIGNAL_PRESERVED"] = () => PreviousForeign(ChatDll, true),
+                ["PREVIOUS_INSTALL_MIXED_OWNER_PRESERVED"] = MixedOwners,
+                ["PREVIOUS_INSTALL_LOOKALIKE_PRESERVED"] = () => InvalidPreviousManifest(false),
+                ["PREVIOUS_INSTALL_CHANGED_PAYLOAD_PRESERVED"] = () => InvalidPreviousManifest(true),
+                ["CHAT_PREFERRED_PORT_AVAILABLE"] = () => ChatSelection(false),
+                ["CHAT_PORT_COLLISION_FALLBACK_AND_RELOAD"] = () => ChatSelection(true),
                 ["OWNED_PREFLIGHT_PRECEDES_ALL_STARTS"] = PreflightOrder,
-                ["GLOBAL_LIFECYCLE_GUARD_HELD"] = GlobalGuard
+                ["GLOBAL_LIFECYCLE_GUARD_HELD"] = GlobalGuard,
+                ["PREVIOUS_INSTALL_CONNECTED_PLAYER_PRESERVED"] = PreviousPlayerConnected
             };
             int failed = 0;
             try
@@ -73,7 +91,9 @@ internal static class Host {
   if(signal==null)return 19;
   int port; if(!int.TryParse(Environment.GetEnvironmentVariable(""LOCAL_FIXTURE_PORT""),out port))return 20;
   var listener=new TcpListener(IPAddress.Loopback,port); listener.Start();
-  try { while(!File.Exists(signal))Thread.Sleep(20); } finally { listener.Stop(); }
+  TcpClient player=null;
+  try { while(!File.Exists(signal)) { if(player==null && listener.Pending())player=listener.AcceptTcpClient(); Thread.Sleep(20); } }
+  finally { if(player!=null)player.Close(); listener.Stop(); }
   return 0;
  }
 }";
@@ -130,7 +150,7 @@ internal static class Host {
                 bool running = (bool)controllerType.GetProperty("IsRunning", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(observer);
                 Assert(running, "A ledgerless exact package host was not visible to the reopened launcher.");
                 Call(observer, "Stop");
-                Assert(fixture.Child.HasExited && !Connects(), "Constructor recovery followed by Stop left the exact package host running.");
+                Assert(fixture.Child.HasExited && !HasFixtureListener(), "Constructor recovery followed by Stop left the exact package host running.");
             });
         }
 
@@ -140,7 +160,7 @@ internal static class Host {
             {
                 var listener = new TcpListener(IPAddress.Loopback, fixturePort);
                 listener.Start();
-                try { fixture.ExpectForeign(fixture.Controller()); Assert(Connects(), "The foreign listener was interrupted."); }
+                try { fixture.ExpectForeign(fixture.Controller()); Assert(HasFixtureListener(), "The foreign listener was interrupted."); }
                 finally { listener.Stop(); }
             });
         }
@@ -162,6 +182,192 @@ internal static class Host {
                 fixture.StartHost(recorded: false, outsideSignal: true);
                 fixture.ExpectForeign(fixture.Controller());
                 Assert(!fixture.Child.HasExited, "A host without a protected package signal was stopped.");
+            });
+        }
+
+        private const string ChatDll = "server/ChatEngine/ChatEngine.dll";
+        private const string WorldDll = "server/WorldEngine/WorldEngine.dll";
+        private const BindingFlags InstanceFields = BindingFlags.NonPublic | BindingFlags.Instance;
+
+        private static void WithInstallations(Action<Fixture, Fixture> test)
+        {
+            WithFixture(previous => WithFixture(current =>
+            {
+                previous.Install();
+                current.Install();
+                test(previous, current);
+            }));
+        }
+
+        private static void PreviousServer(bool recorded, bool includeWorld)
+        {
+            WithInstallations((previous, current) =>
+            {
+                previous.StartHost(recorded);
+                if (includeWorld)
+                {
+                    previous.StartWorld();
+                }
+                string settings = previous.PathOf("data/launcher.xml");
+                byte[] original = File.ReadAllBytes(settings);
+                Call(current.Controller(), "StopPreviousChatServer", fixturePort);
+                Assert(previous.Child.HasExited && previous.Child.ExitCode == 0 && !HasFixtureListener(),
+                    "The verified previous chat host did not release its listener cleanly.");
+                Assert(!includeWorld || previous.World.HasExited && previous.World.ExitCode == 0,
+                    "The previous chat host stopped without its associated World service.");
+                Assert(!File.Exists(previous.PathOf("data/owned-processes.xml")) && original.SequenceEqual(File.ReadAllBytes(settings)),
+                    "Previous server cleanup left stale ownership or altered the saved installation.");
+            });
+        }
+
+        private static void ActivePreviousServer()
+        {
+            WithInstallations((previous, current) =>
+            {
+                previous.StartHost(recorded: true);
+                object controller = current.Controller();
+                Type program = controllerType.Assembly.GetType("AORebirth.WindowsLocalLauncher.Program", true);
+                string name = (string)program.GetMethod("GlobalLifecycleMutexName", BindingFlags.NonPublic | BindingFlags.Static)
+                    .Invoke(null, new object[] { previous.Root });
+                using (var guard = new Mutex(false, name))
+                {
+                    Assert(guard.WaitOne(0), "Unable to own the previous installation guard.");
+                    try
+                    {
+                        // A mutex acquired twice on one thread would hide a missing active-window check.
+                        Exception failure = null;
+                        var competitor = new Thread(() =>
+                        {
+                            try { previous.ExpectPreviousPreserved(controller); }
+                            catch (Exception error) { failure = error; }
+                        });
+                        competitor.Start();
+                        Assert(competitor.Join(10000), "The fresh launcher waited for an active server instead of leaving it alone.");
+                        if (failure != null)
+                            throw failure;
+                    }
+                    finally { guard.ReleaseMutex(); }
+                }
+            });
+        }
+
+        private static void PreviousForeign(string dll, bool outsideSignal)
+        {
+            WithInstallations((previous, current) =>
+            {
+                previous.StartHost(recorded: false, dll: dll, outsideSignal: outsideSignal);
+                previous.ExpectPreviousPreserved(current.Controller());
+            });
+        }
+
+        private static void PreviousPlayerConnected()
+        {
+            WithInstallations((previous, current) =>
+            {
+                previous.StartHost(recorded: true);
+                MethodInfo read = controllerType.GetMethod("ReadListenerOwners", BindingFlags.NonPublic | BindingFlags.Static);
+                var owners = (IDictionary<int, int>)read.Invoke(null, new object[] { new[] { fixturePort } });
+                Assert(owners[fixturePort] == previous.Child.Id, "The isolated chat listener is not owned by the fixture.");
+                using (var player = new TcpClient())
+                {
+                    player.Connect(IPAddress.Loopback, fixturePort);
+                    Assert(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections().Any(connection =>
+                        connection.LocalEndPoint.Port == fixturePort && connection.RemoteEndPoint.Equals(player.Client.LocalEndPoint)
+                        && connection.State == TcpState.Established), "The player fixture did not establish a chat connection.");
+                    previous.ExpectPreviousPreserved(current.Controller());
+                }
+            });
+        }
+
+        private static void MixedOwners()
+        {
+            WithFixture(other => WithInstallations((previous, current) =>
+            {
+                other.Install();
+                previous.StartHost(recorded: true);
+                other.StartWorld();
+                string path = previous.PathOf("data/owned-processes.xml");
+                XElement ledger = XElement.Load(path);
+                ledger.Add(XElement.Load(other.PathOf("data/owned-processes.xml")).Element("Process"));
+                ledger.Save(path);
+                previous.ExpectPreviousPreserved(current.Controller());
+                Assert(!other.World.HasExited, "A mixed ownership file allowed one installation to stop another's World service.");
+            }));
+        }
+
+        private static void InvalidPreviousManifest(bool tampered)
+        {
+            WithInstallations((previous, current) =>
+            {
+                previous.StartHost(recorded: true);
+                if (tampered)
+                {
+                    // Preserve length, so a size-only comparison cannot pass.
+                    string path = previous.PathOf(ChatDll);
+                    byte[] bytes = File.ReadAllBytes(path);
+                    bytes[0] ^= 1;
+                    File.WriteAllBytes(path, bytes);
+                }
+                else
+                {
+                    File.Delete(previous.PathOf("package-manifest.json"));
+                }
+                previous.ExpectPreviousPreserved(current.Controller());
+            });
+        }
+
+        private static void ChatSelection(bool occupied)
+        {
+            WithFixture(fixture =>
+            {
+                object controller = fixture.Controller();
+                Call(controller, "InitializeUserFiles");
+                string path = fixture.PathOf("data/config/Config.xml");
+                XElement config = XElement.Load(path);
+                config.Add(new XElement("LocalTestSetting", "keep"));
+                config.Save(path);
+                byte[] original = File.ReadAllBytes(path);
+                var foreign = new TcpListener(IPAddress.Loopback, fixturePort);
+                if (occupied)
+                {
+                    foreign.Start();
+                }
+                try
+                {
+                    Call(controller, "StopPreviousChatServer", fixturePort);
+                    int selected;
+                    using (var reservation = (Socket)Call(controller, "SelectChatPort", fixturePort))
+                    {
+                        object state = controllerType.GetField("state", InstanceFields).GetValue(controller);
+                        FieldInfo chat = stateType.GetField("ChatPort", InstanceFields);
+                        selected = (int)chat.GetValue(state);
+                        Assert(selected >= 1024 && selected <= 65535 && !PackageTopology.FixedPorts.Contains(selected)
+                            && selected != PackageTopology.DefaultChatPort && (occupied ? selected != fixturePort : selected == fixturePort),
+                            "The launcher selected the wrong chat port.");
+                        Assert(reservation.ExclusiveAddressUse && reservation.LocalEndPoint.Equals(new IPEndPoint(IPAddress.Loopback, selected))
+                            && !IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(endpoint => endpoint.Equals(reservation.LocalEndPoint)),
+                            "Chat needs an exclusive reservation that does not listen before the engine starts.");
+                        Assert((int)chat.GetValue(fixture.LoadState()) == selected, "Reopening the launcher lost the selected chat port.");
+                        var environment = (IDictionary<string, string>)Call(controller, "BaseEnvironment");
+                        XElement effective = XElement.Load(environment["AO_REBIRTH_CONFIG_PATH"]);
+                        config.Element("ChatPort").Value = selected.ToString();
+                        Assert(XNode.DeepEquals(config, effective) && File.ReadAllBytes(path).SequenceEqual(original),
+                            "The effective chat port does not match launcher state, or the player's local configuration changed.");
+                        var launches = new Dictionary<string, int[]>();
+                        PackageTopology.StartEngines(launches.Add, selected);
+                        Assert(launches["ChatEngine"].Single() == selected && PackageTopology.Ports("ChatEngine", 3308, selected).Single() == selected,
+                            "Startup and readiness did not use the selected chat port.");
+                        FieldInfo database = stateType.GetField("DatabasePort", InstanceFields);
+                        database.SetValue(state, selected);
+                        Call(controller, "SelectDatabasePort");
+                        Assert((int)database.GetValue(state) != selected, "Database setup selected the reserved chat port.");
+                    }
+                    Assert(!occupied || foreign.Server.IsBound && HasFixtureListener(), "Selecting a fallback interrupted the foreign listener.");
+                    var available = new TcpListener(IPAddress.Loopback, selected) { ExclusiveAddressUse = true };
+                    try { available.Start(); }
+                    finally { available.Stop(); }
+                }
+                finally { foreign.Stop(); }
             });
         }
 
@@ -206,6 +412,11 @@ internal static class Host {
             int preflight = Array.IndexOf(calls, "PrepareStartup");
             Assert(preflight >= 0 && preflight < Array.IndexOf(calls, "StartDatabase")
                 && preflight < Array.IndexOf(calls, "StartEngines"), "An actual service launch precedes owned startup preflight.");
+            int previous = Array.IndexOf(calls, "StopPreviousChatServer");
+            int select = Array.IndexOf(calls, "SelectChatPort");
+            Assert(!PackageTopology.FixedPorts.Contains(PackageTopology.DefaultChatPort)
+                && previous >= 0 && previous < preflight && preflight < select && select < Array.IndexOf(calls, "SelectDatabasePort"),
+                "Chat recovery or fallback is missing, or the fixed-port gate still rejects chat.");
             Assert(!CalledMethods(prepare).Any(name => new[] { "Launch", "NewProcess", "StartEngine", "StartEngines", "StartDatabase", "RunExecutable", "RunDotnet" }.Contains(name)), "Owned preflight launches a process.");
         }
 
@@ -248,10 +459,10 @@ internal static class Host {
             catch (TargetInvocationException error) { throw error.InnerException; }
         }
 
-        private static bool Connects()
+        private static bool HasFixtureListener()
         {
-            try { using (var client = new TcpClient()) { client.Connect(IPAddress.Loopback, fixturePort); return true; } }
-            catch (SocketException) { return false; }
+            return IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners()
+                .Any(endpoint => endpoint.Port == fixturePort && endpoint.Address.Equals(IPAddress.Loopback));
         }
 
         private static string Quote(string text) { return "\"" + text.Replace("\"", "") + "\""; }
@@ -261,24 +472,76 @@ internal static class Host {
         {
             internal readonly string Root;
             internal Process Child;
+            internal Process World;
             internal bool Retain;
             private string signal;
+            private string worldSignal;
             private readonly List<object> controllers = new List<object>();
 
             internal Fixture()
             {
-                if (Connects()) throw new InvalidOperationException("The selected isolated fixture port is occupied; no existing owner was changed.");
+                if (HasFixtureListener()) throw new InvalidOperationException("The selected isolated fixture port is occupied; no existing owner was changed.");
                 Root = Path.Combine(fixtureParent, "lifecycle-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(PathOf("runtime"));
                 Directory.CreateDirectory(PathOf("logs"));
                 Directory.CreateDirectory(PathOf("config"));
                 File.Copy(hostTemplate, PathOf("runtime/dotnet.exe"));
                 File.WriteAllText(PathOf("config/Config.xml"), "<Config><SQLType>MySql</SQLType><ChatIP>127.0.0.1</ChatIP><ZoneIP>127.0.0.1</ZoneIP><ChatPort>7012</ChatPort><ZonePort>7501</ZonePort><LoginPort>7500</LoginPort><CommPort>6996</CommPort></Config>");
-                object state = stateType.GetMethod("Load", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { Root });
-                Call(state, "Save", Root);
+                Call(LoadState(), "Save", Root);
             }
 
             internal string PathOf(string relative) { return Path.Combine(Root, relative.Replace('/', Path.DirectorySeparatorChar)); }
+
+            internal object LoadState()
+            {
+                return stateType.GetMethod("Load", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { Root });
+            }
+
+            internal void Install()
+            {
+                object state = LoadState();
+                stateType.GetField("SetupComplete", InstanceFields).SetValue(state, true);
+                stateType.GetField("OwnsDataDirectory", InstanceFields).SetValue(state, true);
+                stateType.GetField("ChatPort", InstanceFields).SetValue(state, fixturePort);
+                Call(state, "Save", Root);
+                File.Copy(controllerType.Assembly.Location, PathOf("AORebirth.exe"));
+                foreach (string dll in new[] { ChatDll, WorldDll })
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(PathOf(dll)));
+                    File.WriteAllText(PathOf(dll), "inert lifecycle fixture");
+                }
+                var files = new[] { "AORebirth.exe", "runtime/dotnet.exe", ChatDll, WorldDll }.Select(path =>
+                {
+                    using (var algorithm = SHA256.Create())
+                    using (var stream = File.OpenRead(PathOf(path)))
+                    {
+                        string sha256 = BitConverter.ToString(algorithm.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+                        return new { path, length = stream.Length, sha256 };
+                    }
+                }).ToArray();
+                File.WriteAllText(PathOf("package-manifest.json"),
+                    new JavaScriptSerializer().Serialize(new { schemaVersion = 2, architecture = "win-x64", files }));
+            }
+
+            internal void StartWorld()
+            {
+                worldSignal = PathOf("data/stop-WorldEngine-" + Guid.NewGuid().ToString("N") + ".signal");
+                string arguments = Quote(PathOf(WorldDll)) + " /autostart /headless /shutdown-file " + Quote(worldSignal);
+                object owner = Call(Controller(), "Launch", "WorldEngine", "runtime/dotnet.exe", arguments, worldSignal,
+                    new Dictionary<string, string> { ["LOCAL_FIXTURE_PORT"] = "0" });
+                World = (Process)owner.GetType().GetField("Process", InstanceFields).GetValue(owner);
+                Assert(!World.HasExited, "The inert companion host exited before the test.");
+            }
+
+            internal void ExpectPreviousPreserved(object current)
+            {
+                string path = PathOf("data/owned-processes.xml");
+                string ledger = File.Exists(path) ? File.ReadAllText(path) : null;
+                Call(current, "StopPreviousChatServer", fixturePort);
+                Assert(!Child.HasExited && HasFixtureListener() && !File.Exists(signal),
+                    "A fresh launcher interfered with a host it did not own.");
+                Assert(ledger == (File.Exists(path) ? File.ReadAllText(path) : null), "An unverified ownership file was changed.");
+            }
 
             internal object Controller()
             {
@@ -313,14 +576,14 @@ internal static class Host {
                     Child = Process.Start(start);
                 }
                 var timer = Stopwatch.StartNew();
-                while (!Connects() && !Child.HasExited && timer.ElapsedMilliseconds < 10000) Thread.Sleep(20);
-                Assert(!Child.HasExited && Connects(), "The inert owned host did not bind within its ten-second fixture timeout.");
+                while (!HasFixtureListener() && !Child.HasExited && timer.ElapsedMilliseconds < 10000) Thread.Sleep(20);
+                Assert(!Child.HasExited && HasFixtureListener(), "The inert owned host did not bind within its ten-second fixture timeout.");
             }
 
             internal void ExpectRestart(object controller)
             {
                 Prepare(controller);
-                Assert(Child.HasExited && !Connects(), "The recovered partial package host was left running.");
+                Assert(Child.HasExited && !HasFixtureListener(), "The recovered partial package host was left running.");
             }
 
             internal void ExpectForeign(object controller)
@@ -329,7 +592,7 @@ internal static class Host {
                 try { Prepare(controller); }
                 catch (InvalidOperationException error) { observed = error; }
                 Assert(observed != null && observed.Message.Contains(fixturePort.ToString()), "An unowned listener did not block before any first launch.");
-                Assert(Connects(), "An unowned listener was stopped.");
+                Assert(HasFixtureListener(), "An unowned listener was stopped.");
             }
 
             private static void Prepare(object controller)
@@ -346,22 +609,27 @@ internal static class Host {
                 catch (TargetInvocationException error) { throw error.InnerException; }
             }
 
+            private void StopChild(Process child, string shutdownFile)
+            {
+                if (child == null)
+                    return;
+                if (!child.HasExited)
+                {
+                    File.WriteAllText(shutdownFile, "stop");
+                    if (!child.WaitForExit(5000))
+                    {
+                        Assert(Path.GetFullPath(child.MainModule.FileName).Equals(PathOf("runtime/dotnet.exe"), StringComparison.OrdinalIgnoreCase), "The fixture child identity changed.");
+                        child.Kill();
+                        Assert(child.WaitForExit(5000), "The exact fixture child did not stop.");
+                    }
+                }
+                child.Dispose();
+            }
+
             public void Dispose()
             {
-                if (Child != null)
-                {
-                    if (!Child.HasExited)
-                    {
-                        File.WriteAllText(signal, "stop");
-                        if (!Child.WaitForExit(5000))
-                        {
-                            Assert(Path.GetFullPath(Child.MainModule.FileName).Equals(PathOf("runtime/dotnet.exe"), StringComparison.OrdinalIgnoreCase), "The fixture child identity changed.");
-                            Child.Kill();
-                            Assert(Child.WaitForExit(5000), "The exact fixture child did not stop.");
-                        }
-                    }
-                    Child.Dispose();
-                }
+                try { StopChild(Child, signal); }
+                finally { StopChild(World, worldSignal); }
                 foreach (object controller in controllers)
                 foreach (object item in (IEnumerable)controllerType.GetField("owned", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(controller))
                     ((Process)item.GetType().GetField("Process", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(item)).Dispose();

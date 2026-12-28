@@ -19,6 +19,7 @@ namespace AORebirth.WindowsLocalLauncher
         internal bool OwnsDataDirectory;
         internal bool SetupComplete;
         internal int DatabasePort = 3308;
+        internal int ChatPort = PackageTopology.DefaultChatPort;
 
         internal static PackageState Load(string root)
         {
@@ -33,6 +34,9 @@ namespace AORebirth.WindowsLocalLauncher
                 state.DatabasePort = (int?)value.Attribute("databasePort") ?? 3308;
                 if (state.DatabasePort < 1024 || state.DatabasePort > 65535)
                     throw new InvalidDataException("The saved local database port is invalid.");
+                state.ChatPort = (int?)value.Attribute("chatPort") ?? PackageTopology.DefaultChatPort;
+                if (state.ChatPort < 1024 || state.ChatPort > 65535 || Array.IndexOf(PackageTopology.FixedPorts, state.ChatPort) >= 0)
+                    throw new InvalidDataException("The saved local chat port is invalid.");
             }
 
             string secrets = Path.Combine(root, "data", "launcher.secrets");
@@ -124,7 +128,8 @@ namespace AORebirth.WindowsLocalLauncher
                 new XAttribute("clientFolder", ClientFolder),
                 new XAttribute("ownsDataDirectory", OwnsDataDirectory),
                 new XAttribute("setupComplete", SetupComplete),
-                new XAttribute("databasePort", DatabasePort)));
+                new XAttribute("databasePort", DatabasePort),
+                new XAttribute("chatPort", ChatPort)));
             AtomicWrite(Path.Combine(data, "launcher.xml"), Encoding.UTF8.GetBytes(document.ToString()));
         }
 

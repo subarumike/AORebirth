@@ -141,16 +141,31 @@ namespace AORebirth.WindowsLocalLauncher
                 return "Global\\AORebirthWindowsLocalLauncher-" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(canonical))).Replace("-", string.Empty).ToLowerInvariant();
         }
 
+        // Start runs on a worker while the UI thread already holds the session
+        // mutex. Only acquire the previous installation's cross-session guard.
+        internal static IDisposable TryAcquirePreviousRoot(string root)
+        {
+            return AcquireGuard(root, false);
+        }
+
         private static IDisposable TryAcquireLifecycleGuard(string root)
+        {
+            return AcquireGuard(root, true);
+        }
+
+        private static IDisposable AcquireGuard(string root, bool acquireSession)
         {
             var guard = new LifecycleGuard();
             try
             {
                 // Keep the existing session-local guard for older launchers and
                 // acquire the root-specific cross-session guard in that order.
-                guard.Local = new Mutex(false, "Local\\AORebirthWindowsLocalLauncher");
-                guard.LocalHeld = WaitForGuard(guard.Local);
-                if (!guard.LocalHeld) { guard.Dispose(); return null; }
+                if (acquireSession)
+                {
+                    guard.Local = new Mutex(false, "Local\\AORebirthWindowsLocalLauncher");
+                    guard.LocalHeld = WaitForGuard(guard.Local);
+                    if (!guard.LocalHeld) { guard.Dispose(); return null; }
+                }
                 guard.Global = new Mutex(false, GlobalLifecycleMutexName(root));
                 guard.GlobalHeld = WaitForGuard(guard.Global);
                 if (!guard.GlobalHeld) { guard.Dispose(); return null; }

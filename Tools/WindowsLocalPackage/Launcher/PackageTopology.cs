@@ -13,18 +13,19 @@ namespace AORebirth.WindowsLocalLauncher
         internal const string DailyPhp = "DailyLoginPhp";
         internal const string DailyBindAddress = "127.0.0.1";
         internal const int DailyPort = 80;
+        internal const int DefaultChatPort = 7012;
         internal const string DailyHost = "uwg.daily.icc-rk";
         private static readonly string[] Engines = { "WorldEngine", "ChatEngine", "LoginEngine", "ZoneEngine_New" };
         private static readonly string[] Shutdown = { DailyPhp, "AccountBroker", "ZoneEngine_New", "LoginEngine", "ChatEngine", "WorldEngine", "MySQL" };
 
-        internal static int[] FixedPorts { get { return new[] { DailyPort, 7012, 7500, 7501, 7510, 7600, 7601 }; } }
+        internal static int[] FixedPorts { get { return new[] { DailyPort, 7500, 7501, 7510, 7600, 7601 }; } }
 
         internal static bool IsEngine(string name) { return Engines.Contains(name, StringComparer.Ordinal); }
 
-        internal static void StartEngines(Action<string, int[]> start)
+        internal static void StartEngines(Action<string, int[]> start, int chatPort = DefaultChatPort)
         {
             foreach (string name in Engines)
-                start(name, Ports(name, 0));
+                start(name, Ports(name, 0, chatPort));
         }
 
         internal static string[] StopOrder(IEnumerable<string> names)
@@ -37,13 +38,13 @@ namespace AORebirth.WindowsLocalLauncher
             return components.OrderBy(name => Array.IndexOf(Shutdown, name)).ToArray();
         }
 
-        internal static int[] Ports(string name, int databasePort)
+        internal static int[] Ports(string name, int databasePort, int chatPort = DefaultChatPort)
         {
             switch (name)
             {
                 case "MySQL": return new[] { databasePort };
                 case "WorldEngine": return new[] { 7600, 7601 };
-                case "ChatEngine": return new[] { 7012 };
+                case "ChatEngine": return new[] { chatPort };
                 case "LoginEngine": return new[] { 7500 };
                 case "ZoneEngine_New": return new[] { 7501 };
                 case "AccountBroker": return new[] { 7510 };

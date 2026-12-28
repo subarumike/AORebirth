@@ -34,8 +34,14 @@ When updating an existing installation, keep its `data` folder and press
 passwords to this installation's owned private database while preserving its
 accounts and characters. No other SQL server is changed.
 
-Setup requires no free ports. The fixed game/service TCP ports are 80 (local
-Daily Rewards PHP), 7012 (chat), 7500 (login), 7501 (zone),
+Setup requires no free ports. Chat prefers port 7012. If a previous copy left
+a verified local server running on that port after its launcher closed, **Start
+server** shuts it down first. A different program can keep using 7012. The
+launcher automatically chooses a free local chat port and tells the game where
+to connect. You do not need to use Task Manager or edit any files.
+
+The fixed game/service TCP ports are 80 (local
+Daily Rewards PHP), 7500 (login), 7501 (zone),
 7510 (local account registration), and 7600/7601
 (WorldEngine registration/status).
 If one is occupied, Start server reports the conflict before launching services
@@ -330,7 +336,14 @@ username. This mode is enabled by the standalone launcher only for a loopback
 account service and local database. The public website retains its email rules.
 The launcher refreshes process ownership before checking ports and recovers
 verified leftover engines from this installation when reopening or restarting.
-Unrecognized listeners are preserved and continue to block startup.
+For another extraction, recovery requires a matching standalone chat host,
+protected user state, verified package files and service identities, an
+available launcher guard and no established chat connection. Unrecognized
+listeners are preserved. Only conflicts on the remaining fixed ports block
+startup. The launcher reserves chat on loopback during database setup and
+shares its selection with Chat and Zone through the existing config path.
+An alternate port uses a generated `data/config/launcher-runtime.xml`, leaving
+the original configuration intact.
 
 For a launcher/account-broker repair with unchanged engines, dependencies,
 configuration and GameData, use `build-patch.cmd` through the monitored operation.

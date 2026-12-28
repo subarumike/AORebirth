@@ -399,14 +399,16 @@ namespace AORebirth.WindowsLocalLauncher
         internal void Start()
         {
             EnsurePackage();
+            StopPreviousChatServer(PackageTopology.DefaultChatPort);
             if (PrepareStartup(PackageTopology.FixedPorts))
                 return;
 
             InitializeUserFiles();
-            SelectDatabasePort();
+            Socket chatReservation = SelectChatPort(PackageTopology.DefaultChatPort);
             startupTimer = Stopwatch.StartNew();
             try
             {
+                SelectDatabasePort();
                 StartDatabase();
                 status("Checking the owned local database and required versioned upgrades...");
                 var environment = BaseEnvironment();
@@ -429,7 +431,12 @@ namespace AORebirth.WindowsLocalLauncher
                 RunDotnet("server/ZoneEngine_New/ZoneEngine_New.dll", "--validate-database", 60000, "database-check");
                 RunDotnet("server/ZoneEngine_New/ZoneEngine_New.dll", "--validate-startup", 180000, "world-check");
                 RunDotnet("server/WorldEngine/WorldEngine.dll", "--validate-startup", 60000, "world-coordinator-check");
-                PackageTopology.StartEngines(StartEngine);
+                PackageTopology.StartEngines((name, ports) =>
+                {
+                    if (name == "ChatEngine")
+                        chatReservation.Dispose();
+                    StartEngine(name, ports);
+                }, state.ChatPort);
                 WaitForWorld(true, 60000);
                 StartDailyPhp();
                 StartBroker();
@@ -452,8 +459,154 @@ namespace AORebirth.WindowsLocalLauncher
             }
             finally
             {
+                chatReservation.Dispose();
                 startupTimer = null;
             }
+        }
+
+        private void StopPreviousChatServer(int port)
+        {
+            // A fresh extraction has no ledger for an abandoned older folder.
+            // The listener identifies a candidate only. Never stop a PID by port.
+            IDisposable guard = null;
+            PackageController previous = null;
+            try
+            {
+                try
+                {
+                    int pid;
+                    if (!ReadListenerOwners(new[] { port }).TryGetValue(port, out pid))
+                        return;
+                    using (Process listener = Process.GetProcessById(pid))
+                    using (Process current = Process.GetCurrentProcess())
+                    {
+                        if (listener.SessionId != current.SessionId || listener.HasExited)
+                            return;
+                        string host = Path.GetFullPath(listener.MainModule.FileName);
+                        const string suffix = @"\runtime\dotnet.exe";
+                        if (!host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+                            || host.StartsWith(@"\\", StringComparison.Ordinal) || host.Equals(PathOf("runtime/dotnet.exe"), StringComparison.OrdinalIgnoreCase))
+                            return;
+
+                        string folder = host.Substring(0, host.Length - suffix.Length);
+                        guard = Program.TryAcquirePreviousRoot(folder);
+                        if (guard == null)
+                            return;
+                        foreach (string path in new[] { "data/launcher.xml", "data/launcher.secrets", "data/world.secrets", "package-manifest.json" })
+                            if (!File.Exists(SafePath(folder, path)))
+                                return;
+
+                        previous = new PackageController(folder, status);
+                        if (!previous.state.SetupComplete || !previous.state.OwnsDataDirectory || previous.state.ChatPort != port
+                            || !previous.owned.Any(item => item.Name == "ChatEngine" && item.Process.Id == pid
+                                && item.StartedUtc == listener.StartTime.ToUniversalTime())
+                            || !previous.MatchesPreviousInstallation(root, current.SessionId))
+                            return;
+
+                        // Recheck the exact listener after reading the old inventory.
+                        int owner;
+                        if (!ReadListenerOwners(new[] { port }).TryGetValue(port, out owner) || owner != pid || listener.HasExited
+                            || IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections()
+                                .Any(connection => connection.LocalEndPoint.Port == port && connection.State == TcpState.Established))
+                            return;
+                    }
+                }
+                catch (Exception error) when (error is Win32Exception || error is InvalidOperationException || error is IOException
+                    || error is InvalidDataException || error is UnauthorizedAccessException || error is CryptographicException
+                    || error is ArgumentException || error is FormatException || error is System.Xml.XmlException
+                    || error is System.Security.SecurityException || error is NetworkInformationException || error is OverflowException)
+                {
+                    // A foreign, inaccessible or inconsistent installation is not ours to stop.
+                    return;
+                }
+
+                status("Stopping a previous local AORebirth server before starting this copy...");
+                previous.Stop();
+            }
+            finally
+            {
+                if (previous != null)
+                    foreach (OwnedProcess item in previous.owned)
+                        item.Process.Dispose();
+                if (guard != null)
+                    guard.Dispose();
+            }
+        }
+
+        private bool MatchesPreviousInstallation(string currentRoot, int session)
+        {
+            var required = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "AORebirth.exe" };
+            foreach (OwnedProcess item in owned)
+            {
+                VerifyOwnership(item);
+                if (item.Process.HasExited || item.Process.SessionId != session)
+                    return false;
+                required.Add(item.Executable.Substring(root.TrimEnd('\\').Length + 1).Replace('\\', '/'));
+                string[] expected;
+                if (PackageTopology.IsEngine(item.Name))
+                {
+                    string dll = "server/" + item.Name + "/" + item.Name + ".dll";
+                    required.Add(dll);
+                    expected = new[] { item.Executable, PathOf(dll), "/autostart", "/headless", "/shutdown-file", item.ShutdownFile };
+                }
+                else if (item.Name == "MySQL")
+                    expected = new[] { item.Executable, "--defaults-file=" + PathOf("data/mysql.ini"), "--no-monitor", "--console" };
+                else if (item.Name == PackageTopology.DailyPhp)
+                    expected = new[] { item.Executable, "-c", PathOf("web/daily.php.ini"), "-S", "127.0.0.1:80", "-t",
+                        PathOf("web/daily"), PathOf("web/daily-router.php") };
+                else if (item.Name == "AccountBroker")
+                    expected = new[] { item.Executable };
+                else
+                    return false;
+                if (!ReadProcessArguments(item.Process).SequenceEqual(expected, StringComparer.OrdinalIgnoreCase))
+                    return false;
+                if (item.ShutdownFile != null)
+                {
+                    string prefix = ShutdownSignalPath(item.Name, string.Empty);
+                    Guid nonce;
+                    if (!item.ShutdownFile.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                        || item.ShutdownFile.Length != prefix.Length + 32 + ".signal".Length
+                        || !Guid.TryParseExact(item.ShutdownFile.Substring(prefix.Length, 32), "N", out nonce)
+                        || File.Exists(item.ShutdownFile))
+                        return false;
+                }
+            }
+
+            string manifest = PathOf("package-manifest.json");
+            if (new FileInfo(manifest).Length > 32 * 1024 * 1024)
+                return false;
+            var serializer = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
+            var package = serializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(manifest));
+            object schema, architecture, files;
+            if (package == null || !package.TryGetValue("schemaVersion", out schema) || !Equals(schema, 2)
+                || !package.TryGetValue("architecture", out architecture) || !Equals(architecture, "win-x64")
+                || !package.TryGetValue("files", out files) || !(files is IEnumerable))
+                return false;
+
+            var matched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (object raw in (IEnumerable)files)
+            {
+                var entry = raw as Dictionary<string, object>;
+                object path, size, hash;
+                if (entry == null || !entry.TryGetValue("path", out path) || !(path is string))
+                    return false;
+                string relative = ((string)path).Replace('\\', '/');
+                if (!required.Contains(relative))
+                    continue;
+                if (!matched.Add(relative) || !entry.TryGetValue("length", out size) || !(size is int || size is long)
+                    || new FileInfo(PathOf(relative)).Length != Convert.ToInt64(size, CultureInfo.InvariantCulture)
+                    || !entry.TryGetValue("sha256", out hash) || !IsHash(hash as string))
+                    return false;
+                VerifyHash(PathOf(relative), (string)hash, relative);
+                // The old manifest alone cannot vouch for an unrelated executable.
+                // The current package has already passed its own inventory gate.
+                // The original 8d018f58 standalone predates local registration.
+                bool originalBroker = relative.Equals("tools/AccountBroker/AORebirth.AccountBroker.Service.exe", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals((string)hash, "e41cfcb8e7ab7c80042912e76b4c4bb94420c2f04bae8ece845e8868fcb9cd77", StringComparison.OrdinalIgnoreCase);
+                if (!originalBroker && !relative.Equals("AORebirth.exe", StringComparison.OrdinalIgnoreCase))
+                    VerifyHash(SafePath(currentRoot, relative), (string)hash, relative);
+            }
+            return matched.SetEquals(required);
         }
 
         private bool PrepareStartup(int[] ports)
@@ -572,7 +725,7 @@ namespace AORebirth.WindowsLocalLauncher
                 VerifyOwnership(item);
                 if (name != "AccountBroker")
                 {
-                    WaitForPorts(item, PackageTopology.Ports(name, state.DatabasePort), 2000);
+                    WaitForPorts(item, PackageTopology.Ports(name, state.DatabasePort, state.ChatPort), 2000);
                 }
             }
 
@@ -718,10 +871,62 @@ namespace AORebirth.WindowsLocalLauncher
             ValidateConfig(PackageState.ReadXml(config));
         }
 
+        private Socket SelectChatPort(int preferredPort)
+        {
+            XElement config = PackageState.ReadXml(PathOf("data/config/Config.xml"));
+            ValidateConfig(config);
+            var unavailable = new HashSet<int>(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(listener => listener.Port));
+            unavailable.UnionWith(PackageTopology.FixedPorts);
+            unavailable.Add((int?)config.Element("CommPort") ?? 6996);
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                int requested = attempt == 0 ? preferredPort : 0;
+                if (unavailable.Contains(requested))
+                    continue;
+
+                // Reserve without listening through first-run database setup. Only
+                // ChatEngine should ever be visible as the server on this port.
+                var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { ExclusiveAddressUse = true };
+                bool retained = false;
+                try
+                {
+                    try { socket.Bind(new IPEndPoint(IPAddress.Loopback, requested)); }
+                    catch (SocketException error) when (error.SocketErrorCode == SocketError.AddressAlreadyInUse
+                        || error.SocketErrorCode == SocketError.AccessDenied)
+                    {
+                        continue;
+                    }
+
+                    int selected = ((IPEndPoint)socket.LocalEndPoint).Port;
+                    if (unavailable.Contains(selected) || selected < 1024)
+                        continue;
+
+                    state.ChatPort = selected;
+                    if (selected != PackageTopology.DefaultChatPort)
+                    {
+                        config.Element("ChatPort").Value = selected.ToString(CultureInfo.InvariantCulture);
+                        PackageState.AtomicWrite(PathOf("data/config/launcher-runtime.xml"), Encoding.UTF8.GetBytes(config.ToString()));
+                        status("Using available local chat port " + selected + ". Other applications were left running.");
+                    }
+                    state.Save(root);
+                    retained = true;
+                    return socket;
+                }
+                finally
+                {
+                    if (!retained)
+                        socket.Dispose();
+                }
+            }
+
+            throw new InvalidOperationException("Windows could not assign a local chat port. Your data was preserved.");
+        }
+
         private void SelectDatabasePort()
         {
             var unavailable = new HashSet<int>(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(listener => listener.Port));
             unavailable.UnionWith(PackageTopology.FixedPorts);
+            unavailable.Add(state.ChatPort);
             for (int attempt = 0; attempt < 5; attempt++)
             {
                 int requested = attempt == 0 ? state.DatabasePort : 0;
@@ -1490,7 +1695,8 @@ namespace AORebirth.WindowsLocalLauncher
                 ["DOTNET_MULTILEVEL_LOOKUP"] = "0",
                 ["AO_REBIRTH_MYSQL_CONNECTION"] = RuntimeConnection(state.RuntimePassword),
                 ["AO_REBIRTH_EXPECTED_DATABASE"] = "cellao_codex_clean",
-                ["AO_REBIRTH_CONFIG_PATH"] = PathOf("data/config/Config.xml"),
+                ["AO_REBIRTH_CONFIG_PATH"] = PathOf(state.ChatPort == PackageTopology.DefaultChatPort
+                    ? "data/config/Config.xml" : "data/config/launcher-runtime.xml"),
                 ["AO_REBIRTH_GAMEDATA_PATH"] = PathOf("GameData"),
                 ["AO_REBIRTH_ZONE_STATE_DIR"] = PathOf("data/zone"),
                 ["AO_REBIRTH_DAILY_LOGIN_CLAIMS_ROOTS"] = PathOf("data/daily-login/claims"),
