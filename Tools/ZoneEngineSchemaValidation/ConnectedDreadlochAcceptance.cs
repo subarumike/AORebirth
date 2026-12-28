@@ -116,14 +116,14 @@ static partial class ConnectedAcceptanceSmoke
     }
 
     static void PrepareDreadlochFixture(DisposableSchemaDatabase fixture, MySqlConnection connection, string password,
-        bool logLocality = false)
+        bool logLocality = false, bool multiplayer = false)
     {
         var config = XDocument.Load(fixture.ConfigPath);
         config.Root!.SetElementValue("LoginPort", fixture.LoginPort);
         if (logLocality)
             config.Root.SetElementValue("DebugInfoDetail", "Engine,Error,Locality");
         config.Save(fixture.ConfigPath);
-        fixture.ConfigureOwnedWorld();
+        fixture.ConfigureOwnedWorld(multiplayer);
 
         EnsureChestFixtureTable(connection, "login", wholeFile: true);
         EnsureChestFixtureTable(connection, "charactersperks", wholeFile: true);

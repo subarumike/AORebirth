@@ -39,6 +39,12 @@ internal sealed class WorldKillXpPlan(
     internal WorldKillXpProjection Projection { get; } = projection;
     internal int LevelAfter { get; } = levelAfter;
     internal int XpModifierAfter { get; } = xpModifierAfter;
+
+    internal void RequirePersistedArmor()
+    {
+        if (Armor.Any(change => !change.Current.IsPersisted))
+            throw new InvalidOperationException("A durable level award requires the character's worn armor to be persisted.");
+    }
 }
 
 internal sealed record WorldKillXpProjection(
@@ -278,8 +284,6 @@ public partial class Player
             }
         CopyProjectedValues();
         var armor = ResolveArmorChanges(initialArmor, projectedArmor);
-        if (!preview && armor.Any(change => !change.Current.IsPersisted))
-            throw new InvalidOperationException("A durable level award requires the character's worn armor to be persisted.");
 
         PersistedResearchData[]? research = researchUpdates.Count == 0 ? null : remainingResearch!.OrderBy(pair => pair.Key)
             .Select(pair => new PersistedResearchData { ResearchId = pair.Key, RemainingXp = pair.Value }).ToArray();
@@ -301,8 +305,14 @@ public partial class Player
 
         var projection = new WorldKillXpProjection(projectedValues, research ?? previous?.Projection.Research,
             perks ?? previous?.Projection.TrainedPerks, projectedArmor);
-        return new WorldKillXpPlan(Identity, values, mutation, messages, feedback, researchUpdates, armor, projection,
+        var plan = new WorldKillXpPlan(Identity, values, mutation, messages, feedback, researchUpdates, armor, projection,
             Math.Max(1, Read(CharacterStat.Level)), Read(CharacterStat.XPModifier));
+        // A kill with frozen inputs or a direct armor kill first records the exact entitlement.
+        // Check persistence at individual delivery so one piece cannot abort the team's planning.
+        // Other callers (including composite quest transactions) still validate before handoff.
+        if (!preview && inputs == null && rewardsOverride is not [{ Source: XpSource.Kill }])
+            plan.RequirePersistedArmor();
+        return plan;
 
         int Read(CharacterStat stat, StatDetail detail = StatDetail.Full)
         {

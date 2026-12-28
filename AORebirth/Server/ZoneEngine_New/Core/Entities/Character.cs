@@ -721,7 +721,11 @@ namespace ZoneEngine_New.Core.Entities
             {
                 // A character checkpoint cannot save item qualities. Keep the original projection
                 // durable until XP, research, perks and all worn pieces commit together.
-                Playfield.GetRequiredService<Characters.WorldKillXpDelivery>().CommitArmorProgression(player, plan);
+                // The playfield owns a manager reference, not the root service collection.
+                // Use the same delivery owner as queued team kills and reconnects.
+                var armorDelivery = Playfield.GetRequiredService<PlayfieldManager>().WorldKillXp
+                    ?? throw new InvalidOperationException("Leveling armor requires durable progression delivery.");
+                armorDelivery.CommitArmorProgression(player, plan);
                 return;
             }
             if (plan.Mutation.Research != null && Playfield.GetService<PlayfieldManager>()?.WorldKillXp is { } delivery)

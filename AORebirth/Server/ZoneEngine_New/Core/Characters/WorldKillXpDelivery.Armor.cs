@@ -33,6 +33,8 @@ public sealed partial class WorldKillXpDelivery
             try
             {
                 head = Retry(() => dao.EnqueueArmorProgression(operation, id, plan.Mutation, ownsCharacter));
+                stage = "ARMOR";
+                plan.RequirePersistedArmor();
                 stage = "COMMIT";
                 if (!Retry(() => snapshots.CommitWorldKillXp(player, head, plan.Mutation, dao.TryApplyWorldKillXp, ownsCharacter)))
                     throw new InvalidOperationException("The armor reward head or character owner changed.");

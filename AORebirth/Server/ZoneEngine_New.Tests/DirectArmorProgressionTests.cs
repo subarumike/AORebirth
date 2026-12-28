@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using AORebirth.Enums;
@@ -111,6 +112,86 @@ public sealed class DirectArmorProgressionTests
         Assert.AreEqual(1, player.Inventory.Armor.Content[24].Quality);
         Assert.AreEqual(0, fixture.Queue.Pending.Count);
         Assert.AreEqual(0, fixture.Queue.Reads);
+    }
+
+    [TestMethod]
+    [DataRow(false, false, false)]
+    [DataRow(true, false, false)]
+    [DataRow(false, true, false)]
+    [DataRow(false, false, true)]
+    public void OrdinaryTeamKillContinuesPastArmorLevelUp(bool staleQuality, bool lostResponse, bool unpersisted)
+    {
+        using var fixture = new Fixture();
+        var wearer = fixture.Equip(3);
+        var first = fixture.World.CreatePlayer(18);
+        var last = fixture.World.CreatePlayer(19);
+        fixture.World.Attach(first);
+        fixture.World.Attach(last);
+        var queue = fixture.Queue;
+        if (unpersisted)
+            wearer.Inventory.Armor.Content[25].IsPersisted = false;
+        if (staleQuality)
+            queue.Qualities[1025] = 3;
+        queue.LoseEnqueueAcknowledgement = lostResponse;
+        var kill = new Character.KillXpAttribution(1, [new(1000, [first, wearer, last])], [], [], null,
+            fixture.World.Data, fixture.World.Gameplay, fixture.World.Gameplay.Xp, shadowlands: false, freezeProgression: false);
+
+        kill.AwardOrdinary();
+
+        Assert.AreEqual(100, first.Stats.GetOrZero(CharacterStat.XP));
+        Assert.AreEqual(100, last.Stats.GetOrZero(CharacterStat.XP));
+        bool failed = staleQuality || lostResponse || unpersisted;
+        if (unpersisted)
+            Assert.AreEqual(0, queue.Attempts);
+        Assert.AreEqual(failed, wearer.IsPersistenceQuarantined);
+        Assert.AreEqual(failed ? 950 : 1050, wearer.Stats.GetOrZero(CharacterStat.XP));
+        Assert.AreEqual(failed ? 1 : 0, queue.Pending.Count);
+        Assert.AreEqual(failed ? 0 : 1, queue.Applied.Count);
+        if (failed)
+        {
+            var head = queue.Pending.Single();
+            Assert.AreEqual(wearer.Identity.Instance, head.CharacterId);
+            Assert.AreNotEqual(Guid.Empty, head.OperationId);
+            Assert.AreEqual(3, head.Progression!.Qualities.Count);
+
+            // Another kill while the quarantined owner is offline must not consume or replace the head.
+            var next = new Character.KillXpAttribution(1, [new(1000, [first, last])], [], [], null,
+                fixture.World.Data, fixture.World.Gameplay, fixture.World.Gameplay.Xp, shadowlands: false, freezeProgression: false);
+            next.AwardOrdinary();
+            Assert.AreEqual(200, first.Stats.GetOrZero(CharacterStat.XP));
+            Assert.AreEqual(200, last.Stats.GetOrZero(CharacterStat.XP));
+            Assert.AreEqual(head.OperationId, queue.Pending.Single().OperationId);
+            Assert.AreEqual(0, queue.Applied.Count);
+        }
+    }
+
+    [TestMethod]
+    public void FrozenKillKeepsAllThreeProjectionsButUnpersistedPieceCannotCommit()
+    {
+        using var fixture = new Fixture();
+        var wearer = fixture.Equip(2);
+        var first = fixture.World.CreatePlayer(18);
+        var last = fixture.World.CreatePlayer(19);
+        wearer.Inventory.Armor.Content[25].IsPersisted = false;
+        var kill = new Character.KillXpAttribution(1, [new(1000, [first, wearer, last])], [], [], null,
+            fixture.World.Data, fixture.World.Gameplay, fixture.World.Gameplay.Xp, shadowlands: false, freezeProgression: true);
+        var batch = new WorldKillXpBatch(kill, new Dictionary<Player, WorldKillXpBatch>(),
+            new Dictionary<Player, WorldKillXpPlan>());
+        batch.Refresh();
+        Guid operation = batch.Operation;
+        batch.Refresh();
+        Assert.AreEqual(operation, batch.Operation);
+        CollectionAssert.AreEquivalent(new[] { 17, 18, 19 }, batch.Awards.Select(a => a.CharacterId).ToArray());
+        var armorPlan = batch.AwardPlan(wearer)!;
+        Assert.AreEqual(2, armorPlan.Mutation.Qualities.Count);
+        Assert.ThrowsExactly<InvalidOperationException>(() => armorPlan.RequirePersistedArmor());
+        foreach (var peer in new[] { first, last })
+        {
+            var plan = batch.AwardPlan(peer)!;
+            plan.RequirePersistedArmor();
+            Assert.AreEqual(100, plan.Stats[CharacterStat.XP]);
+        }
+        Assert.AreEqual(950, wearer.Stats.GetOrZero(CharacterStat.XP));
     }
 
     sealed class Fixture : IDisposable
