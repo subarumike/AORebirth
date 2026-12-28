@@ -49,7 +49,13 @@ namespace ZoneEngine_New.Core.Missions
             if (!MissionLevelRuntime.TryDecodeDifficultySlider(message.LevelSlider, out _)
                 || !MissionRollSliders.TryCreate(message, out _, out _, _content.Policy))
             { Feedback(session, player, "The mission terminal rejected unsupported slider settings. No credits were deducted."); return; }
-            if (!GeneratedMissionWire.TryReadRequestMode(message, out var mode))
+            // A faction terminal may also be placed outside its home city.
+            // Check the item's own side and level requirements for these selectors.
+            if (message.Unknown5 is >= 3 and <= 6 && !terminal.Template.MeetsActionRequirements(
+                    stat => player.Stats.Get(stat), AORebirth.Enums.ActionType.ToUse, terminal.UseResolver(player)))
+            { Feedback(session, player, "You cannot use this mission terminal. No credits were deducted."); return; }
+            if (!GeneratedMissionWire.TryNormalizeTerminalRequest(message,
+                    terminal.Stats.GetOrZero(CharacterStat.OriginatorType), out var mode))
             { Feedback(session, player, "The mission terminal rejected an unsupported mission mode. No credits were deducted."); return; }
             int teamMemberCount = 0;
             if (mode == GeneratedMissionMode.Team)
