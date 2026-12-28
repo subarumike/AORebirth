@@ -1434,7 +1434,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             Pets.PetService pets = _playfield.GetRequiredService<Pets.PetService>();
             pets.RemoveClientPetEntries(player);
-            if (SendSamePlayfieldArrival(player, landing))
+            if (SendSamePlayfieldArrival(player, landing, awaitClientReady: true))
             {
                 player.SendDeathRespawnAction();
                 // Re-read current ownership: a released or expired charm must not be announced again.
@@ -1453,7 +1453,7 @@ namespace ZoneEngine_New.Core.Playfield
             if (player.Session == null || player.IsDead)
                 return;
 
-            SendSamePlayfieldArrival(player, player.Position);
+            SendSamePlayfieldArrival(player, player.Position, awaitClientReady: false);
         }
 
         /// <summary>
@@ -1461,10 +1461,11 @@ namespace ZoneEngine_New.Core.Playfield
         /// every dynel on the teleport, so the player's visible set is cleared first and activation resends
         /// all of it, including cells the player could already see.
         /// </summary>
-        bool SendSamePlayfieldArrival(Player player, Vector3 landing)
+        bool SendSamePlayfieldArrival(Player player, Vector3 landing, bool awaitClientReady)
         {
             IZoneSession? session = player.Session;
-            if (session == null)
+            if (session == null || (awaitClientReady && (session.State != SessionState.InPlay
+                || !ReferenceEquals(session.Player, player) || !ReferenceEquals(player.Playfield, _playfield))))
                 return false;
 
             PlayfieldLocality locality = _playfield.GetRequiredService<PlayfieldLocality>();
@@ -1513,6 +1514,10 @@ namespace ZoneEngine_New.Core.Playfield
             FullCharacterMessage full = player.BuildFullCharacterMessage();
             player.Inventory.ResetClientWeaponBindings(full.InventorySlots);
             session.Send(full);
+            // Reclaim reloads the character on the same connection. The previous life's
+            // CharInPlay must not suppress the new acknowledgment or allow stale movement.
+            if (awaitClientReady)
+                player.MarkServerInPlay(DateTime.UtcNow);
             player.SendPerkActions();
 
             SendGameTime(session, player);
@@ -1520,7 +1525,7 @@ namespace ZoneEngine_New.Core.Playfield
             player.FlushDirtyStats();
 
             TryEnsureMissionChests();
-            locality.ActivatePlayerVisibility(player);
+            locality.ActivatePlayerVisibility(player, awaitClientReady);
             // The teleport reloads the playfield on the client, which clears its quest journal.
             TryRestoreJournal(player);
             return true;
