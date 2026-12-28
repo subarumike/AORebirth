@@ -16,7 +16,7 @@
   "NcuExemptServiceNanos": [157490],
   "UseBindings": [
     {
-      "TemplateIds": [274213, 285004, 289240, 289572, 294035, 294036, 303442],
+      "TemplateIds": [156695, 156696, 274213, 285004, 289240, 289572, 294035, 294036, 303442],
       "Policy": "InventoryBundle"
     },
     {

@@ -215,10 +215,12 @@ namespace ZoneEngine_New.Core.Inventory
                 return DeepCopy(high, quality);
 
             float factor = (quality - low.Quality) / (float)(high.Quality - low.Quality);
+            bool bundle = low.UsePolicy == ItemUsePolicy.InventoryBundle && high.UsePolicy == low.UsePolicy;
 
             return new ItemTemplate
             {
                 Id = low.Id,
+                UsePolicy = bundle ? low.UsePolicy : ItemUsePolicy.Default,
                 IsNanoProgram = low.IsNanoProgram,
                 Name = low.Name,
                 Quality = quality,
@@ -229,7 +231,7 @@ namespace ZoneEngine_New.Core.Inventory
                 Stats = LerpIntMap(low.Stats, high.Stats, factor),
                 Attack = LerpIntMap(low.Attack, high.Attack, factor),
                 Defend = LerpIntMap(low.Defend, high.Defend, factor),
-                SpellList = LerpSpellList(low.SpellList, high.SpellList, factor),
+                SpellList = LerpSpellList(low.SpellList, high.SpellList, factor, bundle),
                 Actions = LerpActions(low.Actions, high.Actions, factor),
                 ActionSkills = low.ActionSkills,
                 Relations = new List<int>(low.Relations),
@@ -300,7 +302,7 @@ namespace ZoneEngine_New.Core.Inventory
         private static Dictionary<AORebirth.Enums.EventType, List<ItemSpell>> LerpSpellList(
             Dictionary<AORebirth.Enums.EventType, List<ItemSpell>> low,
             Dictionary<AORebirth.Enums.EventType, List<ItemSpell>> high,
-            float factor)
+            float factor, bool bundle)
         {
             var result = new Dictionary<AORebirth.Enums.EventType, List<ItemSpell>>();
             foreach (KeyValuePair<AORebirth.Enums.EventType, List<ItemSpell>> pair in low)
@@ -317,7 +319,18 @@ namespace ZoneEngine_New.Core.Inventory
                 int count = Math.Min(pair.Value.Count, highSpells.Count);
                 var lerped = new List<ItemSpell>(count);
                 for (int i = 0; i < count; i++)
-                    lerped.Add(LerpSpell(pair.Value[i], highSpells[i], factor));
+                {
+                    var start = pair.Value[i];
+                    var end = highSpells[i];
+                    // Bundle endpoints can list the same grants in opposite order. Interpolate
+                    // quantities for the same output, never between different reward hashes.
+                    if (bundle && pair.Key == AORebirth.Enums.EventType.OnUse
+                        && start.Is(FunctionType.SpawnItem) && start.TryReadString(0, out string hash)
+                        && (!end.TryReadString(0, out string other) || other != hash))
+                        end = highSpells.Find(row => row.Is(FunctionType.SpawnItem)
+                            && row.TryReadString(0, out string candidate) && candidate == hash) ?? start;
+                    lerped.Add(LerpSpell(start, end, factor));
+                }
                 result[pair.Key] = lerped;
             }
 

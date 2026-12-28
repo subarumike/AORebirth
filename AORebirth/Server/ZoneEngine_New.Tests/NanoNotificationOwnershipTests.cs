@@ -194,6 +194,49 @@ public sealed class NanoNotificationOwnershipTests
     }
 
     [TestMethod]
+    [DataRow(212161, 210899, 210898)]
+    [DataRow(211043, 211038, 211037)]
+    [DataRow(210611, 210605, 0)]
+    [DataRow(235279, 235058, 0)]
+    public void PeriodicTeamEffectTargetsTheMemberOnConsecutivePulses(int holder, int child, int marker)
+    {
+        var teams = new TeamService(dispatchOnOwner: (_, work) => work());
+        using var world = World(teams);
+        var caster = world.First;
+        var mate = world.Second;
+        foreach (var player in new[] { caster, mate })
+        {
+            Prepare(player);
+            teams.AttachPlayer(player);
+            world.Locality.ActivatePlayerVisibility(player);
+        }
+        Assert.IsTrue(teams.TryHandle(caster, new CharacterActionMessage
+        {
+            Identity = caster.Identity, Action = CharacterActionType.TeamRequestInvite, Target = mate.Identity
+        }));
+        Assert.IsTrue(teams.TryHandle(mate, new CharacterActionMessage
+        {
+            Identity = mate.Identity, Action = CharacterActionType.TeamRequestReply, Target = caster.Identity, Parameter2 = 1
+        }));
+        Assert.IsTrue(teams.AreTeammates(caster, mate));
+        var pulse = RequirementMaskTests.Catalog.Require(holder).SpellList.Values.SelectMany(rows => rows)
+            .Single(row => row.Is(FunctionType.TeamCastNano) && row.TickInterval > 0
+                && row.TryReadInt(0, out int id) && id == child);
+        var now = DateTime.UtcNow;
+        for (int i = 0; i < 2; i++)
+        {
+            world.SecondSession.Sent.Clear();
+            Assert.IsTrue(NanoCastFunctions.TryExecute(caster, caster, pulse, items, new StubInventoryRepository(), now));
+            var packets = world.SecondSession.Sent.OfType<CastNanoSpellMessage>()
+                .Where(m => m.Target == mate.Identity && m.Caster == caster.Identity).ToArray();
+            Assert.AreEqual(1, packets.Count(m => m.NanoId == child));
+            if (marker != 0)
+                Assert.AreEqual(1, packets.Count(m => m.NanoId == marker));
+            now = now.AddMilliseconds(pulse.TickInterval * 10);
+        }
+    }
+
+    [TestMethod]
     public void FreakShieldTeamRecipientsCanOpenLootAndCastAgain()
     {
         const int creativeMind = 1110, action = 251899, shield = 251897, marker = 251898, firstAidExpertise = 26441;

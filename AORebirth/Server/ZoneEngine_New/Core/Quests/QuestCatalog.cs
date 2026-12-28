@@ -194,6 +194,9 @@ namespace ZoneEngine_New.Core.Quests
                     || template.RetireItemOnExpiry is { } retired && (!template.Once || !template.IsNoDelete
                         || template.ExpiresAfterSeconds is not > 0 || !SingleItem(retired)))
                     throw new InvalidDataException("Invalid timed mission item retirement: " + template.Hash);
+                if (template.RecoverNextStep && (template.Once || template.NextStep is not { } successor
+                    || successor == template.Hash || !templates.ContainsKey(successor)))
+                    throw new InvalidDataException("Invalid recoverable quest successor: " + template.Hash);
                 if (template.PreviousStep is { } previous && (!template.Once
                     || !templates.TryGetValue(previous, out var parent) || !parent.Once || parent.NextStep != template.Hash)
                     || template.Once && template.NextStep is { } next

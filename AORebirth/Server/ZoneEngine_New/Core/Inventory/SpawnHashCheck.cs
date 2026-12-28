@@ -46,6 +46,11 @@ namespace ZoneEngine_New.Core.Inventory
 
                     candidate = candidate.Trim();
                     bool resolves = itemHash ? gameData.CanResolveItemHash(candidate) : gameData.CanResolveMobHash(candidate);
+                    // Only inventory bundles can draw from equipment pools. They remain
+                    // unavailable as ordinary item categories to shops and other programs.
+                    if (!resolves && template.UsePolicy == ItemUsePolicy.InventoryBundle
+                        && spell.Is(FunctionType.SpawnItem) && gameData.GetEquipmentLootMembers(candidate) is { Count: > 0 })
+                        continue;
                     if (!resolves)
                     {
                         hash = candidate;

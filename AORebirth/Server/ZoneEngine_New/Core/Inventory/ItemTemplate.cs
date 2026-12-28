@@ -843,7 +843,17 @@ namespace ZoneEngine_New.Core.Inventory
                     || !ItemUseFunctions.TryReadInventoryExchangeReward(grant, out string hash, out int quality, lifetime))
                     return false;
                 int before = rewards.Count;
-                minter.MintHighestUpToSpawns(hash, quality, ItemSource.Other, rewards);
+                if (minter.GetEquipmentLootMembers(hash) is { } pool)
+                {
+                    // The grant supplies the pool center. Preserve family quality and weight
+                    // rules and reject the whole exchange when no family is eligible.
+                    if (!minter.TryRollEquipmentLoot(pool, quality, quality, Random.Shared,
+                            out int low, out int high, out int rolled))
+                        return false;
+                    rewards.Add(minter.CreateWithNewInstance(low, high, rolled, ItemSource.Other));
+                }
+                else
+                    minter.MintHighestUpToSpawns(hash, quality, ItemSource.Other, rewards);
                 if (rewards.Count != before + 1)
                     return false;
             }
