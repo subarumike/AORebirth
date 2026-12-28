@@ -213,7 +213,7 @@ public sealed class ShadowlandsVendorAmmoTests
             var minter = new HashItemMinter(_data, Templates, Items);
             _trades = new TradeService(logger, _data, Templates, minter, this, _fixture.Flush, this);
             _world = _fixture.World(resource, Templates, Items, authoredData: _data,
-                configure: services => services.AddSingleton(_trades).AddSingleton<IInventoryRepository>(new StubInventoryRepository())
+                configure: services => services.AddSingleton(_trades).AddSingleton(minter).AddSingleton<ItemUseService>().AddSingleton<IInventoryRepository>(new StubInventoryRepository())
                     .AddSingleton<IItemTemplateCatalog>(Templates).AddSingleton<IItemBuilder>(Items).AddSingleton(_fixture.Flush));
             Player = _fixture.Player(_world, 101);
             Player.EnterOnline(_session);
