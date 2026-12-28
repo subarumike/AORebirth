@@ -153,6 +153,15 @@ public sealed class DirectArmorProgressionTests
             Assert.AreEqual(wearer.Identity.Instance, head.CharacterId);
             Assert.AreNotEqual(Guid.Empty, head.OperationId);
             Assert.AreEqual(3, head.Progression!.Qualities.Count);
+
+            // Another kill while the quarantined owner is offline must not consume or replace the head.
+            var next = new Character.KillXpAttribution(1, [new(1000, [first, last])], [], [], null,
+                fixture.World.Data, fixture.World.Gameplay, fixture.World.Gameplay.Xp, shadowlands: false, freezeProgression: false);
+            next.AwardOrdinary();
+            Assert.AreEqual(200, first.Stats.GetOrZero(CharacterStat.XP));
+            Assert.AreEqual(200, last.Stats.GetOrZero(CharacterStat.XP));
+            Assert.AreEqual(head.OperationId, queue.Pending.Single().OperationId);
+            Assert.AreEqual(0, queue.Applied.Count);
         }
     }
 

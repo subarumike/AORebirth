@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using AORebirth.Core.GameData;
 using AORebirth.Database.Domain.Characters;
+using AORebirth.Interfaces.Persistence.Characters;
 using MySqlConnector;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
@@ -18,7 +19,7 @@ static partial class ConnectedAcceptanceSmoke
         Require(connection.Database == DisposableSchemaDatabase.DatabaseName, "team-armor-disposable-only");
         string root = GameDataPaths.ResolveRuntimeRoot();
         string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
-        PrepareDreadlochFixture(fixture, connection, password);
+        PrepareDreadlochFixture(fixture, connection, password, multiplayer: true);
         const int third = 9938;
         const string thirdAccount = "ThirdArmor";
         SeedBackpackPlayers(connection, password, (third, thirdAccount));
@@ -41,7 +42,7 @@ static partial class ConnectedAcceptanceSmoke
                 [CharacterStat.PersonalResearchGoal] = 0, [CharacterStat.PersonalResearchLevel] = 0,
                 [CharacterStat.Intelligence] = 100, [CharacterStat.Psychic] = 100,
                 [CharacterStat.ClanRedeemed] = 0, [CharacterStat.DeathXpPool] = 0
-            });
+            }.Select(p => new CharacterStatData { StatId = (int)p.Key, StatValue = p.Value }).ToArray());
         }
         int gloves = inventory.LeaseInstanceIdBlock(2);
         const int hands = 16 + (int)AORebirth.Enums.ArmorSlots.Hands;
@@ -52,6 +53,7 @@ static partial class ConnectedAcceptanceSmoke
         using var login = new ConnectedEngineProcess(loginBinary, true, fixture, root);
         using (var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, root))
         {
+            Console.WriteLine($"TEAM_ARMOR_LOGIN STALE={stale}");
             using (var original = EnterChest(fixture, password, out _))
                 ChestLogout(original, connection);
             using var reconnect = EnterChest(fixture, password, out var ticket);
@@ -77,19 +79,29 @@ static partial class ConnectedAcceptanceSmoke
             Command(away, ".tp 100 0 100 4582");
             away.Wait<N3TeleportMessage>();
             away.Wait<ZoneRedirectionMessage>();
-            using var lead = EnterChestTicket(fixture, ticket);
-            using var peer = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner);
-            using var last = EnterChest(fixture, password, out _, thirdAccount, third);
+            using var lead = EnterChestTicket(ticket, fixture.ZonePort, observeCorpsePrefixes: true);
+            using var peer = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner, observeCorpsePrefixes: true);
+            using var last = EnterChest(fixture, password, out _, thirdAccount, third, observeCorpsePrefixes: true);
+            // The local CharInPlay reply precedes the presence card used for World team invitations.
+            WaitForTeamWorldStatus(fixture, state => ids.All(id => state.GetProperty("leases").EnumerateArray()
+                .Any(lease => lease.GetProperty("character").GetInt32() == id
+                    && lease.GetProperty("name").GetString() == $"BackpackFixture{id}"
+                    && lease.GetProperty("state").GetString() == "InPlay"
+                    && !lease.GetProperty("linkDead").GetBoolean()
+                    && lease.GetProperty("playfield").GetInt32() == 4582))
+                ? "ready" : null, "team-armor-world-presence");
             FormWorldKillXpTeam(lead, peer);
             FormWorldKillXpTeam(lead, last, Owner, third);
             CheckArmor(1);
             if (stale)
                 ChangeFixtureQuality(1, 3);
+            Console.WriteLine("TEAM_ARMOR_REEQUIP_AND_ZONE=PASS");
             Kill(lead);
             if (!stale)
                 Observe(lead, Owner, 1545);
             Observe(peer, ChestPeerOwner, 145);
             Observe(last, third, 145);
+            Console.WriteLine("TEAM_ARMOR_PEER_XP_WIRE=PASS");
             ChestLogout(last, connection, third);
             ChestLogout(peer, connection, ChestPeerOwner);
             if (!stale)
@@ -149,9 +161,24 @@ static partial class ConnectedAcceptanceSmoke
                     m.Identity == mob.Identity && m.Action == CharacterActionType.Death);
         }
 
-        static void Observe(ConnectedWireClient wire, int owner, int xp)
-            => ReadWorldKillXpMessage(wire, (StatMessage m) => m.Identity == ChestCharacter(owner)
-                && m.Stats.Any(s => s.Value1 == CharacterStat.XP && s.Value2 == xp));
+        void Observe(ConnectedWireClient wire, int owner, int xp)
+        {
+            try
+            {
+                ReadWorldKillXpMessage(wire, (StatMessage m) => m.Identity == ChestCharacter(owner)
+                    && m.Stats.Any(s => s.Value1 == CharacterStat.XP && s.Value2 == xp));
+            }
+            catch (FixtureFailure)
+            {
+                foreach (int id in ids)
+                {
+                    var value = FixtureSql.Scalar(connection,
+                        $"SELECT StatValue FROM stats WHERE Type=50000 AND Instance={id} AND StatId={(int)CharacterStat.XP}");
+                    Console.WriteLine($"TEAM_ARMOR_OBSERVE char={id} xp={value} pending={dao.LoadPendingWorldKillXp(id).Count}");
+                }
+                throw;
+            }
+        }
 
         void Seed(int instance, int low, int slot)
         {
