@@ -852,6 +852,48 @@ public sealed partial class AretePhaseThreeTests
     }
 
     [TestMethod]
+    public void ShippingManifestTerminalPublishesOncePerVisitAndOffersOnlyEligibleDialogue()
+    {
+        using var journey = new Journey(new Storage(), new RkDynaPrivateLootIntegrationTests.CountingIds());
+        lock (journey.Zone.Tick)
+        {
+            var placement = journey.Zone.Points.Single(point => point.HashText == "SPMF");
+            Assert.IsTrue(journey.Zone.Due(placement, DateTime.UtcNow));
+            var terminal = (NpcCharacter)journey.Actor("SPMF");
+            Assert.AreEqual(279184, terminal.Stats.GetOrZero(CharacterStat.MonsterData));
+            Assert.AreEqual(3551.007, terminal.Position.x, .1);
+            Assert.AreEqual(832.8596, terminal.Position.z, .1);
+            var locality = journey.Zone.Service<PlayfieldLocality>();
+            Player player = journey.Player;
+            for (int visit = 0; visit < 3; visit++)
+            {
+                locality.UnregisterDynel(player);
+                if (visit == 2)
+                {
+                    player.Session!.UnbindPlayer();
+                    player.EnterOnline(new RecordingZoneSession { State = SessionState.InPlay });
+                }
+                player.Position = terminal.Position;
+                var session = (RecordingZoneSession)player.Session!;
+                session.Sent.Clear();
+                locality.RegisterDynel(player);
+                locality.ActivatePlayerVisibility(player);
+                locality.ActivatePlayerVisibility(player);
+                Assert.IsTrue(locality.IsVisibleTo(terminal, player));
+                var appearance = session.Sent.OfType<SimpleCharFullUpdateMessage>()
+                    .Single(packet => packet.Identity == terminal.Identity);
+                Assert.AreEqual("Shipping Manifest Terminal", appearance.Name);
+                Assert.IsTrue(session.Sent.OfType<StatMessage>().Any(packet =>
+                    packet.Identity == terminal.Identity && packet.Stats.Any(pair =>
+                        pair.Value1 == CharacterStat.HasKnubotData && pair.Value2 == 1)));
+                journey.Open("SPMF");
+                Assert.IsTrue(journey.Spoken("Manifest access is restricted"));
+                journey.Close();
+            }
+        }
+    }
+
+    [TestMethod]
     public void DockerPowerSupplyCanBeLootedAndUsedForTheStarterUpgrade()
     {
         const int powerSupply = 248307;
