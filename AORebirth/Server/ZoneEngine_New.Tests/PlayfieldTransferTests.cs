@@ -1280,6 +1280,14 @@ public sealed class PlayfieldTransferTests
         internal void ExpireZoneGrace(Playfield world, Player player) => Owner(world, () =>
             ((Dictionary<int, double>)Get(world.WorldAccess.Instance!, "_zoneGraceUntil")).Remove(player.Identity.Instance));
 
+        internal async System.Threading.Tasks.Task DrainGameplayAsync(Playfield world, IMessageRouter router)
+        {
+            var queue = (PlayfieldInboundQueue)Get(world, "_inbound");
+            using var deadline = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!queue.HasPendingItems)
+                await System.Threading.Tasks.Task.Delay(1, deadline.Token);
+            Owner(world, () => queue.Drain(router, world.GetRequiredService<SpawnService>(), world));
+        }
         internal void Drain(Playfield world) => Owner(world, () => ((PlayfieldInboundQueue)Get(world, "_inbound"))
             .Drain(null!, world.GetRequiredService<SpawnService>(), world));
         internal byte[][] Packets(ZoneSession session)

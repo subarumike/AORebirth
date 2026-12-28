@@ -32,6 +32,123 @@ public sealed class MultiplayerTransferVisibilityTests
     private const uint Removal = 0x36510078;
 
     [TestMethod]
+    [DataRow(6553)]
+    [DataRow(800)]
+    public async Task SamePlayfieldDeathAcknowledgesOneFreshReadyOnTheWire(int playfield)
+    {
+        using var fixture = new PlayfieldTransferTests.Fixture();
+        var world = fixture.World(playfield);
+        var locality = world.GetRequiredService<PlayfieldLocality>();
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        await using var owner = await DoorNetworkIntegrationTests.WirePeer.ConnectAsync(listener, CreatePlayer(fixture, world, 1));
+        await using var observer = await DoorNetworkIntegrationTests.WirePeer.ConnectAsync(listener, CreatePlayer(fixture, world, 2));
+        var player = owner.Player;
+        var router = new MessageRouter([new CharInPlayMessageHandler()], owner.Log);
+        foreach (var peer in new[] { owner, observer })
+        {
+            peer.Player.MarkServerInPlay(DateTime.UtcNow);
+            locality.ActivatePlayerVisibility(peer.Player, awaitClientReady: true);
+            await Ready(peer, peer.Player.Identity);
+        }
+        Assert.AreEqual(1, Count(await ReadFrames(owner), player, Activation));
+        await ReadFrames(observer);
+        Assert.IsTrue(player.ClientInPlay);
+        fixture.Owner(world, () =>
+        {
+            player.StoreSavePoint();
+            player.OnDeath();
+            player.RequestRespawn();
+            Assert.IsTrue(player.IsDead);
+            player.Tick(4);
+            Assert.IsTrue(player.IsDead);
+        });
+        Assert.AreEqual(1, Count(await ReadFrames(observer), player, Removal));
+        fixture.Owner(world, () => player.Tick(0));
+        Assert.IsFalse(player.IsDead);
+        Assert.IsFalse(player.IsRespawnPending);
+        var arrival = await ReadFrames(owner);
+        int teleport = Array.FindIndex(arrival, frame => Key(frame) == (uint)N3MessageType.N3Teleport);
+        int full = Array.FindIndex(arrival, frame => Key(frame) == (uint)N3MessageType.FullCharacter);
+        Assert.IsTrue(teleport >= 0 && full > teleport);
+        bool acceptedBeforeReady = player.AcceptsClientMoves(player.InPlaySinceUtc);
+        await Ready(owner, observer.Player.Identity);
+        Assert.AreEqual(0, Count(await ReadFrames(owner), player, Activation));
+        await Ready(owner, player.Identity);
+        Assert.AreEqual(1, Count(await ReadFrames(owner), player, Activation), "Missing post-reclaim CharInPlay acknowledgment");
+        Assert.IsFalse(acceptedBeforeReady);
+        Assert.IsTrue(player.AcceptsClientMoves(DateTime.UtcNow));
+        Assert.IsTrue(locality.IsVisibleTo(player, observer.Player));
+        var restored = await ReadFrames(observer);
+        Assert.AreEqual(1, Count(restored, player, Appearance));
+        Assert.AreEqual(1, Count(restored, player, Activation));
+        await Ready(owner, player.Identity);
+        Assert.AreEqual(0, Count(await ReadFrames(owner), player, Activation));
+        Assert.AreEqual(0, Count(await ReadFrames(observer), player, Appearance));
+        Assert.AreEqual(0, owner.Log.Errors.Count + observer.Log.Errors.Count);
+
+        async Task Ready(DoorNetworkIntegrationTests.WirePeer peer, Identity identity)
+        {
+            await peer.SendAsync(new CharInPlayMessage { Identity = identity });
+            await fixture.DrainGameplayAsync(world, router);
+        }
+
+        static int Count(byte[][] frames, Player actor, uint type) => frames.Count(frame =>
+            IsActorFrame(frame) && Key(frame) == type && BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(24)) == actor.Identity.Instance);
+
+        static async Task<byte[][]> ReadFrames(DoorNetworkIntegrationTests.WirePeer peer)
+        {
+            // A distinct boundary packet makes absence assertions independent of network timing.
+            peer.Session.Send(new CharInPlayMessage { Identity = peer.Player.Identity, Unknown = 0x7f });
+            var frames = new System.Collections.Generic.List<byte[]>();
+            while (frames.Count < 128)
+            {
+                byte[] frame = await peer.ReadPacketAsync();
+                if (IsActorFrame(frame) && Key(frame) == Activation && frame[28] == 0x7f)
+                    return frames.ToArray();
+                frames.Add(frame);
+            }
+            throw new AssertFailedException("Missing batch boundary.");
+        }
+    }
+
+    [TestMethod]
+    public void CrossPlayfieldDeathWaitsForDestinationReconnectAndAcknowledgesOnlyItsSession()
+    {
+        using var fixture = new PlayfieldTransferTests.Fixture();
+        fixture.EnableRaidRouting(RequirementMaskTests.Data, () => DateTime.UtcNow);
+        var source = fixture.World(6553);
+        var destination = fixture.World(800);
+        Player player = CreatePlayer(fixture, source, 1);
+        var log = new DoorNetworkIntegrationTests.WireLogger();
+        player.Logger = log;
+        var oldSession = (ZoneSession)player.Session!;
+        Acknowledge(fixture, source, player, oldSession);
+        Assert.IsTrue(player.ClientInPlay);
+        fixture.Packets(oldSession);
+        fixture.Owner(source, () =>
+        {
+            player.StoreSavePoint(800, new Vector3(10, 0, 10));
+            player.OnDeath();
+            player.Tick(4);
+        });
+        Assert.IsTrue(oldSession.IsTransferring, string.Join(Environment.NewLine, log.Errors));
+        fixture.Drain(source);
+        fixture.Drain(destination);
+        Assert.AreSame(destination, player.Playfield, string.Join(Environment.NewLine, log.Errors));
+        Assert.IsFalse(player.IsDead);
+        var current = Reconnect(fixture, destination, player, oldSession);
+        Assert.IsFalse(player.ClientInPlay);
+        fixture.Packets(current);
+        Acknowledge(fixture, destination, player, oldSession);
+        Assert.IsFalse(player.ClientInPlay);
+        Acknowledge(fixture, destination, player, current);
+        Acknowledge(fixture, destination, player, current);
+        Assert.IsTrue(player.ClientInPlay);
+        Assert.AreEqual(1, fixture.Packets(current).Count(frame => IsActorFrame(frame) && Key(frame) == Activation));
+    }
+
+    [TestMethod]
     public void DelayedWorldReadyCannotLoseTeammateActivation()
     {
         using var fixture = new PlayfieldTransferTests.Fixture();
