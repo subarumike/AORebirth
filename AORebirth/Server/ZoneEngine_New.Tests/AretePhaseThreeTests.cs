@@ -260,6 +260,7 @@ public sealed partial class AretePhaseThreeTests
                 .AddSingleton(s => new TradeskillService(Recipes.Value, inventory, s.GetRequiredService<IItemBuilder>(),
                     s.GetRequiredService<IItemTemplateCatalog>(), logger))
                 .AddSingleton(moves)
+                .AddSingleton(inventory)
                 .AddSingleton<IInventoryItemRetirement>(inventory)
                 .AddSingleton(flush)
                 .AddSingleton(s => new ZoneEngine_New.Core.Pets.PetService(s.GetRequiredService<Playfield>(),
