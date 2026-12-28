@@ -1261,6 +1261,7 @@ namespace ZoneEngine_New.Core.Nanos
             => new()
             {
                 CasterIsDead = caster.IsDead,
+                PlayfieldRestricted = caster.IsPlayer && caster.Playfield?.MetaData?.BlockPlayerNanoCasts == true,
                 CasterIsStunned = caster.IsStunned,
                 CasterIsCasting = caster.IsCastingNano,
                 CasterIsRecharging = caster.IsInNanoRecharge(nowUtc),

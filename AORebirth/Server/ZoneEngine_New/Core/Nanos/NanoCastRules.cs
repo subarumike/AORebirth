@@ -59,6 +59,8 @@ namespace ZoneEngine_New.Core.Nanos
         OutOfRange,
 
         NoLineOfSight,
+
+        PlayfieldRestricted,
     }
 
     /// <summary>
@@ -73,6 +75,8 @@ namespace ZoneEngine_New.Core.Nanos
         {
             if (attempt.CasterIsDead)
                 return NanoCastRefusal.CasterDead;
+            if (attempt.PlayfieldRestricted)
+                return NanoCastRefusal.PlayfieldRestricted;
             if (attempt.CasterIsStunned)
                 return NanoCastRefusal.CasterStunned;
             if (attempt.CasterIsCasting)
@@ -98,6 +102,7 @@ namespace ZoneEngine_New.Core.Nanos
         /// <summary>Human-readable refusal for the caster's chat window.</summary>
         public static string Describe(NanoCastRefusal refusal) => refusal switch
         {
+            NanoCastRefusal.PlayfieldRestricted => "You cannot cast nano programs in this area.",
             NanoCastRefusal.CasterDead => "You cannot cast nano programs while dead.",
             NanoCastRefusal.CasterStunned => "You cannot cast nano programs while stunned.",
             NanoCastRefusal.AlreadyCasting => "You are already casting a nano program.",
@@ -117,6 +122,8 @@ namespace ZoneEngine_New.Core.Nanos
     /// <summary>Resolved inputs for one <see cref="NanoCastRules.Evaluate"/> call.</summary>
     public readonly struct NanoCastAttempt
     {
+        public bool PlayfieldRestricted { get; init; }
+
         public bool CasterIsDead { get; init; }
 
         public bool CasterIsStunned { get; init; }

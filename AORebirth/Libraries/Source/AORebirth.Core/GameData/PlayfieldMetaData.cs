@@ -96,6 +96,10 @@ namespace AORebirth.Core.GameData
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public RaidInstancePolicy RaidInstance { get; set; }
 
+        /// <summary>Disallow active player casts without interrupting running buffs or NPC programs.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool BlockPlayerNanoCasts { get; set; }
+
         /// <summary>
         /// Checks the invariants the zone runtime depends on. Does not require chunk grid
         /// fields: a document without a usable grid is valid and resolves to an indoor layout.
