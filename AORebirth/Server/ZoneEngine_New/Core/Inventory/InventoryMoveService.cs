@@ -1090,8 +1090,14 @@ namespace ZoneEngine_New.Core.Inventory
                 changes.Add(new InventoryRowChange(existingDest, sourcePage.Identity, sourceSlot, existingDest.StackCount));
             ItemInstanceRecord[] expectedSources = lootSource != null && item.IsPersisted
                 ? [item.ToRecord(sourcePage.Identity, sourceSlot, item.StackCount)] : [];
+            // A trade can detach a previously resolved page before we acquire the persistence gate.
+            bool Current(Container page) => !IsBagPage(page)
+                || (page.IsHydrated && player.Inventory.TryGetOwnedBackpackPage(page.Identity, out Container live)
+                    && ReferenceEquals(page, live));
+            Container? close = null;
             bool committed = _actions.TryCommit(player, changes,
                 () => !item.Locked && existingDest?.Locked != true
+                    && Current(sourcePage) && Current(destPage)
                     && (lootSource is not Chest sourceChest || sourceChest.CanDistribute(item))
                     && (lootSource is not Corpse { DurableId: > 0 } sourceCorpse
                         || (!sourceCorpse.IsExpired && sourceCorpse.OpenerIdentity == player.Identity
@@ -1109,13 +1115,20 @@ namespace ZoneEngine_New.Core.Inventory
                     }
                     if (!destPage.Add(destSlot, item))
                         throw new InvalidOperationException("Reserved inventory move destination changed.");
+                    Item? deposited = ReferenceEquals(destPage, player.Inventory.Bank) ? item
+                        : ReferenceEquals(sourcePage, player.Inventory.Bank) ? existingDest : null;
+                    if (deposited != null && IsBagItem(deposited))
+                    {
+                        if (player.Inventory.TryGetBackpackPage(deposited.Identity, out Container bagPage) && bagPage.IsOpen)
+                            close = bagPage;
+                        player.Inventory.InvalidateBackpackHandles(deposited.Identity);
+                    }
                 }, expectedSources: expectedSources);
             if (committed)
             {
                 // A refused or failed deposit must leave the carried backpack open.
-                if (ReferenceEquals(destPage, player.Inventory.Bank) && IsBagItem(item)
-                    && player.Inventory.TryGetBackpackPage(item.Identity, out Container bagPage) && bagPage.IsOpen)
-                    Item.CloseBackpack(player, bagPage, item.Identity);
+                if (close != null)
+                    Item.CloseBackpack(player, close, close.Identity);
 
                 lootSource?.NotifyLootChanged();
                 if (lootSource is Corpse corpse)
