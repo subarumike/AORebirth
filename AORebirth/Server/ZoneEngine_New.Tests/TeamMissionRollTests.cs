@@ -25,6 +25,27 @@ namespace ZoneEngine_New.Tests
         };
 
         [TestMethod]
+        [DataRow(85302, 1, false)]
+        [DataRow(85303, 2, true)]
+        [DataRow(85306, 3, false)]
+        [DataRow(85305, 4, true)]
+        [DataRow(85307, 5, false)]
+        [DataRow(85304, 6, true)]
+        public void TerminalOriginatorSelectsIndividualOrTeamRequest(int id, int selector, bool team)
+        {
+            var terminal = RequirementMaskTests.Catalog.Require(id);
+            var request = Request();
+            request.Unknown5 = checked((byte)terminal.Stats[CharacterStat.OriginatorType]);
+            var body = GeneratedMissionWire.Write(request);
+            Assert.AreEqual((byte)selector, body[25]);
+            var decoded = GeneratedMissionWire.Read(body);
+            Assert.IsTrue(GeneratedMissionWire.TryNormalizeTerminalRequest(decoded, selector, out var mode));
+            Assert.IsTrue(GeneratedMissionWire.TryReadRequestMode(decoded, out var rollMode));
+            Assert.AreEqual(mode, rollMode);
+            Assert.AreEqual(team ? GeneratedMissionMode.Team : GeneratedMissionMode.Solo, mode);
+        }
+
+        [TestMethod]
         [DataRow(2)]
         [DataRow(4)]
         public void TeamOfferPreservesOriginalSelectorFlagsAndChoiceCount(int rosterCount)

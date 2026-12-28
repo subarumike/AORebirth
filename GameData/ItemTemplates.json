@@ -694277,6 +694277,18 @@
     "ARMFPV": {
         "Templates": [223314]
     },
+    "ARMIFG": {
+        "Children": ["LADI_XITL", "LADI_BLCG", "LADI_FPGA"]
+    },
+    "LADI_XITL": {
+        "Templates": [156327, 156328]
+    },
+    "LADI_BLCG": {
+        "Templates": [156329, 156330]
+    },
+    "LADI_FPGA": {
+        "Templates": [156331, 156332]
+    },
     "ARMIQI": {
         "Templates": [223214]
     },

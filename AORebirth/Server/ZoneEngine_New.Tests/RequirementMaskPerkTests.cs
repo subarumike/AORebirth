@@ -174,6 +174,22 @@ namespace ZoneEngine_New.Tests
             Assert.AreNotEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(actor, findTheFlaw));
         }
 
+        [TestMethod]
+        [DataRow(721, 200)]
+        [DataRow(729, 1500)]
+        public void SpiritOfBlessingHealsCasterWithoutAPet(int rank, int heal)
+        {
+            using var fixture = new PerkFixture(241166, "STOB", rank, firstRank: 720);
+            var caster = fixture.Actor;
+            caster.Stats.Set(CharacterStat.Profession, (int)Profession.Metaphysicist);
+            caster.Stats.Set(CharacterStat.Health, Health - 3000);
+            caster.Stats.Set(CharacterStat.MaxNCU, 500);
+            Assert.AreNotEqual(ItemUseStart.Rejected, fixture.Uses.TryBeginPerkAction(caster, fixture.Hash));
+            fixture.Uses.Tick(601);
+            Assert.AreEqual(Health - 3000 + heal, caster.Stats.Get(CharacterStat.Health));
+            Assert.AreEqual(Health, fixture.Target.Stats.Get(CharacterStat.Health));
+        }
+
         sealed class PerkFixture : IDisposable
         {
             readonly TriggerTestWorld _world;

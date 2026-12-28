@@ -499,6 +499,31 @@ public sealed class MissionDestinationIntegrationTests
     }
 
     [TestMethod]
+    [DataRow(85306, 3, 2, 1)]
+    [DataRow(85307, 5, 1, 1)]
+    [DataRow(85306, 5, 2, 0)]
+    [DataRow(85307, 3, 1, 0)]
+    [DataRow(85302, 3, 0, 0)]
+    [DataRow(85306, 7, 2, 0)]
+    [DataRow(85305, 4, 2, 0)]
+    [DataRow(85306, 3, 1, 0)]
+    [DataRow(85307, 5, 2, 0)]
+    public void FactionSelectorMustMatchTerminalAndTeamRollStillRequiresATeam(int id, int selector, int side, int publishes)
+    {
+        using var fixture = new RollFixture(25, terminalTemplate: RequirementMaskTests.Catalog.Require(id));
+        fixture.Player.Stats.Set(CharacterStat.Side, side);
+        var request = LiveShadeRequest();
+        request.Unknown5 = (byte)selector;
+        fixture.Handle(GeneratedMissionWire.Read(GeneratedMissionWire.Write(request)));
+        Assert.AreEqual(publishes, fixture.Dao.PublishCalls);
+        Assert.AreEqual(publishes, fixture.Session.Sent.OfType<QuestAlternativeMessage>().Count());
+        if (publishes == 0)
+            Assert.AreEqual(5000, fixture.Player.Stats.Get(CharacterStat.Cash, StatDetail.Base));
+        else
+            Assert.AreEqual(5, fixture.Dao.Batch!.Offers.Count);
+    }
+
+    [TestMethod]
     public void ShadeLevel25NeutralBorealisUsesQualityFallbackAndPublishesFiveOffersThenChargesOnce()
     {
         // Live acceptance retained level 25 / neutral / breed 2 / profession 15 in PF 800,
@@ -641,14 +666,14 @@ public sealed class MissionDestinationIntegrationTests
         readonly ServiceProvider _services;
         readonly IMessageHandler _handler;
 
-        internal RollFixture(int level, MissionDestinationCatalog? destinationCatalog = null)
+        internal RollFixture(int level, MissionDestinationCatalog? destinationCatalog = null, ItemTemplate? terminalTemplate = null)
         {
             // The existing test convention avoids loading unrelated NPCs or starting a heartbeat.
             var playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             typeof(Playfield).GetField("<Identity>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(playfield, new Identity { Type = IdentityType.Playfield, Instance = 800 });
             var registry = new DynelRegistry();
-            var terminal = new MissionTerminal(LiveShadeRequest().MissionTerminalIdentity, new ItemTemplate());
+            var terminal = new MissionTerminal(LiveShadeRequest().MissionTerminalIdentity, terminalTemplate ?? new ItemTemplate());
             terminal.Playfield = playfield;
             registry.Register(terminal);
             _services = new ServiceCollection()
@@ -674,7 +699,7 @@ public sealed class MissionDestinationIntegrationTests
             Session.BindPlayer(Player);
             _handler = _services.GetRequiredService<IMessageHandler>();
         }
-        internal void Handle() => _handler.Handle(LiveShadeRequest(), Session);
+        internal void Handle(QuestAlternativeMessage? request = null) => _handler.Handle(request ?? LiveShadeRequest(), Session);
         public void Dispose() => _services.Dispose();
     }
 

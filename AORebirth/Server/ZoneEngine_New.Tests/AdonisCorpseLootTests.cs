@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using ItemSource = AORebirth.Enums.ItemSource;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
@@ -133,6 +134,42 @@ public sealed partial class AdonisCorpseLootTests
         Assert.AreEqual(0, fixedCorpse.Loot.Content.Count);
     }
 
+    [TestMethod]
+    public void ChiefDrillSurgeonReopeningCannotAwardOneArmorInstanceTwice()
+    {
+        var data = RequirementMaskTests.Data;
+        var catalog = RequirementMaskTests.Catalog;
+        using var world = new World(data, catalog, playfield: 625);
+        var player = world.Player;
+        var npc = world.Spawn("CEDR", 90);
+        player.Position = npc.Position;
+        var corpse = new Corpse(new Identity { Type = IdentityType.Corpse, Instance = 900 }, npc, data);
+        player.Playfield!.GetRequiredService<DynelRegistry>().Register(corpse);
+        var builder = new ItemBuilder(catalog, world.Inventory.Ids, new StubLogger());
+        var first = builder.CreateWithNewInstance(268886, 268887, 87, ItemSource.Loot);
+        var second = builder.CreateWithNewInstance(268886, 268887, 87, ItemSource.Loot);
+        Assert.AreNotEqual(first.InstanceId, second.InstanceId);
+        Assert.IsTrue(corpse.Loot.Add(0, first));
+        Assert.IsTrue(corpse.Loot.Add(1, second));
+        for (int i = 0; i < 4; i++)
+        {
+            Assert.IsTrue(corpse.TryUse(player));
+            world.Take(player, corpse, 0, 64 + i);
+            Assert.AreEqual(1, world.Inventory.Persistence.Calls);
+            Assert.AreSame(first, player.Inventory.Inventory.Content[64]);
+            Assert.IsTrue(first.IsPersisted);
+            Assert.IsFalse(corpse.Loot.Content.ContainsKey(0));
+            Assert.AreSame(second, corpse.Loot.Content[1]);
+            corpse.Close();
+        }
+        Assert.IsTrue(corpse.TryUse(player));
+        world.Take(player, corpse, 1, 65);
+        Assert.AreEqual(2, world.Inventory.Persistence.Calls);
+        Assert.AreSame(second, player.Inventory.Inventory.Content[65]);
+        Assert.IsTrue(second.IsPersisted);
+        Assert.AreEqual(0, corpse.Loot.Content.Count);
+    }
+
     sealed class World : IDisposable
     {
         public readonly InventoryActionTests.World Inventory = new();
@@ -154,7 +191,7 @@ public sealed partial class AdonisCorpseLootTests
                 .AddSingleton<IInventoryRepository>(new StubInventoryRepository())
                 .AddSingleton(new InventoryMoveService(new StubLogger(), Inventory.Flush, Inventory.Actions))
                 .AddSingleton(Blank<QuestPropService>()).AddSingleton(new WorldSimulationAccess())
-                .AddSingleton(new PlayfieldLocality(playfield, Before.Value.GetPlayfieldMetaData(playfield)))
+                .AddSingleton(new PlayfieldLocality(playfield, data.GetPlayfieldMetaData(playfield)))
                 .AddSingleton<NpcContentActivationService>()
                 .AddSingleton(Inventory.Flush).BuildServiceProvider();
             void Set(string name, object value) => typeof(Playfield).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(field, value);
@@ -201,12 +238,12 @@ public sealed partial class AdonisCorpseLootTests
             return system;
         }
 
-        public void Take(Player player, Corpse corpse, int slot)
+        public void Take(Player player, Corpse corpse, int slot, int destination = 64)
             => new InventoryMoveService(new StubLogger(), Inventory.Flush, Inventory.Actions).Handle(player,
                 new ClientMoveItemToInventoryMessage
                 {
                     SourceContainer = new Identity { Type = IdentityType.Backpack, Instance = corpse.InventoryHandle << 16 | slot },
-                    TargetPlacement = 64
+                    TargetPlacement = destination
                 });
 
         public StaticDynel Static(AORebirth.Core.GameData.PlayfieldSpawnEntry point)

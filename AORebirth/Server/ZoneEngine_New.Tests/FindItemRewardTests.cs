@@ -592,6 +592,101 @@ public sealed class FindItemRewardTests
     }
 
     [TestMethod]
+    [DataRow("XQDC", 50, 225753, 225758, 223998, 225760, 225759, 0)]
+    [DataRow("JJTM", 80, 226005, 226023, 226127, 226126, 226125, 0)]
+    [DataRow("GAOS", 130, 226065, 226066, 226067, 226068, 226069, 227633)]
+    [DataRow("CSJR", 160, 226188, 226189, 226190, 226191, 226192, 231236)]
+    public void ErgoOffersOnlyTheEligibleRingAndDoesNotReplaceAnOwnedCopy(string hash, int level,
+        int artillery, int control, int extermination, int infantry, int support, int protection)
+    {
+        var logger = new StubLogger();
+        var templates = QuestDungeonDestinationTests.RuntimeItems.Value;
+        var ids = new StubInstanceIdAllocator();
+        var items = new ItemBuilder(templates, ids, logger);
+        var stored = new AuthoredMissionTestDao();
+        var inventory = new MissionChestObjectiveIntegrationTests.ObjectiveInventory(stored);
+        using var f = new Fixture(items: items, templates: templates, inventory: inventory, ids: ids);
+        var world = f.CreateWorld(25);
+        f.Player.Playfield = world;
+        var minter = new HashItemMinter(f.GameData, templates, items);
+        var store = new ScannerStore();
+        using var flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => f.Manager), store, logger);
+        var trades = new TradeService(logger, f.GameData, templates, minter, ids, flush, store);
+        var scripts = new KnubotCatalog(f.GameData, new QuestCatalog(f.GameData, logger, minter), templates, logger);
+        var actions = new InventoryActionService(f.Persistence, flush, ids, logger);
+        long now = 0;
+        var chat = new KnubotService(scripts, new(f.Quests, minter, flush, trades, actions), logger, () => now);
+        var registry = world.GetRequiredService<DynelRegistry>();
+        registry.Register(f.Player);
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 223 }, items)
+            { SpawnHash = hash, Playfield = world, Position = f.Player.Position };
+        npc.Stats.Set(CharacterStat.Health, 100);
+        Assert.IsTrue(registry.TryRegister(npc));
+        var main = f.Player.Inventory.Inventory;
+        void Pump()
+        {
+            for (int i = 0; i < 10; i++) { now += 100; chat.Tick(world); }
+        }
+        var player = f.Player;
+        int expectedItem = 0;
+        f.Persistence.BeforeMutation = batch =>
+        {
+            Assert.IsTrue(Monitor.IsEntered(player.PersistenceGate));
+            var row = batch.Inserts.Single();
+            Assert.AreEqual(expectedItem, row.LowId);
+            Assert.AreEqual(expectedItem == 227633 ? 50 : 1, row.Quality);
+            Assert.IsFalse(main.Content.ContainsKey(row.ContainerPlacement));
+        };
+        player.Stats.Set(CharacterStat.Expansion, 2);
+        player.Stats.Set(CharacterStat.Profession, 1);
+        player.Stats.Set(CharacterStat.Level, level - 1);
+        string[] Open()
+        {
+            f.Session.Sent.Clear();
+            Assert.IsTrue(chat.TryOpen(f.Session, npc.Identity));
+            Pump();
+            return f.Session.Sent.OfType<KnuBotAnswerListMessage>().Last().DialogOptions
+                .Select(option => option.Text).ToArray();
+        }
+
+        Assert.IsFalse(Open().Any(text => text.Contains("Ring")));
+        chat.TryClose(f.Session, npc.Identity);
+        player.Stats.Set(CharacterStat.Level, level);
+        int[] expected = [artillery, infantry, control, artillery, artillery, support, control,
+            extermination, infantry, support, extermination, support, 0, infantry, infantry];
+        for (int profession = 1; profession <= expected.Length; profession++)
+        {
+            if (expected[profession - 1] == 0)
+                continue;
+            expectedItem = expected[profession - 1];
+            player.Stats.Set(CharacterStat.Profession, profession);
+            string[] options = Open();
+            Assert.AreEqual(1, options.Count(text => text.Contains("Ring")));
+            int index = Array.FindIndex(options, text => text.Contains("Ring"));
+            Assert.IsTrue(chat.TryAnswer(f.Session, npc.Identity, index));
+            chat.TryAnswer(f.Session, npc.Identity, index);
+            Pump();
+            chat.TryClose(f.Session, npc.Identity);
+            Assert.AreEqual(1, main.Content.Count, $"{hash} profession {profession}, mutations {f.Persistence.MutationCalls}");
+            var ring = main.Content.Single();
+            Assert.AreEqual(expected[profession - 1], ring.Value.LowId);
+            Assert.IsTrue(ring.Value.IsPersisted);
+            Assert.IsFalse(Open().Any(text => text.Contains("Ring")));
+            chat.TryClose(f.Session, npc.Identity);
+            main.Remove(ring.Key);
+        }
+        if (protection != 0)
+        {
+            expectedItem = protection;
+            int index = Array.FindIndex(Open(), text => text.StartsWith("I need", StringComparison.Ordinal));
+            Assert.IsTrue(index >= 0 && chat.TryAnswer(f.Session, npc.Identity, index));
+            Pump();
+            Assert.AreEqual(protection, main.Content.Single().Value.LowId);
+        }
+        Assert.AreEqual(protection == 0 ? 14 : 15, f.Persistence.MutationCalls);
+    }
+
+    [TestMethod]
     public void ChristmasGingerleetNeedsReassuranceAndGrantsEachAbsentGiftAtomically()
     {
         const int lantern = 279551, tent = 279539;

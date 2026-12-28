@@ -98,6 +98,20 @@ public sealed class StealthMultiplierAndSpecialAttackTests
     }
 
     [TestMethod]
+    public void ShadeCanBackstabThroughSneakAttackBehindAnEngagedOpponent()
+    {
+        using var fight = new SpecialAttackFight(RuntimeCatalogTests.StagedRoot(), maxDamage: 100,
+            attackRating: 1000, criticalChance: 0, specials: CanFlags.SneakAttack);
+        fight.Attacker.Stats.Set(CharacterStat.Profession, (int)Profession.Shade);
+        fight.Attacker.Stats.Set(CharacterStat.SneakAttack, 101);
+        fight.Target.Rotation = new AORebirth.Core.Vector.Quaternion(0, 0, 0, 1);
+        fight.Target.Position = new(0, 0, 1);
+        fight.Attacker.Position = new(0, 0, 0);
+        fight.Target.SetFightingTarget(new Identity { Type = IdentityType.CanbeAffected, Instance = 333 });
+        fight.Fire(CharacterStat.SneakAttack);
+    }
+
+    [TestMethod]
     public void HighSkillAimedShotAppliesItsExistingCapBeforeAbsorb()
     {
         using var fight = new SpecialAttackFight(RuntimeCatalogTests.StagedRoot(), maxDamage: 7000, attackRating: 0, criticalChance: 0);
@@ -172,7 +186,8 @@ public sealed class StealthMultiplierAndSpecialAttackTests
         internal Item Weapon { get; }
         internal int DamageToTarget => TargetHealth - Target.Stats.GetOrZero(CharacterStat.Health);
 
-        internal SpecialAttackFight(string root, int maxDamage, int attackRating, int criticalChance)
+        internal SpecialAttackFight(string root, int maxDamage, int attackRating, int criticalChance,
+            CanFlags specials = CanFlags.AimedShot | CanFlags.FlingShot | CanFlags.Burst)
         {
             _services = new ServiceCollection()
                 .AddSingleton<IGameData>(new StubGameData(HashItemCatalog.Parse("{}"), rootPath: root))
@@ -200,7 +215,7 @@ public sealed class StealthMultiplierAndSpecialAttackTests
             Target.Stats.Set(CharacterStat.CritialResistance, 0);
             Target.Stats.Set(CharacterStat.ProjectileAC, 10000);
 
-            Weapon = TestWorld.CreateItem(can: CanFlags.AimedShot | CanFlags.FlingShot | CanFlags.Burst);
+            Weapon = TestWorld.CreateItem(can: specials);
             Weapon.Definition.Stats[CharacterStat.MinDamage] = 10;
             Weapon.Definition.Stats[CharacterStat.MaxDamage] = maxDamage;
             Weapon.Definition.Stats[CharacterStat.DamageBonus] = 40;

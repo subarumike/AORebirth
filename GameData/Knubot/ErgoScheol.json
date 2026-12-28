@@ -1,0 +1,158 @@
+{
+  "Notes": "Level-based trial skip only. Profession groups follow the ring templates. Portal requirements are evaluated at the gate.",
+  "Npcs": [
+    "GAOS"
+  ],
+  "Openers": [
+    {
+      "Say": "offer"
+    }
+  ],
+  "Replies": {
+    "artillery": {
+      "Text": "I wish to skip the trial and receive my Achromic Ring.",
+      "Goto": "artillery",
+      "If": [
+        "!has AHRG"
+      ],
+      "Requirements": [
+        {"Stat": "Level", "Operator": "GreaterThan", "Value": 129},
+        {"Stat": "Expansion", "Operator": "BitAnd", "Value": 2},
+        {"Operator": "And"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 1},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 5},
+        {"Operator": "Or"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 4},
+        {"Operator": "Or"},
+        {"Operator": "And"}
+      ]
+    },
+    "control": {
+      "Text": "I wish to skip the trial and receive my Achromic Ring.",
+      "Goto": "control",
+      "If": [
+        "!has AHRN"
+      ],
+      "Requirements": [
+        {"Stat": "Level", "Operator": "GreaterThan", "Value": 129},
+        {"Stat": "Expansion", "Operator": "BitAnd", "Value": 2},
+        {"Operator": "And"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 3},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 7},
+        {"Operator": "Or"},
+        {"Operator": "And"}
+      ]
+    },
+    "extermination": {
+      "Text": "I wish to skip the trial and receive my Achromic Ring.",
+      "Goto": "extermination",
+      "If": [
+        "!has AHRI"
+      ],
+      "Requirements": [
+        {"Stat": "Level", "Operator": "GreaterThan", "Value": 129},
+        {"Stat": "Expansion", "Operator": "BitAnd", "Value": 2},
+        {"Operator": "And"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 11},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 8},
+        {"Operator": "Or"},
+        {"Operator": "And"}
+      ]
+    },
+    "infantry": {
+      "Text": "I wish to skip the trial and receive my Achromic Ring.",
+      "Goto": "infantry",
+      "If": [
+        "!has AORG"
+      ],
+      "Requirements": [
+        {"Stat": "Level", "Operator": "GreaterThan", "Value": 129},
+        {"Stat": "Expansion", "Operator": "BitAnd", "Value": 2},
+        {"Operator": "And"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 2},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 14},
+        {"Operator": "Or"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 15},
+        {"Operator": "Or"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 9},
+        {"Operator": "Or"},
+        {"Operator": "And"}
+      ]
+    },
+    "support": {
+      "Text": "I wish to skip the trial and receive my Achromic Ring.",
+      "Goto": "support",
+      "If": [
+        "!has AMRN"
+      ],
+      "Requirements": [
+        {"Stat": "Level", "Operator": "GreaterThan", "Value": 129},
+        {"Stat": "Expansion", "Operator": "BitAnd", "Value": 2},
+        {"Operator": "And"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 12},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 6},
+        {"Operator": "Or"},
+        {"Stat": "Profession", "Operator": "EqualTo", "Value": 10},
+        {"Operator": "Or"},
+        {"Operator": "And"}
+      ]
+    },
+    "protection": {
+      "Text": "I need the Metawater Repellent Spiritech Suit.",
+      "Goto": "protection",
+      "If": [
+        "!has MERP"
+      ],
+      "Requirements": [
+        {"Stat": "Level", "Operator": "GreaterThan", "Value": 129},
+        {"Stat": "Expansion", "Operator": "BitAnd", "Value": 2},
+        {"Operator": "And"}
+      ]
+    },
+    "leave": {
+      "Text": "Goodbye.",
+      "Goto": "close"
+    }
+  },
+  "Lines": {
+    "offer": {
+      "Text": "The portal leads to Adonis. At level 130 or higher, you may skip the trial and request a ring for your profession.",
+      "Replies": [
+        "artillery",
+        "control",
+        "extermination",
+        "infantry",
+        "support",
+        "protection",
+        "leave"
+      ]
+    },
+    "unavailable": {
+      "Text": "I could not give you this item. Check for an existing copy and make sure you have room in your inventory."
+    },
+    "artillery": {
+      "Text": "{claimitem AHRG 1}Here is your Achromic Ring for the Artillery Unit.",
+      "Fail": "unavailable"
+    },
+    "control": {
+      "Text": "{claimitem AHRN 1}Here is your Achromic Ring for the Control Unit.",
+      "Fail": "unavailable"
+    },
+    "extermination": {
+      "Text": "{claimitem AHRI 1}Here is your Achromic Ring for the Extermination Unit.",
+      "Fail": "unavailable"
+    },
+    "infantry": {
+      "Text": "{claimitem AORG 1}Here is your Achromic Ring for the Infantry Unit.",
+      "Fail": "unavailable"
+    },
+    "support": {
+      "Text": "{claimitem AMRN 1}Here is your Achromic Ring for the Support Unit.",
+      "Fail": "unavailable"
+    },
+    "protection": {
+      "Text": "{claimitem MERP 50}Take this for protection in Adonis.",
+      "Fail": "unavailable"
+    }
+  }
+}

@@ -45,6 +45,22 @@ internal static class GeneratedMissionWire
         Resolver.GetSerializer(typeof(QuestAlternativeMessage)).Serialize(writer, new SerializationContext(Resolver), message);
         return stream.ToArray();
     }
+    // OriginatorType on the individual/team terminal pairs is 1/2 (generic),
+    // 3/4 (Omni) and 5/6 (Clan). Only accept a faction selector from that
+    // terminal. Keep the downstream roll, offer and persistence modes canonical.
+    internal static bool TryNormalizeTerminalRequest(QuestAlternativeMessage request, int originatorType,
+        out GeneratedMissionMode mode)
+    {
+        if (TryReadRequestMode(request, out mode))
+            return true;
+        if (request.Unknown5 != originatorType || originatorType is < 3 or > 6)
+            return false;
+
+        mode = originatorType is 3 or 5 ? GeneratedMissionMode.Solo : GeneratedMissionMode.Team;
+        request.Unknown5 = (byte)mode;
+        return true;
+    }
+
     internal static bool TryReadRequestMode(QuestAlternativeMessage request, out GeneratedMissionMode mode)
     {
         // Keep compatibility with callers that left this field at its former default.
