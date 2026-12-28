@@ -19,7 +19,7 @@ namespace AORebirth.WindowsLocalLauncher
         internal bool OwnsDataDirectory;
         internal bool SetupComplete;
         internal int DatabasePort = 3308;
-        internal int ChatPort = PackageTopology.DefaultChatPort;
+        internal EnginePorts Engines = new EnginePorts();
 
         internal static PackageState Load(string root)
         {
@@ -34,9 +34,16 @@ namespace AORebirth.WindowsLocalLauncher
                 state.DatabasePort = (int?)value.Attribute("databasePort") ?? 3308;
                 if (state.DatabasePort < 1024 || state.DatabasePort > 65535)
                     throw new InvalidDataException("The saved local database port is invalid.");
-                state.ChatPort = (int?)value.Attribute("chatPort") ?? PackageTopology.DefaultChatPort;
-                if (state.ChatPort < 1024 || state.ChatPort > 65535 || Array.IndexOf(PackageTopology.FixedPorts, state.ChatPort) >= 0)
-                    throw new InvalidDataException("The saved local chat port is invalid.");
+                EnginePorts ports = state.Engines;
+                ports.Chat = (int?)value.Attribute("chatPort") ?? ports.Chat;
+                ports.Zone = (int?)value.Attribute("zonePort") ?? ports.Zone;
+                ports.Login = (int?)value.Attribute("loginPort") ?? ports.Login;
+                ports.World = (int?)value.Attribute("worldPort") ?? ports.World;
+                ports.Status = (int?)value.Attribute("worldStatusPort") ?? ports.Status;
+                var used = new System.Collections.Generic.HashSet<int>(PackageTopology.FixedPorts);
+                foreach (int port in ports.All)
+                    if (port < 1024 || port > 65535 || !used.Add(port))
+                        throw new InvalidDataException("The saved local engine ports are invalid.");
             }
 
             string secrets = Path.Combine(root, "data", "launcher.secrets");
@@ -129,7 +136,11 @@ namespace AORebirth.WindowsLocalLauncher
                 new XAttribute("ownsDataDirectory", OwnsDataDirectory),
                 new XAttribute("setupComplete", SetupComplete),
                 new XAttribute("databasePort", DatabasePort),
-                new XAttribute("chatPort", ChatPort)));
+                new XAttribute("chatPort", Engines.Chat),
+                new XAttribute("loginPort", Engines.Login),
+                new XAttribute("zonePort", Engines.Zone),
+                new XAttribute("worldPort", Engines.World),
+                new XAttribute("worldStatusPort", Engines.Status)));
             AtomicWrite(Path.Combine(data, "launcher.xml"), Encoding.UTF8.GetBytes(document.ToString()));
         }
 

@@ -34,18 +34,16 @@ When updating an existing installation, keep its `data` folder and press
 passwords to this installation's owned private database while preserving its
 accounts and characters. No other SQL server is changed.
 
-Setup requires no free ports. Chat prefers port 7012. If a previous copy left
-a verified local server running on that port after its launcher closed, **Start
-server** shuts it down first. A different program can keep using 7012. The
-launcher automatically chooses a free local chat port and tells the game where
-to connect. You do not need to use Task Manager or edit any files.
+Setup requires no free ports. **Start server** first looks for verified
+leftover servers, even if only one engine is still running. It then reserves
+local ports for all four engines before starting the database. If another
+application uses a preferred port (7012 for chat, 7500 for login, 7501 for
+zone or 7600/7601 for World), the launcher automatically picks a free one.
+Use **Play** to connect. You do not need Task Manager or any manual edits.
 
-The fixed game/service TCP ports are 80 (local
-Daily Rewards PHP), 7500 (login), 7501 (zone),
-7510 (local account registration), and 7600/7601
-(WorldEngine registration/status).
-If one is occupied, Start server reports the conflict before launching services
-and leaves its owner untouched.
+Daily Rewards uses port 80 and account registration uses 7510. The launcher
+checks those two fixed addresses together before starting services and leaves
+other applications alone.
 
 No Git, Visual Studio, .NET SDK, compilation, SQL commands, or terminal commands
 are required on the player's machine. Supported target: Windows 11 x64 with
@@ -336,12 +334,12 @@ username. This mode is enabled by the standalone launcher only for a loopback
 account service and local database. The public website retains its email rules.
 The launcher refreshes process ownership before checking ports and recovers
 verified leftover engines from this installation when reopening or restarting.
-For another extraction, recovery requires a matching standalone chat host,
+For another extraction, recovery requires a matching standalone engine,
 protected user state, verified package files and service identities, an
-available launcher guard and no established chat connection. Unrecognized
+available launcher guard and no established player connection. Unrecognized
 listeners are preserved. Only conflicts on the remaining fixed ports block
-startup. The launcher reserves chat on loopback during database setup and
-shares its selection with Chat and Zone through the existing config path.
+startup. The launcher holds each loopback port until its engine starts and
+shares the selected ports through the existing configuration path.
 An alternate port uses a generated `data/config/launcher-runtime.xml`, leaving
 the original configuration intact.
 

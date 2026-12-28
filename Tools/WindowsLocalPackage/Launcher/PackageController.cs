@@ -399,12 +399,12 @@ namespace AORebirth.WindowsLocalLauncher
         internal void Start()
         {
             EnsurePackage();
-            StopPreviousChatServer(PackageTopology.DefaultChatPort);
-            if (PrepareStartup(PackageTopology.FixedPorts))
+            var preferred = new EnginePorts();
+            if (PrepareStartup(preferred.All.Concat(PackageTopology.FixedPorts).ToArray()))
                 return;
 
             InitializeUserFiles();
-            Socket chatReservation = SelectChatPort(PackageTopology.DefaultChatPort);
+            Dictionary<int, Socket> reservations = ReserveEnginePorts(preferred);
             startupTimer = Stopwatch.StartNew();
             try
             {
@@ -433,10 +433,10 @@ namespace AORebirth.WindowsLocalLauncher
                 RunDotnet("server/WorldEngine/WorldEngine.dll", "--validate-startup", 60000, "world-coordinator-check");
                 PackageTopology.StartEngines((name, ports) =>
                 {
-                    if (name == "ChatEngine")
-                        chatReservation.Dispose();
+                    foreach (int port in ports)
+                        reservations[port].Dispose();
                     StartEngine(name, ports);
-                }, state.ChatPort);
+                }, state.Engines);
                 WaitForWorld(true, 60000);
                 StartDailyPhp();
                 StartBroker();
@@ -459,12 +459,13 @@ namespace AORebirth.WindowsLocalLauncher
             }
             finally
             {
-                chatReservation.Dispose();
+                foreach (Socket reservation in reservations.Values)
+                    reservation.Dispose();
                 startupTimer = null;
             }
         }
 
-        private void StopPreviousChatServer(int port)
+        private void StopPreviousServer(int port)
         {
             // A fresh extraction has no ledger for an abandoned older folder.
             // The listener identifies a candidate only. Never stop a PID by port.
@@ -497,17 +498,23 @@ namespace AORebirth.WindowsLocalLauncher
                                 return;
 
                         previous = new PackageController(folder, status);
-                        if (!previous.state.SetupComplete || !previous.state.OwnsDataDirectory || previous.state.ChatPort != port
-                            || !previous.owned.Any(item => item.Name == "ChatEngine" && item.Process.Id == pid
+                        if (!previous.state.SetupComplete || !previous.state.OwnsDataDirectory
+                            || !previous.owned.Any(item => PackageTopology.IsEngine(item.Name) && item.Process.Id == pid
+                                && PackageTopology.Ports(item.Name, previous.state.DatabasePort, previous.state.Engines).Contains(port)
                                 && item.StartedUtc == listener.StartTime.ToUniversalTime())
                             || !previous.MatchesPreviousInstallation(root, current.SessionId))
                             return;
 
-                        // Recheck the exact listener after reading the old inventory.
+                        // World has persistent internal RPC connections. Protect
+                        // players on every owned client-facing port regardless of
+                        // which listener led us to this installation.
+                        var playerPorts = new HashSet<int>(previous.owned
+                            .Where(item => PackageTopology.IsEngine(item.Name) && item.Name != "WorldEngine")
+                            .SelectMany(item => PackageTopology.Ports(item.Name, previous.state.DatabasePort, previous.state.Engines)));
                         int owner;
                         if (!ReadListenerOwners(new[] { port }).TryGetValue(port, out owner) || owner != pid || listener.HasExited
                             || IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections()
-                                .Any(connection => connection.LocalEndPoint.Port == port && connection.State == TcpState.Established))
+                                .Any(connection => playerPorts.Contains(connection.LocalEndPoint.Port) && connection.State == TcpState.Established))
                             return;
                     }
                 }
@@ -629,15 +636,24 @@ namespace AORebirth.WindowsLocalLauncher
                     EnsureServerReady();
                     return true;
                 }
+            }
 
+            // An interrupted server can have any subset of its four engines
+            // left. Resolve all candidates before deciding which ports are free.
+            int[] preferred = new EnginePorts().All;
+            foreach (int port in ports.Except(PackageTopology.FixedPorts))
+                StopPreviousServer(port);
+            int[] fixedPorts = ports.Except(preferred).ToArray();
+            if (IsRunning)
+            {
                 // Restart an incomplete prior run only after all occupied fixed
                 // ports are attributable to positively identified owned hosts.
-                RequireOwnedListeners(ports);
+                RequireOwnedListeners(fixedPorts);
                 status("Recovering the incomplete local server before restarting...");
                 Stop();
             }
 
-            RequireFreePorts(ports);
+            RequireFreePorts(fixedPorts);
             return false;
         }
 
@@ -679,12 +695,23 @@ namespace AORebirth.WindowsLocalLauncher
 
             VerifyClientExecutable(executable, client);
             RequireStartedServer();
-            Process.Start(new ProcessStartInfo(executable, (string)client.Attribute("arguments") ?? string.Empty)
+            Process.Start(new ProcessStartInfo(executable, ClientArguments((string)client.Attribute("arguments") ?? string.Empty))
             {
                 WorkingDirectory = Path.GetDirectoryName(executable),
                 UseShellExecute = true
             });
             status("Client launched. Keep this window open while playing.");
+        }
+
+        private string ClientArguments(string arguments)
+        {
+            if (state.Engines.Login == 7500)
+                return arguments;
+            string[] tokens = arguments.Split(' ');
+            if (tokens.Count(token => token == "IP7500") != 1)
+                throw new InvalidDataException("The approved local client login address is missing or ambiguous.");
+            tokens[Array.IndexOf(tokens, "IP7500")] = "IP" + state.Engines.Login.ToString(CultureInfo.InvariantCulture);
+            return string.Join(" ", tokens);
         }
 
         internal void OpenLogs()
@@ -725,7 +752,7 @@ namespace AORebirth.WindowsLocalLauncher
                 VerifyOwnership(item);
                 if (name != "AccountBroker")
                 {
-                    WaitForPorts(item, PackageTopology.Ports(name, state.DatabasePort, state.ChatPort), 2000);
+                    WaitForPorts(item, PackageTopology.Ports(name, state.DatabasePort, state.Engines), 2000);
                 }
             }
 
@@ -833,13 +860,18 @@ namespace AORebirth.WindowsLocalLauncher
             string message = "SERVICE_STOP name=" + item.Name + " pid=" + item.Process.Id.ToString(CultureInfo.InvariantCulture)
                 + " exit=" + exit + " forced=" + forced.ToString(CultureInfo.InvariantCulture) + " outcome=" + outcome;
             status(message);
+            RecordLifecycle(message);
+        }
+
+        private void RecordLifecycle(string message)
+        {
             try
             {
                 File.AppendAllText(PathOf("logs/launcher-lifecycle.log"), DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine);
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
-                status("Shutdown diagnostics could not be saved; the measured result is shown above.");
+                status("Local server diagnostics could not be saved.");
             }
         }
 
@@ -871,21 +903,66 @@ namespace AORebirth.WindowsLocalLauncher
             ValidateConfig(PackageState.ReadXml(config));
         }
 
-        private Socket SelectChatPort(int preferredPort)
+        private Dictionary<int, Socket> ReserveEnginePorts(EnginePorts preferred)
         {
             XElement config = PackageState.ReadXml(PathOf("data/config/Config.xml"));
             ValidateConfig(config);
             var unavailable = new HashSet<int>(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(listener => listener.Port));
             unavailable.UnionWith(PackageTopology.FixedPorts);
             unavailable.Add((int?)config.Element("CommPort") ?? 6996);
+            var reservations = new Dictionary<int, Socket>();
+            try
+            {
+                var ports = new EnginePorts
+                {
+                    World = ReservePort(preferred.World, unavailable, reservations),
+                    Status = ReservePort(preferred.Status, unavailable, reservations),
+                    Chat = ReservePort(preferred.Chat, unavailable, reservations),
+                    Login = ReservePort(preferred.Login, unavailable, reservations),
+                    Zone = ReservePort(preferred.Zone, unavailable, reservations)
+                };
+                if (!ports.IsDefault)
+                {
+                    config.SetElementValue("ChatPort", ports.Chat);
+                    config.SetElementValue("LoginPort", ports.Login);
+                    config.SetElementValue("ZonePort", ports.Zone);
+                    XElement world = config.Element("World");
+                    if (world == null)
+                    {
+                        world = new XElement("World");
+                        config.Add(world);
+                    }
+                    world.SetElementValue("Port", ports.World);
+                    world.SetElementValue("StatusPort", ports.Status);
+                    world.SetElementValue("Url", "http://127.0.0.1:" + ports.World.ToString(CultureInfo.InvariantCulture));
+                    world.SetElementValue("InstanceName", "zone-" + ports.Zone.ToString(CultureInfo.InvariantCulture));
+                    PackageState.AtomicWrite(PathOf("data/config/launcher-runtime.xml"), Encoding.UTF8.GetBytes(config.ToString()));
+                    status("Selected available local server ports. Other applications were left running.");
+                }
+                state.Engines = ports;
+                state.Save(root);
+                RecordLifecycle("BEFORE_DATABASE engine_ports_reserved world=" + ports.World + " status=" + ports.Status
+                    + " chat=" + ports.Chat + " login=" + ports.Login + " zone=" + ports.Zone);
+                return reservations;
+            }
+            catch
+            {
+                foreach (Socket reservation in reservations.Values)
+                    reservation.Dispose();
+                throw;
+            }
+        }
+
+        private static int ReservePort(int preferredPort, HashSet<int> unavailable, Dictionary<int, Socket> reservations)
+        {
             for (int attempt = 0; attempt < 6; attempt++)
             {
                 int requested = attempt == 0 ? preferredPort : 0;
                 if (unavailable.Contains(requested))
                     continue;
 
-                // Reserve without listening through first-run database setup. Only
-                // ChatEngine should ever be visible as the server on this port.
+                // Hold each endpoint through database setup without listening.
+                // Release it immediately before its owning engine starts.
                 var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { ExclusiveAddressUse = true };
                 bool retained = false;
                 try
@@ -898,19 +975,12 @@ namespace AORebirth.WindowsLocalLauncher
                     }
 
                     int selected = ((IPEndPoint)socket.LocalEndPoint).Port;
-                    if (unavailable.Contains(selected) || selected < 1024)
+                    if (selected < 1024 || !unavailable.Add(selected))
                         continue;
 
-                    state.ChatPort = selected;
-                    if (selected != PackageTopology.DefaultChatPort)
-                    {
-                        config.Element("ChatPort").Value = selected.ToString(CultureInfo.InvariantCulture);
-                        PackageState.AtomicWrite(PathOf("data/config/launcher-runtime.xml"), Encoding.UTF8.GetBytes(config.ToString()));
-                        status("Using available local chat port " + selected + ". Other applications were left running.");
-                    }
-                    state.Save(root);
+                    reservations.Add(selected, socket);
                     retained = true;
-                    return socket;
+                    return selected;
                 }
                 finally
                 {
@@ -919,14 +989,14 @@ namespace AORebirth.WindowsLocalLauncher
                 }
             }
 
-            throw new InvalidOperationException("Windows could not assign a local chat port. Your data was preserved.");
+            throw new InvalidOperationException("Windows could not assign a local server port. Your data was preserved.");
         }
 
         private void SelectDatabasePort()
         {
             var unavailable = new HashSet<int>(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(listener => listener.Port));
             unavailable.UnionWith(PackageTopology.FixedPorts);
-            unavailable.Add(state.ChatPort);
+            unavailable.UnionWith(state.Engines.All);
             for (int attempt = 0; attempt < 5; attempt++)
             {
                 int requested = attempt == 0 ? state.DatabasePort : 0;
@@ -1091,6 +1161,7 @@ namespace AORebirth.WindowsLocalLauncher
 
         private void StartEngine(string name, int[] ports)
         {
+            RecordLifecycle("ENGINE_START name=" + name + " ports=" + string.Join(",", ports));
             status("Starting " + name + "...");
             string signal = ShutdownSignalPath(name, Guid.NewGuid().ToString("N") + ".signal");
             string dll = PathOf("server/" + name + "/" + name + ".dll");
@@ -1119,14 +1190,14 @@ namespace AORebirth.WindowsLocalLauncher
                 VerifyOwnership(world);
                 try
                 {
-                    var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:7601/status");
+                    var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + state.Engines.Status.ToString(CultureInfo.InvariantCulture) + "/status");
                     request.Proxy = null;
                     request.Timeout = Math.Min(2000, RemainingStartupTimeout(2000));
                     request.ReadWriteTimeout = request.Timeout;
                     using (var response = (HttpWebResponse)request.GetResponse())
                     using (var reader = new StreamReader(response.GetResponseStream()))
                     {
-                        if (response.StatusCode == HttpStatusCode.OK && PackageTopology.IsWorldReady(reader.ReadToEnd(), requireRegistrations))
+                        if (response.StatusCode == HttpStatusCode.OK && PackageTopology.IsWorldReady(reader.ReadToEnd(), requireRegistrations, state.Engines.Zone))
                             return;
                     }
                 }
@@ -1695,7 +1766,7 @@ namespace AORebirth.WindowsLocalLauncher
                 ["DOTNET_MULTILEVEL_LOOKUP"] = "0",
                 ["AO_REBIRTH_MYSQL_CONNECTION"] = RuntimeConnection(state.RuntimePassword),
                 ["AO_REBIRTH_EXPECTED_DATABASE"] = "cellao_codex_clean",
-                ["AO_REBIRTH_CONFIG_PATH"] = PathOf(state.ChatPort == PackageTopology.DefaultChatPort
+                ["AO_REBIRTH_CONFIG_PATH"] = PathOf(state.Engines.IsDefault
                     ? "data/config/Config.xml" : "data/config/launcher-runtime.xml"),
                 ["AO_REBIRTH_GAMEDATA_PATH"] = PathOf("GameData"),
                 ["AO_REBIRTH_ZONE_STATE_DIR"] = PathOf("data/zone"),
@@ -1761,13 +1832,14 @@ namespace AORebirth.WindowsLocalLauncher
 
         private static void RequireFreePorts(params int[] ports)
         {
-            foreach (IPEndPoint listener in IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners())
-            {
-                if (ports.Contains(listener.Port))
-                    throw new InvalidOperationException(listener.Port == PackageTopology.DailyPort
-                        ? "Local Daily Rewards requires port 80, which is already in use. The other application was left alone."
-                        : "Local port " + listener.Port + " is already in use. Close the other server first. No processes were stopped.");
-            }
+            var occupied = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners()
+                .Select(listener => listener.Port).Intersect(ports).OrderBy(port => port)
+                .Select(port => port == PackageTopology.DailyPort ? "Daily Rewards (port 80)"
+                    : port == 7510 ? "Account registration (port 7510)" : "Port " + port).ToArray();
+            if (occupied.Length != 0)
+                throw new InvalidOperationException("Before starting the server, Windows reported these addresses in use:"
+                    + Environment.NewLine + string.Join(Environment.NewLine, occupied)
+                    + Environment.NewLine + "The other applications were left running.");
         }
 
         private void WaitForPorts(OwnedProcess item, int[] ports, int timeout)

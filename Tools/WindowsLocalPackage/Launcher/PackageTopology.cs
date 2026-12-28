@@ -8,6 +8,18 @@ namespace AORebirth.WindowsLocalLauncher
     using System.Linq;
     using System.Web.Script.Serialization;
 
+    internal sealed class EnginePorts
+    {
+        internal int Chat = PackageTopology.DefaultChatPort;
+        internal int Login = 7500;
+        internal int Zone = 7501;
+        internal int World = 7600;
+        internal int Status = 7601;
+
+        internal int[] All { get { return new[] { Chat, Login, Zone, World, Status }; } }
+        internal bool IsDefault { get { return All.SequenceEqual(new EnginePorts().All); } }
+    }
+
     internal static class PackageTopology
     {
         internal const string DailyPhp = "DailyLoginPhp";
@@ -18,14 +30,14 @@ namespace AORebirth.WindowsLocalLauncher
         private static readonly string[] Engines = { "WorldEngine", "ChatEngine", "LoginEngine", "ZoneEngine_New" };
         private static readonly string[] Shutdown = { DailyPhp, "AccountBroker", "ZoneEngine_New", "LoginEngine", "ChatEngine", "WorldEngine", "MySQL" };
 
-        internal static int[] FixedPorts { get { return new[] { DailyPort, 7500, 7501, 7510, 7600, 7601 }; } }
+        internal static int[] FixedPorts { get { return new[] { DailyPort, 7510 }; } }
 
         internal static bool IsEngine(string name) { return Engines.Contains(name, StringComparer.Ordinal); }
 
-        internal static void StartEngines(Action<string, int[]> start, int chatPort = DefaultChatPort)
+        internal static void StartEngines(Action<string, int[]> start, EnginePorts engines = null)
         {
             foreach (string name in Engines)
-                start(name, Ports(name, 0, chatPort));
+                start(name, Ports(name, 0, engines));
         }
 
         internal static string[] StopOrder(IEnumerable<string> names)
@@ -38,22 +50,23 @@ namespace AORebirth.WindowsLocalLauncher
             return components.OrderBy(name => Array.IndexOf(Shutdown, name)).ToArray();
         }
 
-        internal static int[] Ports(string name, int databasePort, int chatPort = DefaultChatPort)
+        internal static int[] Ports(string name, int databasePort, EnginePorts engines = null)
         {
+            engines = engines ?? new EnginePorts();
             switch (name)
             {
                 case "MySQL": return new[] { databasePort };
-                case "WorldEngine": return new[] { 7600, 7601 };
-                case "ChatEngine": return new[] { chatPort };
-                case "LoginEngine": return new[] { 7500 };
-                case "ZoneEngine_New": return new[] { 7501 };
+                case "WorldEngine": return new[] { engines.World, engines.Status };
+                case "ChatEngine": return new[] { engines.Chat };
+                case "LoginEngine": return new[] { engines.Login };
+                case "ZoneEngine_New": return new[] { engines.Zone };
                 case "AccountBroker": return new[] { 7510 };
                 case DailyPhp: return new[] { DailyPort };
                 default: throw new InvalidDataException("Unknown package component: " + name);
             }
         }
 
-        internal static bool IsWorldReady(string json, bool requireRegistrations)
+        internal static bool IsWorldReady(string json, bool requireRegistrations, int zonePort = 7501)
         {
             try
             {
@@ -87,9 +100,10 @@ namespace AORebirth.WindowsLocalLauncher
                     return true;
 
                 // Login uses World RPCs; only Chat and Zone own registry streams.
+                string port = zonePort.ToString(CultureInfo.InvariantCulture);
                 return !recovering
                     && HasRegistration(instances, "chat", "RoleChat", null)
-                    && HasRegistration(instances, "zone-7501", "RoleZone", "127.0.0.1:7501");
+                    && HasRegistration(instances, "zone-" + port, "RoleZone", "127.0.0.1:" + port);
             }
             catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException
                 || exception is FormatException || exception is OverflowException)

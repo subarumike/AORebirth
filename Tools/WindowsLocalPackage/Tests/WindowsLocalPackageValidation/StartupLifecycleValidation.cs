@@ -37,7 +37,7 @@ namespace AORebirth.WindowsLocalLauncher
             reservation.Start();
             fixturePort = ((IPEndPoint)reservation.LocalEndpoint).Port;
             reservation.Stop();
-            Assert(fixturePort != PackageTopology.DefaultChatPort && !PackageTopology.FixedPorts.Contains(fixturePort),
+            Assert(IsolatedPort(fixturePort),
                 "The test fixture must use an isolated ephemeral port.");
             hostTemplate = Path.Combine(fixtureParent, "startup-host-" + Guid.NewGuid().ToString("N") + ".exe");
             BuildHost();
@@ -53,14 +53,16 @@ namespace AORebirth.WindowsLocalLauncher
                 ["PREVIOUS_INSTALL_RECORDED_CHAT_STOP"] = () => PreviousServer(true, false),
                 ["PREVIOUS_INSTALL_UNRECORDED_CHAT_STOP"] = () => PreviousServer(false, false),
                 ["PREVIOUS_INSTALL_CHAT_AND_WORLD_CLEANUP"] = () => PreviousServer(true, true),
+                ["PREVIOUS_INSTALL_ZONE_WITHOUT_CHAT_RECOVERED"] = () => PreviousServer(false, false, zoneOnly: true),
                 ["ACTIVE_PREVIOUS_INSTALL_PRESERVED"] = ActivePreviousServer,
                 ["PREVIOUS_INSTALL_WRONG_DLL_PRESERVED"] = () => PreviousForeign("server/Other/Other.dll", false),
                 ["PREVIOUS_INSTALL_OUTSIDE_SIGNAL_PRESERVED"] = () => PreviousForeign(ChatDll, true),
                 ["PREVIOUS_INSTALL_MIXED_OWNER_PRESERVED"] = MixedOwners,
                 ["PREVIOUS_INSTALL_LOOKALIKE_PRESERVED"] = () => InvalidPreviousManifest(false),
                 ["PREVIOUS_INSTALL_CHANGED_PAYLOAD_PRESERVED"] = () => InvalidPreviousManifest(true),
-                ["CHAT_PREFERRED_PORT_AVAILABLE"] = () => ChatSelection(false),
-                ["CHAT_PORT_COLLISION_FALLBACK_AND_RELOAD"] = () => ChatSelection(true),
+                ["ENGINE_PREFERRED_PORTS_AVAILABLE"] = () => EngineSelection(),
+                ["ZONE_ONLY_PORT_COLLISION_FALLBACK_AND_RELOAD"] = () => EngineSelection(nameof(EnginePorts.Zone)),
+                ["ALL_ENGINE_PORT_COLLISIONS_FALLBACK_AND_RELOAD"] = () => EngineSelection(PortFields),
                 ["OWNED_PREFLIGHT_PRECEDES_ALL_STARTS"] = PreflightOrder,
                 ["GLOBAL_LIFECYCLE_GUARD_HELD"] = GlobalGuard,
                 ["PREVIOUS_INSTALL_CONNECTED_PLAYER_PRESERVED"] = PreviousPlayerConnected
@@ -186,38 +188,40 @@ internal static class Host {
         }
 
         private const string ChatDll = "server/ChatEngine/ChatEngine.dll";
+        private const string ZoneDll = "server/ZoneEngine_New/ZoneEngine_New.dll";
         private const string WorldDll = "server/WorldEngine/WorldEngine.dll";
         private const BindingFlags InstanceFields = BindingFlags.NonPublic | BindingFlags.Instance;
 
-        private static void WithInstallations(Action<Fixture, Fixture> test)
+        private static void WithInstallations(Action<Fixture, Fixture> test, bool zoneOnly = false)
         {
             WithFixture(previous => WithFixture(current =>
             {
-                previous.Install();
+                previous.Install(zoneOnly);
                 current.Install();
                 test(previous, current);
             }));
         }
 
-        private static void PreviousServer(bool recorded, bool includeWorld)
+        private static void PreviousServer(bool recorded, bool includeWorld, bool zoneOnly = false)
         {
             WithInstallations((previous, current) =>
             {
-                previous.StartHost(recorded);
+                previous.StartHost(recorded, zoneOnly ? ZoneDll : ChatDll);
                 if (includeWorld)
                 {
                     previous.StartWorld();
                 }
                 string settings = previous.PathOf("data/launcher.xml");
                 byte[] original = File.ReadAllBytes(settings);
-                Call(current.Controller(), "StopPreviousChatServer", fixturePort);
+                Assert(!(bool)Call(current.Controller(), "PrepareStartup", new[] { fixturePort }),
+                    "The fresh folder unexpectedly reported a complete local server.");
                 Assert(previous.Child.HasExited && previous.Child.ExitCode == 0 && !HasFixtureListener(),
-                    "The verified previous chat host did not release its listener cleanly.");
+                    "The verified previous engine did not release its listener cleanly.");
                 Assert(!includeWorld || previous.World.HasExited && previous.World.ExitCode == 0,
                     "The previous chat host stopped without its associated World service.");
                 Assert(!File.Exists(previous.PathOf("data/owned-processes.xml")) && original.SequenceEqual(File.ReadAllBytes(settings)),
                     "Previous server cleanup left stale ownership or altered the saved installation.");
-            });
+            }, zoneOnly);
         }
 
         private static void ActivePreviousServer()
@@ -316,7 +320,30 @@ internal static class Host {
             });
         }
 
-        private static void ChatSelection(bool occupied)
+        private static readonly string[] PortFields =
+        {
+            nameof(EnginePorts.Chat), nameof(EnginePorts.Login), nameof(EnginePorts.Zone), nameof(EnginePorts.World), nameof(EnginePorts.Status)
+        };
+
+        private static bool IsolatedPort(int port)
+        {
+            return port >= 1024 && port <= 65535 && !new[] { 6996, 7012, 7500, 7501, 7510, 7600, 7601 }.Contains(port);
+        }
+
+        // The tested launcher is loaded from the actual package. Its EnginePorts
+        // type has a different assembly identity from the linked test copy.
+        private static EnginePorts ReadPorts(object state)
+        {
+            object source = stateType.GetField("Engines", InstanceFields).GetValue(state);
+            var result = new EnginePorts();
+            foreach (string name in PortFields)
+            {
+                typeof(EnginePorts).GetField(name, InstanceFields).SetValue(result, source.GetType().GetField(name, InstanceFields).GetValue(source));
+            }
+            return result;
+        }
+
+        private static void EngineSelection(params string[] occupied)
         {
             WithFixture(fixture =>
             {
@@ -327,48 +354,118 @@ internal static class Host {
                 config.Add(new XElement("LocalTestSetting", "keep"));
                 config.Save(path);
                 byte[] original = File.ReadAllBytes(path);
-                var foreign = new TcpListener(IPAddress.Loopback, fixturePort);
-                if (occupied)
-                {
-                    foreign.Start();
-                }
+                const string arguments = "IA127.0.0.1 IP7500 DUprivate";
+                Assert((string)Call(controller, "ClientArguments", arguments) == arguments, "Standard login arguments changed.");
+                var held = new Dictionary<string, TcpListener>();
+                var requested = new Dictionary<string, int>();
+                object preferred = stateType.GetField("Engines", InstanceFields).GetValue(fixture.LoadState());
                 try
                 {
-                    Call(controller, "StopPreviousChatServer", fixturePort);
-                    int selected;
-                    using (var reservation = (Socket)Call(controller, "SelectChatPort", fixturePort))
+                    // Allocate all five ephemeral ports together before releasing
+                    // the preferred ones that should remain available.
+                    foreach (string name in PortFields)
+                    {
+                        var listener = new TcpListener(IPAddress.Loopback, 0);
+                        held.Add(name, listener);
+                        listener.Start();
+                        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                        Assert(IsolatedPort(port), "The preferred fixture port must be isolated.");
+                        requested.Add(name, port);
+                        preferred.GetType().GetField(name, InstanceFields).SetValue(preferred, port);
+                    }
+                    foreach (string name in PortFields.Except(occupied))
+                    {
+                        held[name].Stop();
+                    }
+
+                    var leases = (Dictionary<int, Socket>)Call(controller, "ReserveEnginePorts", preferred);
+                    try
                     {
                         object state = controllerType.GetField("state", InstanceFields).GetValue(controller);
-                        FieldInfo chat = stateType.GetField("ChatPort", InstanceFields);
-                        selected = (int)chat.GetValue(state);
-                        Assert(selected >= 1024 && selected <= 65535 && !PackageTopology.FixedPorts.Contains(selected)
-                            && selected != PackageTopology.DefaultChatPort && (occupied ? selected != fixturePort : selected == fixturePort),
-                            "The launcher selected the wrong chat port.");
-                        Assert(reservation.ExclusiveAddressUse && reservation.LocalEndPoint.Equals(new IPEndPoint(IPAddress.Loopback, selected))
-                            && !IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(endpoint => endpoint.Equals(reservation.LocalEndPoint)),
-                            "Chat needs an exclusive reservation that does not listen before the engine starts.");
-                        Assert((int)chat.GetValue(fixture.LoadState()) == selected, "Reopening the launcher lost the selected chat port.");
-                        var environment = (IDictionary<string, string>)Call(controller, "BaseEnvironment");
-                        XElement effective = XElement.Load(environment["AO_REBIRTH_CONFIG_PATH"]);
-                        config.Element("ChatPort").Value = selected.ToString();
-                        Assert(XNode.DeepEquals(config, effective) && File.ReadAllBytes(path).SequenceEqual(original),
-                            "The effective chat port does not match launcher state, or the player's local configuration changed.");
-                        var launches = new Dictionary<string, int[]>();
-                        PackageTopology.StartEngines(launches.Add, selected);
-                        Assert(launches["ChatEngine"].Single() == selected && PackageTopology.Ports("ChatEngine", 3308, selected).Single() == selected,
-                            "Startup and readiness did not use the selected chat port.");
-                        FieldInfo database = stateType.GetField("DatabasePort", InstanceFields);
-                        database.SetValue(state, selected);
-                        Call(controller, "SelectDatabasePort");
-                        Assert((int)database.GetValue(state) != selected, "Database setup selected the reserved chat port.");
+                        EnginePorts selected = ReadPorts(state);
+                        EnginePorts recovered = ReadPorts(controllerType.GetField("state", InstanceFields).GetValue(fixture.Controller()));
+                        var listeners = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+                        Assert(leases.Count == PortFields.Length, "Engine reservations must be distinct.");
+                        var seen = new HashSet<int>();
+                        foreach (string name in PortFields)
+                        {
+                            FieldInfo field = typeof(EnginePorts).GetField(name, InstanceFields);
+                            int port = (int)field.GetValue(selected);
+                            Assert(IsolatedPort(port) && seen.Add(port) && leases.ContainsKey(port)
+                                && (occupied.Contains(name) ? port != requested[name] : port == requested[name]),
+                                "The launcher chose an invalid " + name + " port.");
+                            Socket reservation = leases[port];
+                            Assert(reservation.ExclusiveAddressUse && reservation.LocalEndPoint.Equals(new IPEndPoint(IPAddress.Loopback, port))
+                                && !listeners.Any(endpoint => endpoint.Equals(reservation.LocalEndPoint)),
+                                name + " needs an exclusive reservation that does not listen before startup.");
+                            Assert((int)field.GetValue(recovered) == port, "Reopening the launcher lost the " + name + " port.");
+                            FieldInfo database = stateType.GetField("DatabasePort", InstanceFields);
+                            database.SetValue(state, port);
+                            Call(controller, "SelectDatabasePort");
+                            Assert(!leases.ContainsKey((int)database.GetValue(state)), "Database setup selected a reserved engine port.");
+                        }
+                        ValidateRuntimeSelection(controller, selected, config);
+                        Assert(File.ReadAllBytes(path).SequenceEqual(original), "Port selection changed the player's configuration.");
                     }
-                    Assert(!occupied || foreign.Server.IsBound && HasFixtureListener(), "Selecting a fallback interrupted the foreign listener.");
-                    var available = new TcpListener(IPAddress.Loopback, selected) { ExclusiveAddressUse = true };
-                    try { available.Start(); }
-                    finally { available.Stop(); }
+                    finally
+                    {
+                        foreach (Socket reservation in leases.Values)
+                        {
+                            reservation.Dispose();
+                        }
+                    }
+                    foreach (int port in leases.Keys)
+                    {
+                        var available = new TcpListener(IPAddress.Loopback, port) { ExclusiveAddressUse = true };
+                        try { available.Start(); }
+                        finally { available.Stop(); }
+                    }
+                    var remaining = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+                    foreach (string name in occupied)
+                    {
+                        Assert(held[name].Server.IsBound && remaining.Contains((IPEndPoint)held[name].LocalEndpoint),
+                            "Selecting a fallback interrupted the foreign " + name + " listener.");
+                    }
                 }
-                finally { foreign.Stop(); }
+                finally
+                {
+                    foreach (TcpListener listener in held.Values)
+                    {
+                        listener.Stop();
+                    }
+                }
             });
+        }
+
+        private static void ValidateRuntimeSelection(object controller, EnginePorts selected, XElement config)
+        {
+            var environment = (IDictionary<string, string>)Call(controller, "BaseEnvironment");
+            XElement effective = XElement.Load(environment["AO_REBIRTH_CONFIG_PATH"]);
+            config.SetElementValue("ChatPort", selected.Chat);
+            config.SetElementValue("LoginPort", selected.Login);
+            config.SetElementValue("ZonePort", selected.Zone);
+            XElement world = config.Element("World");
+            world.SetElementValue("Port", selected.World);
+            world.SetElementValue("Url", "http://127.0.0.1:" + selected.World);
+            world.SetElementValue("StatusPort", selected.Status);
+            world.SetElementValue("InstanceName", "zone-" + selected.Zone);
+            Assert(XNode.DeepEquals(config, effective), "The engine XML differs from the reserved ports or lost a local setting.");
+            string arguments = (string)Call(controller, "ClientArguments", "IA127.0.0.1 IP7500 DUprivate");
+            Assert(arguments == "IA127.0.0.1 IP" + selected.Login + " DUprivate", "The client did not receive the selected login port.");
+            Assert((string)Call(controller, "ClientArguments", "IA127.0.0.1 IP7500 DUprivateIP7500") == arguments + "IP7500",
+                "The login port replacement changed text outside the standalone IP7500 token.");
+            var launches = new Dictionary<string, int[]>();
+            PackageTopology.StartEngines(launches.Add, selected);
+            Assert(launches["ChatEngine"].Single() == selected.Chat && launches["LoginEngine"].Single() == selected.Login
+                && launches["ZoneEngine_New"].Single() == selected.Zone
+                && launches["WorldEngine"].SequenceEqual(new[] { selected.World, selected.Status })
+                && launches.All(engine => PackageTopology.Ports(engine.Key, 3308, selected).SequenceEqual(engine.Value)),
+                "Startup or readiness still uses fixed engine ports.");
+            const string ready = "{\"world\":{\"epoch\":1,\"recovering\":false,\"instances\":["
+                + "{\"name\":\"chat\",\"role\":\"RoleChat\",\"connected\":true,\"heartbeatAgeMs\":100},"
+                + "{\"name\":\"zone-7501\",\"role\":\"RoleZone\",\"endpoint\":\"127.0.0.1:7501\",\"connected\":true,\"heartbeatAgeMs\":100}]}}";
+            Assert(PackageTopology.IsWorldReady(ready.Replace("7501", selected.Zone.ToString()), true, selected.Zone)
+                && !PackageTopology.IsWorldReady(ready, true, selected.Zone), "World readiness accepted the wrong Zone registration.");
         }
 
         private static void GlobalGuard()
@@ -412,12 +509,19 @@ internal static class Host {
             int preflight = Array.IndexOf(calls, "PrepareStartup");
             Assert(preflight >= 0 && preflight < Array.IndexOf(calls, "StartDatabase")
                 && preflight < Array.IndexOf(calls, "StartEngines"), "An actual service launch precedes owned startup preflight.");
-            int previous = Array.IndexOf(calls, "StopPreviousChatServer");
-            int select = Array.IndexOf(calls, "SelectChatPort");
-            Assert(!PackageTopology.FixedPorts.Contains(PackageTopology.DefaultChatPort)
-                && previous >= 0 && previous < preflight && preflight < select && select < Array.IndexOf(calls, "SelectDatabasePort"),
-                "Chat recovery or fallback is missing, or the fixed-port gate still rejects chat.");
-            Assert(!CalledMethods(prepare).Any(name => new[] { "Launch", "NewProcess", "StartEngine", "StartEngines", "StartDatabase", "RunExecutable", "RunDotnet" }.Contains(name)), "Owned preflight launches a process.");
+            int initialize = Array.IndexOf(calls, "InitializeUserFiles");
+            int reserve = Array.IndexOf(calls, "ReserveEnginePorts");
+            int database = Array.IndexOf(calls, "SelectDatabasePort");
+            Assert(preflight < initialize && initialize < reserve && reserve < database && database < Array.IndexOf(calls, "StartDatabase"),
+                "All engine ports must be reserved after preflight and before selecting or launching the database.");
+            string[] checks = CalledMethods(prepare).ToArray();
+            int previous = Array.IndexOf(checks, "StopPreviousServer");
+            Assert(PackageTopology.FixedPorts.OrderBy(port => port).SequenceEqual(new[] { 80, 7510 })
+                && Array.IndexOf(checks, "RecoverOwnedProcesses") >= 0 && Array.IndexOf(checks, "RecoverOwnedProcesses") < previous
+                && Array.IndexOf(checks, "RecoverUnrecordedEngines") >= 0 && Array.IndexOf(checks, "RecoverUnrecordedEngines") < previous
+                && previous < Array.IndexOf(checks, "RequireFreePorts"),
+                "Both ownership lookups and prior-install recovery must precede the remaining fixed port checks.");
+            Assert(!checks.Any(name => new[] { "Launch", "NewProcess", "StartEngine", "StartEngines", "StartDatabase", "RunExecutable", "RunDotnet" }.Contains(name)), "Owned preflight launches a process.");
         }
 
         private static IEnumerable<string> CalledMethods(MethodInfo method)
@@ -486,7 +590,10 @@ internal static class Host {
                 Directory.CreateDirectory(PathOf("logs"));
                 Directory.CreateDirectory(PathOf("config"));
                 File.Copy(hostTemplate, PathOf("runtime/dotnet.exe"));
-                File.WriteAllText(PathOf("config/Config.xml"), "<Config><SQLType>MySql</SQLType><ChatIP>127.0.0.1</ChatIP><ZoneIP>127.0.0.1</ZoneIP><ChatPort>7012</ChatPort><ZonePort>7501</ZonePort><LoginPort>7500</LoginPort><CommPort>6996</CommPort></Config>");
+                File.WriteAllText(PathOf("config/Config.xml"), "<Config><SQLType>MySql</SQLType><ChatIP>127.0.0.1</ChatIP><ZoneIP>127.0.0.1</ZoneIP>"
+                    + "<ChatPort>7012</ChatPort><ZonePort>7501</ZonePort><LoginPort>7500</LoginPort><CommPort>6996</CommPort>"
+                    + "<World><ListenIP>127.0.0.1</ListenIP><Port>7600</Port><Url>http://127.0.0.1:7600</Url>"
+                    + "<InstanceName>zone-7501</InstanceName><StatusPort>7601</StatusPort></World></Config>");
                 Call(LoadState(), "Save", Root);
             }
 
@@ -497,20 +604,22 @@ internal static class Host {
                 return stateType.GetMethod("Load", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { Root });
             }
 
-            internal void Install()
+            internal void Install(bool zoneOnly = false)
             {
                 object state = LoadState();
                 stateType.GetField("SetupComplete", InstanceFields).SetValue(state, true);
                 stateType.GetField("OwnsDataDirectory", InstanceFields).SetValue(state, true);
-                stateType.GetField("ChatPort", InstanceFields).SetValue(state, fixturePort);
+                object engines = stateType.GetField("Engines", InstanceFields).GetValue(state);
+                engines.GetType().GetField(zoneOnly ? nameof(EnginePorts.Zone) : nameof(EnginePorts.Chat), InstanceFields)
+                    .SetValue(engines, fixturePort);
                 Call(state, "Save", Root);
                 File.Copy(controllerType.Assembly.Location, PathOf("AORebirth.exe"));
-                foreach (string dll in new[] { ChatDll, WorldDll })
+                foreach (string dll in new[] { ChatDll, WorldDll, ZoneDll })
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(PathOf(dll)));
                     File.WriteAllText(PathOf(dll), "inert lifecycle fixture");
                 }
-                var files = new[] { "AORebirth.exe", "runtime/dotnet.exe", ChatDll, WorldDll }.Select(path =>
+                var files = new[] { "AORebirth.exe", "runtime/dotnet.exe", ChatDll, WorldDll, ZoneDll }.Select(path =>
                 {
                     using (var algorithm = SHA256.Create())
                     using (var stream = File.OpenRead(PathOf(path)))
@@ -537,7 +646,7 @@ internal static class Host {
             {
                 string path = PathOf("data/owned-processes.xml");
                 string ledger = File.Exists(path) ? File.ReadAllText(path) : null;
-                Call(current, "StopPreviousChatServer", fixturePort);
+                Call(current, "StopPreviousServer", fixturePort);
                 Assert(!Child.HasExited && HasFixtureListener() && !File.Exists(signal),
                     "A fresh launcher interfered with a host it did not own.");
                 Assert(ledger == (File.Exists(path) ? File.ReadAllText(path) : null), "An unverified ownership file was changed.");
@@ -555,17 +664,18 @@ internal static class Host {
                 return value;
             }
 
-            internal void StartHost(bool recorded, string dll = "server/ChatEngine/ChatEngine.dll", bool outsideSignal = false)
+            internal void StartHost(bool recorded, string dll = ChatDll, bool outsideSignal = false)
             {
+                string name = dll == ZoneDll ? "ZoneEngine_New" : "ChatEngine";
                 string assembly = PathOf(dll);
                 Directory.CreateDirectory(Path.GetDirectoryName(assembly));
                 File.WriteAllText(assembly, "inert lifecycle fixture");
                 signal = outsideSignal ? Path.Combine(fixtureParent, "outside-" + Guid.NewGuid().ToString("N") + ".signal")
-                    : PathOf("data/stop-ChatEngine-" + Guid.NewGuid().ToString("N") + ".signal");
+                    : PathOf("data/stop-" + name + "-" + Guid.NewGuid().ToString("N") + ".signal");
                 string arguments = Quote(assembly) + " /autostart /headless /shutdown-file " + Quote(signal);
                 if (recorded)
                 {
-                    object owner = Call(Controller(), "Launch", "ChatEngine", "runtime/dotnet.exe", arguments, signal,
+                    object owner = Call(Controller(), "Launch", name, "runtime/dotnet.exe", arguments, signal,
                         new Dictionary<string, string> { ["LOCAL_FIXTURE_PORT"] = fixturePort.ToString() });
                     Child = (Process)owner.GetType().GetField("Process", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
                 }
