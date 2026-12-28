@@ -674,22 +674,28 @@ namespace ZoneEngine_New.Core.Inventory
             if (page.IsHydrated)
                 return;
 
-            page.Content.Clear();
             int containerInstance = page.Identity.Instance;
-            if (containerInstance <= 0 && page.LinkedItem != null)
-                containerInstance = page.LinkedItem.InstanceId;
+            if (containerInstance <= 0 || page.LinkedItem?.InstanceId != containerInstance
+                || !TryGetBackpackPage(page.Identity, out Container current) || !ReferenceEquals(page, current))
+                return;
 
-            if (containerInstance > 0)
+            // A partial snapshot can make an occupied slot look free. Leave the bag unpublished
+            // and retryable if any row cannot be associated with exactly one child and slot.
+            var loaded = new Dictionary<int, Item>();
+            var instances = new HashSet<int> { containerInstance };
+            foreach (ItemInstanceRecord row in repository.GetContainerItems(containerInstance))
             {
-                foreach (ItemInstanceRecord row in repository.GetContainerItems(containerInstance))
-                {
-                    if (!items.TryFromInstanceRecord(row, out Item content))
-                        continue;
-
-                    page.Add(row.ContainerPlacement, content);
-                }
+                if (row.ContainerType != (int)IdentityType.Container || row.ContainerInstance != containerInstance
+                    || (uint)row.ContainerPlacement >= page.Capacity
+                    || row.InstanceId <= 0 || !instances.Add(row.InstanceId)
+                    || !items.TryFromInstanceRecord(row, out Item content) || content.InstanceId != row.InstanceId
+                    || !loaded.TryAdd(row.ContainerPlacement, content))
+                    return;
             }
 
+            page.Content.Clear();
+            foreach (var entry in loaded)
+                page.Content.Add(entry.Key, entry.Value);
             page.IsHydrated = true;
         }
 
@@ -814,7 +820,17 @@ namespace ZoneEngine_New.Core.Inventory
             if (containerIdentity.Type != IdentityType.Container || containerIdentity.Instance == 0)
                 return;
 
+            InvalidateBackpackHandles(containerIdentity);
             _backpackPages.Remove(containerIdentity.Instance);
+        }
+
+        void InvalidateBackpackHandles(Identity containerIdentity)
+        {
+            if (TryGetBackpackPage(containerIdentity, out Container page))
+            {
+                page.IsOpen = false;
+                page.InventoryHandle = 0;
+            }
             foreach (int handle in _handleToContainer.Where(pair => pair.Value == containerIdentity).Select(pair => pair.Key).ToList())
                 _handleToContainer.Remove(handle);
         }
@@ -873,14 +889,7 @@ namespace ZoneEngine_New.Core.Inventory
             if (page?.LinkedItem is Item bag && IsOwnedBag(bag))
                 return false;
 
-            if (page != null)
-            {
-                page.IsOpen = false;
-                page.InventoryHandle = 0;
-            }
-
-            foreach (int stale in _handleToContainer.Where(pair => pair.Value == container).Select(pair => pair.Key).ToList())
-                _handleToContainer.Remove(stale);
+            InvalidateBackpackHandles(container);
             return true;
         }
 

@@ -219,10 +219,7 @@ namespace ZoneEngine_New.Core.Inventory
                 return false;
 
             if (IsBackpackUse)
-            {
-                if (TryUseBackpack(player, slotIdentity, inventoryRepository, items))
-                    return true;
-            }
+                return TryUseBackpack(player, slotIdentity, inventoryRepository, items);
 
             if (!CanBeginUse(player, activeSlot: slotIdentity))
                 return false;
@@ -559,6 +556,8 @@ namespace ZoneEngine_New.Core.Inventory
 
             page = inventory.GetOrCreateBackpackPage(this, containerIdentity, slotIdentity);
             inventory.HydrateBackpack(page, inventoryRepository, items);
+            if (!page.IsHydrated)
+                return false;
 
             // The bag's ChestItemFullUpdate names the playfield the client thinks it is in (ClientPlayfieldId): in a proxy
             // interior instance the server's own instance id is unknown to the client, which then drops the bag and no

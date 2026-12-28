@@ -121,7 +121,7 @@ namespace ZoneEngine_New.Core.Inventory
                         Identity parent = new() { Type = page.Identity.Type, Instance = slot };
                         Container contents = inventory.GetOrCreateBackpackPage(bag, bag.Identity, parent);
                         inventory.HydrateBackpack(contents, repository, items);
-                        if (!RetireFrom(contents, bagPage: true))
+                        if (!contents.IsHydrated || !RetireFrom(contents, bagPage: true))
                             return false;
                     }
                 }
@@ -150,11 +150,11 @@ namespace ZoneEngine_New.Core.Inventory
             if (InventoryMoveService.IsBagItem(item)
                 && player.Inventory.TryGetBackpackPage(item.Identity, out Container bagPage)
                 && bagPage.Content.Count != 0) return false;
-            return TryDeleteResolved(player, page, placement, item, loot, destination);
+            return TryDeleteResolved(player, page, placement, item, loot, destination, slot);
         }
 
         bool TryDeleteResolved(Player player, Container page, int placement, Item item, LootableDynel? loot,
-            ItemPlaceKind destination = ItemPlaceKind.Destroyed)
+            ItemPlaceKind destination = ItemPlaceKind.Destroyed, Identity? request = null)
         {
             int expectedInstanceId = item.InstanceId;
             var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
@@ -163,6 +163,9 @@ namespace ZoneEngine_New.Core.Inventory
             bool result = TryCommit(player,
                 [new InventoryRowChange(item, graveyard, item.InstanceId, item.StackCount, Retired: true)],
                 () => IsCurrent(page, placement, item, expectedInstanceId)
+                    && (request is not Identity slot || slot.Type is not (IdentityType.Backpack or IdentityType.Container)
+                        || (TryResolveDeleteSlot(player, slot, out Container current, out int at, out Item occupant, out _)
+                            && ReferenceEquals(current, page) && at == placement && ReferenceEquals(occupant, item)))
                     && (loot is not Chest sourceChest || sourceChest.CanDistribute(item)),
                 () => page.Content.Remove(placement), expectedSources: expectedSources);
             if (result)
@@ -320,7 +323,7 @@ namespace ZoneEngine_New.Core.Inventory
             var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
             ItemInstanceRecord[] expected = source.IsPersisted ? [source.ToRecord(page.Identity, placement, 1)] : [];
             return TryCommit(player, [new InventoryRowChange(source, graveyard, instance, 1, Retired: true)],
-                () => IsCurrent(page, placement, source, instance) && source.StackCount == 1 && canPublish(),
+                () => IsCurrentStack(player, slot, page, placement, source, instance) && source.StackCount == 1 && canPublish(),
                 () =>
                 {
                     if (!ReferenceEquals(page.Remove(placement), source))
@@ -371,7 +374,7 @@ namespace ZoneEngine_New.Core.Inventory
             return TryCommit(player,
                 [new InventoryRowChange(item, page.Identity, placement, originalCount - amount),
                  new InventoryRowChange(split, page.Identity, destination, amount)],
-                () => IsCurrent(page, placement, item, expectedInstanceId)
+                () => IsCurrentStack(player, slot, page, placement, item, expectedInstanceId)
                     && item.StackCount == originalCount && !page.Content.ContainsKey(destination),
                 () =>
                 {
@@ -402,7 +405,8 @@ namespace ZoneEngine_New.Core.Inventory
             return TryCommit(player,
                 [new InventoryRowChange(kept, page.Identity, targetSlot, total),
                  new InventoryRowChange(merged, graveyard, mergedId, mergedCount, Retired: true)],
-                () => IsCurrent(page, targetSlot, kept, keptId) && IsCurrent(page, sourceSlot, merged, mergedId)
+                () => IsCurrentStack(player, target, page, targetSlot, kept, keptId)
+                    && IsCurrentStack(player, source, page, sourceSlot, merged, mergedId)
                     && kept.StackCount == keptCount && merged.StackCount == mergedCount,
                 () =>
                 {
@@ -494,6 +498,14 @@ namespace ZoneEngine_New.Core.Inventory
             return page != null && slot.Instance >= page.Offset && slot.Instance < page.Offset + page.Capacity
                 && page.Content.TryGetValue(slot.Instance, out item!) && !item.Locked && item.InstanceId > 0;
         }
+
+        // Resolve packed handles again under the persistence gate. The detached page can
+        // still hold the very same stack after a trade or bank deposit.
+        static bool IsCurrentStack(Player player, Identity slot, Container page, int placement, Item expected, int instance)
+            => IsCurrent(page, placement, expected, instance)
+                && (slot.Type != IdentityType.Backpack
+                    || (TryResolveStackSlot(player, slot, out Container current, out int at, out Item occupant)
+                        && ReferenceEquals(page, current) && placement == at && ReferenceEquals(expected, occupant)));
 
         static bool IsCurrent(Container page, int slot, Item expected, int instance)
             => !expected.Locked && expected.InstanceId == instance

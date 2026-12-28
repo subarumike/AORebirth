@@ -64,14 +64,36 @@ static partial class ConnectedAcceptanceSmoke
                 && string.Equals(item.Name, "Small Backpack", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(item => item.Id).FirstOrDefault() ?? throw new FixtureFailure("backpack-small-template-not-in-items-dat");
             ItemTemplate content = catalog.Require(21605); // Ammo: Bullets, ordinary tradeable contents.
-            int bag = inventory.LeaseInstanceIdBlock(4);
+            int bag = inventory.LeaseInstanceIdBlock(6);
             int otherBag = bag + 1;
             int nestedItem = bag + 2;
             int peerItem = bag + 3;
+            int siblingItem = bag + 4;
+            int removedItem = bag + 5;
+            const int takeSlot = 4;
+            const int peerSlot = 66;
             SeedItem(bag, backpack, IdentityType.Inventory, Owner, BackpackMainSlot, 1);
             SeedItem(otherBag, backpack, IdentityType.Inventory, Owner, BackpackOtherSlot, 1);
             SeedItem(nestedItem, content, IdentityType.Container, bag, BackpackContentSlot, 3);
-            SeedItem(peerItem, content, IdentityType.Inventory, ChestPeerOwner, BackpackMainSlot, 1);
+            SeedItem(siblingItem, content, IdentityType.Container, otherBag, BackpackContentSlot, 3);
+            SeedItem(removedItem, content, IdentityType.Container, bag, takeSlot, 6);
+            SeedItem(peerItem, catalog.Require(288762), IdentityType.Inventory, ChestPeerOwner, BackpackMainSlot, 1);
+
+            // Park both rows and fail on the final position, already occupied by the sibling's child.
+            try
+            {
+                inventory.UpdateLocations([
+                    new ItemLocationUpdate(bag, (int)IdentityType.BankByRef, Owner, 0),
+                    new ItemLocationUpdate(nestedItem, (int)IdentityType.Container, otherBag, BackpackContentSlot)
+                ]);
+                throw new FixtureFailure("backpack-conflicting-slot-accepted");
+            }
+            catch (MySqlException conflict) when (conflict.Number == 1062)
+            {
+                VerifyOwnership(Owner, ChestPeerOwner, BackpackMainSlot, beforeTake: true);
+                Require(inventory.GetBankItems(Owner).Count == 0, "backpack-rollback-no-parked-parent");
+                Console.WriteLine("CONNECTED_BACKPACK_ROLLBACK=PASS");
+            }
 
             Console.WriteLine("SOURCE_SHA=" + Git("rev-parse", "HEAD") + " FIXTURE=" + fixture.FixtureId);
             using var world = new ConnectedEngineProcess(worldBinary, false, fixture, gameDataRoot, world: true);
@@ -84,15 +106,53 @@ static partial class ConnectedAcceptanceSmoke
                 using var second = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner);
                 VerifyBackpackAdmission(first, bag, BackpackMainSlot);
                 VerifyBackpackAdmission(first, otherBag, BackpackOtherSlot);
-                VerifyOpenBackpack(first, Owner, bag, BackpackMainSlot, nestedItem);
+                int oldHandle = VerifyOpenBackpack(first, Owner, bag, BackpackMainSlot, nestedItem, removedItem);
+                int siblingHandle = VerifyOpenBackpack(first, Owner, otherBag, BackpackOtherSlot, siblingItem);
+                Require(oldHandle != siblingHandle, "backpack-independent-handles");
 
                 TradeBackpack(first, Owner, second, ChestPeerOwner, bag, BackpackMainSlot, BackpackOtherSlot, peerItem);
+                VerifyOwnership(ChestPeerOwner, Owner, BackpackOtherSlot, beforeTake: true);
+                int handle = VerifyOpenBackpack(second, ChestPeerOwner, bag, BackpackOtherSlot, nestedItem, removedItem);
+                var take = new ClientMoveItemToInventoryMessage
+                {
+                    Identity = ChestCharacter(ChestPeerOwner),
+                    SourceContainer = new Identity { Type = IdentityType.Backpack, Instance = (handle << 16) | takeSlot },
+                    TargetPlacement = peerSlot
+                };
+                second.Send(take, ChestPeerOwner);
+                second.Wait<ContainerAddItemMessage>(m => m.Identity == ChestCharacter(ChestPeerOwner) && m.TargetPlacement == peerSlot);
+                second.Send(take, ChestPeerOwner);
+
+                var peer = ChestCharacter(ChestPeerOwner);
+                SendChestUse(second, new Identity { Type = IdentityType.Inventory, Instance = BackpackMainSlot }, ChestPeerOwner);
+                second.Wait<BankMessage>(m => m.BankSlots.Length == 0);
+                var bank = new Identity { Type = IdentityType.Bank, Instance = ChestPeerOwner };
+                var deposit = new ClientContainerAddItemMessage
+                {
+                    Identity = peer, Source = new Identity { Type = IdentityType.Inventory, Instance = BackpackOtherSlot },
+                    Target = bank
+                };
+                second.Send(deposit, ChestPeerOwner);
+                second.Wait<ContainerAddItemMessage>(m => m.Target == bank && m.TargetPlacement == 0);
+                Require(inventory.GetBankItems(ChestPeerOwner).Single().InstanceId == bag
+                    && inventory.GetCarriedItems(ChestPeerOwner).All(row => row.InstanceId != bag)
+                    && inventory.GetContainerItems(bag).Single().InstanceId == nestedItem, "backpack-banked-with-contents");
+                second.Send(new ClientMoveItemToInventoryMessage
+                {
+                    Identity = peer, SourceContainer = new Identity { Type = IdentityType.BankByRef, Instance = 0 },
+                    TargetPlacement = BackpackOtherSlot
+                }, ChestPeerOwner);
+                second.Wait<ContainerAddItemMessage>(m => m.Target == peer && m.TargetPlacement == BackpackOtherSlot);
+                Require(inventory.GetBankItems(ChestPeerOwner).Count == 0, "backpack-left-bank");
                 VerifyOwnership(ChestPeerOwner, Owner, BackpackOtherSlot);
-                VerifyOpenBackpack(second, ChestPeerOwner, bag, BackpackOtherSlot, nestedItem);
+                Require(VerifyOpenBackpack(second, ChestPeerOwner, bag, BackpackOtherSlot, nestedItem) != handle,
+                    "backpack-withdrawal-fresh-container-publication");
+                Console.WriteLine("CONNECTED_BACKPACK_BANK=PASS");
 
                 TradeBackpack(second, ChestPeerOwner, first, Owner, bag, BackpackOtherSlot, BackpackMainSlot, otherBag);
                 VerifyOwnership(Owner, ChestPeerOwner, BackpackMainSlot);
-                VerifyOpenBackpack(first, Owner, bag, BackpackMainSlot, nestedItem);
+                int returned = VerifyOpenBackpack(first, Owner, bag, BackpackMainSlot, nestedItem);
+                Require(returned != oldHandle && returned != siblingHandle, "backpack-return-has-fresh-handle");
                 ChestLogout(second, connection, ChestPeerOwner);
                 ChestLogout(first, connection);
                 zone.Stop();
@@ -105,6 +165,7 @@ static partial class ConnectedAcceptanceSmoke
                 VerifyBackpackAdmission(first, otherBag, BackpackOtherSlot);
                 VerifyOwnership(Owner, ChestPeerOwner, BackpackMainSlot);
                 VerifyOpenBackpack(first, Owner, bag, BackpackMainSlot, nestedItem);
+                VerifyOpenBackpack(first, Owner, otherBag, BackpackOtherSlot, siblingItem);
                 ChestLogout(first, connection);
                 restarted.Stop();
             }
@@ -120,14 +181,21 @@ static partial class ConnectedAcceptanceSmoke
                     HighId = template.Id, Quality = Math.Max(1, template.Quality), StackCount = count
                 });
 
-            void VerifyOwnership(int holder, int previous, int slot)
+            void VerifyOwnership(int holder, int previous, int slot, bool beforeTake = false)
             {
                 Require(inventory.GetCarriedItems(holder).Count(row => row.InstanceId == bag
                     && row.ContainerType == (int)IdentityType.Inventory && row.ContainerPlacement == slot) == 1
                     && inventory.GetCarriedItems(previous).All(row => row.InstanceId != bag), "backpack-durable-owner-and-slot");
                 Require(inventory.GetCarriedItems(Owner).Count(row => row.InstanceId == otherBag
                     && row.ContainerPlacement == BackpackOtherSlot) == 1, "backpack-identical-template-sibling-unchanged");
-                ItemInstanceRecord child = inventory.GetContainerItems(bag).Single();
+                var rows = inventory.GetContainerItems(bag);
+                Require(rows.Count == (beforeTake ? 2 : 1) && inventory.GetContainerItems(otherBag).Single().InstanceId == siblingItem,
+                    "backpack-sibling-isolated");
+                ItemInstanceRecord moved = (beforeTake ? rows : inventory.GetCarriedItems(ChestPeerOwner))
+                    .Single(row => row.InstanceId == removedItem);
+                Require(moved.ContainerPlacement == (beforeTake ? takeSlot : peerSlot) && moved.StackCount == 6,
+                    "backpack-exactly-one-child-taken");
+                ItemInstanceRecord child = rows.Single(row => row.InstanceId == nestedItem);
                 Require(child.InstanceId == nestedItem && child.ContainerPlacement == BackpackContentSlot
                     && child.LowId == content.Id && child.StackCount == 3, "backpack-contents-durable-and-unchanged");
             }
@@ -212,14 +280,17 @@ static partial class ConnectedAcceptanceSmoke
         Require(entry.Placement == slot && (entry.Flags & 3) == BackpackInstanceFlag, "backpack-full-character-instance-binding");
     }
 
-    static void VerifyOpenBackpack(ConnectedWireClient client, int owner, int bag, int slot, int content)
+    static int VerifyOpenBackpack(ConnectedWireClient client, int owner, int bag, int slot, int content, int extra = 0)
     {
         SendChestUse(client, new Identity { Type = IdentityType.Inventory, Instance = slot }, owner);
         ChestItemFullUpdateMessage chest = client.Wait<ChestItemFullUpdateMessage>(message => message.Identity == BackpackIdentity(bag));
         InventoryUpdateMessage opened = client.Wait<InventoryUpdateMessage>(message => message.BagIdentity == BackpackIdentity(bag));
         Require(chest.Owner == ChestCharacter(owner) && chest.Unknown5 == (0x0100 | slot)
-            && opened.Entries.Single().Identity.Instance == content && opened.Entries[0].Slotnumber == BackpackContentSlot
-            && opened.Entries[0].Unknown1 == 3, "backpack-opened-same-container-with-original-contents");
+            && opened.Entries.Length == (extra == 0 ? 1 : 2)
+            && opened.Entries.Any(e => e.Identity.Instance == content && e.Slotnumber == BackpackContentSlot && e.Unknown1 == 3)
+            && (extra == 0 || opened.Entries.Any(e => e.Identity.Instance == extra && e.Slotnumber == 4 && e.Unknown1 == 6))
+            && opened.SlotnumberInMainInventory > 0, "backpack-opened-same-container-with-original-contents");
+        return opened.SlotnumberInMainInventory;
     }
 
     static Identity BackpackIdentity(int instance) => new() { Type = IdentityType.Container, Instance = instance };

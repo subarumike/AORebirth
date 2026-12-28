@@ -204,10 +204,13 @@ public sealed class BankStorageConformanceTests
         bag.Identity = new Identity { Type = IdentityType.Container, Instance = bag.InstanceId };
         var page = w.Player.Inventory.GetOrCreateBackpackPage(bag, bag.Identity, Carried);
         page.IsOpen = true;
+        page.InventoryHandle = 7;
+        w.Player.Inventory.RegisterBackpackHandle(7, bag.Identity);
         if (storageFailure) w.Persistence.Failure = new InvalidOperationException("rejected deposit");
         Deposit(w);
         bool accepted = occupied < 102 && !storageFailure;
         Assert.AreEqual(!accepted, page.IsOpen);
+        Assert.AreEqual(!accepted, w.Player.Inventory.TryGetBackpackPageByHandle(7, out _));
         Assert.AreEqual(accepted, w.Session.Messages.OfType<ActionMessage>().Any());
         Assert.AreEqual(accepted, w.Session.Messages.OfType<ContainerAddItemMessage>().Any());
         Assert.AreEqual(!accepted, w.Player.Inventory.Inventory.Content.ContainsValue(bag));
@@ -267,6 +270,165 @@ public sealed class BankStorageConformanceTests
         Assert.IsFalse(w.Session.Messages.OfType<BankMessage>().Any());
     }
 
+    [TestMethod]
+    public void BackpackRoundTripRevokesBothOldHandlesBeforeTheBagCanBeUsedAgain()
+    {
+        using var w = new World();
+        var inventory = w.Player.Inventory;
+        inventory.Bank.IsHydrated = true;
+        Item bag = w.Add(70, 1);
+        bag.Identity = new Identity { Type = IdentityType.Container, Instance = bag.InstanceId };
+        Container page = inventory.GetOrCreateBackpackPage(bag, bag.Identity, Carried);
+        page.IsHydrated = page.IsOpen = true;
+        inventory.RegisterBackpackHandle(9, bag.Identity);
+        inventory.RegisterBackpackHandle(10, bag.Identity);
+        page.InventoryHandle = 10;
+        Item child = TestWorld.CreateItem(instanceId: 71);
+        Assert.IsTrue(page.Add(3, child));
+        w.Persistence.Rows[71] = child.ToRecord(page.Identity, 3, child.StackCount);
+
+        Deposit(w);
+        Withdraw(w, 0);
+        Assert.AreSame(bag, inventory.Inventory.Content[64]);
+        var moves = new InventoryMoveService(new StubLogger(), w.Flush, w.Actions);
+        foreach (int old in new[] { 9, 10 })
+        {
+            moves.Handle(w.Player, new ClientMoveItemToInventoryMessage
+            {
+                SourceContainer = new Identity { Type = IdentityType.Backpack, Instance = (old << 16) | 3 },
+                TargetPlacement = 65
+            });
+            Assert.AreEqual(70, w.Persistence.Rows[71].ContainerInstance);
+            Assert.IsFalse(inventory.TryGetBackpackPageByHandle(old, out _));
+        }
+        Assert.AreEqual(2, w.Persistence.Calls);
+        Assert.AreEqual(0, page.InventoryHandle);
+        Assert.AreSame(child, page.Content[3]);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AlreadyResolvedMoveCannotMutateABackpackAfterTransfer(bool bankRoundTrip)
+    {
+        using var w = new World();
+        Item bag = w.Add(70, 1);
+        bag.Identity = new Identity { Type = IdentityType.Container, Instance = bag.InstanceId };
+        var inventory = w.Player.Inventory;
+        Container page = inventory.GetOrCreateBackpackPage(bag, bag.Identity, Carried);
+        page.IsHydrated = page.IsOpen = true;
+        inventory.RegisterBackpackHandle(9, bag.Identity);
+        page.InventoryHandle = 9;
+        Item child = TestWorld.CreateItem(instanceId: 71);
+        Assert.IsTrue(page.Add(3, child));
+        w.Persistence.Rows[71] = child.ToRecord(page.Identity, 3, child.StackCount);
+        var moves = new InventoryMoveService(new StubLogger(), w.Flush, w.Actions);
+        // Freeze the resolved request before committing, then change the bag's ownership or location.
+        if (bankRoundTrip)
+        {
+            inventory.Bank.IsHydrated = true;
+            Deposit(w);
+            Withdraw(w, 0);
+            Assert.AreSame(bag, inventory.Inventory.Content[64]);
+        }
+        else
+        {
+            inventory.Inventory.Content.Remove(64);
+            inventory.ForgetBackpackPage(bag.Identity);
+        }
+        var apply = typeof(InventoryMoveService).GetMethod("ApplyMove",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Assert.IsFalse((bool)apply.Invoke(moves, [w.Player, page, 3, inventory.Inventory, 65, child, null])!);
+        Assert.AreEqual(bankRoundTrip ? 2 : 0, w.Persistence.Calls);
+        Assert.AreEqual(70, w.Persistence.Rows[71].ContainerInstance);
+        Assert.AreSame(child, page.Content[3]);
+        Assert.IsFalse(page.IsOpen);
+        Assert.AreEqual(0, page.InventoryHandle);
+    }
+
+    [TestMethod]
+    public void ZoningClearsOpenBagAndLootBindingsWithoutMovingChildren()
+    {
+        using var w = new World();
+        Item bag = w.Add(70, 1);
+        bag.Identity = new Identity { Type = IdentityType.Container, Instance = bag.InstanceId };
+        var inventory = w.Player.Inventory;
+        var page = inventory.GetOrCreateBackpackPage(bag, bag.Identity, Carried);
+        page.IsOpen = page.IsHydrated = true;
+        int handle = page.InventoryHandle = inventory.AllocateClientContainerHandle();
+        inventory.RegisterBackpackHandle(handle, bag.Identity);
+        Item child = TestWorld.CreateItem(instanceId: 71);
+        Assert.IsTrue(page.Add(3, child));
+        var corpse = new Identity { Type = IdentityType.Corpse, Instance = bag.InstanceId };
+        int loot = inventory.GetOrAllocateLootHandle(corpse);
+        Assert.AreNotEqual(handle, loot);
+        inventory.ResetBackpackClientState();
+        Assert.IsFalse(inventory.TryGetBackpackPageByHandle(handle, out _));
+        Assert.IsFalse(inventory.TryGetLootByHandle(loot, out _));
+        Assert.IsFalse(page.IsOpen);
+        Assert.AreEqual(0, page.InventoryHandle);
+        Assert.AreSame(child, page.Content[3]);
+        Assert.AreEqual(0, w.Persistence.Calls);
+    }
+
+    [TestMethod]
+    public void BankDepositDuringSplitCannotChangeBankedStack()
+    {
+        using var w = new World();
+        var inventory = w.Player.Inventory;
+        inventory.Bank.IsHydrated = true;
+        Item bag = w.Add(70, 1);
+        bag.Identity = new Identity { Type = IdentityType.Container, Instance = bag.InstanceId };
+        var page = inventory.GetOrCreateBackpackPage(bag, bag.Identity, Carried);
+        page.IsOpen = page.IsHydrated = true;
+        page.InventoryHandle = 7;
+        inventory.RegisterBackpackHandle(7, bag.Identity);
+        Item child = TestWorld.CreateItem(instanceId: 71, can: CanFlags.Stackable, stackCount: 7);
+        Assert.IsTrue(page.Add(3, child));
+        w.Persistence.Rows[71] = child.ToRecord(page.Identity, 3, child.StackCount);
+        var packed = new Identity { Type = IdentityType.Backpack, Instance = (7 << 16) | 3 };
+        // Allocation occurs after slot resolution and before the mutation acquires the gate.
+        var actions = new InventoryActionService(w.Persistence, w.Flush,
+            new DuringSplit(() => System.Threading.Tasks.Task.Run(() => Deposit(w)).GetAwaiter().GetResult()), new StubLogger());
+        Assert.IsFalse(actions.TrySplit(w.Player, packed, 71, 2));
+        Assert.AreSame(bag, inventory.Bank.Content[0]);
+        Assert.AreEqual(1, w.Persistence.Calls);
+        Assert.AreEqual(7, child.StackCount);
+        Assert.AreEqual(7, w.Persistence.Rows[71].StackCount);
+        Assert.AreEqual(1, page.Content.Count);
+        Assert.IsFalse(w.Persistence.Rows.ContainsKey(72));
+    }
+
+    sealed class DuringSplit(Action action) : IItemInstanceIdAllocator
+    {
+        public int Allocate() { action(); return 72; }
+    }
+
+    [TestMethod]
+    public void BackpackSnapshotRejectsConflictingRowsAndCanRetryWithoutMigratingContents()
+    {
+        using var w = new World();
+        Item bag = w.Add(70, 1);
+        bag.Identity = new Identity { Type = IdentityType.Container, Instance = bag.InstanceId };
+        var inventory = w.Player.Inventory;
+        var page = inventory.GetOrCreateBackpackPage(bag, bag.Identity, Carried);
+        var builder = new ItemBuilder(new StubCatalog().Add(1000, 1), new StubLogger());
+        ItemInstanceRecord Child(int slot, int id, int owner = 70, int count = 1)
+            => Row(slot, owner, id, count: count, page: IdentityType.Container);
+        var valid = Child(3, 71);
+        foreach (var invalid in new[] { Child(4, 72, 73), Child(3, 72), Child(4, 71),
+                                        Child(4, 70), Child(21, 72), Child(4, 72, count: 0), Row(4) })
+        {
+            inventory.HydrateBackpack(page, new Rows([valid, invalid]), builder);
+            Assert.IsFalse(page.IsHydrated);
+            Assert.AreEqual(0, page.Content.Count);
+        }
+        inventory.HydrateBackpack(page, new Rows([valid]), builder);
+        Assert.IsTrue(page.IsHydrated);
+        Assert.AreEqual(71, page.Content[3].InstanceId);
+        Assert.AreEqual(0, w.Persistence.Calls);
+    }
+
     sealed class Rows(ItemInstanceRecord[] data) : IInventoryRepository
     {
         public int Reads { get; private set; }
@@ -277,7 +439,7 @@ public sealed class BankStorageConformanceTests
             return data;
         }
         public IReadOnlyList<ItemInstanceRecord> GetCarriedItems(int id) => throw new NotSupportedException();
-        public IReadOnlyList<ItemInstanceRecord> GetContainerItems(int id) => throw new NotSupportedException();
+        public IReadOnlyList<ItemInstanceRecord> GetContainerItems(int id) => data;
         public int LeaseInstanceIdBlock(int count) => throw new NotSupportedException();
         public ItemInstanceRecord Insert(ItemInstanceRecord item) => throw new NotSupportedException();
         public void UpdateLocation(int id, int type, int owner, int placement) => throw new NotSupportedException();
