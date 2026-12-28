@@ -4819947,6 +4819947,14 @@
       {
         "CharacterFlags": 268964353,
         "Level": 10,
+        "LootTable": [
+          {
+            "Chance": 40,
+            "FixedQuality": 1,
+            "Hash": "SISC",
+            "Repeats": 1
+          }
+        ],
         "Name": "Leet",
         "Stats": {
           "1": 114,
@@ -4819985,6 +4819993,14 @@
       {
         "CharacterFlags": 268964353,
         "Level": 11,
+        "LootTable": [
+          {
+            "Chance": 40,
+            "FixedQuality": 1,
+            "Hash": "SISC",
+            "Repeats": 1
+          }
+        ],
         "Name": "Leet",
         "Stats": {
           "1": 131,
@@ -4820023,6 +4820039,14 @@
       {
         "CharacterFlags": 268964353,
         "Level": 13,
+        "LootTable": [
+          {
+            "Chance": 40,
+            "FixedQuality": 1,
+            "Hash": "SISC",
+            "Repeats": 1
+          }
+        ],
         "Name": "Leet",
         "Stats": {
           "1": 164,
