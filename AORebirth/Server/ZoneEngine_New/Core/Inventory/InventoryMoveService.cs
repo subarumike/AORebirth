@@ -1121,7 +1121,9 @@ namespace ZoneEngine_New.Core.Inventory
                     {
                         if (player.Inventory.TryGetBackpackPage(deposited.Identity, out Container bagPage) && bagPage.IsOpen)
                             close = bagPage;
-                        player.Inventory.InvalidateBackpackHandles(deposited.Identity);
+                        // The committed rows remain under this bag. Detach the page as well as its
+                        // handles so a pending move cannot become valid again after withdrawal.
+                        player.Inventory.ForgetBackpackPage(deposited.Identity);
                     }
                 }, expectedSources: expectedSources);
             if (committed)

@@ -824,7 +824,7 @@ namespace ZoneEngine_New.Core.Inventory
             _backpackPages.Remove(containerIdentity.Instance);
         }
 
-        internal void InvalidateBackpackHandles(Identity containerIdentity)
+        void InvalidateBackpackHandles(Identity containerIdentity)
         {
             if (TryGetBackpackPage(containerIdentity, out Container page))
             {

@@ -307,7 +307,9 @@ public sealed class BankStorageConformanceTests
     }
 
     [TestMethod]
-    public void AlreadyResolvedMoveCannotMutateABackpackDetachedByTrade()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AlreadyResolvedMoveCannotMutateABackpackAfterTransfer(bool bankRoundTrip)
     {
         using var w = new World();
         Item bag = w.Add(70, 1);
@@ -321,13 +323,23 @@ public sealed class BankStorageConformanceTests
         Assert.IsTrue(page.Add(3, child));
         w.Persistence.Rows[71] = child.ToRecord(page.Identity, 3, child.StackCount);
         var moves = new InventoryMoveService(new StubLogger(), w.Flush, w.Actions);
-        // Freeze the resolved request before committing. A completed trade detaches that page.
-        inventory.Inventory.Content.Remove(64);
-        inventory.ForgetBackpackPage(bag.Identity);
+        // Freeze the resolved request before committing, then change the bag's ownership or location.
+        if (bankRoundTrip)
+        {
+            inventory.Bank.IsHydrated = true;
+            Deposit(w);
+            Withdraw(w, 0);
+            Assert.AreSame(bag, inventory.Inventory.Content[64]);
+        }
+        else
+        {
+            inventory.Inventory.Content.Remove(64);
+            inventory.ForgetBackpackPage(bag.Identity);
+        }
         var apply = typeof(InventoryMoveService).GetMethod("ApplyMove",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         Assert.IsFalse((bool)apply.Invoke(moves, [w.Player, page, 3, inventory.Inventory, 65, child, null])!);
-        Assert.AreEqual(0, w.Persistence.Calls);
+        Assert.AreEqual(bankRoundTrip ? 2 : 0, w.Persistence.Calls);
         Assert.AreEqual(70, w.Persistence.Rows[71].ContainerInstance);
         Assert.AreSame(child, page.Content[3]);
         Assert.IsFalse(page.IsOpen);
