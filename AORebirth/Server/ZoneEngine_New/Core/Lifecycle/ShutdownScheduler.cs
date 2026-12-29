@@ -2,7 +2,9 @@ namespace ZoneEngine_New.Core.Lifecycle
 {
     using System;
     using System.Globalization;
+    using System.Diagnostics;
     using System.Threading;
+    using System.Threading.Tasks;
 
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
@@ -152,9 +154,74 @@ namespace ZoneEngine_New.Core.Lifecycle
                 Announce("The server will shut down in " + FormatDuration(checkpoint.Value) + "." + suffix);
         }
 
-        void Announce(string text)
+        // The installer owns the stop. A closed operator connection must never schedule a shutdown.
+        bool _restartWarning;
+
+        internal async Task<int?> WarnForRestartAsync(int seconds, CancellationToken cancellation)
         {
-            foreach (Player player in _playfields.Value.SnapshotPlayers())
+            if (seconds is < 1 or > 120)
+                throw new ArgumentOutOfRangeException(nameof(seconds));
+
+            lock (_gate)
+            {
+                if (_timer != null || _restartWarning)
+                    return null;
+                _restartWarning = true;
+            }
+
+            bool announced = false;
+            try
+            {
+                cancellation.ThrowIfCancellationRequested();
+                int players = Announce("[SERVER] Server restart in " + FormatDuration(seconds)
+                    + ". Please move somewhere safe and finish any trades.");
+                if (players == 0)
+                    return 0;
+
+                announced = true;
+                var elapsed = Stopwatch.StartNew();
+                foreach (int remaining in Checkpoints)
+                {
+                    if (remaining >= seconds)
+                        continue;
+                    await WaitUntil(seconds - remaining).ConfigureAwait(false);
+                    // Avoid a burst of stale announcements after a delayed callback.
+                    if (elapsed.Elapsed.TotalSeconds < seconds - remaining + 1)
+                        Announce("[SERVER] Server restart in " + FormatDuration(remaining) + ".");
+                }
+
+                await WaitUntil(seconds).ConfigureAwait(false);
+                Announce("[SERVER] Server restarting now.");
+                return players;
+
+                async Task WaitUntil(int offset)
+                {
+                    var deadline = TimeSpan.FromSeconds(offset);
+                    while (elapsed.Elapsed < deadline)
+                    {
+                        double delay = (deadline - elapsed.Elapsed).TotalMilliseconds;
+                        await Task.Delay(Math.Max(1, (int)Math.Ceiling(delay)), cancellation).ConfigureAwait(false);
+                    }
+                    cancellation.ThrowIfCancellationRequested();
+                }
+            }
+            catch
+            {
+                if (announced)
+                    Announce("[SERVER] The scheduled server restart has been cancelled.");
+                throw;
+            }
+            finally
+            {
+                lock (_gate)
+                    _restartWarning = false;
+            }
+        }
+
+        int Announce(string text)
+        {
+            var players = _playfields.Value.SnapshotPlayers();
+            foreach (Player player in players)
             {
                 Playfield? playfield = player.Playfield;
                 if (player.Session == null || playfield == null)
@@ -170,6 +237,7 @@ namespace ZoneEngine_New.Core.Lifecycle
                         Unknown3 = 0
                     }));
             }
+            return players.Count;
         }
 
         static string FormatDuration(int seconds)
