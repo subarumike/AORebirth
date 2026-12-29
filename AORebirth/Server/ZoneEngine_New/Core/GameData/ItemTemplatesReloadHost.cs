@@ -18,12 +18,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Lifecycle;
 
-/// <summary>A local authenticated operator surface for one catalog. Disabled unless explicitly configured.</summary>
+/// <summary>A local authenticated operator surface for catalog and maintenance operations. Disabled unless explicitly configured.</summary>
 internal sealed class ItemTemplatesReloadHost(WebApplication app) : IAsyncDisposable
 {
     internal const string PortVariable = "AO_REBIRTH_ITEMTEMPLATES_RELOAD_PORT";
     internal const string TokenFileVariable = "AO_REBIRTH_ITEMTEMPLATES_RELOAD_TOKEN_FILE";
+    const string RestartRoute = "/v1/restart-warning";
     const string Route = "/v1/item-templates";
     const string ValidationRoute = Route + "/validate";
     const string DigestHeader = "X-AORebirth-Content-Sha256";
@@ -48,11 +50,12 @@ internal sealed class ItemTemplatesReloadHost(WebApplication app) : IAsyncDispos
             throw new InvalidOperationException("ItemTemplates reload token must be owner-only.");
 
         return StartAsync(services.GetRequiredService<GameDataReloadRegistry>(),
-            services.GetRequiredService<IItemTemplateCatalog>(), number, File.ReadAllText(tokenFile).Trim()).GetAwaiter().GetResult();
+            services.GetRequiredService<IItemTemplateCatalog>(), number, File.ReadAllText(tokenFile).Trim(),
+            services.GetRequiredService<ShutdownScheduler>()).GetAwaiter().GetResult();
     }
 
     internal static async Task<ItemTemplatesReloadHost> StartAsync(GameDataReloadRegistry registry, IItemTemplateCatalog items,
-        int port, string token)
+        int port, string token, ShutdownScheduler? shutdown = null)
     {
         if (token.Length != 64 || !token.All(char.IsAsciiHexDigit))
             throw new InvalidOperationException("ItemTemplates reload token must be 64 hexadecimal characters.");
@@ -77,6 +80,31 @@ internal sealed class ItemTemplatesReloadHost(WebApplication app) : IAsyncDispos
                 || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(supplied), expectedAuthorization))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return;
+            }
+
+            if (context.Request.Path == RestartRoute)
+            {
+                if (shutdown == null)
+                {
+                    context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                    return;
+                }
+                if (context.Request.Query.Count != 1 || context.Request.Query["seconds"].Count != 1
+                    || !int.TryParse(context.Request.Query["seconds"], NumberStyles.None,
+                        CultureInfo.InvariantCulture, out int seconds) || seconds is < 1 or > 120)
+                {
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    return;
+                }
+
+                int? players = await shutdown.WarnForRestartAsync(seconds, context.RequestAborted).ConfigureAwait(false);
+                if (!players.HasValue)
+                {
+                    context.Response.StatusCode = StatusCodes.Status409Conflict;
+                    return;
+                }
+                await context.Response.WriteAsJsonAsync(new { version = 1, ok = true, players, seconds }).ConfigureAwait(false);
                 return;
             }
 
@@ -135,6 +163,7 @@ internal sealed class ItemTemplatesReloadHost(WebApplication app) : IAsyncDispos
         }
 
         endpoint.MapMethods(Route, [HttpMethods.Get, HttpMethods.Post], (RequestDelegate)Dispatch);
+        endpoint.MapPost(RestartRoute, (RequestDelegate)Dispatch);
         endpoint.MapPost(ValidationRoute, (RequestDelegate)Dispatch);
         try
         {
