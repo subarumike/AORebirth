@@ -18,6 +18,8 @@ public sealed partial class SelectedSummonTests
     [DataRow("CRGA", 205)]
     [DataRow("AYGA", 220)]
     [DataRow("AAMT", 220)]
+    [DataRow("TERH", 223)]
+    [DataRow("TIRW", 225)]
     [DataRow("ZHTH", 212)]
     public void SummonedCombatPetScalesItsOwnWeaponsAgainstHighArmor(string hash, int level)
     {
@@ -34,6 +36,7 @@ public sealed partial class SelectedSummonTests
             var target = field.GetRequiredService<SpawnService>().SpawnMob(template, player.Position,
                 level: 210, spawnHash: "MSOR");
             target.Stats.Set(CharacterStat.MeleeAC, 1000000);
+            target.Stats.Set(CharacterStat.PoisonAC, 1000000);
             int skill = pet.Stats.GetOrZero(CharacterStat.MartialArts);
             Assert.IsTrue(skill > 1000);
             Assert.IsTrue(pet.Weapons.Count > 0);
@@ -48,6 +51,43 @@ public sealed partial class SelectedSummonTests
                 Assert.AreEqual((int)(minimum * (1 + skill / 400.0)), hit.Damage, hash);
             }
         });
+    }
+
+    [TestMethod]
+    [DataRow(2045, 2040, "AAMT", 220)]
+    [DataRow(2544, 2540, "AAMT", 220)]
+    [DataRow(2545, 2539, "AAMT", 220)]
+    [DataRow(2545, 2540, "TERH", 223)]
+    [DataRow(3044, 3040, "TERH", 223)]
+    [DataRow(3045, 3039, "TERH", 223)]
+    [DataRow(3045, 3040, "TIRW", 225)]
+    public void RihwenCastSelectsOneTierAndArmsItsWeapons(int mc, int ts, string hash, int level)
+    {
+        using var world = new World();
+        var (field, owner, _) = CastInventoryNano(world, 254859, Profession.Metaphysicist, player =>
+        {
+            player.Stats.Set(CharacterStat.MaterialCreation, mc);
+            player.Stats.Set(CharacterStat.SpaceTime, ts);
+        });
+        Assert.AreEqual(1, owner.OwnedPets.Count, world.LastError);
+        var pet = Npcs(field, hash).Single();
+        Assert.AreSame(owner, pet.PetOwner);
+        Assert.AreEqual(level, pet.Stats.GetOrZero(CharacterStat.Level));
+        Assert.AreEqual(254849, pet.Stats.GetOrZero(CharacterStat.MonsterData));
+        // Provisional TERH/TIRW profiles reuse AAMT base stats. The Rihwen weapon
+        // family is native, its assignment to both higher tiers awaits retail hit evidence.
+        var weapons = pet.Weapons.Values.Select(w => w.DamageItem!).ToArray();
+        Assert.AreEqual(5, weapons.Length);
+        Assert.IsTrue(weapons.All(w => w.Quality == level));
+        if (level == 220)
+        {
+            Assert.IsTrue(weapons.All(w => w.GetStat(CharacterStat.DamageType) == (int)CharacterStat.MeleeAC));
+            return;
+        }
+
+        CollectionAssert.AreEquivalent(new[] { 302259, 302262, 302265, 302268, 302271 },
+            weapons.Select(w => w.LowId).ToArray());
+        Assert.IsTrue(weapons.All(w => w.GetStat(CharacterStat.DamageType) == (int)CharacterStat.PoisonAC));
     }
 
     [TestMethod]
