@@ -92,7 +92,7 @@ namespace ZoneEngine_New.Core.Pets
 
             var controller = new PetController(owner, type, hash, level, expires, summonRequirements)
             {
-                UsesFullDamageRating = owner is Player && Types.IsCombatPet(hash)
+                WeaponDamage = owner is Player ? Types.WeaponDamageFor(hash) : null
             };
             if (owner is Player)
                 controller.Order(DefaultMode(controller));

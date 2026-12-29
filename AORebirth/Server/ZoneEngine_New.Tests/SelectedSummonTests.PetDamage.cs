@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Helpers;
+using ZoneEngine_New.Core.Nanos;
 using ZoneEngine_New.Core.Pets;
 using ZoneEngine_New.Core.Playfield;
 
@@ -16,6 +17,7 @@ public sealed partial class SelectedSummonTests
     [DataRow("WIBA", 220)]
     [DataRow("RMM6", 220)]
     [DataRow("CRGA", 205)]
+    [DataRow("CEGU", 215)]
     [DataRow("AYGA", 220)]
     [DataRow("AAMT", 220)]
     [DataRow("TERH", 223)]
@@ -35,8 +37,6 @@ public sealed partial class SelectedSummonTests
             Assert.IsTrue(world.Data.TryResolveMobTemplate("MSOR", 210, out var template));
             var target = field.GetRequiredService<SpawnService>().SpawnMob(template, player.Position,
                 level: 210, spawnHash: "MSOR");
-            target.Stats.Set(CharacterStat.MeleeAC, 1000000);
-            target.Stats.Set(CharacterStat.PoisonAC, 1000000);
             int skill = pet.Stats.GetOrZero(CharacterStat.MartialArts);
             Assert.IsTrue(skill > 1000);
             Assert.IsTrue(pet.Weapons.Count > 0);
@@ -46,9 +46,77 @@ public sealed partial class SelectedSummonTests
                 Assert.IsNotNull(item);
                 int minimum = item.GetStat(CharacterStat.MinDamage);
                 Assert.IsTrue(minimum > 0);
+                // A visible hand weapon can supply a different damage type to the NPC swing.
+                var armor = (CharacterStat)DamageCalculator.ResolveDamageType(pet, weapon.DamageTypeItem);
+                target.Stats.Set(armor, 1000000);
                 var hit = DamageCalculator.CalculateFromWeapon(pet, target, item,
                     alwaysHits: true, canCrit: false, damageTypeSource: weapon.DamageTypeItem);
-                Assert.AreEqual((int)(minimum * (1 + skill / 400.0)), hit.Damage, hash);
+                double scale = 1 + (skill + (hash == "WIBA" ? 347 : 0)) / 400.0;
+                int maximum = (int)(item.GetStat(CharacterStat.MaxDamage) * scale);
+                int floor = hash is "TERH" or "TIRW"
+                    ? (maximum * 9 + 5) / 10
+                    : (int)(minimum * scale);
+                Assert.AreEqual(floor, hit.Damage, hash);
+                target.Stats.Set(armor, 0);
+                foreach (bool upper in new[] { false, true })
+                {
+                    var roll = DamageCalculator.CalculateFromWeapon(pet, target, item,
+                        alwaysHits: true, canCrit: false, damageTypeSource: weapon.DamageTypeItem,
+                        random: new EndpointRoll(upper));
+                    Assert.AreEqual(upper ? maximum : floor, roll.Damage, hash);
+                }
+            }
+        });
+    }
+
+    sealed class EndpointRoll(bool upper) : Random
+    {
+        public override long NextInt64(long minValue, long maxValue) => upper ? maxValue - 1 : minValue;
+        public override double NextDouble() => 0.8;
+    }
+
+    [TestMethod]
+    public void WidowmakerMatchesBuffedCriticalCeilingsWithoutChangingAccuracy()
+    {
+        using var world = new World();
+        var (field, owner, slot) = CastInventoryNano(world, 223323, Profession.Engineer);
+        world.Use(field, owner, slot, owner.Identity);
+        var pet = Npcs(field, "WIBA").Single();
+        world.Fixture.Owner(field, () =>
+        {
+            foreach (int id in new[] { 205245, 285699 })
+            {
+                Assert.IsTrue(NanoRuntime.TryGetSpell(owner, id, out var nano));
+                Assert.AreEqual(BuffApplyDecision.Apply,
+                    pet.TryApplyBuff(nano!, owner.Identity, DateTime.UtcNow, out _, out _), id.ToString());
+            }
+            // NCU admission queues the stat rebase on a live field.
+            pet.RebaseStats();
+            Assert.AreEqual(2589, pet.Stats.GetOrZero(CharacterStat.MartialArts));
+            Assert.AreEqual(654, pet.Stats.GetOrZero(CharacterStat.AMSModifier));
+            Assert.AreEqual(150, pet.Stats.GetOrZero(CharacterStat.MeleeDamageModifier));
+            Assert.IsTrue(world.Data.TryResolveMobTemplate("MSOR", 210, out var template));
+            var target = field.GetRequiredService<SpawnService>().SpawnMob(template, owner.Position,
+                level: 210, spawnHash: "MSOR");
+            target.Stats.Set(CharacterStat.MeleeAC, 0);
+            target.Stats.Set(CharacterStat.EvadeClsC, 3000);
+            target.Stats.Set(CharacterStat.DMSModifier, 0);
+            target.Stats.Set(CharacterStat.AggDef, 0);
+            pet.Stats.Set(CharacterStat.CriticalIncrease, 100);
+            foreach (var weapon in pet.Weapons.Values)
+            {
+                var item = weapon.DamageItem!;
+                // 3243 rating misses this draw. Applying the damage bonus to accuracy would hit.
+                Assert.IsFalse(DamageCalculator.CalculateFromWeapon(pet, target, item,
+                    canCrit: false, random: new EndpointRoll(true)).IsHit);
+                var crit = DamageCalculator.CalculateFromWeapon(pet, target, item, alwaysHits: true);
+                int expected = item.GetStat(CharacterStat.MaxDamage) switch
+                {
+                    527 => 7021,
+                    584 => 7979,
+                    _ => throw new AssertFailedException("Unexpected Widowmaker weapon")
+                };
+                Assert.AreEqual(expected, crit.Damage);
             }
         });
     }
@@ -94,9 +162,9 @@ public sealed partial class SelectedSummonTests
     public void PetDamageScalingLeavesOtherActorsAndLowRatingsAlone()
     {
         using var world = new World();
-        var (field, player, slot) = CastInventoryNano(world, 223323, Profession.Engineer);
+        var (field, player, slot) = CastInventoryNano(world, 235386, Profession.Bureaucrat);
         world.Use(field, player, slot, player.Identity);
-        var pet = Npcs(field, "WIBA").Single();
+        var pet = Npcs(field, "CRGA").Single();
         var item = pet.Weapons.Values.First().DamageItem!;
         int Hit(Character source, int rating) => DamageCalculator.CalculateFromWeapon(source, player, item,
             minDamageOverride: 100, maxDamageOverride: 100, alwaysHits: true, canCrit: false,
