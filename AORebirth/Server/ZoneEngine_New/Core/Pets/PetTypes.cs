@@ -119,6 +119,8 @@ namespace ZoneEngine_New.Core.Pets
         Assist
     }
 
+    internal readonly record struct PetWeaponDamage(int RatingBonus, int MinimumPercent);
+
     /// <summary>
     /// GameData/PetTypes.json: the slot from each summon's TestNumPets requirement, plus the support pets with
     /// mezz behavior. Loaded once per GameData root.
@@ -131,6 +133,7 @@ namespace ZoneEngine_New.Core.Pets
 
         readonly Dictionary<string, int> _types;
         readonly HashSet<string>? _mezzPets;
+        readonly Dictionary<string, PetWeaponDamage> _damage = new(StringComparer.OrdinalIgnoreCase);
 
         PetTypeCatalog(int defaultType, Dictionary<string, int> types, HashSet<string>? mezzPets)
         {
@@ -157,6 +160,16 @@ namespace ZoneEngine_New.Core.Pets
         internal bool IsMezzPet(string hash, int type)
             => PetTypes.Slot(type) == PetTypes.Slot(PetTypes.Support) && (_mezzPets?.Contains(hash.Trim()) ?? true);
 
+        // Attack is also the fallback type for unknown summons. Only classified combat
+        // pets qualify, including damage dealers that occupy the support slot.
+        internal bool IsCombatPet(string hash)
+            => _types.TryGetValue(hash, out int type)
+                && (PetTypes.Slot(type) == PetTypes.Slot(PetTypes.Attack)
+                    || (PetTypes.Slot(type) == PetTypes.Slot(PetTypes.Support) && !IsMezzPet(hash, type)));
+
+        internal PetWeaponDamage? WeaponDamageFor(string hash)
+            => IsCombatPet(hash) ? _damage.GetValueOrDefault(hash) : null;
+
         sealed class CatalogFile
         {
             public int DefaultType { get; set; } = PetTypes.Attack;
@@ -164,6 +177,8 @@ namespace ZoneEngine_New.Core.Pets
             public Dictionary<string, int> Types { get; set; } = new();
 
             public string[]? MezzPets { get; set; }
+
+            public Dictionary<string, PetWeaponDamage>? WeaponDamage { get; set; }
         }
 
         static PetTypeCatalog Load(string root)
@@ -196,7 +211,16 @@ namespace ZoneEngine_New.Core.Pets
             }
 
             int fallback = file?.DefaultType > 0 ? file.DefaultType : PetTypes.Attack;
-            return new PetTypeCatalog(fallback, types, mezzPets);
+            var catalog = new PetTypeCatalog(fallback, types, mezzPets);
+            foreach (var (key, damage) in file?.WeaponDamage ?? new())
+            {
+                string hash = key.Trim();
+                if (!catalog.IsCombatPet(hash) || damage.RatingBonus < 0
+                    || damage.MinimumPercent is < 0 or > 100 || damage == default
+                    || !catalog._damage.TryAdd(hash, damage))
+                    throw new InvalidDataException($"{FileName}: invalid or duplicate combat pet damage rule for '{hash}'.");
+            }
+            return catalog;
         }
     }
 }

@@ -134,7 +134,9 @@ namespace ZoneEngine_New.Core.Helpers
                 ? Rating(NormalizeStat(attackSkillOverride.Value), attacker, CharacterStat.AMSModifier)
                 : ResolveAttackRating(attacker, attackDefendSource);
             int defenseRating = ResolveDefenseRating(target, attackDefendSource);
-            int cappedAttackRating = amsCap > 0 ? Math.Min(attackRating, amsCap) : attackRating;
+            var petDamage = (attacker as NpcCharacter)?.Pet?.WeaponDamage;
+            long damageRating = (long)attackRating + (petDamage?.RatingBonus ?? 0);
+            int cappedAttackRating = (int)Math.Min(damageRating, amsCap > 0 ? amsCap : int.MaxValue);
 
             if (!alwaysHits && !ResolveHit(attackRating, defenseRating, target.Stats.GetOrZero(CharacterStat.AggDef), random))
                 return new DamageResult(false, 0, HitType.Normal);
@@ -165,10 +167,19 @@ namespace ZoneEngine_New.Core.Helpers
                 weaponMin = weaponMax;
             }
 
-            double multiplier = cappedAttackRating < 1000
+            // The post-1000 reduction underestimates observed high-level pet strikes.
+            // Use the capped rating for damage only. Keep hit rolls, AC and flat bonuses separate.
+            double multiplier = cappedAttackRating < 1000 || petDamage.HasValue
                 ? 1 + (cappedAttackRating / 400.0)
                 : 3.5 + ((cappedAttackRating - 1000) * Post1000DamageReduction / 400.0);
             int minDamage = Bounded(weaponMin * multiplier + damageBonus);
+            // Floor the normal weapon roll before armour. Flat damage still applies once.
+            if (petDamage is { MinimumPercent: > 0 } policy)
+            {
+                int maximum = Bounded(weaponMax * multiplier);
+                double floor = Math.Round(maximum * (double)policy.MinimumPercent / 100, MidpointRounding.AwayFromZero);
+                minDamage = Math.Max(minDamage, Bounded(floor + damageBonus));
+            }
             // AC/10 comes off the maximum once, never below the minimum.
             int maxDamage = Math.Max(Bounded(weaponMax * multiplier + damageBonus - targetArmorClass / 10.0), minDamage);
 
