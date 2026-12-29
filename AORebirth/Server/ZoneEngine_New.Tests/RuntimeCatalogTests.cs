@@ -33,6 +33,7 @@ public sealed class RuntimeCatalogTests
         var data = new GameDataStore(new StubLogger(), teleportDestinations: null, gameDataRoot: root);
         var policy = data.Progression.ShadowKnowledge;
         Assert.IsNotNull(policy);
+        Assert.IsFalse(policy.PoolAtMaximumLevel);
         Assert.AreEqual(1000, policy.XpPerSk);
         Assert.AreEqual(50000, policy.MaximumFaction);
         Assert.AreEqual(100, policy.ConvertXp(100000, 50000));

@@ -199,7 +199,7 @@ public sealed class ShadowKnowledgeProgressionTests
         else if (level < 220)
             Assert.AreEqual(progression, award.Stats[CharacterStat.SK]);
         else
-            Assert.AreEqual(100, award.Stats[CharacterStat.DeathSkPool]);
+            Assert.IsFalse(award.Stats.ContainsKey(CharacterStat.DeathSkPool));
     }
 
     [TestMethod]
@@ -232,7 +232,7 @@ public sealed class ShadowKnowledgeProgressionTests
         Assert.AreEqual(220, cap.LevelAfter);
         Assert.AreEqual(world.Data.Progression.ShadowFloor(220), cap.Stats[CharacterStat.SK]);
         Assert.AreEqual(0, cap.Stats[CharacterStat.NextXP]);
-        Assert.AreEqual(10037, cap.Stats[CharacterStat.DeathSkPool]);
+        Assert.IsFalse(cap.Stats.ContainsKey(CharacterStat.DeathSkPool));
         Assert.AreEqual(0, ((ShadowLevelMessage)cap.Levels.Single()).NextLevelSk);
     }
 
@@ -471,9 +471,138 @@ public sealed class ShadowKnowledgeProgressionTests
         Assert.AreEqual(0x80, player.Stats.GetOrZero(CharacterStat.PlayerOptions));
     }
 
+    [TestMethod]
+    [DataRow(199)] [DataRow(200)] [DataRow(205)] [DataRow(219)] [DataRow(220)]
+    public void OneResearchBudgetPerRewardAcrossTiers(int level)
+    {
+        using var world = new ProgressionWorld(nextMinimum: 1);
+        foreach (int percent in new[] { 0, 25, 50, 75, 100 })
+        foreach (bool disabled in new[] { false, true })
+        {
+            var player = world.Player(level, research: true);
+            player.SetPersonalResearchShare(percent);
+            if (disabled) player.SetXpGainOptions(16);
+            player.Research.Set(91001, 700000);
+            player.Research.Set(91002, 600000);
+            player.Stats.Set(CharacterStat.DeathSkPool, 321);
+            var plan = player.PlanProgressionReward(new(800000, XpSource.Quest, ShadowEligible: true,
+                Uncapped: true, SideBonus: false), world.Data, world.Rules);
+            int budget = percent * 8000;
+            Assert.AreEqual(budget, plan.ResearchUpdates.Sum(u => u.Applied));
+            if (percent == 100)
+            {
+                CollectionAssert.AreEqual(new[] { 700000, 100000 }, plan.ResearchUpdates.Select(u => u.Applied).ToArray());
+                Assert.AreEqual(91002, plan.Stats[CharacterStat.PersonalResearchGoal]);
+                Assert.AreEqual(500000, plan.Mutation.Research!.Single().RemainingXp);
+                CollectionAssert.Contains(plan.Mutation.TrainedPerks!.ToArray(), 91001);
+            }
+            else if (percent > 0)
+                Assert.AreEqual(700000 - budget, plan.Mutation.Research!.Single(r => r.ResearchId == 91001).RemainingXp);
+            if (level == 220 || percent == 100)
+            {
+                Assert.IsFalse(plan.Stats.ContainsKey(CharacterStat.SK));
+                Assert.IsFalse(plan.Stats.ContainsKey(CharacterStat.DeathSkPool));
+                Assert.IsFalse(plan.Stats.ContainsKey(CharacterStat.UnsavedXP));
+            }
+            else if (disabled)
+            {
+                if (level < 200) Assert.AreEqual(800000 - budget, plan.Stats[CharacterStat.DeathXpPool]);
+                else Assert.AreEqual(321 + (800000 - budget) / 1000, plan.Stats[CharacterStat.DeathSkPool]);
+            }
+            else if (level >= 200)
+                Assert.AreEqual(world.Data.Progression.ShadowFloor(level) + (800000 - budget) / 1000, plan.Stats[CharacterStat.SK]);
+            else
+                Assert.AreEqual(world.Data.Progression.Levels[level].FloorXp + 800000 - budget, plan.Stats[CharacterStat.XP]);
+        }
+    }
+
+    [TestMethod]
+    public void ResearchCapDoesNotRefreshAcrossCompletionsAndOverlappingKills()
+    {
+        using var world = new ProgressionWorld(nextMinimum: 1);
+        var player = world.Player(220, research: true);
+        player.Research.Set(91001, 700000);
+        player.Research.Set(91002, 300000);
+        player.Stats.Set(CharacterStat.DeathSkPool, 73);
+        var first = player.PlanWorldKillXp([new(false, 30000000, 30000000, 10, false, true)], world.Data, world.Rules);
+        CollectionAssert.AreEqual(new[] { 700000, 300000, 9000000 }, first.ResearchUpdates.Select(u => u.Applied).ToArray());
+        Assert.AreEqual(91003, first.Stats[CharacterStat.PersonalResearchGoal]);
+        var second = player.PlanWorldKillXp([new(false, 4000, 4000, 10, false, true)], world.Data, world.Rules, first);
+        Assert.AreEqual(110998000, second.Mutation.Research!.Single().RemainingXp);
+        player.PublishWorldKillXp(first);
+        player.PublishWorldKillXp(second);
+        Assert.IsTrue(player.Research.TryGetRemaining(91003, out int remaining));
+        Assert.AreEqual(110998000, remaining);
+        Assert.AreEqual(2, player.TrainedPerks.Snapshot().Count(p => p is 91001 or 91002));
+        Assert.AreEqual(73, player.Stats.GetOrZero(CharacterStat.DeathSkPool));
+    }
+
+    [TestMethod]
+    [DataRow(220, 0)] [DataRow(1, 91002)]
+    public void ExactCompletionAndRestrictedNextTier(int minimum, int expected)
+    {
+        using var world = new ProgressionWorld(nextMinimum: minimum);
+        var player = world.Player(205, research: true);
+        player.Research.Set(91001, 1000);
+        var plan = player.PlanProgressionReward(new(minimum == 1 ? 2000 : 4000, XpSource.Daily), world.Data, world.Rules);
+        Assert.AreEqual(expected, plan.Stats[CharacterStat.PersonalResearchGoal]);
+        Assert.AreEqual(1000, plan.ResearchUpdates.Single().Applied);
+        Assert.AreEqual(0, plan.Mutation.Research!.Count);
+        Assert.AreEqual(world.Data.Progression.ShadowFloor(205) + (minimum == 1 ? 1 : 3), plan.Stats[CharacterStat.SK]);
+    }
+
+    [TestMethod]
+    public void FractionalShareRoundsOnceBeforeOverflow()
+    {
+        using var world = new ProgressionWorld(nextMinimum: 1);
+        var player = world.Player(199, research: true);
+        player.Research.Set(91001, 10);
+        var plan = player.PlanProgressionReward(new(25, XpSource.Quest), world.Data, world.Rules);
+        CollectionAssert.AreEqual(new[] { 10, 2 }, plan.ResearchUpdates.Select(u => u.Applied).ToArray());
+        Assert.AreEqual(world.Data.Progression.Levels[199].FloorXp + 13, plan.Stats[CharacterStat.XP]);
+    }
+
+    [TestMethod]
+    [DataRow(0)] [DataRow(16)]
+    public void FinalTierAndNoGoalLeaveBothBalancesIntact(int options)
+    {
+        using var world = new ProgressionWorld();
+        var player = world.Player(220, research: true);
+        player.SetXpGainOptions(options);
+        player.Research.Set(91001, 1);
+        player.Stats.Set(CharacterStat.DeathSkPool, 4567);
+        var quest = DirectXpRewardPlan.Create(player, 800000);
+        Assert.AreEqual(1L, quest.ResearchXp);
+        Assert.AreEqual(0, quest.PooledXp);
+        var plan = player.PlanProgressionReward(new(800000, XpSource.Kill, Shadowlands: true), world.Data, world.Rules);
+        player.PublishWorldKillXp(plan);
+        Assert.AreEqual(0, player.Stats.GetOrZero(CharacterStat.PersonalResearchGoal));
+        Assert.IsFalse(player.TrySelectPersonalResearch(91001));
+        var daily = DirectXpRewardPlan.CreatePersistedReward(player, 800000);
+        Assert.AreEqual(0L, daily.ResearchXp);
+        Assert.AreEqual(0, daily.PooledXp);
+        player.PublishWorldKillXp(player.PlanProgressionReward(new(800000, XpSource.Kill, Shadowlands: true), world.Data, world.Rules));
+        Assert.AreEqual(4567, player.Stats.GetOrZero(CharacterStat.DeathSkPool));
+        Assert.AreEqual(world.Data.Progression.ShadowFloor(220), player.Stats.GetOrZero(CharacterStat.SK));
+    }
+
+    [TestMethod]
+    [DataRow(99, 1000)] [DataRow(101, 999)]
+    public void FinalKillRecoversOnlySpendablePoolCredit(int room, int expectedPool)
+    {
+        using var world = new ProgressionWorld();
+        var player = world.Player(219);
+        player.Stats.Set(CharacterStat.SK, world.Data.Progression.ShadowFloor(220) - room);
+        player.Stats.Set(CharacterStat.DeathSkPool, 1000);
+        var plan = player.PlanProgressionReward(new(100000, XpSource.Kill, Shadowlands: true), world.Data, world.Rules);
+        Assert.AreEqual(220, plan.LevelAfter);
+        Assert.AreEqual(expectedPool, plan.Stats.GetValueOrDefault(CharacterStat.DeathSkPool, 1000));
+        Assert.AreEqual(world.Data.Progression.ShadowFloor(220), plan.Stats[CharacterStat.SK]);
+    }
+
     internal sealed class ProgressionWorld : IDisposable
     {
-        internal const string Policy = """{"Version":1,"FirstLevel":200,"MaximumLevel":220,"XpPerSk":1000,"MaximumFaction":50000,"PoolAtMaximumLevel":true,"RubikaKillResearch":false,"QuestShadowKnowledge":false,"DailyShadowKnowledge":true,"QuestFactionScaling":true,"DailyFactionScaling":true,"FactionStats":{"0":"GOS","1":"ClanRedeemed","2":"OTUnredeemed"}}""";
+        internal const string Policy = """{"Version":1,"FirstLevel":200,"MaximumLevel":220,"XpPerSk":1000,"MaximumFaction":50000,"PoolAtMaximumLevel":false,"RubikaKillResearch":false,"QuestShadowKnowledge":false,"DailyShadowKnowledge":true,"QuestFactionScaling":true,"DailyFactionScaling":true,"FactionStats":{"0":"GOS","1":"ClanRedeemed","2":"OTUnredeemed"}}""";
         readonly DirectoryInfo root = Directory.CreateTempSubdirectory("aorebirth-sk-progression-");
         readonly ServiceProvider services;
         readonly Playfield playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
@@ -481,7 +610,7 @@ public sealed class ShadowKnowledgeProgressionTests
         internal IGameData Data { get; }
         internal string RootPath => root.FullName;
         internal GameplaySettings Rules { get; } = new() { Xp = new() { GlobalModifier = 1, ShadowlandsModifier = 1, SideBonusPercent = 0 } };
-        internal ProgressionWorld(int researchMinLevel = 1)
+        internal ProgressionWorld(int researchMinLevel = 1, int? nextMinimum = null)
         {
             int[] sk = [80000,96000,115200,138240,165888,199066,238879,286654,343985,412782,495339,594407,713288,855946,1027135,1232562,1479074,1774889,2129867,2555840,3067008];
             var levels = new Dictionary<int, object> { [1] = new { NextLevelXp = 1000 }, [199] = new { NextLevelXp = 1000 } };
@@ -489,7 +618,11 @@ public sealed class ShadowKnowledgeProgressionTests
             File.WriteAllText(Path.Combine(root.FullName, "Xp.json"), JsonSerializer.Serialize(levels));
             File.WriteAllText(Path.Combine(root.FullName, "Progression.json"), Policy);
             File.WriteAllText(Path.Combine(root.FullName, "Research.json"), JsonSerializer.Serialize(new {
-                PersonalResearch = new[] { new { Tiers = new[] { new { Id = 91001, Tier = 1, Xp = 100000000, MinLevel = researchMinLevel } } } }
+                PersonalResearch = new[] { new { Tiers = new[] {
+                    new { Id = 91001, Tier = 1, Xp = 100000000, MinLevel = researchMinLevel },
+                    new { Id = 91002, Tier = 2, Xp = 110000000, MinLevel = nextMinimum ?? 1 },
+                    new { Id = 91003, Tier = 3, Xp = 120000000, MinLevel = nextMinimum ?? 1 }
+                }.Take(nextMinimum.HasValue ? 3 : 1) } }
             }));
             Data = new GameDataStore(new StubLogger(), null, root.FullName);
             research = ResearchCatalog.Load(root.FullName);

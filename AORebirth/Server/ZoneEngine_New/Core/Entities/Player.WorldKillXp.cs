@@ -367,7 +367,7 @@ public partial class Player
             AddResetPoints(before, level, alien: true);
         }
 
-        int AllocateResearch(long amount, int level)
+        long AllocateResearch(long amount, int level)
         {
             int goal = Read(CharacterStat.PersonalResearchGoal);
             int percent = Read(CharacterStat.PersonalResearchLevel);
@@ -384,25 +384,37 @@ public partial class Player
                 return 0;
 
             remainingResearch ??= (inputs?.Research ?? Research.Snapshot()).ToDictionary(pair => pair.Key, pair => pair.Value);
-            int remaining = remainingResearch.GetValueOrDefault(goal, tier.Xp);
-            int applied = (int)Math.Min(share, remaining);
-            remaining -= applied;
-            int nextGoal = goal;
-            if (remaining == 0)
+            // One budget per grant, capped against the starting tier. NextId is line-local.
+            long budget = share;
+            bool completed = false;
+            while (budget > 0)
             {
-                trainedChanged |= trainedPerks.Add(goal);
+                int remaining = remainingResearch.GetValueOrDefault(goal, tier.Xp);
+                int applied = (int)Math.Min(budget, remaining);
+                remaining -= applied;
+                budget -= applied;
+                if (remaining > 0)
+                {
+                    remainingResearch[goal] = remaining;
+                    researchUpdates.Add(new WorldKillResearchUpdate(goal, applied, goal, remaining));
+                    break;
+                }
+
+                trainedPerks.Add(goal);
+                trainedChanged = completed = true;
                 remainingResearch.Remove(goal);
-                nextGoal = tier.NextId != 0 && TryGetTrainableResearch(tier.NextId, level, profession, trainedPerks.Contains, out _)
-                    ? tier.NextId : 0;
-                values[CharacterStat.PersonalResearchGoal] = nextGoal;
+                int next = tier.NextId;
+                if (next == 0 || !TryGetTrainableResearch(next, level, profession, trainedPerks.Contains, out tier))
+                    next = 0;
+                values[CharacterStat.PersonalResearchGoal] = next;
+                researchUpdates.Add(new WorldKillResearchUpdate(goal, applied, next, 0));
+                if (next == 0)
+                    break;
+                goal = next;
+            }
+            if (completed)
                 Reproject();
-            }
-            else
-            {
-                remainingResearch[goal] = remaining;
-            }
-            researchUpdates.Add(new WorldKillResearchUpdate(goal, applied, nextGoal, remaining));
-            return applied;
+            return share - budget;
         }
 
         void ProjectRefill(CharacterStat vital, CharacterStat maximum, CharacterStat percent)
