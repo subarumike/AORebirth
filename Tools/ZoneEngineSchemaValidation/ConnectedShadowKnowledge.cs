@@ -16,8 +16,8 @@ static partial class ConnectedAcceptanceSmoke
         DisposableSchemaDatabase fixture, MySqlConnection connection)
     {
         string gameData = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName) ?? "";
-        string overlay = Environment.GetEnvironmentVariable(GameDataPaths.OverrideEnvironmentVariableName) ?? "";
-        Require(Path.IsPathFullyQualified(gameData) && File.Exists(Path.Combine(overlay, ProgressionCatalog.FileName)), "sk-fixture-content");
+        string? overlay = GameDataPaths.ResolveOverrideRoot();
+        Require(Path.IsPathFullyQualified(gameData) && File.Exists(Path.Combine(overlay ?? gameData, ProgressionCatalog.FileName)), "sk-fixture-content");
         string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
         string artifacts = Path.Combine(RepositoryRoot(), ".local", "connected-sk-" + fixture.FixtureId);
         PrepareDreadlochFixture(fixture, connection, password);
@@ -129,6 +129,7 @@ static partial class ConnectedAcceptanceSmoke
             persistence.SaveResearch(Owner, [new() { ResearchId = researchId, RemainingXp = 50000 }]);
             persistence.SaveStats(Owner, [new() { StatId = (int)CharacterStat.PersonalResearchGoal, StatValue = researchId },
                 new() { StatId = (int)CharacterStat.PersonalResearchLevel, StatValue = 50 }]);
+            persistence.SaveStats(Owner, [new() { StatId = (int)CharacterStat.DeathSkPool, StatValue = 73 }]);
             Enqueue(4000, true);
             using (var zone = Start("220-research"))
             {
@@ -137,9 +138,11 @@ static partial class ConnectedAcceptanceSmoke
                     var update = client.Received.OfType<PerkUpdateMessage>().FirstOrDefault(m => m.Unknown1 == researchId && m.Unknown3 == 48000)
                         ?? client.Wait<PerkUpdateMessage>(m => m.Unknown1 == researchId && m.Unknown3 == 48000);
                     Require(update.Unknown2 == researchId, "sk-research-goal-preserved");
-                    WaitStat(client, CharacterStat.UnsavedXP, 2);
+                    Require(client.Received.OfType<FullCharacterMessage>().Where(m => m.Identity == ChestCharacter(Owner))
+                        .Any(m => m.Stats1.Concat(m.Stats2).Any(s => s.Value1 == (int)CharacterStat.UnsavedXP && s.Value2 == 73)),
+                        "sk-220-existing-pool-visible");
                     VerifyStored(220, data.Progression.ShadowFloor(220), 0);
-                    Require(persistence.LoadResearch(Owner).Single().RemainingXp == 48000 && Stored(CharacterStat.DeathSkPool) == 2,
+                    Require(persistence.LoadResearch(Owner).Single().RemainingXp == 48000 && Stored(CharacterStat.DeathSkPool) == 73,
                         "sk-220-research-and-pool-exact-persistence");
                 }
                 zone.Stop();
@@ -151,7 +154,7 @@ static partial class ConnectedAcceptanceSmoke
                     VerifyBar(client, 220, data.Progression.ShadowFloor(220), 0);
                     client.Send(new SetStatMessage { Identity = ChestCharacter(Owner), Stat = CharacterStat.PersonalResearchGoal, Value = researchId }, Owner);
                     client.Wait<PerkUpdateMessage>(m => m.Unknown1 == researchId && m.Unknown3 == 48000);
-                    Require(persistence.LoadResearch(Owner).Single().RemainingXp == 48000 && Stored(CharacterStat.DeathSkPool) == 2,
+                    Require(persistence.LoadResearch(Owner).Single().RemainingXp == 48000 && Stored(CharacterStat.DeathSkPool) == 73,
                         "sk-220-research-reentry-no-duplicate");
                 }
                 zone.Stop();
@@ -164,8 +167,29 @@ static partial class ConnectedAcceptanceSmoke
                 .Select(entry => entry.GetProperty("Tiers").EnumerateArray().First(tier => tier.GetProperty("Tier").GetInt32() == 1)
                     .GetProperty("Id").GetInt32())
                 .First(id => id != researchId);
-            persistence.SaveResearch(Owner, [new() { ResearchId = researchId, RemainingXp = 2000 }]);
+            persistence.SaveResearch(Owner, [new() { ResearchId = researchId, RemainingXp = 700 },
+                new() { ResearchId = nextResearchId, RemainingXp = 400000 }]);
             Enqueue(4000, true);
+            using (var fence = new WorldKillXpSqlFence(fixture, WorldKillXpBoundary.ProgressionConsume))
+            using (var zone = Start("overflow-before-commit", fence))
+            {
+                fence.ArmRecoveryOfCommittedAwards(Owner);
+                using var client = Enter();
+                fence.WaitForBoundary();
+                zone.Abort();
+                fence.Dispose();
+                VerifyStored(220, data.Progression.ShadowFloor(220), 1);
+                Require(persistence.LoadResearch(Owner).Single(r => r.ResearchId == researchId).RemainingXp == 700
+                    && !persistence.LoadTrainedPerks(Owner).Contains(researchId), "research-rollback-before-commit");
+            }
+            void VerifyOverflow(int expected)
+            {
+                VerifyStored(220, data.Progression.ShadowFloor(220), 0);
+                var row = persistence.LoadResearch(Owner).Single();
+                Require(row.ResearchId == nextResearchId && row.RemainingXp == expected
+                    && persistence.LoadTrainedPerks(Owner).Count(id => id == researchId) == 1
+                    && Stored(CharacterStat.DeathSkPool) == 73, "research-overflow-durable-exactly-once");
+            }
             using (var zone = Start("220-research-complete-and-switch"))
             using (var client = Enter())
             {
@@ -173,8 +197,12 @@ static partial class ConnectedAcceptanceSmoke
                     && message.Unknown2 == nextResearchId && message.Unknown3 == 0;
                 if (!client.Received.OfType<PerkUpdateMessage>().Any(Completed))
                     client.Wait<PerkUpdateMessage>(Completed);
-                Require(persistence.LoadTrainedPerks(Owner).Contains(researchId) && persistence.LoadResearch(Owner).Count == 0,
-                    "research-finish-commit-before-publication");
+                bool Partial(PerkUpdateMessage message) => message.Unknown1 == nextResearchId
+                    && message.Unknown2 == nextResearchId && message.Unknown3 == 398700;
+                if (!client.Received.OfType<PerkUpdateMessage>().Any(Partial))
+                    client.Wait<PerkUpdateMessage>(Partial);
+                VerifyOverflow(398700);
+                Require(Stored(CharacterStat.PersonalResearchGoal) == nextResearchId, "research-auto-select-durable");
 
                 client.Send(new SetStatMessage { Identity = ChestCharacter(Owner), Stat = CharacterStat.PersonalResearchGoal, Value = alternateId }, Owner);
                 client.Wait<PerkUpdateMessage>(m => m.Unknown1 == alternateId && m.Unknown2 == alternateId);
@@ -183,6 +211,19 @@ static partial class ConnectedAcceptanceSmoke
                 WaitStat(client, CharacterStat.PersonalResearchLevel, 75);
                 Require(Stored(CharacterStat.PersonalResearchLevel) == 75, "research-slider-commit-before-publication");
                 zone.Abort();
+            }
+            using (var zone = Start("220-research-zoning"))
+            {
+                using (var source = EnterChest(fixture, password, out var ticket, Account, Owner, observeCorpsePrefixes: true))
+                {
+                    Command(source, ".tp 100 0 100 800");
+                    source.Wait<N3TeleportMessage>();
+                    source.Wait<ZoneRedirectionMessage>();
+                    using var destination = EnterChestTicket(fixture, ticket);
+                    VerifyBar(destination, 220, data.Progression.ShadowFloor(220), 0);
+                    VerifyOverflow(398700);
+                }
+                zone.Stop();
             }
             using (var zone = Start("220-research-after-abort"))
             {
@@ -193,11 +234,11 @@ static partial class ConnectedAcceptanceSmoke
                     && stat.Value2 == alternateId), "research-selection-after-abort");
                 Require(full.Stats1.Concat(full.Stats2).Any(stat => stat.Value1 == (int)CharacterStat.PersonalResearchLevel
                     && stat.Value2 == 75), "research-slider-after-abort");
-                VerifyStored(220, data.Progression.ShadowFloor(220), 0);
+                VerifyOverflow(398700);
                 zone.Stop();
             }
         }
-        Console.WriteLine("CONNECTED_SK_RESEARCH_220=PASS AWARD=4_SK ALLOCATED=2000_XP REMAINING_RESEARCH=48000_XP POOL=2_SK REENTRY=EXACT");
+        Console.WriteLine("CONNECTED_SK_RESEARCH_220=PASS AWARD=4_SK ALLOCATED=2000_XP REMAINING_RESEARCH=48000_XP POOL=73_SK UNCHANGED=YES OVERFLOW=1300_XP REENTRY=EXACT");
         login.Stop();
         world.Stop();
         Console.WriteLine("CONNECTED_SHADOWKNOWLEDGE=PASS CRASH_BOUNDARIES=3 REPEATED_RECOVERY=YES ORDERED_199_200=PASS RK_KILL=REJECTED SHADOWLEVEL_MESSAGE=PASS LEVEL_220_CAP=PASS ZONING=PASS RESEARCH_220=PASS PRODUCTION_CONTACT=NO");

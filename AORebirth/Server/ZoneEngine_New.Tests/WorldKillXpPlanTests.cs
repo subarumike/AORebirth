@@ -80,7 +80,7 @@ public sealed class WorldKillXpPlanTests
 
     [TestMethod]
     [DataRow(130, 30, false)]
-    [DataRow(80, 0, true)]
+    [DataRow(80, 1980, true)]
     public void OrdinaryAndDurableAwardsMatchResearchAllocationAndCompletion(
         int initialRemaining, int resultingRemaining, bool completed)
     {
@@ -184,7 +184,7 @@ public sealed class WorldKillXpPlanTests
         Assert.AreEqual(sequential.AvailableIp, overlapping.AvailableIp);
         CollectionAssert.AreEqual(sequential.Research.Snapshot(), overlapping.Research.Snapshot());
         CollectionAssert.AreEqual(sequential.TrainedPerks.Snapshot(), overlapping.TrainedPerks.Snapshot());
-        Assert.AreEqual(1850, second.Mutation.Research!.Single().RemainingXp);
+        Assert.AreEqual(1830, second.Mutation.Research!.Single().RemainingXp);
     }
 
     [TestMethod]
@@ -467,7 +467,7 @@ public sealed class WorldKillXpPlanTests
         Assert.AreEqual(1050 + laterShare, player.Stats.GetOrZero(CharacterStat.XP));
         Assert.AreEqual(NextResearchTier, player.Stats.GetOrZero(CharacterStat.PersonalResearchGoal));
         Assert.IsTrue(player.Research.TryGetRemaining(NextResearchTier, out int remaining));
-        Assert.AreEqual(2000 - laterShare, remaining);
+        Assert.AreEqual(1980 - laterShare, remaining);
         CollectionAssert.AreEqual(new[] { ResearchTier }, player.TrainedPerks.Snapshot());
         Assert.AreEqual(1, queue.Committed.Count(write => write.TrainedPerks != null));
     }

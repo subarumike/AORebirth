@@ -4,7 +4,7 @@
   "MaximumLevel": 220,
   "XpPerSk": 1000,
   "MaximumFaction": 50000,
-  "PoolAtMaximumLevel": true,
+  "PoolAtMaximumLevel": false,
   "RubikaKillResearch": false,
   "QuestShadowKnowledge": false,
   "DailyShadowKnowledge": true,

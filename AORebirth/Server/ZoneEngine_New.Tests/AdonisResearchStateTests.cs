@@ -180,6 +180,27 @@ public sealed partial class AdonisCombatProgressionTests
         Assert.AreEqual(220, reported.Stats.GetOrOne(CharacterStat.Level));
     }
 
+    [TestMethod]
+    [DataRow(false, 0)] [DataRow(true, 0)] [DataRow(false, 16)] [DataRow(true, 16)]
+    public void ActualHecklerDeathSpendsOneCappedShareAcrossTiers(bool team, int flags)
+    {
+        using var world = new CombatWorld(Canonical.Value, configured: true);
+        var recipient = world.Player(220, flags, 100, 50000);
+        recipient.Research.Set(2020, 2000);
+        recipient.Stats.Set(CharacterStat.DeathSkPool, 123);
+        var attacker = team ? world.Player(219, 0, 100, 50000, instance: 124) : recipient;
+        if (team) Join(world.Teams!, attacker, recipient);
+        var plan = world.CaptureActualKillPlan(recipient, "MSOR", attacker: attacker);
+        CollectionAssert.AreEqual(new[] { 2000, 3000 }, plan.ResearchUpdates.Select(u => u.Applied).ToArray());
+        var payload = JsonSerializer.Deserialize<WorldKillXpMutation>(JsonSerializer.Serialize(plan.Mutation))!;
+        recipient.PublishWorldKillXp(recipient.RestoreWorldKillXpPlan(payload, Canonical.Value), recovering: true);
+        Assert.IsTrue(recipient.TrainedPerks.Contains(2020));
+        Assert.AreEqual(2021, recipient.Stats.GetOrZero(CharacterStat.PersonalResearchGoal));
+        Assert.IsTrue(recipient.Research.TryGetRemaining(2021, out int remaining));
+        Assert.AreEqual(447000, remaining);
+        Assert.AreEqual(123, recipient.Stats.GetOrZero(CharacterStat.DeathSkPool));
+    }
+
     static void Join(TeamService teams, Player inviter, Player invitee)
     {
         Assert.IsTrue(teams.TryHandle(inviter, new CharacterActionMessage

@@ -107,7 +107,11 @@ internal static class ProgressionAwardCalculator
             ? (int)Math.Min(remaining, GameplayXpCaps.Of(percent, current.NextLevelXp)) : (int)remaining;
         CharacterStat poolStat = shadow ? CharacterStat.DeathSkPool : CharacterStat.DeathXpPool;
         int pool = Math.Max(0, read(poolStat));
-        if (suppressed || (shadow && before >= sk!.MaximumLevel && sk.PoolAtMaximumLevel))
+        // Research is still earned at the cap. Do not bank, recoup or publish discarded SK,
+        // even when XP is disabled.
+        if (shadow && before >= sk!.MaximumLevel && !sk.PoolAtMaximumLevel)
+            return Result(allocated: researchXp, pool: pool);
+        if (suppressed || (shadow && before >= sk!.MaximumLevel))
         {
             int grown = (int)Math.Min(int.MaxValue, (long)pool + capped);
             if (grown != pool)
@@ -122,6 +126,12 @@ internal static class ProgressionAwardCalculator
         {
             long recoveryPercent = rules.DefaultXpPoolRecoveryPercent + Math.Max(0, read(CharacterStat.RegainXPPercentage));
             recovered = recoveryPercent <= 0 || earned <= 0 ? 0 : (int)Math.Min(pool, Math.Max(1, earned * recoveryPercent / 100));
+            // On the final level-up, only withdraw pool credit that can actually be used.
+            if (shadow && !sk!.PoolAtMaximumLevel && recovered > 0)
+            {
+                long room = (long)data.Progression.ShadowFloor(sk.MaximumLevel) - read(CharacterStat.SK) - capped;
+                recovered = (int)Math.Clamp(room, 0, recovered);
+            }
             if (recovered > 0)
             {
                 pool -= recovered;
@@ -143,6 +153,8 @@ internal static class ProgressionAwardCalculator
             }
             long overflow = level >= sk!.MaximumLevel ? Math.Max(0, progress - data.Progression.ShadowFloor(level)) : 0;
             values[CharacterStat.SK] = checked((int)(progress - overflow));
+            if (!sk.PoolAtMaximumLevel)
+                gained -= (int)overflow;
             if (overflow > 0 && sk.PoolAtMaximumLevel)
             {
                 values[CharacterStat.DeathSkPool] = (int)Math.Min(int.MaxValue, pool + overflow);
