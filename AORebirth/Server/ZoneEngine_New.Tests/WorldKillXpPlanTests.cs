@@ -266,7 +266,7 @@ public sealed class WorldKillXpPlanTests
         using var world = ArmoredWorld(delivery);
         Player player = Login(world, queue);
         Guid[] operations = EnqueueAwards(dao, world, player, 2);
-        var change = queue.Pending.Peek().Progression!.Qualities.Single();
+        var change = queue.Pending[0].Progression!.Qualities.Single();
         change.ExpectedQuality = 3; // The stored projection disagrees with the equipped instance.
 
         delivery.Request(player);
@@ -338,7 +338,7 @@ public sealed class WorldKillXpPlanTests
             Assert.AreEqual(committedWithoutAck ? 1 : 2, queue.Attempts);
             Assert.AreEqual(committedWithoutAck ? 2 : 1, queue.Quality);
             Assert.AreEqual(committedWithoutAck ? 1 : 0, queue.Committed.Count);
-            Assert.AreEqual(operations[committedWithoutAck ? 1 : 0], queue.Pending.Peek().OperationId);
+            Assert.AreEqual(operations[committedWithoutAck ? 1 : 0], queue.Pending[0].OperationId);
             AssertUnchanged(player);
         }
 
@@ -482,7 +482,7 @@ public sealed class WorldKillXpPlanTests
     {
         readonly Lock _gate = new();
         long _nextId;
-        internal Queue<WorldKillXpPending> Pending { get; } = new();
+        internal List<WorldKillXpPending> Pending { get; } = [];
         internal List<WorldKillXpMutation> Committed { get; } = [];
         internal List<Guid> Applied { get; } = [];
         internal Dictionary<int, int> Qualities { get; } = [];
@@ -493,6 +493,7 @@ public sealed class WorldKillXpPlanTests
         internal int Reads;
         internal bool LoseAcknowledgement;
         internal bool LoseEnqueueAcknowledgement;
+        internal int RejectCharacter;
         internal Action<WorldKillXpPending>? BeforeApply;
 
         protected override object? Invoke(MethodInfo? method, object?[]? arguments)
@@ -505,18 +506,18 @@ public sealed class WorldKillXpPlanTests
                     case nameof(ICharacterPersistenceDao.EnqueueArmorProgression):
                         if (!((Func<bool>)args[3]!)())
                             throw new InvalidOperationException("Character ownership expired.");
-                        if (Pending.Count != 0)
+                        if (Pending.Any(row => row.CharacterId == (int)args[1]!))
                             throw new InvalidOperationException("An older award must be processed first.");
                         var head = new WorldKillXpPending(++_nextId, (Guid)args[0]!, (int)args[1]!,
                             [], (WorldKillXpMutation)args[2]!);
-                        Pending.Enqueue(head);
+                        Pending.Add(head);
                         if (LoseEnqueueAcknowledgement)
                             throw new CharacterPersistenceCommitOutcomeUnknownException(new IOException("Lost enqueue response."));
                         return head;
                     case nameof(ICharacterPersistenceDao.EnqueueWorldKillXp):
                         foreach (var award in (IReadOnlyList<WorldKillXpAward>)args[1]!)
                         {
-                            Pending.Enqueue(new WorldKillXpPending(++_nextId, (Guid)args[0]!, award.CharacterId,
+                            Pending.Add(new WorldKillXpPending(++_nextId, (Guid)args[0]!, award.CharacterId,
                                 award.Grants, award.Progression));
                         }
                         return null;
@@ -542,8 +543,10 @@ public sealed class WorldKillXpPlanTests
         {
             Attempts++;
             BeforeApply?.Invoke(row);
-            if (!ownsCharacter() || !Pending.TryPeek(out var head) || row.QueueId != head.QueueId
-                || row.OperationId != head.OperationId || row.CharacterId != head.CharacterId)
+            // The durable head is per character even when a team shares an operation.
+            var head = Pending.FirstOrDefault(candidate => candidate.CharacterId == row.CharacterId);
+            if (!ownsCharacter() || row.CharacterId == RejectCharacter || head == null
+                || row.QueueId != head.QueueId || row.OperationId != head.OperationId)
                 return false;
 
             if (mutation.Qualities.Any(armor => armor.ExpectedQuality != Qualities.GetValueOrDefault(armor.InstanceId, Quality)))
@@ -559,7 +562,7 @@ public sealed class WorldKillXpPlanTests
                 Qualities[armor.InstanceId] = armor.FinalQuality;
             }
             Quality = mutation.Qualities.FirstOrDefault()?.FinalQuality ?? Quality;
-            Pending.Dequeue();
+            Pending.Remove(head);
             Applied.Add(row.OperationId);
             Committed.Add(mutation);
             if (LoseAcknowledgement)

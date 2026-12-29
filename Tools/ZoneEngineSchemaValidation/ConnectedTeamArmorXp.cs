@@ -14,17 +14,40 @@ using ZoneEngine_New.Core.Inventory;
 static partial class ConnectedAcceptanceSmoke
 {
     public static void ValidateTeamArmorXp(string zoneBinary, string loginBinary, string worldBinary,
-        DisposableSchemaDatabase fixture, MySqlConnection connection, bool stale)
+        DisposableSchemaDatabase fixture, MySqlConnection connection, string scenario)
     {
-        Require(connection.Database == DisposableSchemaDatabase.DatabaseName, "team-armor-disposable-only");
+        var endpoint = new MySqlConnectionStringBuilder(connection.ConnectionString);
+        Require(endpoint.Server == "127.0.0.1" && endpoint.Database == DisposableSchemaDatabase.DatabaseName
+            && endpoint.Port == new MySqlConnectionStringBuilder(fixture.ConnectionString).Port, "team-armor-disposable-only");
+        // The original xp and stale scenarios use GM teleports to test ticketed zoning.
+        bool zoning = scenario is "xp" or "stale";
+        bool stale = scenario is "stale" or "ordinary-stale";
+        bool normal = scenario == "normal";
         string root = GameDataPaths.ResolveRuntimeRoot();
         string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
         PrepareDreadlochFixture(fixture, connection, password, multiplayer: true);
         const int third = 9938;
         const string thirdAccount = "ThirdArmor";
-        SeedBackpackPlayers(connection, password, (third, thirdAccount));
+        const int spawner = 9939;
+        const string spawnerAccount = "ArmorSetup";
+        if (zoning)
+            SeedBackpackPlayers(connection, password, (third, thirdAccount));
+        else
+            SeedBackpackPlayers(connection, password, (third, thirdAccount), (spawner, spawnerAccount));
         int[] ids = [Owner, ChestPeerOwner, third];
         SeedDreadlochFighters(connection, ids);
+        if (!zoning)
+        {
+            // Only the separate, unteamed fixture actor can spawn a target. None of the recipients has GM privileges.
+            FixtureSql.Execute(connection, $"UPDATE login SET GM=0 WHERE Id IN ({Owner},{ChestPeerOwner},{third})");
+            FixtureSql.Execute(connection, $"UPDATE login SET GM=1 WHERE Id={spawner}");
+            FixtureSql.Execute(connection, $"INSERT INTO stats (Type,Instance,StatId,StatValue) VALUES (50000,{spawner},{(int)CharacterStat.GmLevel},1)");
+        }
+        int[] wearers = normal ? [] : scenario == "multiple" ? [Owner, ChestPeerOwner] : [Owner];
+        int Initial(int id) => wearers.Contains(id) ? 1400 : 0;
+        int kills = zoning || stale ? 1 : 2;
+        // The level-20 target caps each award at 10% of the recipient's current bar.
+        int ExpectedXp(int id, int kill) => Initial(id) + (kill == 2 && wearers.Contains(id) ? 145 + 260 : kill * 145);
         var dao = new MySqlCharacterPersistenceDao(fixture.Open);
         var inventory = new MySqlInventoryRepository(new SilentLogger(), dao);
         var data = new GameDataStore(new SilentLogger());
@@ -37,49 +60,35 @@ static partial class ConnectedAcceptanceSmoke
         {
             dao.SaveStats(id, new Dictionary<CharacterStat, int>
             {
-                [CharacterStat.Level] = 1, [CharacterStat.XP] = id == Owner ? 1400 : 0,
+                [CharacterStat.Level] = 1, [CharacterStat.XP] = Initial(id), [CharacterStat.GmLevel] = zoning ? 1 : 0,
                 [CharacterStat.NextXP] = 1450, [CharacterStat.LastXP] = 0, [CharacterStat.SK] = 0,
                 [CharacterStat.PersonalResearchGoal] = 0, [CharacterStat.PersonalResearchLevel] = 0,
                 [CharacterStat.Intelligence] = 100, [CharacterStat.Psychic] = 100,
                 [CharacterStat.ClanRedeemed] = 0, [CharacterStat.DeathXpPool] = 0
             }.Select(p => new CharacterStatData { StatId = (int)p.Key, StatValue = p.Value }).ToArray());
         }
-        int gloves = inventory.LeaseInstanceIdBlock(2);
+        int gloves = normal ? 0 : inventory.LeaseInstanceIdBlock(2 * wearers.Length);
         const int hands = 16 + (int)AORebirth.Enums.ArmorSlots.Hands;
         const int feet = 16 + (int)AORebirth.Enums.ArmorSlots.Feet;
-        Seed(gloves, 163426, hands);
-        Seed(gloves + 1, 163422, feet);
+        for (int i = 0; i < wearers.Length; i++)
+        {
+            Seed(wearers[i], gloves + i * 2, 163426, hands);
+            Seed(wearers[i], gloves + i * 2 + 1, 163422, feet);
+        }
+        foreach (int id in ids)
+        {
+            if (!zoning)
+                Require(FixtureSql.Scalar(connection, $"SELECT GM FROM login WHERE Id={id}") == 0
+                    && Stat(id, CharacterStat.GmLevel) == 0, $"team-armor-ordinary-{id}");
+            Report(id, "before");
+        }
         using var world = new ConnectedEngineProcess(worldBinary, false, fixture, root, world: true);
         using var login = new ConnectedEngineProcess(loginBinary, true, fixture, root);
         using (var zone = new ConnectedEngineProcess(zoneBinary, false, fixture, root))
         {
-            Console.WriteLine($"TEAM_ARMOR_LOGIN STALE={stale}");
-            using (var original = EnterChest(fixture, password, out _))
-                ChestLogout(original, connection);
-            using var reconnect = EnterChest(fixture, password, out var ticket);
-            reconnect.Send(new ClientMoveItemToInventoryMessage
-            {
-                Identity = ChestCharacter(Owner), SourceContainer = new Identity { Type = IdentityType.ArmorPage, Instance = hands },
-                TargetPlacement = 64
-            }, Owner);
-            reconnect.Wait<ContainerAddItemMessage>(m => m.TargetPlacement == 64);
-            Require(inventory.GetCarriedItems(Owner).Any(i => i.InstanceId == gloves
-                && i.ContainerType == (int)IdentityType.Inventory && i.ContainerPlacement == 64), "team-armor-removed");
-            Command(reconnect, ".tp 100 0 100 800");
-            reconnect.Wait<N3TeleportMessage>();
-            reconnect.Wait<ZoneRedirectionMessage>();
-            using var away = EnterChestTicket(fixture, ticket);
-            away.Send(new ClientMoveItemToInventoryMessage
-            {
-                Identity = ChestCharacter(Owner), SourceContainer = new Identity { Type = IdentityType.Inventory, Instance = 64 },
-                TargetPlacement = hands
-            }, Owner);
-            away.Wait<ContainerAddItemMessage>(m => m.TargetPlacement == hands);
-            CheckArmor(1);
-            Command(away, ".tp 100 0 100 4582");
-            away.Wait<N3TeleportMessage>();
-            away.Wait<ZoneRedirectionMessage>();
-            using var lead = EnterChestTicket(ticket, fixture.ZonePort, observeCorpsePrefixes: true);
+            Console.WriteLine($"TEAM_ARMOR_LOGIN STALE={stale} SCENARIO={scenario} WEARERS={wearers.Length}");
+            using var setup = zoning ? null : EnterChest(fixture, password, out _, spawnerAccount, spawner, observeCorpsePrefixes: true);
+            using var lead = EnterLeader();
             using var peer = EnterChest(fixture, password, out _, ChestPeerAccount, ChestPeerOwner, observeCorpsePrefixes: true);
             using var last = EnterChest(fixture, password, out _, thirdAccount, third, observeCorpsePrefixes: true);
             // The local CharInPlay reply precedes the presence card used for World team invitations.
@@ -95,13 +104,38 @@ static partial class ConnectedAcceptanceSmoke
             CheckArmor(1);
             if (stale)
                 ChangeFixtureQuality(1, 3);
-            Console.WriteLine("TEAM_ARMOR_REEQUIP_AND_ZONE=PASS");
-            Kill(lead);
-            if (!stale)
-                Observe(lead, Owner, 1545);
-            Observe(peer, ChestPeerOwner, 145);
-            Observe(last, third, 145);
+            if (zoning)
+                Console.WriteLine("TEAM_ARMOR_REEQUIP_AND_ZONE=PASS");
+            for (int kill = 1; kill <= kills; kill++)
+            {
+                try
+                {
+                    var mob = SpawnWorldKillXpComparisonAlien(setup ?? lead, zoning ? Owner : spawner, hash, victim.Name, level);
+                    if (!zoning)
+                        ReadWorldKillXpMessage(lead, (SimpleCharFullUpdateMessage m) => m.Identity == mob.Identity);
+                    MoveDreadlochFighter(lead, Owner, mob.Coordinates);
+                    AttackDreadlochNpc(lead, Owner, mob.Identity);
+                    if (zoning && !stale)
+                        ReadWorldKillXpMessage(lead, (CharacterActionMessage m) =>
+                            m.Identity == mob.Identity && m.Action == CharacterActionType.Death);
+                    // A stale QL can quarantine the wearer. Observe the death on a peer's independent connection.
+                    ReadWorldKillXpMessage(peer, (CharacterActionMessage m) =>
+                        m.Identity == mob.Identity && m.Action == CharacterActionType.Death);
+                    Console.WriteLine($"TEAM_ARMOR_KILL={kill} NPC={mob.Identity.Instance}");
+                    Observe(peer, ChestPeerOwner, ExpectedXp(ChestPeerOwner, kill));
+                    Observe(last, third, ExpectedXp(third, kill));
+                    if (!stale)
+                        Observe(lead, Owner, ExpectedXp(Owner, kill));
+                }
+                finally
+                {
+                    foreach (int id in ids)
+                        Report(id, $"kill-{kill}");
+                }
+            }
             Console.WriteLine("TEAM_ARMOR_PEER_XP_WIRE=PASS");
+            if (setup != null)
+                ChestLogout(setup, connection, spawner);
             ChestLogout(last, connection, third);
             ChestLogout(peer, connection, ChestPeerOwner);
             if (!stale)
@@ -135,7 +169,52 @@ static partial class ConnectedAcceptanceSmoke
             zone.Stop();
         }
         Verify();
-        Console.WriteLine($"CONNECTED_TEAM_ARMOR_XP=PASS RECIPIENTS=3 RECONNECT=YES ZONE=YES RESTART=YES STALE={stale}");
+        if (zoning)
+            Console.WriteLine($"CONNECTED_TEAM_ARMOR_XP=PASS RECIPIENTS=3 RECONNECT=YES ZONE=YES RESTART=YES STALE={stale}");
+        else
+            Console.WriteLine($"CONNECTED_TEAM_ARMOR_XP=PASS SCENARIO={scenario} RECIPIENTS=3 GM=0 KILLS={kills} RECONNECT=YES RESTART=YES STALE={stale}");
+
+        ConnectedWireClient EnterLeader()
+        {
+            if (normal)
+                return EnterChest(fixture, password, out _, observeCorpsePrefixes: true);
+
+            using (var original = EnterChest(fixture, password, out _))
+                ChestLogout(original, connection);
+            using var reconnect = EnterChest(fixture, password, out var ticket);
+            reconnect.Send(new ClientMoveItemToInventoryMessage
+            {
+                Identity = ChestCharacter(Owner), SourceContainer = new Identity { Type = IdentityType.ArmorPage, Instance = hands },
+                TargetPlacement = 64
+            }, Owner);
+            reconnect.Wait<ContainerAddItemMessage>(m => m.TargetPlacement == 64);
+            Require(inventory.GetCarriedItems(Owner).Any(i => i.InstanceId == gloves
+                && i.ContainerType == (int)IdentityType.Inventory && i.ContainerPlacement == 64), "team-armor-removed");
+            if (zoning)
+            {
+                Command(reconnect, ".tp 100 0 100 800");
+                reconnect.Wait<N3TeleportMessage>();
+                reconnect.Wait<ZoneRedirectionMessage>();
+            }
+            using var otherZone = zoning ? EnterChestTicket(fixture, ticket) : null;
+            var equip = otherZone ?? reconnect;
+            equip.Send(new ClientMoveItemToInventoryMessage
+            {
+                Identity = ChestCharacter(Owner), SourceContainer = new Identity { Type = IdentityType.Inventory, Instance = 64 },
+                TargetPlacement = hands
+            }, Owner);
+            equip.Wait<ContainerAddItemMessage>(m => m.TargetPlacement == hands);
+            CheckArmor(1);
+            if (!zoning)
+            {
+                ChestLogout(reconnect, connection);
+                return EnterChest(fixture, password, out _, observeCorpsePrefixes: true);
+            }
+            Command(equip, ".tp 100 0 100 4582");
+            equip.Wait<N3TeleportMessage>();
+            equip.Wait<ZoneRedirectionMessage>();
+            return EnterChestTicket(ticket, fixture.ZonePort, observeCorpsePrefixes: true);
+        }
 
         void ChangeFixtureQuality(int expected, int next)
         {
@@ -150,15 +229,14 @@ static partial class ConnectedAcceptanceSmoke
             Require(command.ExecuteNonQuery() == 1, "team-armor-inject-or-undo-ql");
         }
 
-        void Kill(ConnectedWireClient lead)
+        long Stat(int owner, CharacterStat stat) => FixtureSql.Scalar(connection,
+            $"SELECT COALESCE(MAX(StatValue),0) FROM stats WHERE Instance={owner} AND Type=50000 AND StatId={(int)stat}");
+
+        void Report(int owner, string phase)
         {
-            var mob = SpawnWorldKillXpComparisonAlien(lead, Owner, hash, victim.Name, level);
-            MoveDreadlochFighter(lead, Owner, mob.Coordinates);
-            AttackDreadlochNpc(lead, Owner, mob.Identity);
-            // A stale QL quarantines the wearer. In that trial observe the kill via both peer sockets.
-            if (!stale)
-                ReadWorldKillXpMessage(lead, (CharacterActionMessage m) =>
-                    m.Identity == mob.Identity && m.Action == CharacterActionType.Death);
+            long pending = FixtureSql.Scalar(connection, $"SELECT COUNT(*) FROM character_world_kill_xp WHERE CharacterId={owner}");
+            Console.WriteLine($"TEAM_ARMOR_RESULT scenario={scenario} phase={phase} char={owner} xp={Stat(owner, CharacterStat.XP)} "
+                + $"level={Stat(owner, CharacterStat.Level)} pending={pending} wearer={wearers.Contains(owner)}");
         }
 
         void Observe(ConnectedWireClient wire, int owner, int xp)
@@ -167,6 +245,7 @@ static partial class ConnectedAcceptanceSmoke
             {
                 ReadWorldKillXpMessage(wire, (StatMessage m) => m.Identity == ChestCharacter(owner)
                     && m.Stats.Any(s => s.Value1 == CharacterStat.XP && s.Value2 == xp));
+                Console.WriteLine($"TEAM_ARMOR_WIRE char={owner} xp={xp}");
             }
             catch (FixtureFailure)
             {
@@ -180,14 +259,14 @@ static partial class ConnectedAcceptanceSmoke
             }
         }
 
-        void Seed(int instance, int low, int slot)
+        void Seed(int owner, int instance, int low, int slot)
         {
             var item = templates.Require(low);
             Require(item.Name.StartsWith("Living Cyber Armor", StringComparison.OrdinalIgnoreCase)
                 && templates.Require(low + 1).Name == item.Name, "team-armor-original-template");
             inventory.Insert(new ItemInstanceRecord
             {
-                InstanceId = instance, ContainerType = (int)IdentityType.ArmorPage, ContainerInstance = Owner,
+                InstanceId = instance, ContainerType = (int)IdentityType.ArmorPage, ContainerInstance = owner,
                 ContainerPlacement = slot, ItemType = item.ItemType, LowId = low, HighId = low + 1,
                 Quality = 1, StackCount = 1
             });
@@ -195,10 +274,14 @@ static partial class ConnectedAcceptanceSmoke
 
         void CheckArmor(int quality)
         {
-            var items = inventory.GetCarriedItems(Owner);
-            foreach (var (id, slot) in new[] { (gloves, hands), (gloves + 1, feet) })
-                Require(items.Any(i => i.InstanceId == id && i.Quality == quality && i.ContainerPlacement == slot
-                    && i.ContainerType == (int)IdentityType.ArmorPage), $"team-armor-ql-{id}-{quality}");
+            for (int i = 0; i < wearers.Length; i++)
+            {
+                var items = inventory.GetCarriedItems(wearers[i]);
+                foreach (var (id, slot) in new[] { (gloves + i * 2, hands), (gloves + i * 2 + 1, feet) })
+                    Require(items.Any(item => item.InstanceId == id && item.Quality == quality && item.ContainerPlacement == slot
+                        && item.ContainerType == (int)IdentityType.ArmorPage), $"team-armor-ql-{id}-{quality}");
+                Console.WriteLine($"TEAM_ARMOR_QL char={wearers[i]} hands={quality} feet={quality}");
+            }
         }
 
         void Verify(bool pending = false)
@@ -213,12 +296,12 @@ static partial class ConnectedAcceptanceSmoke
                 CheckArmor(2);
             foreach (int id in ids)
             {
-                long Stat(CharacterStat stat) => FixtureSql.Scalar(connection,
-                    $"SELECT COALESCE(MAX(StatValue),0) FROM stats WHERE Instance={id} AND Type=50000 AND StatId={(int)stat}");
                 bool waiting = id == Owner && pending;
-                Require(Stat(CharacterStat.XP) == (id != Owner ? 145 : waiting ? 1400 : 1545)
-                    && Stat(CharacterStat.Level) == (id == Owner && !pending ? 2 : 1) && Stat(CharacterStat.SK) == 0
-                    && Stat(CharacterStat.ClanRedeemed) == 0 && Stat(CharacterStat.PersonalResearchGoal) == 0
+                Report(id, pending ? "failed-delivery" : "verified");
+                Require(Stat(id, CharacterStat.XP) == (waiting ? Initial(id) : ExpectedXp(id, kills))
+                    && Stat(id, CharacterStat.Level) == (wearers.Contains(id) && !waiting ? 2 : 1)
+                    && Stat(id, CharacterStat.SK) == 0 && (zoning || Stat(id, CharacterStat.GmLevel) == 0)
+                    && Stat(id, CharacterStat.ClanRedeemed) == 0 && Stat(id, CharacterStat.PersonalResearchGoal) == 0
                     && FixtureSql.Scalar(connection, $"SELECT COUNT(*) FROM characterresearch WHERE CharacterId={id}") == 0
                     && dao.LoadPendingWorldKillXp(id).Count == (waiting ? 1 : 0), $"team-armor-progression-{id}");
             }
