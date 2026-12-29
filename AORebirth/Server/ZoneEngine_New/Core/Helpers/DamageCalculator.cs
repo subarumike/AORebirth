@@ -165,7 +165,9 @@ namespace ZoneEngine_New.Core.Helpers
                 weaponMin = weaponMax;
             }
 
-            double multiplier = cappedAttackRating < 1000
+            // The post-1000 reduction underestimates observed high-level pet strikes.
+            // Use the capped rating for damage only. Keep hit rolls, AC and flat bonuses separate.
+            double multiplier = cappedAttackRating < 1000 || attacker is NpcCharacter { Pet.UsesFullDamageRating: true }
                 ? 1 + (cappedAttackRating / 400.0)
                 : 3.5 + ((cappedAttackRating - 1000) * Post1000DamageReduction / 400.0);
             int minDamage = Bounded(weaponMin * multiplier + damageBonus);

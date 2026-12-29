@@ -88,6 +88,9 @@ namespace ZoneEngine_New.Core.Pets
 
         public bool IsPlayerPet => Owner is Player;
 
+        /// <summary>Resolved on summon. Charms and NPC-owned summons retain ordinary NPC damage scaling.</summary>
+        internal bool UsesFullDamageRating { get; init; }
+
         /// <summary>Set when the pet cannot follow its owner on foot; it rejoins the owner on the next tick.</summary>
         internal bool WarpRequested { get; set; }
 

@@ -157,6 +157,13 @@ namespace ZoneEngine_New.Core.Pets
         internal bool IsMezzPet(string hash, int type)
             => PetTypes.Slot(type) == PetTypes.Slot(PetTypes.Support) && (_mezzPets?.Contains(hash.Trim()) ?? true);
 
+        // Attack is also the fallback type for unknown summons. Only classified combat
+        // pets qualify, including damage dealers that occupy the support slot.
+        internal bool IsCombatPet(string hash)
+            => _types.TryGetValue(hash, out int type)
+                && (PetTypes.Slot(type) == PetTypes.Slot(PetTypes.Attack)
+                    || (PetTypes.Slot(type) == PetTypes.Slot(PetTypes.Support) && !IsMezzPet(hash, type)));
+
         sealed class CatalogFile
         {
             public int DefaultType { get; set; } = PetTypes.Attack;

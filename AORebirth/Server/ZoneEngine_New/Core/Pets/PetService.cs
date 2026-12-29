@@ -90,7 +90,10 @@ namespace ZoneEngine_New.Core.Pets
             if (previous != null)
                 Dismiss(previous, "replaced");
 
-            var controller = new PetController(owner, type, hash, level, expires, summonRequirements);
+            var controller = new PetController(owner, type, hash, level, expires, summonRequirements)
+            {
+                UsesFullDamageRating = owner is Player && Types.IsCombatPet(hash)
+            };
             if (owner is Player)
                 controller.Order(DefaultMode(controller));
 
