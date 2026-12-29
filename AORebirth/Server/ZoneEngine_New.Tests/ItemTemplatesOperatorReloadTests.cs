@@ -13,6 +13,9 @@ using System.Threading.Tasks;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+using ZoneEngine_New.Core.Lifecycle;
+using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.DailyLogin;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
@@ -30,6 +33,94 @@ public sealed class ItemTemplatesOperatorReloadTests
     const string After = """
         {"NEST":{"Children":["ITEM"]},"ITEM":{"Templates":[3]},"ADDD":{"Templates":[3]}}
         """;
+
+    sealed class NoShutdown : IEngineShutdown
+    {
+        public void Shutdown(string reason) => Assert.Fail("A deployment warning cannot stop ZoneEngine.");
+    }
+
+    const string Warning = "/v1/restart-warning?seconds=60";
+
+    [TestMethod]
+    public async Task RestartWarningRequiresAuthorizationValidDurationAndSkipsEmptyWorld()
+    {
+        using var fixture = new Fixture();
+        using var f = new PlayfieldTransferTests.Fixture();
+        using var shutdown = new ShutdownScheduler(new(() => f.Manager), new NoShutdown(), new StubLogger());
+        await using var host = await ItemTemplatesReloadHost.StartAsync(fixture.Registry, fixture.Items, 0, Token, shutdown);
+        using var client = new HttpClient { BaseAddress = new Uri(host.Address), Timeout = TimeSpan.FromSeconds(5) };
+        using var denied = await client.PostAsync(Warning, null);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, denied.StatusCode);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        using var bad = await client.PostAsync("/v1/restart-warning?seconds=0", null);
+        Assert.AreEqual(HttpStatusCode.BadRequest, bad.StatusCode);
+        using var empty = await client.PostAsync(Warning, null);
+        empty.EnsureSuccessStatusCode();
+        using var report = JsonDocument.Parse(await empty.Content.ReadAsStringAsync());
+        Assert.AreEqual(0, report.RootElement.GetProperty("players").GetInt32());
+        Assert.IsNull(shutdown.SecondsRemaining);
+    }
+
+    [TestMethod]
+    public async Task RestartWarningCancellationReleasesCountdownAndPreservesGmControl()
+    {
+        using var f = new PlayfieldTransferTests.Fixture();
+        var world = f.World(800);
+        var player = f.Player(world, 1);
+        using var shutdown = new ShutdownScheduler(new(() => f.Manager), new NoShutdown(), new StubLogger());
+        using var cancel = new System.Threading.CancellationTokenSource();
+        var pending = shutdown.WarnForRestartAsync(60, cancel.Token);
+        Assert.IsNull(await shutdown.WarnForRestartAsync(60, default));
+        cancel.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => pending);
+        f.Drain(world);
+        var codec = new ZoneMessageCodec();
+        var lines = f.Packets((ZoneSession)player.Session!).Select(p => codec.Deserialize(p)!.Body)
+            .OfType<ChatTextMessage>().ToArray();
+        Assert.AreEqual(2, lines.Length);
+        StringAssert.Contains(lines.Last().Text, "cancelled");
+        shutdown.Schedule(600, "test");
+        Assert.IsNull(await shutdown.WarnForRestartAsync(60, default));
+        Assert.IsTrue(shutdown.Abort("test"));
+        Assert.IsNull(shutdown.SecondsRemaining);
+    }
+
+    [TestMethod]
+    public async Task RestartWarningCountsDownAcrossPlayfieldsWithoutStoppingZone()
+    {
+        using var fixture = new Fixture();
+        using var f = new PlayfieldTransferTests.Fixture();
+        var first = f.World(800);
+        var second = f.World(4582);
+        var players = new[] { f.Player(first, 1), f.Player(second, 2) };
+        using var shutdown = new ShutdownScheduler(new(() => f.Manager), new NoShutdown(), new StubLogger());
+        await using var host = await ItemTemplatesReloadHost.StartAsync(fixture.Registry, fixture.Items, 0, Token, shutdown);
+        using var client = new HttpClient { BaseAddress = new Uri(host.Address), Timeout = TimeSpan.FromSeconds(80) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        using var response = await client.PostAsync(Warning, null);
+        response.EnsureSuccessStatusCode();
+        Assert.IsTrue(elapsed.Elapsed >= TimeSpan.FromSeconds(60));
+        using var report = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.AreEqual(2, report.RootElement.GetProperty("players").GetInt32());
+        Assert.AreEqual(60, report.RootElement.GetProperty("seconds").GetInt32());
+        Assert.IsNull(shutdown.SecondsRemaining);
+        f.Drain(first);
+        f.Drain(second);
+        var codec = new ZoneMessageCodec();
+        foreach (var player in players)
+        {
+            var lines = f.Packets((ZoneSession)player.Session!).Select(p => codec.Deserialize(p)!.Body)
+                .OfType<ChatTextMessage>().Select(m => m.Text).ToArray();
+            Assert.AreEqual(10, lines.Length);
+            StringAssert.Contains(lines[0], "1 minute");
+            StringAssert.Contains(lines[0], "somewhere safe");
+            int i = 1;
+            foreach (int seconds in new[] { 30, 15, 10, 5, 4, 3, 2, 1 })
+                StringAssert.Contains(lines[i++], $"in {seconds} second");
+            StringAssert.Contains(lines.Last(), "restarting now");
+        }
+    }
 
     [TestMethod]
     public async Task AuthenticatedValidationReloadAndRollbackUseTheRealCatalogAndCaches()
