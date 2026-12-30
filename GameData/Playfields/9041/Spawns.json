@@ -28,6 +28,7 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "PEBH",
       "extensions": {
         "field0": 1,
         "field1": 32,
@@ -37,11 +38,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_all"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_fc_shop"
           }
         ],
@@ -236,6 +239,7 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "PSWU",
       "extensions": {
         "field0": 1,
         "field1": 32,
@@ -245,11 +249,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_all"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_fc_shop"
           }
         ],
@@ -282,6 +288,7 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "PFWR",
       "extensions": {
         "field0": 1,
         "field1": 32,
@@ -291,11 +298,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_all"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_fc_shop"
           }
         ],
@@ -490,7 +499,9 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "PESD",
       "extensions": {
+        "seasonalMaster": "birthday_all",
         "field0": 1,
         "field1": 32,
         "field2": 55,
@@ -499,11 +510,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "birthday_all"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "birthday_fc_shop"
           }
         ],
@@ -698,6 +711,7 @@
       ],
       "radius": 0.01,
       "additionalPoints": [],
+      "npcTemplateHash": "PSGO",
       "extensions": {
         "field0": 1,
         "field1": 32,
@@ -707,11 +721,13 @@
           {
             "unknown1": 1,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_all"
           },
           {
             "unknown1": 0,
             "unknown2": 1,
+            "active": true,
             "name": "halloween_fc_shop"
           }
         ],

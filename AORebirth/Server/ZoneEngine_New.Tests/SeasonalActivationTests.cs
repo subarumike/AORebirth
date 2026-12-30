@@ -191,4 +191,36 @@ public sealed class SeasonalActivationTests
             Assert.AreSame(world.Playfield, actor.Playfield);
         }
     }
+
+    [TestMethod]
+    public void OriginalPhasefrontDisplaysOpenIndependently()
+    {
+        var data = RequirementMaskTests.Data;
+        var catalog = QuestDungeonDestinationTests.RuntimeItems.Value;
+        var items = new ItemBuilder(catalog, new StubInstanceIdAllocator(), new StubLogger());
+        using var config = new Content();
+        var settings = GameplaySettings.Load(Write(config, "anniversary_all", "off", "birthday_fc_shop"));
+        using var world = new World(data.RootPath, settings, 9041, catalog, items, data);
+        string[] autumn = ["PEBH", "PSWU", "PFWR", "PSGO"];
+        string[] birthday = ["PESD"];
+        var displays = world.Points.Where(p => autumn.Contains(p.HashText) || birthday.Contains(p.HashText)).ToArray();
+        Assert.AreEqual(5, displays.Length);
+        Assert.IsTrue(displays.All(p => p.SeasonClosed && !p.IsStatic && p.Source.NpcTemplateHash == p.HashText));
+        foreach (var other in world.Points.Except(displays))
+            other.NextSpawnTime = DateTime.MaxValue;
+        void Check(string master, string category, string[] expected)
+        {
+            settings.Events.ReloadSeasonal(Write(config, master, "manual", category));
+            world.OnTick(world.System.RefreshSeasonalEvents);
+            foreach (var p in displays)
+                world.Tick(p);
+            var actors = displays.SelectMany(p => p.MembersSnapshot()).Cast<NpcCharacter>().ToArray();
+            CollectionAssert.AreEquivalent(expected, actors.Select(npc => npc.SpawnHash).ToArray());
+            Assert.IsTrue(actors.All(npc => npc.Name.StartsWith("Phasefront ", StringComparison.Ordinal)));
+        }
+        Check("anniversary_all", "birthday_raid", []);
+        Check("anniversary_all", "birthday_fc_shop", birthday);
+        Check("halloween_all", "halloween_fc_shop", autumn);
+        Check("anniversary_all", "birthday_fc_shop", birthday);
+    }
 }

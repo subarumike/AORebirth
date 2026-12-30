@@ -67,6 +67,10 @@ The 151 bands of each pumpkin NPC retain their own chances and repeats. Three JN
 
 Neither the main nor retained mission NPC catalog supplies the missing actors. No verified loot, quest, vendor or recipe assignment follows from these hashes. In particular, a Desert Nomad Puko Rider name hint does not establish DSNA. No substitute actors or probabilities were added.
 
+## PF9041 binding review
+
+The existing five level-1 display positions match the retained resource 1000014 rows and same-hash named NPC bands. PEBH (Banshee - Deathrider), PSWU (Wraith - Skull Box), PFWR (Wraith - Nosferatu), PSGO (Ghost - Harvest Oni) and PESD (Spectre - Red Star) have MonsterData 273461, 277420, 283944, 277844 and 287287 respectively. The client hints identify bike or board models. Use explicit NPC bindings like the four Christmas displays, preserving the original positions, flags, tag names and level range. This makes four Halloween displays and one Anniversary display eligible when enabled. It does not establish a vendor interaction or add stock.
+
 ## Missing data diagnostics
 
 An unresolved seasonal NPC must never become the ordinary AAAA diagnostic actor. An absent explicit static binding is skipped. The THII family is separately required by the generated mission chest exclusion policy. That reader returns an unavailable policy on an invalid reference. At startup the engine also validates weighted NPC loot, encounter references, scripts and mission content. Retain those checks. The operator's original exception, exact catalog revisions and missing key are required to attribute a startup failure.
