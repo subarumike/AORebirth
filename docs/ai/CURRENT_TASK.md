@@ -1,23 +1,24 @@
 # Current Task
 
-ACTIVE (2026-12-30): prepare multi-resource chatbot coverage on `chatbot-control`
-and BeBot `aor-context`. The AORebirth standalone console includes read-only
-World status and raid-observation commands and an in-memory planner with separate
-pools, organization human-count capacity, raid-count capacity, and configurable
-release grace (default 60 seconds). The BeBot branch has an inactive per-assignment
-context helper. The status commands do not feed the planner, and no bot/channel
-integration exists. `org-watch` uses the character DAO's grouped read-only
-organization count with explicit bot exclusions and a configurable 60-second
-reconciliation default. The owner authorized read-only use of local `aorebirth_new`
-and confirmed the periodic monitor works. `bot-control` now assigns channels to
-BeBot `AorCoverage` bots over a localhost sync endpoint, and ChatEngine lets a bot
-leave org/raid channels. Builds, PHP lint and a raid smoke test with a fake World
-and chat client passed; a live ChatEngine/BeBot trial is pending. Event delivery,
-durable state, remote agents and per-resource module state remain.
-Chat channel membership alone is not a complete online-player source.
-The submitted BotLab patch is not applied. Remaining work and safety limitations
-are in [the proposal](../api/chatbot-control-plane.md). No real bot, engine,
-client, database migration, or deployment was started by the agent.
+ACTIVE (2026-12-30): multi-resource chatbot coverage on `chatbot-control` and
+BeBot `aor-context`. The standalone `bot-control` polls the character DAO for
+organization presence and World for raids, assigns separate bot pools over a
+localhost sync endpoint, and uses an in-memory planner with a configurable
+release grace (default 60 seconds). ChatEngine permits bots to leave org and raid
+channels. Organization capacity counts online members; raid capacity counts raids.
+The owner authorized read-only use of local `aorebirth_new`.
+
+The owner reports a successful local live trial with real bots and characters:
+organization and raid routing and isolation, capacity, grace and return,
+failover, leader transfer, release, controller restart and the uncovered warning.
+This is local feature evidence, not production release acceptance. Production is
+planned with bots and controller on the same host, using localhost for their
+control traffic; the configured MySQL database may be on another host. Event
+delivery, durable state and per-resource BeBot module state (`!online`, `!loot`)
+remain. Release confirmation and failover fencing need further review; chat
+membership alone is not a complete online-player source. The submitted BotLab
+patch is not applied. See [the control-plane document](../api/chatbot-control-plane.md)
+for current scope and limitations.
 
 ## Retained previous task
 

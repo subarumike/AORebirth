@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Net;
 using AORebirth.Database.Domain.Characters;
 using MySqlConnector;
 
@@ -32,12 +31,9 @@ internal static class OrgWatch
             return null;
         }
 
-        if (!(string.Equals(connection.Database, "cellao_codex_clean", StringComparison.Ordinal)
-                || string.Equals(connection.Database, "aorebirth_new", StringComparison.Ordinal))
-            || !(string.Equals(connection.Server, "localhost", StringComparison.OrdinalIgnoreCase)
-                || IPAddress.TryParse(connection.Server, out IPAddress? host) && IPAddress.IsLoopback(host)))
+        if (string.IsNullOrWhiteSpace(connection.Database))
         {
-            Console.Error.WriteLine("org-watch requires the local cellao_codex_clean or aorebirth_new database.");
+            Console.Error.WriteLine("CHATBOT_CONTROL_DB must specify a MySQL database.");
             return null;
         }
 
