@@ -552,11 +552,17 @@ public sealed class KnubotCatalog
                     || !items.Any(item => item.Hash == quest.Objective.SpecItem)))
                 tradeErrors.Add("CompletesQuest requires an exact return-item quest for this NPC and unstacked items including its objective item");
 
+            if (source.ExchangeItemId is int exchange && (source.CompletesQuest == null || source.InteractionAction != null
+                || exchange <= 0 || !load.Items.TryGet(exchange, out var output) || output.Quality != 1
+                || items.Any(item => item.TemplateIds.Count != 1 || item.TemplateIds.Contains(exchange))
+                || items.SelectMany(item => item.TemplateIds).Distinct().Count() != items.Count))
+                tradeErrors.Add("ExchangeItemId requires a QL 1 output and a quest turn-in with distinct, exact inputs");
+
             foreach (string error in tradeErrors)
                 errors.Add("trade '" + pair.Key + "': " + error);
 
             trades.Add(new KnubotTrade(pair.Key, conditions, items.ToArray(), source.Credits, target, source.InspectItems,
-                timed, source.Prompt, source.CompletesQuest, source.InteractionAction, source.InspectQuest));
+                timed, source.Prompt, source.CompletesQuest, source.InteractionAction, source.InspectQuest, source.ExchangeItemId));
         }
 
         if (trades.Any(trade => trade.HasTransactionalTurnIn)

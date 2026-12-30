@@ -198,7 +198,7 @@ public sealed partial class QuestService
     }
 
     internal bool TryTurnInTemplateItems(Player player, NpcCharacter npc, string hash,
-        IReadOnlyList<Item> items, Action publishAcceptedTrade)
+        IReadOnlyList<Item> items, Action publishAcceptedTrade, int? exchangeItemId)
     {
         if (!Monitor.IsEntered(player.PersistenceGate))
             throw new InvalidOperationException("Quest turn-in requires the player's persistence gate.");
@@ -214,10 +214,21 @@ public sealed partial class QuestService
                 || item.StackCount != 1 || InventoryMoveService.IsBagItem(item)))
             return false;
 
+        InventoryGrantPlan? exchange = null;
         bool committed = false;
         try
         {
             _flush.HardFlush(player);
+            // This item depends on the surrendered weapon. Save it with the offer retirement,
+            // so a deferred XP/credits delivery never needs to reconstruct or replay the trade.
+            if (exchangeItemId is int exchangeId)
+            {
+                if (items.Any(item => item.LowId != item.HighId || item.Quality != 1))
+                    return false;
+                var resultItem = _items.CreateWithNewInstance(exchangeId, exchangeId, 1, ItemSource.Quest);
+                if (!InventoryGrantPlan.TryCreate(player, [resultItem], out exchange))
+                    return false;
+            }
             var result = _completionDao!.Execute(player.Identity.Instance, null!, tx =>
             {
                 var completion = RequireCompletion(tx);
@@ -227,7 +238,8 @@ public sealed partial class QuestService
                 {
                     QuestId = hash, AssignedAtUtcTicks = quest.AssignedAtUtc.Ticks,
                     ExpectedDefinitionJson = stored.DefinitionJson,
-                    ExpectedAcgBuildingGeneratorJson = stored.AcgBuildingGeneratorJson, NowUtcTicks = _now().Ticks
+                    ExpectedAcgBuildingGeneratorJson = stored.AcgBuildingGeneratorJson, NowUtcTicks = _now().Ticks,
+                    Grants = exchange?.Rows.Select(ToMissionItem).ToArray() ?? []
                 });
                 if (earned.Status != CharacterQuestCompletionStatus.Earned)
                     return earned.Status;
@@ -244,6 +256,7 @@ public sealed partial class QuestService
             quest.Progress = quest.RequiredCount;
             quest.NextRewardRetryUtcTicks = 0;
             publishAcceptedTrade();
+            exchange?.PublishAfterCommit();
             Complete(player, quest);
             return true;
         }

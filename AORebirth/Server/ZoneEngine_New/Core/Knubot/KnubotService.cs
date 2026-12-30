@@ -430,7 +430,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
         NpcCharacter npc = context.Npc;
         if (trade.CompletesQuest is { } hash)
             return effects.Trades.TryCommitAuthoredKnubotItems(player, npc, (items, acknowledge) =>
-                effects.Quests.TryTurnInTemplateItems(player, npc, hash, items, acknowledge));
+                effects.Quests.TryTurnInTemplateItems(player, npc, hash, items, acknowledge, trade.ExchangeItemId));
         if (trade.InteractionAction is { } actionKey)
             return effects.Trades.TryCommitAuthoredKnubotItems(player, npc, (items, acknowledge) =>
                 context.AuthoredQuests?.TryTradeAction(player, actionKey, items, credits, acknowledge) == true,

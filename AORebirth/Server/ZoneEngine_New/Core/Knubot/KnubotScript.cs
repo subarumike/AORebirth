@@ -81,6 +81,9 @@ public sealed class KnubotTradeFile
 
     public string? TimedTurnIn { get; set; }
     public string? CompletesQuest { get; set; }
+
+    /// <summary>Fixed item exchanged for this exact offer when the quest is earned, before ordinary reward delivery.</summary>
+    public int? ExchangeItemId { get; set; }
     public string? Prompt { get; set; }
 
     /// <summary>A line id, <c>close</c>, or <c>opener</c>, as on a reply.</summary>
@@ -236,7 +239,7 @@ public sealed record KnubotReply(string Id, KnubotTextPiece[] Text, KnubotCondit
 /// </summary>
 public sealed record KnubotTrade(string Id, KnubotCondition[] If, KnubotTradeItem[] Items, int Credits, string Goto,
     bool InspectItems, TimedTurnInDefinition? TimedTurnIn = null, string? Prompt = null, string? CompletesQuest = null,
-    string? InteractionAction = null, string? InspectQuest = null)
+    string? InteractionAction = null, string? InspectQuest = null, int? ExchangeItemId = null)
 {
     public bool HasTransactionalTurnIn => CompletesQuest != null || InteractionAction != null || InspectQuest != null;
     /// <summary>

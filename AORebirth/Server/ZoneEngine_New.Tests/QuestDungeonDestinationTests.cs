@@ -101,12 +101,31 @@ public sealed class QuestDungeonDestinationTests
             if (active == "14VI")
             {
                 Assert.AreEqual("awesome", script.Lines[expected].Replies.Single().Goto);
-                // Until the full exchange is supported a lone Power Supply must never complete the quest.
+                // Neither the objective item alone nor all five parts without a basic weapon constitute an exchange.
                 Assert.AreEqual("refused", script.TradeRefused);
                 var parts = new[] { 248307, 248334, 248310, 248314, 248333 }
                     .Select(id => TestWorld.CreateItem(lowId: id, highId: id, instanceId: id)).ToArray();
                 for (int count = 0; count <= parts.Length; count++)
                     Assert.IsFalse(script.Trades.Any(trade => trade.Matches(parts.Take(count), 0)));
+                Assert.AreEqual(6, script.TradeSlots);
+                Assert.AreEqual(14, script.Trades.Length);
+                foreach (var (basic, upgraded) in new[]
+                {
+                    (121566, 248342), (121567, 248343), (121568, 248348), (121569, 248347),
+                    (121570, 248345), (121571, 248344), (218395, 248350), (218403, 248352),
+                    (218404, 248351), (218405, 248343), (218406, 248353), (248338, 248346),
+                    (248339, 248354), (248340, 248349)
+                })
+                {
+                    var weapon = TestWorld.CreateItem(lowId: basic, highId: basic, instanceId: basic);
+                    var offer = parts.Prepend(weapon).ToArray();
+                    var match = script.Trades.Single(trade => trade.Matches(offer, 0));
+                    Assert.AreEqual("14VI", match.CompletesQuest);
+                    Assert.AreEqual(upgraded, match.ExchangeItemId);
+                    Assert.IsFalse(match.Matches(offer, 1));
+                    Assert.IsFalse(match.Matches(offer.Append(weapon), 0));
+                    Assert.IsFalse(match.Matches(offer.SkipLast(1).Append(parts[0]), 0));
+                }
             }
         }
         Assert.AreEqual(2, store.QuestReads);

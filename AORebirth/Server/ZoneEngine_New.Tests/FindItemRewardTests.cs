@@ -468,6 +468,73 @@ public sealed class FindItemRewardTests
     }
 
     [TestMethod]
+    public void AdriRequiresAllFivePartsAndTheWeaponBeforePayingOnce()
+    {
+        var logger = new StubLogger();
+        var dao = new CompletionDao();
+        using var snapshots = new CharacterSnapshotService(dao, dao, logger);
+        var templates = QuestDungeonDestinationTests.RuntimeItems.Value;
+        var ids = new StubInstanceIdAllocator();
+        var items = new ItemBuilder(templates, ids, logger);
+        var inventory = new MissionChestObjectiveIntegrationTests.ObjectiveInventory(new AuthoredMissionTestDao());
+        using var f = new Fixture(dao, items, snapshots: snapshots, templates: templates, inventory: inventory, ids: ids);
+        dao.Fixture = f;
+        var world = f.CreateWorld(25);
+        f.Player.Playfield = world;
+        f.Player.Stats.Set(CharacterStat.Level, 25);
+        Assert.IsTrue(f.GameData.TryGetXpLevel(25, out var level));
+        f.Player.Stats.Set(CharacterStat.XP, level.FloorXp);
+        var minter = new HashItemMinter(f.GameData, templates, items);
+        var store = new ScannerStore();
+        using var flush = new InventoryFlushService(new Lazy<PlayfieldManager>(() => f.Manager), store, logger);
+        var quests = new QuestService(new QuestCatalog(f.GameData, logger, minter), f.Store, items, flush, logger,
+            dao, snapshots, new QuestRewardTable(f.GameData, minter, logger));
+        var trades = new TradeService(logger, f.GameData, templates, minter, ids, flush, store);
+        var scripts = new KnubotCatalog(f.GameData, quests.Catalog, templates, logger);
+        long now = 0;
+        var chat = new KnubotService(scripts, new(quests, minter, flush, trades, f.Actions), logger, () => now);
+        var registry = world.GetRequiredService<DynelRegistry>();
+        registry.Register(f.Player);
+        var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 211 }, items)
+            { SpawnHash = "ADAF", Playfield = world, Position = f.Player.Position };
+        npc.Stats.Set(CharacterStat.Health, 100);
+        Assert.IsTrue(registry.TryRegister(npc));
+        Assert.IsTrue(quests.TryAssignTemplate(f.Player, "14VI", out string result), result);
+        int[] offer = [121567, 248307, 248334, 248310, 248314, 248333];
+        var main = f.Player.Inventory.Inventory;
+        foreach (int id in offer)
+        {
+            var part = items.CreateWithNewInstance(id, id, 1, ItemSource.Quest);
+            part.IsPersisted = true;
+            Assert.IsTrue(main.Add(main.FindFreeSlot(), part));
+        }
+
+        Assert.IsTrue(chat.TryStartTrade(f.Session, npc.Identity));
+        for (int i = 0; i < 10; i++) { now += 100; chat.Tick(world); }
+        Assert.IsTrue(trades.TryGetKnubot(f.Player, npc, out var session));
+        Assert.IsTrue(session.UsesAuthoredTurnIn, "Adri requires an atomic item turn-in.");
+        foreach (int id in offer)
+        {
+            int slot = main.Content.Single(pair => pair.Value.LowId == id).Key;
+            Assert.IsTrue(chat.TryTrade(f.Session, new KnuBotTradeMessage
+            {
+                Identity = f.Player.Identity, Target = npc.Identity, Action = KnuBotTradeAction.Add,
+                Container = new Identity { Type = IdentityType.Inventory, Instance = slot }
+            }));
+        }
+        Assert.AreEqual(6, session.InitiatorOffer.Items.Count);
+        Assert.IsTrue(chat.TryFinishTrade(f.Session, npc.Identity, false, 0));
+        chat.TryFinishTrade(f.Session, npc.Identity, false, 0);
+        Assert.AreEqual(1, dao.Completed, logger.LastError?.ToString());
+        CollectionAssert.AreEquivalent(offer, dao.Retired.ToArray());
+        Assert.AreEqual(248343, dao.Grants.Single().LowId);
+        Assert.AreEqual(dao.Grants.Single().InstanceId, main.Content.Values.Single().InstanceId);
+        Assert.AreEqual(400, f.Player.Stats.GetOrZero(CharacterStat.Cash));
+        Assert.AreEqual(1, f.Session.Sent.OfType<AddTemplateMessage>().Count(m => m.LowId == 248343));
+        f.AssertNoErrors();
+    }
+
+    [TestMethod]
     public void ChristmasStolenGiftsRequireTwoOrderedInspectionsAndReturnTheSameInstances()
     {
         var logger = new StubLogger();
@@ -1008,8 +1075,12 @@ public sealed class FindItemRewardTests
     }
 
     internal sealed class CompletionDao : IMissionDao, IMissionDaoTransaction, ICharacterQuestCompletionTransaction,
-        ICharacterRepository, IStatRepository
+        ICharacterRepository, IStatRepository, IMissionInventoryMutationTransaction
     {
+        internal readonly List<int> Retired = [];
+        public void RetireNpcTradeOffer(MissionItemInstanceData offered) => Retired.Add(offered.LowId);
+        public void ApplyInventoryMutation(IReadOnlyList<MissionItemInstanceData> grants,
+            IReadOnlyList<MissionItemInstanceData> consumed) => throw new AssertFailedException("Unexpected separate inventory mutation.");
         internal Fixture Fixture = null!;
         internal readonly List<MissionItemInstanceData> Grants = [];
         internal readonly Dictionary<int, int> Stats = [];
