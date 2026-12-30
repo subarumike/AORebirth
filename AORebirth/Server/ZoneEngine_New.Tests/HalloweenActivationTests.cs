@@ -76,7 +76,7 @@ public sealed class HalloweenActivationTests
         using var content = new Content(Entry(Event(tag, true)));
         Assert.IsTrue(HashSpawnSystem.IsHalloweenEvent(tag));
         using (var off = new World(content.Root, false))
-            Assert.AreEqual(0, off.Points.Count);
+            Assert.IsTrue(off.Points.Single().SeasonClosed);
         using (var on = new World(content.Root, true))
             Assert.AreEqual(1, on.Points.Count);
         content.Write(Entry(Event(tag, false)));
@@ -153,20 +153,20 @@ public sealed class HalloweenActivationTests
     }
 
     [TestMethod]
-    public void ConfigFileEditsTakeEffectOnlyForNewlyLoadedSettingsAndNewSpawnSystem()
+    public void FileEditsDoNotChangeLoadedSettingsUntilValidatedReloadOrRestart()
     {
         using var content = new Content(Entry(Event("halloween_all", true)));
         string path = Path.Combine(content.Root, "Gameplay.json");
         File.WriteAllText(path, JsonSerializer.Serialize(Settings(false)));
         GameplaySettings loaded = GameplaySettings.Load(path);
         using var running = new World(content.Root, loaded);
-        Assert.AreEqual(0, running.Points.Count);
+        Assert.IsTrue(running.Points.Single().SeasonClosed);
         File.WriteAllText(path, JsonSerializer.Serialize(Settings(true)));
         Assert.IsFalse(loaded.Events.Halloween.Enabled);
         running.System.Initialize(running.Locality);
-        Assert.AreEqual(0, running.Points.Count);
+        Assert.IsTrue(running.Points.Single().SeasonClosed);
         using var restarted = new World(content.Root, GameplaySettings.Load(path));
-        Assert.AreEqual(1, restarted.Points.Count);
+        Assert.IsFalse(restarted.Points.Single().SeasonClosed);
     }
 
     [TestMethod]
@@ -235,7 +235,7 @@ public sealed class HalloweenActivationTests
 
         var items = HalloweenDecorationTests.RealCatalog.Value;
         using (var off = new World(root!, false, 665, items))
-            Assert.AreEqual(0, off.Points.Count(point => IsSeasonal(point.Source)));
+            Assert.AreEqual(93, off.Points.Count(point => IsSeasonal(point.Source) && point.SeasonClosed));
         using (var on = new World(root!, true, 665, items))
         {
             HashSpawnPoint[] eligible = on.Points.Where(point => IsSeasonal(point.Source)).ToArray();

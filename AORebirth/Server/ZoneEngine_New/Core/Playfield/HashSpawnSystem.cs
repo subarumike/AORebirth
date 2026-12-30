@@ -269,10 +269,9 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly SpawnService _spawnService;
         private readonly IGameData _gameData;
         private readonly IZoneLogger _logger;
-        private readonly bool _halloweenEnabled;
         private readonly GameplayEvents? _events;
         private readonly List<HashSpawnPoint> _seasonalPoints = new();
-        private IReadOnlyDictionary<string, SeasonalEvent>? _lastSchedule;
+        private GameplayEvents.Schedule? _lastSchedule;
         private long _lastMinute = -1;
         private readonly IWorldSpawnLifecycleDao? _lifecycleDao;
         private readonly TimeProvider _clock;
@@ -304,7 +303,6 @@ namespace ZoneEngine_New.Core.Playfield
             _gameData = gameData;
             _logger = logger;
             _events = gameplay?.Events;
-            _halloweenEnabled = _events?.Halloween.Enabled ?? false;
             _lifecycleDao = lifecycleDao;
             _clock = clock ?? TimeProvider.System;
         }
@@ -460,6 +458,7 @@ namespace ZoneEngine_New.Core.Playfield
                     continue;
                 }
 
+                bool seasonal = EventMaster(entry) != null;
                 string? npcBinding = entry.NpcTemplateHash;
                 bool staticBinding = entry.StaticTemplateId.HasValue || entry.StandaloneShopKey != null;
                 var pendingIdentity = !staticBinding && _gameData.TryGetIdentityOnlyNpc(npcBinding ?? spawnHash, out var identity)
@@ -473,7 +472,7 @@ namespace ZoneEngine_New.Core.Playfield
                     continue;
                 }
                 bool isMob = !isStatic && pendingIdentity == null && (npcBinding == null
-                    ? HasSpawnableMob(spawnHash, entry.MinLevel)
+                    ? (!seasonal || _gameData.CanBindNpcSpawn(spawnHash)) && HasSpawnableMob(spawnHash, entry.MinLevel)
                     : _gameData.CanBindNpcSpawn(npcBinding));
                 if (!isMob && !isStatic && pendingIdentity == null)
                 {
@@ -540,7 +539,7 @@ namespace ZoneEngine_New.Core.Playfield
                     _pointsByCell[cell.Id] = list;
                 }
 
-                if (entry.Extensions?.SeasonalMaster != null)
+                if (seasonal)
                 {
                     point.SeasonClosed = true;
                     point.NextSpawnTime = Now;
@@ -636,7 +635,7 @@ namespace ZoneEngine_New.Core.Playfield
             foreach (HashSpawnDeathSpawnDefinition definition in definitions)
             {
                 HashSpawnPoint? point = _allPoints.Find(candidate => candidate.Key == definition.SpawnPoint);
-                if (point == null || point.IsStatic || point.Source.Extensions?.SeasonalMaster != null
+                if (point == null || point.IsStatic || EventMaster(point.Source) != null
                     || point.Wanders || point.Sites.Length != 1
                     || point.Source.SuppressRespawnAfterEncounterProgress
                     || point.MinLevel != point.MaxLevel || point.FollowUp != null || !point.RespawnsAfterDeath
@@ -948,19 +947,14 @@ namespace ZoneEngine_New.Core.Playfield
                 return;
 
             DateTime now = Now;
-            var schedule = _events.Seasonal;
+            var schedule = _events.Current;
             long minute = now.Ticks / TimeSpan.TicksPerMinute;
             if (_lastMinute == minute && ReferenceEquals(schedule, _lastSchedule))
                 return;
 
             foreach (HashSpawnPoint point in _seasonalPoints)
             {
-                var extension = point.Source.Extensions;
-                string master = extension.SeasonalMaster;
-                var tags = extension.Events;
-                string? category = tags.Length == 1 ? null : tags[0].Name == master ? tags[1].Name : tags[0].Name;
-                point.SeasonClosed = !schedule.TryGetValue(master, out SeasonalEvent? season)
-                    || !season.IsActive(category, now);
+                point.SeasonClosed = !IsSeasonOpen(point.Source, schedule, now);
                 if (point.SeasonClosed && point.MemberCount != 0)
                     RemoveMembers(point, point.MembersSnapshot(), "season-end");
             }
@@ -969,7 +963,52 @@ namespace ZoneEngine_New.Core.Playfield
             _lastSchedule = schedule;
         }
 
-        private bool HasInactiveEvent(PlayfieldSpawnEntry entry)
+        // Placement eligibility and the calendar are independent. Old Halloween rows
+        // carry only event tags. Original Anniversary placements also use birthday_all.
+        private static string? EventMaster(PlayfieldSpawnEntry entry)
+        {
+            if (entry.Extensions?.SeasonalMaster is string master)
+                return master == "birthday_all" ? "anniversary_all" : master;
+
+            if (entry.Extensions?.Events is { } tags)
+                foreach (var tag in tags)
+                {
+                    if (tag?.Name is not string name)
+                        continue;
+                    if (IsHalloweenEvent(name))
+                        return "halloween_all";
+                    if (name is "anniversary_all" or "birthday_all")
+                        return "anniversary_all";
+                }
+            return null;
+        }
+
+        internal static bool IsSeasonOpen(PlayfieldSpawnEntry entry, GameplayEvents.Schedule schedule, DateTime now)
+        {
+            if (EventMaster(entry) is not string master || HasInactiveEvent(entry))
+                return false;
+            if (!schedule.Seasonal.TryGetValue(master, out var season))
+                return master == "halloween_all" && schedule.Halloween.Enabled;
+
+            if (!season.IsActive(null, now))
+                return false;
+            foreach (var tag in entry.Extensions.Events)
+            {
+                string? category = tag?.Name;
+                if (string.IsNullOrEmpty(category) || category == master)
+                    continue;
+                if (master == "halloween_all" && (category == "halloween2019_all" || !IsHalloweenEvent(category)))
+                    continue;
+                if (master == "anniversary_all" && category == "birthday_all")
+                    continue;
+                // Multi-tag placements (e.g. Halloween PvP decorations) require every category.
+                if (!season.IsActive(category, now))
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool HasInactiveEvent(PlayfieldSpawnEntry entry)
         {
             PlayfieldHashSpawnExtensionEvent[]? events = entry.Extensions?.Events;
             if (events == null)
@@ -980,7 +1019,7 @@ namespace ZoneEngine_New.Core.Playfield
                 string? name = events[i]?.Name;
                 if (string.IsNullOrEmpty(name))
                     continue;
-                if (!events[i].Active || (!_halloweenEnabled && IsHalloweenEvent(name)))
+                if (!events[i].Active)
                     return true;
             }
 

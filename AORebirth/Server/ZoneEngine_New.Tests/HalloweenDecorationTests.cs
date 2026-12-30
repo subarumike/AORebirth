@@ -98,7 +98,7 @@ public sealed class HalloweenDecorationTests
         var catalog = new StubCatalog().Add(id, 1);
         var items = new StubItemBuilder().Add(new ItemTemplate { Id = id, Name = "Bound fixture", Quality = 1 });
         using (var off = new HalloweenActivationTests.World(content.Root, false, itemCatalog: catalog, itemBuilder: items))
-            Assert.AreEqual(0, off.Points.Count);
+            Assert.IsTrue(off.Points.Single().SeasonClosed);
         using var on = new HalloweenActivationTests.World(content.Root, true, itemCatalog: catalog, itemBuilder: items);
         HashSpawnPoint point = on.Points.Single();
         Assert.IsTrue(point.IsStatic);
@@ -335,7 +335,7 @@ public sealed class HalloweenDecorationTests
         using var content = new Content(DecorationTemplates);
         var items = new ItemBuilder(catalog, new StubLogger());
         using (var off = new HalloweenActivationTests.World(content.Root, false, itemCatalog: catalog, itemBuilder: items))
-            Assert.AreEqual(0, off.Points.Count);
+            Assert.AreEqual(6, off.Points.Count(p => p.SeasonClosed));
         using var on = new HalloweenActivationTests.World(content.Root, true, itemCatalog: catalog, itemBuilder: items);
         Assert.AreEqual(6, on.Points.Count);
         Assert.IsTrue(on.Points.All(point => point.IsStatic));
@@ -432,9 +432,9 @@ public sealed class HalloweenDecorationTests
 
     }
 
-    static Session Observe(HalloweenActivationTests.World world, Vector3? position = null)
+    internal static Session Observe(HalloweenActivationTests.World world, Vector3? position = null, int id = 700)
     {
-        Player player = TestWorld.CreatePlayer(700);
+        Player player = TestWorld.CreatePlayer(id);
         player.Playfield = world.Playfield;
         player.Position = position ?? new Vector3(41, 8, 93);
         var session = new Session();
@@ -476,7 +476,7 @@ public sealed class HalloweenDecorationTests
         public void Dispose() => Directory.Delete(Root, true);
     }
 
-    sealed class Session : IZoneSession
+    internal sealed class Session : IZoneSession
     {
         internal readonly List<MessageBody> Bodies = [];
         internal readonly List<byte[]> Packets = [];
