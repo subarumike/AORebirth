@@ -1,5 +1,5 @@
 {
-  "Notes": "Adri Afeli (ADAF), ICC Shuttleport. Rebuilt from 18 QuestDialogCapture dumps (Adri_Afeli_ADAF, 2026-10-20, characters A, B). Weapon job 14VI (trade; Power Supply PRSY is the only known spec item); robot chain MFCN > NP3L > 7N06 > X56X > OLJO (Return to Adri, turn-in never captured); 9CLH sends you to Travis Molen. Retail re-gave MFCN from 'Anything else I can do for you?' even when MFCN was already done, so that line is not guarded. The retail 14VI trade requires five parts and the old weapon. Refuse instead of taking a lone PRSY until the weapon swap can be verified and committed atomically.",
+  "Notes": "Adri Afeli (ADAF), ICC Shuttleport. Rebuilt from 18 QuestDialogCapture dumps (Adri_Afeli_ADAF, 2026-10-20, characters A, B). Weapon job 14VI (trade; Power Supply PRSY is the only known spec item); robot chain MFCN > NP3L > 7N06 > X56X > OLJO (Return to Adri, turn-in never captured); 9CLH sends you to Travis Molen. Retail re-gave MFCN from 'Anything else I can do for you?' even when MFCN was already done, so that line is not guarded. 14VI exchanges the five named parts and one basic weapon. Only unambiguous starter upgrades are bound. The Worn Baseball Bat has two possible upgrades and remains refused.",
   "Npcs": [
     "ADAF"
   ],
@@ -319,7 +319,7 @@
       ]
     },
     "awesome": {
-      "Text": "That's awesome! Hand them over to me along with your old weapon, and I'll give you an improved version in return.",
+      "Text": "That's awesome! Hand them over to me along with your old weapon, and I'll give you an improved version in return.{opentrade}",
       "Replies": [
         "talk_next",
         "anything_else"
@@ -352,6 +352,106 @@
         "travis_next_again",
         "stacklund_done"
       ]
+    }
+  },
+  "Trades": {
+    "TIAD": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "TIAD"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248351,
+      "Goto": "close"
+    },
+    "FLHA": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "FLHA"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248353,
+      "Goto": "close"
+    },
+    "KESW": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "KESW"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248352,
+      "Goto": "close"
+    },
+    "SLPO": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SLPO"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248347,
+      "Goto": "close"
+    },
+    "SSSW": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SSSW"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248354,
+      "Goto": "close"
+    },
+    "SAGR": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SAGR"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248346,
+      "Goto": "close"
+    },
+    "SOPW": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SOPW"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248344,
+      "Goto": "close"
+    },
+    "TIDI": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "TIDI"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248350,
+      "Goto": "close"
+    },
+    "SP38": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SP38"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248343,
+      "Goto": "close"
+    },
+    "SAEG": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SAEG"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248349,
+      "Goto": "close"
+    },
+    "SOPO": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SOPO"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248348,
+      "Goto": "close"
+    },
+    "SAOF": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SAOF"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248345,
+      "Goto": "close"
+    },
+    "SOAD": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "SOAD"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248343,
+      "Goto": "close"
+    },
+    "MESI": {
+      "If": ["HasQuest 14VI"],
+      "Items": [{"Hash": "PRSY"}, {"Hash": "CMCM"}, {"Hash": "NLWI"}, {"Hash": "STLB"}, {"Hash": "ROIE"}, {"Hash": "MESI"}],
+      "CompletesQuest": "14VI",
+      "ExchangeItemId": 248342,
+      "Goto": "close"
     }
   },
   "TradeRefused": "refused"
