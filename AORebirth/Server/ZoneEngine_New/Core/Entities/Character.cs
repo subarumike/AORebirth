@@ -1109,7 +1109,12 @@ namespace ZoneEngine_New.Core.Entities
             if (!(this is NpcCharacter victim && victim.MobTemplate?.Has(NpcFeature.NoKillExperience) == true)
                 && !GivesNoKillXp(playfield.GetService<NoKillXpFamilyCatalog>(), xpRules, family))
             {
-                pool = gameData.TryGetXpLevel(victimLevel, out XpLevelEntry extract) ? Math.Max(0, extract.KillAward) : 0;
+                // The player progression table ends at the shadowlevel cap. Keep its final
+                // kill component for higher NPCs without capping the level used for sharing.
+                if (gameData.TryGetXpLevel(victimLevel, out XpLevelEntry extract)
+                    || (gameData.Progression.ShadowKnowledge is { MaximumLevel: var cap }
+                        && victimLevel > cap && gameData.TryGetXpLevel(cap, out extract)))
+                    pool = Math.Max(0, extract.KillAward);
                 pool += Math.Max(0, Stats.GetOrZero(CharacterStat.XP));
             }
             DynelRegistry registry = playfield.GetRequiredService<DynelRegistry>();

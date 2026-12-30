@@ -1,5 +1,6 @@
 {
   "Routes": [
+    {"Playfield": 505, "Type": "Terminal", "Instance": "C02501F9", "DestinationPlayfield": 120, "X": 218, "Y": 26, "Z": 193, "ReplaceFunction": 53059},
     {"Playfield": 605, "Type": "Door", "Instance": "C001025D", "DestinationPlayfield": 1328, "DestinationType": "Door", "DestinationInstance": "C0000530"},
     {"Playfield": 605, "Type": "Door", "Instance": "C015025D", "DestinationPlayfield": 1329, "DestinationType": "Door", "DestinationInstance": "C0000531"},
     {"Playfield": 605, "Type": "Door", "Instance": "C011025D", "DestinationPlayfield": 1329, "DestinationType": "Door", "DestinationInstance": "C0000531"},

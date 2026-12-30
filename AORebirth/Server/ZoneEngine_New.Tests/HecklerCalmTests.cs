@@ -20,7 +20,9 @@ public sealed class HecklerCalmTests
     [DataRow(4543, "MSOL")]
     [DataRow(4311, "MLOF")]
     [DataRow(4605, "HLOH")]
-    public void HecklerWearNanoTransitionsDoNotBreakGlitteringPlaything(int playfield, string hash)
+    [DataRow(4320, "MEOH", 220)]
+    [DataRow(4320, "MOOH", 230)]
+    public void HecklerWearNanoTransitionsDoNotBreakGlitteringPlaything(int playfield, string hash, int spawnLevel = 0)
     {
         var catalog = RequirementMaskTests.Catalog;
         var items = new ItemBuilder(catalog, new StubInstanceIdAllocator(), new StubLogger());
@@ -28,7 +30,7 @@ public sealed class HecklerCalmTests
         using var world = new HalloweenActivationTests.World(RequirementMaskTests.Data.RootPath, false,
             playfield, catalog, items);
         var point = world.Points.First(p => p.HashText == hash);
-        int level = point.Source.MinLevel;
+        int level = spawnLevel == 0 ? point.Source.MinLevel : spawnLevel;
         Assert.IsTrue(world.Data.TryResolveMobTemplate(hash, level, out var template));
         var pos = point.Source.Position;
         var heckler = world.Spawns.SpawnMob(template, new(pos[0], pos[1], pos[2]), level: level, spawnHash: hash);
