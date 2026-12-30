@@ -103,7 +103,7 @@ public partial class Player
             Operator op = (Operator)requirement.Operator;
             return op switch
             {
-                Operator.HasPerk or Operator.HasNotPerk => trained.Contains(id) == (op == Operator.HasPerk),
+                Operator.HasPerk or Operator.HasNotPerk => MeetsPerkRequirement(op, id, trained.Contains(id)),
                 Operator.IsPerkLocked or Operator.IsPerkUnlocked => locked.Contains(id) == (op == Operator.IsPerkLocked),
                 Operator.IsPetOverEquipped => petOverEquipped,
                 Operator.HasWornItem => Wears(id, wieldedOnly: false),

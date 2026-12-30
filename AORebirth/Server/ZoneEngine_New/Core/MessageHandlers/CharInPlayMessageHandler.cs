@@ -32,6 +32,8 @@ namespace ZoneEngine_New.Core.MessageHandlers
             // Acknowledge the controlled actor directly. Other clients get activation only
             // from the tracked snapshot that introduced this character to that observer.
             player.MarkClientInPlay(DateTime.UtcNow);
+            // Retail entry publishes all three sides immediately before acknowledging CharInPlay.
+            session.Send(Player.BuildGlobalResearchUpdate());
             session.Send(new CharInPlayMessage { Identity = player.Identity, Unknown = 0x00 });
             playfield.GetRequiredService<PlayfieldLocality>().AcknowledgePlayerVisibility(player, session);
         }

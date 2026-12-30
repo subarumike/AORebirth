@@ -352,12 +352,16 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>
         /// Requirement leaves a stat value cannot answer, resolved against this player: HasPerk / HasNotPerk
-        /// (trained perks), IsPerkLocked / IsPerkUnlocked (LockPerk cooldowns), pet and allied-combat state, worn and
+        /// (trained perks and completed global research), IsPerkLocked / IsPerkUnlocked (LockPerk cooldowns), pet and allied-combat state, worn and
         /// wielded items (HasWornItem / HasWieldedItem and their negations; social clothing never counts), then
         /// the NCU leaves of <see cref="Character.ResolveRequirement"/> (Hecatomb needs Performed Gore 234025 running).
         /// Null leaves every other leaf to the stat comparison.
         /// </summary>
         public override bool? ResolveRequirement(ItemRequirement requirement) => ResolvePerkRequirement(requirement);
+
+        // Apply the same rule to live and projected checks without adding global IDs to a character's saved perks.
+        static bool MeetsPerkRequirement(Operator op, int id, bool trained)
+            => ResearchCatalog.Default.HasPerk(id, trained) == (op == Operator.HasPerk);
 
         /// <inheritdoc cref="ResolveRequirement"/>
         public bool? ResolvePerkRequirement(ItemRequirement requirement)
@@ -366,10 +370,10 @@ namespace ZoneEngine_New.Core.Entities
             int id = requirement.Value;
             return (Operator)requirement.Operator switch
             {
-                Operator.HasPerk => TrainedPerks.Contains(id),
+                Operator.HasPerk or Operator.HasNotPerk
+                    => MeetsPerkRequirement((Operator)requirement.Operator, id, TrainedPerks.Contains(id)),
                 RequirementPredicates.ActiveQuest when requirement.StatNumber == 0 && Playfield != null
                     => QuestLog?.HasEntrance(id, Playfield.ResourceId, DateTime.UtcNow),
-                Operator.HasNotPerk => !TrainedPerks.Contains(id),
                 Operator.IsPerkLocked => PerkLocks.IsLocked(id, DateTime.UtcNow),
                 Operator.IsPerkUnlocked => !PerkLocks.IsLocked(id, DateTime.UtcNow),
                 Operator.IsPetOverEquipped => OwnedPets.All.Any(pet => pet.Pet?.IsOverEquipped == true),
@@ -988,6 +992,21 @@ namespace ZoneEngine_New.Core.Entities
             return excess;
         }
 
+        // Retail ResearchUpdate (Gamecode +3a7a0, +2be1a) addresses 0:0. Each rank has three
+        // remaining amounts in side order 0, 1, 2. Zero completes that rank. The codec terminates the list.
+        // The client merges by ID. Send even unfinished entries so a policy change clears cached completion.
+        internal static ResearchUpdateMessage BuildGlobalResearchUpdate(ResearchCatalog? catalog = null) => new()
+        {
+            Identity = default,
+            Unknown = 1,
+            Unknown1 = 1,
+            Entries = (catalog ?? ResearchCatalog.Default).GlobalRanks.Select(pair => new ResearchUpdateEntry
+            {
+                ResearchId = pair.Key,
+                Unknown1 = pair.Value.Remaining, Unknown2 = pair.Value.Remaining, Unknown3 = pair.Value.Remaining
+            }).ToArray()
+        };
+
         /// <summary>
         /// PerkUpdate (PerkUpdateIIR, Gamecode.dll 0x10063c68): research id, the new PersonalResearchGoal, the research
         /// XP still needed. The client adds the tier to its research list, sets the goal stat and, at 0, marks it
@@ -1304,12 +1323,14 @@ namespace ZoneEngine_New.Core.Entities
         {
             // Research tiers in progress ride along with the research XP they still need: the client keeps that value
             // only for research (0x10052b7d) and treats a research entry as researched only at 0.
+            var global = ResearchCatalog.Default.GlobalRanks;
             var entries = TrainedPerks.Snapshot()
+                .Where(perkId => !global.ContainsKey(perkId))
                 .Select(perkId => new PerkMapEntry { Key = perkId, Marker = PerkMapEntry.VersionZero, PerkId = perkId })
                 .ToList();
             foreach ((int researchId, int remaining) in Research.Snapshot())
             {
-                if (remaining > 0 && !TrainedPerks.Contains(researchId))
+                if (remaining > 0 && !global.ContainsKey(researchId) && !TrainedPerks.Contains(researchId))
                     entries.Add(new PerkMapEntry
                     {
                         Key = researchId,
@@ -3078,7 +3099,7 @@ namespace ZoneEngine_New.Core.Entities
             bool? ResolveProjectedPerk(ItemRequirement requirement)
             {
                 if (trained != null && (Operator)requirement.Operator is Operator.HasPerk or Operator.HasNotPerk)
-                    return trained.Contains(requirement.Value) == ((Operator)requirement.Operator == Operator.HasPerk);
+                    return MeetsPerkRequirement((Operator)requirement.Operator, requirement.Value, trained.Contains(requirement.Value));
                 return inputs == null ? ResolvePerkRequirement(requirement) : inputs.ResolveRequirement(requirement);
             }
 

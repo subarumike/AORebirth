@@ -2,15 +2,15 @@ namespace ZoneEngine_New.Core.GameData
 {
     using System;
     using System.Collections.Generic;
+    using System.Collections.Immutable;
     using System.IO;
     using System.Linq;
     using System.Text.Json;
 
     using AORebirth.Core.GameData;
 
-    using Utility;
-
     /// <summary>
+    /// Global completion is a single policy for all three sides, independent of character progression.
     /// Personal research tiers from Research.json (the client's perk records with flag 0x40): per research id, the research
     /// XP the tier needs (the client's progress is (needed - remaining) / needed, Gamecode.dll N3Msg_GetPerkProgress), the
     /// tier before and after it in its line, the professions that may research it (ProfessionMask, 1 &lt;&lt; profession; 0 is
@@ -20,25 +20,44 @@ namespace ZoneEngine_New.Core.GameData
     {
         static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-        static readonly Lazy<ResearchCatalog> DefaultCatalog = new(() => LoadOrEmpty(GameDataPaths.ResolveRuntimeRoot()));
+        static readonly Lazy<ContentSlot<ResearchCatalog>> Runtime = new(() => Register(GameDataContentProvider.Runtime));
 
         readonly Dictionary<int, ResearchTier> _tiers;
 
-        ResearchCatalog(Dictionary<int, ResearchTier> tiers) => _tiers = tiers;
+        ResearchCatalog(Dictionary<int, ResearchTier> tiers, int branches, ImmutableSortedDictionary<int, GlobalRank> globalRanks)
+        {
+            _tiers = tiers;
+            GlobalBranchCount = branches;
+            GlobalRanks = globalRanks;
+            CompletedGlobalIds = globalRanks.Where(pair => pair.Value.Remaining == 0).Select(pair => pair.Key).ToImmutableSortedSet();
+        }
 
-        public static ResearchCatalog Empty { get; } = new(new Dictionary<int, ResearchTier>());
+        public static ResearchCatalog Empty { get; } = new([], 0, ImmutableSortedDictionary<int, GlobalRank>.Empty);
 
-        /// <summary>Catalog from the runtime GameData folder. Empty, with an error logged, when it cannot be loaded.</summary>
-        public static ResearchCatalog Default => DefaultCatalog.Value;
+        public static ResearchCatalog Default => Runtime.Value.Current.Value;
+
+        internal int GlobalBranchCount { get; }
+        internal readonly record struct GlobalRank(int BaseId, int ItemId, bool LandControlOnly, int Remaining);
+        internal ImmutableSortedDictionary<int, GlobalRank> GlobalRanks { get; }
+        internal ImmutableSortedSet<int> CompletedGlobalIds { get; }
+        internal bool IsGlobalComplete(int id) => CompletedGlobalIds.Contains(id);
+        internal bool HasPerk(int id, bool trained) => GlobalRanks.TryGetValue(id, out var rank) ? rank.Remaining == 0 : trained;
 
         public int Count => _tiers.Count;
 
         public bool TryGet(int researchId, out ResearchTier tier) => _tiers.TryGetValue(researchId, out tier);
 
+        // Standalone progression fixtures can provide just the personal catalog.
         public static ResearchCatalog Load(string root)
+            => Register(GameDataContentProvider.ForValidationRoot(root), requireGlobal: false).Current.Value;
+
+        internal static ContentSlot<ResearchCatalog> Register(GameDataContentProvider provider, bool requireGlobal = true)
+            => provider.Register(new ContentModule<ResearchCatalog>("Research", 1, [new(GameDataPaths.ResearchFileName)], [],
+                inputs => Parse(GameDataContentProvider.DecodeText(inputs.Required(GameDataPaths.ResearchFileName)), requireGlobal)));
+
+        static ResearchCatalog Parse(string json, bool requireGlobal)
         {
-            string path = Path.Combine(root, GameDataPaths.ResearchFileName);
-            ResearchFile file = JsonSerializer.Deserialize<ResearchFile>(File.ReadAllText(path), JsonOptions)
+            ResearchFile file = JsonSerializer.Deserialize<ResearchFile>(json, JsonOptions)
                 ?? throw Invalid("empty file");
 
             var tiers = new Dictionary<int, ResearchTier>();
@@ -62,20 +81,33 @@ namespace ZoneEngine_New.Core.GameData
                 }
             }
 
-            return new ResearchCatalog(tiers);
-        }
+            var branches = file.GlobalResearch ?? [];
+            if (requireGlobal && branches.Length == 0)
+                throw Invalid("missing global research");
 
-        static ResearchCatalog LoadOrEmpty(string root)
-        {
-            try
+            // Armor and weapon upgrades share the same base rank. Keep both branches, but publish each ID once.
+            var definitions = new Dictionary<int, GlobalTier>();
+            var globalRanks = ImmutableSortedDictionary.CreateBuilder<int, GlobalRank>();
+            foreach (var line in branches)
             {
-                return Load(root);
+                if (line?.Tiers is not { Length: > 0 } ranks || string.IsNullOrWhiteSpace(line.Name))
+                    throw Invalid("global branch");
+
+                int expected = 1;
+                foreach (var rank in ranks)
+                {
+                    if (rank == null || rank.Tier != expected++ || rank.Id <= 0 || rank.ItemId <= 0 || rank.Goal <= 0
+                        || tiers.ContainsKey(rank.Id))
+                        throw Invalid("global tier in " + line.Name);
+
+                    if (!definitions.TryAdd(rank.Id, rank) && (rank.Tier != 1 || definitions[rank.Id] != rank))
+                        throw Invalid("conflicting global tier " + rank.Id);
+                    globalRanks[rank.Id] = new GlobalRank(ranks[0]!.Id, rank.ItemId, rank.LandControlOnly,
+                        file.CompleteAllGlobalResearch ? 0 : rank.Goal);
+                }
             }
-            catch (Exception exception) when (exception is IOException or JsonException or InvalidDataException or UnauthorizedAccessException)
-            {
-                LogUtil.ErrorException(exception, "Research catalog not loaded from {0}; personal research is disabled", root);
-                return Empty;
-            }
+
+            return new ResearchCatalog(tiers, branches.Length, globalRanks.ToImmutable());
         }
 
         static InvalidDataException Invalid(string detail) => new(GameDataPaths.ResearchFileName + ": invalid " + detail);
@@ -83,7 +115,12 @@ namespace ZoneEngine_New.Core.GameData
         sealed class ResearchFile
         {
             public LineRow?[]? PersonalResearch { get; set; }
+            public bool CompleteAllGlobalResearch { get; set; } = true;
+            public GlobalLine?[]? GlobalResearch { get; set; }
         }
+
+        sealed record GlobalLine(string? Name, GlobalTier?[]? Tiers);
+        sealed record GlobalTier(int Tier, int Id, int ItemId, int Goal, bool LandControlOnly);
 
         sealed class LineRow
         {

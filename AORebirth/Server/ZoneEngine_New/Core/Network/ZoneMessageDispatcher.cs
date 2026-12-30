@@ -5,6 +5,7 @@ namespace ZoneEngine_New.Core.Network
     using System.Globalization;
 
     using SmokeLounge.AOtomation.Messaging.Messages;
+    using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
     using SmokeLounge.AOtomation.Messaging.Messages.SystemMessages;
 
     using ZoneEngine_New.Core.Logging;
@@ -53,7 +54,13 @@ namespace ZoneEngine_New.Core.Network
                 return;
             }
 
-            if (session.State != SessionState.InPlay || session.Player?.Playfield is not Playfield playfield)
+            // The client can answer its own spawn before FullCharacter finishes sending. Queue that
+            // handshake behind the arrival work. The handler rechecks InPlay and ownership before sync.
+            var state = session.State;
+            var player = session.Player;
+            bool earlyAck = state == SessionState.SpawnReady && body is CharInPlayMessage ack
+                && player != null && ack.Identity == player.Identity;
+            if ((state != SessionState.InPlay && !earlyAck) || player?.Playfield is not Playfield playfield)
             {
                 _logger.Warn(
                     string.Format(
