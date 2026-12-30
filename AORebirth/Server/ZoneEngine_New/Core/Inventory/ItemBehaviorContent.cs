@@ -141,6 +141,18 @@ public sealed class ItemBehaviorContent
             };
             if (!valid)
                 throw new InvalidDataException($"Item {id} is incompatible with use policy {binding.Policy}.");
+            // A native grant key can mean something else in a quest. Bind only this
+            // item's validated OnUse row so preflight and execution see the same reward.
+            if (binding.SingleGrant is { } grant)
+            {
+                if (binding.TemplateIds.Length != 1 || binding.Policy != ItemUsePolicy.InventoryBundle
+                    || consumes || rows.Count != 2 || rows[0].Requirements.Count != 0
+                    || !ItemUseFunctions.TryReadInventoryExchangeReward(rows[0], out string key, out int quality)
+                    || key != grant.NativeHash || string.IsNullOrWhiteSpace(grant.RewardHash)
+                    || grant.RewardHash == key || quality != item.Quality)
+                    throw new InvalidDataException($"Item {id} does not match its native grant.");
+                rows[0].Arguments[0] = grant.RewardHash;
+            }
             item.UsePolicy = binding.Policy;
         }
     }
@@ -267,7 +279,10 @@ public sealed class ItemUseBinding
 {
     public int[] TemplateIds { get; set; } = [];
     public ItemUsePolicy Policy { get; set; }
+    public SingleInventoryGrant? SingleGrant { get; set; }
 }
+
+public sealed record SingleInventoryGrant(string NativeHash, string RewardHash);
 
 public sealed class ItemPackageContent
 {

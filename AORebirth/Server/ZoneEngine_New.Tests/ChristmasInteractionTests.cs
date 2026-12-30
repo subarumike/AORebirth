@@ -20,7 +20,7 @@ using NumVector3 = System.Numerics.Vector3;
 [TestClass]
 public sealed class ChristmasInteractionTests
 {
-    sealed class Scene : IDisposable
+    internal sealed class Scene : IDisposable
     {
         public readonly QuestDungeonDestinationTests.Fixture Fixture;
         public readonly ItemBuilder Items;
