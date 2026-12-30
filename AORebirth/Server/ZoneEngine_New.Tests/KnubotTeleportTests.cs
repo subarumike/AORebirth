@@ -326,11 +326,12 @@ public sealed class KnubotTeleportTests
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void KnubotRangeClosesTheDialogueAndCategoryShopOnDepartureOrDespawn(bool despawn)
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    public void KnubotRangeClosesTheDialogueAndCategoryShopOnDepartureOrDespawn(bool despawn, bool specialist)
     {
-        using var world = new Fixture();
+        using var world = new Fixture(specialist: specialist);
         var field = world.Player.Playfield!;
         var registry = field.GetRequiredService<DynelRegistry>();
         var other = TestWorld.CreatePlayer(4);
@@ -343,7 +344,7 @@ public sealed class KnubotTeleportTests
         world.OpenDialogue();
         Assert.IsTrue(world.Service.TryOpen(second, world.Npc.Identity));
         world.AdvanceDialogue();
-        var pane = world.OpenCategory();
+        var pane = world.OpenCategory(specialist);
         Assert.AreEqual(1, pane.Stock.OpenTrades);
         Assert.AreEqual(pane.ShopIdentity, world.Session.Messages.OfType<VendingMachineFullUpdateMessage>().Single().Identity);
         world.Trades.Tick(field, .05);
@@ -468,17 +469,18 @@ public sealed class KnubotTeleportTests
         readonly StubGameData _data;
         long _milliseconds = 1000;
 
-        internal Fixture(bool zyvania = false)
+        internal Fixture(bool zyvania = false, bool specialist = false)
         {
             string dialogueRoot = Directory.CreateDirectory(Path.Combine(_root, KnubotCatalog.DirectoryName)).FullName;
-            int origin = zyvania ? 655 : SourceId;
+            int origin = specialist ? 567 : zyvania ? 655 : SourceId;
             int destination = zyvania ? 716 : DestinationId;
             string script = Path.Combine(dialogueRoot, "teleport-test.json");
-            if (zyvania)
+            if (zyvania || specialist)
             {
                 string root = Environment.GetEnvironmentVariable("AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT")
                     ?? GameDataPaths.ResolveRuntimeRoot();
-                File.Copy(Path.Combine(root, KnubotCatalog.DirectoryName, "ZyvaniaBagh.json"), script);
+                File.Copy(Path.Combine(root, KnubotCatalog.DirectoryName,
+                    specialist ? "NanoEnhancementSpecialist.json" : "ZyvaniaBagh.json"), script);
             }
             else
                 File.WriteAllText(script, """
@@ -540,7 +542,7 @@ public sealed class KnubotTeleportTests
             Npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 2 }, _items)
             {
                 Name = "Travel guide",
-                SpawnHash = zyvania ? "ZYBA" : "TeleportTestNpc",
+                SpawnHash = specialist ? "NESP" : zyvania ? "ZYBA" : "TeleportTestNpc",
                 Playfield = _source,
                 Position = new Vector3(2, 0, 2)
             };
@@ -561,7 +563,7 @@ public sealed class KnubotTeleportTests
         internal KnubotService Service { get; }
         internal TradeService Trades => _effects.Trades;
 
-        internal VendingMachine OpenCategory()
+        internal VendingMachine OpenCategory(bool specialist = false)
         {
             _shopFlush ??= new InventoryFlushService(new Lazy<PlayfieldManager>(() => _manager), new NoIndependentFlush(), _logger);
             Set(Trades, "_flush", _shopFlush);
@@ -571,6 +573,12 @@ public sealed class KnubotTeleportTests
             Npc.AttachNanoServiceShops(new Dictionary<string, VendingMachine> { ["general"] = shop });
             _source.GetRequiredService<NpcContentActivationService>().Bind(Npc,
                 new NpcContentBinding("test", "test", Npc.SpawnHash!, _source.ResourceId, HasVendor: true));
+            if (specialist)
+            {
+                Assert.IsTrue(Answer(0)); // Browse General through the actual specialist script.
+                AdvanceDialogue();
+                return shop;
+            }
             new KnubotOpenShop("general").Apply(new KnubotContext(Player, Npc,
                 Service.Catalog.LoadedScripts()["teleport-test"], true, null!), _effects);
             return shop;
