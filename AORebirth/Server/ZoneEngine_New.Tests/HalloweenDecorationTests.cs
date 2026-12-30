@@ -157,7 +157,9 @@ public sealed class HalloweenDecorationTests
     }
 
     [TestMethod]
-    public void ExplicitBindingDoesNotPropagateToAnUnboundPlacementUsingTheSameHash()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ExplicitBindingDoesNotPropagateToAnUnboundPlacementUsingTheSameHash(bool seasonal)
     {
         using var content = new Content([1200], explicitBindings: true);
         File.WriteAllText(Path.Combine(content.Root, "NpcTemplates.json"),
@@ -166,16 +168,25 @@ public sealed class HalloweenDecorationTests
         var data = JsonSerializer.Deserialize<PlayfieldSpawnsData>(File.ReadAllText(path))!;
         PlayfieldSpawnEntry unbound = JsonSerializer.Deserialize<PlayfieldSpawnEntry>(JsonSerializer.Serialize(data.Spawns[0]))!;
         unbound.StaticTemplateId = null;
+        if (!seasonal)
+            unbound.Extensions = null;
         unbound.Position = [42, 8, 93];
         data.Spawns = [data.Spawns[0], unbound];
         File.WriteAllText(path, JsonSerializer.Serialize(data));
         using var world = new HalloweenActivationTests.World(content.Root, true,
             itemCatalog: new StubCatalog().Add(1200, 1),
             itemBuilder: new StubItemBuilder().Add(new ItemTemplate { Id = 1200, Quality = 1, Name = "Bound fixture" }));
-        Assert.AreEqual(2, world.Points.Count);
-        Assert.AreEqual(1, world.Points.Count(point => point.IsStatic));
+        Assert.AreEqual(seasonal ? 1 : 2, world.Points.Count);
+        Assert.AreEqual(1200, world.Points.Single(point => point.IsStatic).Source.StaticTemplateId);
         SpawnEveryPoint(world);
         Assert.AreEqual(1, world.Registry.Dynels().OfType<WorldItem>().Count());
+        // Only ordinary unbound rows can use the diagnostic actor. A calendar
+        // must never activate a missing template or borrow the other row's binding.
+        if (seasonal)
+        {
+            Assert.IsFalse(world.Registry.Dynels().OfType<NpcCharacter>().Any());
+            return;
+        }
         NpcCharacter placeholder = world.Registry.Dynels().OfType<NpcCharacter>().Single();
         Assert.IsTrue(placeholder.MobTemplate!.UnresolvedPlaceholder);
         Assert.IsFalse(placeholder.Attackable);
