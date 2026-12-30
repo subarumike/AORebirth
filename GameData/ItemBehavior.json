@@ -16,6 +16,25 @@
   "NcuExemptServiceNanos": [157490],
   "UseBindings": [
     {
+      "TemplateIds": [269401, 269402, 269404, 269406, 269407, 269410, 269412, 269413, 269415, 269416, 269418],
+      "Policy": "InventoryBundle"
+    },
+    {
+      "TemplateIds": [269408],
+      "Policy": "InventoryBundle",
+      "SingleGrant": { "NativeHash": "RSAU", "RewardHash": "AttunementMedical3" }
+    },
+    {
+      "TemplateIds": [293693],
+      "Policy": "InventoryBundle",
+      "SingleGrant": { "NativeHash": "RCAD", "RewardHash": "AttunementTradeskill2" }
+    },
+    {
+      "TemplateIds": [293699],
+      "Policy": "InventoryBundle",
+      "SingleGrant": { "NativeHash": "RHAE", "RewardHash": "AttunementTradeskill3" }
+    },
+    {
       "TemplateIds": [156695, 156696, 274213, 285004, 289240, 289572, 294035, 294036, 303442],
       "Policy": "InventoryBundle"
     },

@@ -695403,6 +695403,15 @@
       160704
     ]
   },
+  "AttunementMedical3": {
+    "Templates": [269409]
+  },
+  "AttunementTradeskill2": {
+    "Templates": [293699]
+  },
+  "AttunementTradeskill3": {
+    "Templates": [293701]
+  },
   "RCAD": {
     "Templates": [
       295801
