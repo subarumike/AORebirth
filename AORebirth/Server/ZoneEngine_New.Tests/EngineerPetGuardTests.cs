@@ -2,6 +2,9 @@ namespace ZoneEngine_New.Tests;
 
 using System;
 using System.IO;
+using System.Linq;
+using EventType = AORebirth.Enums.EventType;
+using FunctionType = AORebirth.Enums.FunctionType;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -20,6 +23,42 @@ using Vector3 = AORebirth.Core.Vector.Vector3;
 [TestClass]
 public sealed class EngineerPetGuardTests
 {
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(2)]
+    public void StageGateFinishesRejoinBeforeFirstAttack(int stage)
+    {
+        using var f = new QuestDungeonDestinationTests.Fixture();
+        var gate = f.Quests.InstanceFor(8080)!.Instance!.Sequence!.Stages[stage];
+        var source = gate.GatePosition;
+        var teleport = QuestDungeonDestinationTests.RuntimeItems.Value.Require(gate.Portal)
+            .SpellList[EventType.OnUse].Single(spell => spell.Is(FunctionType.Teleport));
+        Assert.IsTrue(teleport.TryReadInt(0, out int x));
+        Assert.IsTrue(teleport.TryReadInt(1, out int y));
+        Assert.IsTrue(teleport.TryReadInt(2, out int z));
+        using var scene = new Scene();
+        var attacker = scene.AddPet("ATCK");
+        var other = scene.AddPet("ATCK", scene.AddPlayer(4));
+        var hostile = scene.AddNpc(3);
+        hostile.Motor.Warp(new Vector3(x + 3, y, z));
+        var brain = attacker.Brain!;
+        attacker.Motor.Warp(new Vector3(source[0], source[1], source[2]));
+        other.Motor.Warp(new Vector3(source[0], source[1], source[2]));
+        scene.Owner.Motor.Warp(new Vector3(x, y, z));
+        Assert.IsTrue(PetAi.ShouldRejoinOwner(brain));
+        scene.Service.RejoinAfterStageGate(scene.Owner);
+        scene.Owner.SetTarget(hostile.Identity);
+        scene.Command(PetCommandCode.Attack, attacker);
+        Assert.AreEqual(hostile.Identity, attacker.Pet!.AttackTarget);
+        // Repeated handling or the first AI tick must not cancel a post-gate command.
+        scene.Service.RejoinAfterStageGate(scene.Owner);
+        Assert.IsFalse(PetAi.ShouldRejoinOwner(brain));
+        Assert.IsTrue(PetAi.PickEnemy(brain));
+        Assert.AreEqual(hostile.Identity, attacker.Pet.AttackTarget);
+        Assert.AreEqual((double)source[0], other.Position.x);
+    }
+
     const string Predator = "PDM3";
     const string Mindreaver = "DEMD";
     const string Yidira = "URTX";
@@ -185,6 +224,7 @@ public sealed class EngineerPetGuardTests
             var data = new StubGameData(HashItemCatalog.Parse(null), rootPath: _root.FullName);
             _types = PetTypeCatalog.For(data.RootPath);
             _services = new ServiceCollection().AddSingleton(Registry).AddSingleton<IGameData>(data)
+                .AddSingleton(new ZoneEngine_New.Core.WorldSimulation.WorldSimulationAccess())
                 .AddSingleton(new PlayfieldLocality(444, null)).BuildServiceProvider();
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(_playfield, _services);

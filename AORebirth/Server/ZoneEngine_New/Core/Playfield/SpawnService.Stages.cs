@@ -210,7 +210,10 @@ public sealed partial class SpawnService
         if (IsLive(gate))
             DespawnStatic(gate);
         if (index + 1 < stages.Length)
+        {
+            _playfield.GetRequiredService<Pets.PetService>().RejoinAfterStageGate(player);
             OpenStage(state, player, index + 1);
+        }
         return true;
     }
 

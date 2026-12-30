@@ -666,6 +666,25 @@ namespace ZoneEngine_New.Core.Pets
             PublishPetsStat(owner);
         }
 
+        // Finish the normal leash recovery before the next stage can receive a new attack order.
+        // A delayed rejoin would cancel that order as if it belonged to the previous stage.
+        internal void RejoinAfterStageGate(Player owner)
+        {
+            if (owner.OwnedPets.Count == 0 || owner.IsDead || !ReferenceEquals(owner.Playfield, _playfield))
+                return;
+
+            var registry = _playfield.GetRequiredService<DynelRegistry>();
+            foreach (NpcCharacter pet in ResolveOwned(owner, []))
+            {
+                if (pet.IsDead || pet.Brain is not { } brain || !ReferenceEquals(pet.Pet!.Owner, owner)
+                    || pet.Pet.IsAwaitingOwner || !registry.TryGet(pet.Identity, out var current)
+                    || !ReferenceEquals(current, pet) || PetAi.ShouldLeave(brain) || !PetAi.ShouldRejoinOwner(brain))
+                    continue;
+
+                new PetRejoinOwnerNode(brain).Evaluate(0);
+            }
+        }
+
         /// <summary>
         /// A PetCommand from the owner's client. Only the owner's own pets on this playfield obey; an attack order
         /// goes at the owner's current target.
