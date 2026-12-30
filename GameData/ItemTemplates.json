@@ -6974,7 +6974,10 @@
   "445T": {
     "Templates": [
       275083
-    ]
+    ],
+    "CorpseLoot": {
+      "UseTemplateQuality": true
+    }
   },
   "44GP": {
     "Templates": [
