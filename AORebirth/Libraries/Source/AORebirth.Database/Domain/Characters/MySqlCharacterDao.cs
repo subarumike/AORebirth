@@ -10,6 +10,7 @@ namespace AORebirth.Database.Domain.Characters
     using AORebirth.Interfaces.Persistence.Characters;
     using Dapper;
     using MySqlConnector;
+    using SmokeLounge.AOtomation.Messaging.GameData;
 
     /// <summary>
     /// MySQL-only directory and online-state persistence. Recovery fences captured session ownership.
@@ -76,6 +77,28 @@ namespace AORebirth.Database.Domain.Characters
             return this.WithConnection(connection => connection.Query<DirectoryRow>(
                 "SELECT " + DirectoryColumns + " FROM characters WHERE Online=@Online",
                 new { Online = 1 }).Select(row => row.ToData()).ToList());
+        }
+
+        public IReadOnlyDictionary<int, long> CountOnlineByOrganization(IReadOnlyCollection<int> excludedCharacterIds)
+        {
+            if (excludedCharacterIds == null) throw new ArgumentNullException(nameof(excludedCharacterIds));
+            int[] excluded = excludedCharacterIds.Distinct().ToArray();
+            if (excluded.Any(id => id <= 0))
+                throw new ArgumentOutOfRangeException(nameof(excludedCharacterIds), "Character IDs must be positive.");
+
+            string sql = "SELECT s.StatValue AS OrganizationId, COUNT(*) AS OnlineCount "
+                + "FROM characters c JOIN stats s ON s.Type=@CharacterType AND s.Instance=c.Id AND s.StatId=@Clan "
+                + "JOIN organizations o ON o.Id=s.StatValue WHERE c.Online IS NOT NULL AND c.Online<>0";
+            if (excluded.Length != 0)
+                sql += " AND c.Id NOT IN @Excluded";
+            sql += " GROUP BY s.StatValue";
+
+            return this.WithConnection(connection => connection.Query<OrganizationOnlineCountRow>(sql, new
+            {
+                CharacterType = (int)IdentityType.CanbeAffected,
+                Clan = (int)CharacterStat.Clan,
+                Excluded = excluded
+            }).ToDictionary(row => row.OrganizationId, row => row.OnlineCount));
         }
 
         public StaleOnlineRecoveryData RecoverStaleOnline(string expectedDatabase)
@@ -267,6 +290,12 @@ namespace AORebirth.Database.Domain.Characters
 
                 primaryFailure.Data[diagnosticKey] = disposalFailure;
             }
+        }
+
+        private sealed class OrganizationOnlineCountRow
+        {
+            public int OrganizationId { get; set; }
+            public long OnlineCount { get; set; }
         }
 
         private sealed class DirectoryRow

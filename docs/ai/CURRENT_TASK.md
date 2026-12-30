@@ -1,13 +1,29 @@
 # Current Task
 
-ACTIVE (2026-11-17): PORK-compatible bio API for AOR on `api-pork-doc`. The
-specification is [character-bio-api.md](../api/character-bio-api.md). Done and
-uncommitted: migration `20261116_pork_meta.sql` (applied locally), the engine
-hooks of section 6.1 (compiled), and the PHP exporter `Tools/PorkForAor` with the
-character, organization stats and online exporters, the sweep, `web/apache.htaccess`
-and `web/org.php`. The exporters are checked on localhost by the owner; the sweep,
-and the heartbeat cost remain open (section 11).
-No test suite was run and no engine or client was started by the agent.
+ACTIVE (2026-12-30): prepare multi-resource chatbot coverage on `chatbot-control`
+and BeBot `aor-context`. The AORebirth standalone console includes read-only
+World status and raid-observation commands and an in-memory planner with separate
+pools, organization human-count capacity, raid-count capacity, and configurable
+release grace (default 60 seconds). The BeBot branch has an inactive per-assignment
+context helper. The status commands do not feed the planner, and no bot/channel
+integration exists. `org-watch` uses the character DAO's grouped read-only
+organization count with explicit bot exclusions and a configurable 60-second
+reconciliation default. The owner authorized read-only use of local `aorebirth_new`
+and confirmed the periodic monitor works. `bot-control` now assigns channels to
+BeBot `AorCoverage` bots over a localhost sync endpoint, and ChatEngine lets a bot
+leave org/raid channels. Builds, PHP lint and a raid smoke test with a fake World
+and chat client passed; a live ChatEngine/BeBot trial is pending. Event delivery,
+durable state, remote agents and per-resource module state remain.
+Chat channel membership alone is not a complete online-player source.
+The submitted BotLab patch is not applied. Remaining work and safety limitations
+are in [the proposal](../api/chatbot-control-plane.md). No real bot, engine,
+client, database migration, or deployment was started by the agent.
+
+## Retained previous task
+
+PORK-compatible bio API on `api-pork-doc`: see
+[character-bio-api.md](../api/character-bio-api.md) for the exporter and
+remaining sweep and heartbeat measurements.
 
 ## Retained previous task
 

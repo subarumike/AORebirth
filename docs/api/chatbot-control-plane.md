@@ -1,7 +1,11 @@
 # Organization and Raid Chatbot Control Plane
 
-Status: design proposal only. No controller, bot-agent protocol, project, endpoint,
-credential, schema, or runtime integration is implemented by this document.
+Status: early, non-integrated preparation. `Tools/ChatbotControl` contains an
+in-memory allocation planner and a read-only WorldEngine status console command,
+not an active controller. The BeBot `aor-context` checkout contains an inactive
+context-state helper. No bot, channel, credential, or assignment integration is
+in place. No real bot test or deployment has been performed. The supplied
+BotLab engine patch is not applied.
 
 ## 1. Purpose
 
@@ -228,28 +232,105 @@ lease/expiry. A bot acknowledges states such as `accepted`, `active`, `releasing
 
 ## 6. Eligibility and allocation
 
-Initial policy candidates, requiring owner confirmation before implementation:
+- Organization: eligible with at least one online human. Its load is the
+  current number of online humans, summed across all organizations assigned to
+  the same bot. Capacity is a configurable human-count planning limit, not a
+  response-time guarantee.
+- Raid: eligible with at least two human members. Its load is one raid per bot;
+  raid capacity is configured independently of organization capacity. The stable
+  raid identity and exact channel remain to be established from the runtime.
+- Both types retain the assignment for a configurable grace period after they
+  become ineligible; the initial default is 60 seconds. Eligibility returning
+  during grace cancels release. Unknown or absent source data must not start or
+  advance the grace period.
 
-- Organization: eligible when the authoritative online-member count is at least
-  one; release when it reaches zero, optionally after a short grace period to
-  avoid churn during reconnects.
-- Raid: eligible when the raid exists and has at least two members in its team;
-  define whether dropping below two is immediate release or subject to a grace
-  period. The stable raid ID and exact channel identity must come from the raid
-  owner.
+The preparatory in-memory planner permits multiple resources per bot and picks
+an available matching-pool bot with sufficient remaining capacity using the
+lowest post-assignment load/capacity ratio and a deterministic identity
+tie-break. An existing organization that grows above capacity stays assigned;
+no additional resources go to that bot until it has capacity again. A resource
+that cannot fit remains unassigned; automatic overload and rebalancing are not
+implemented. The last nonzero load stays reserved through grace and release.
+A release needs explicit confirmation before its capacity is reused. An unavailable
+bot keeps its existing assignments: failover needs an authoritative session
+fence and must not infer that a timeout means the old bot left.
 
-Keep the org and raid pools strictly separate. A bot advertises availability
-and a capacity in units meaningful to its actual workload. Choose the eligible
-bot minimizing normalized load (assigned load divided by capacity), excluding
-unhealthy or at-capacity bots. Define deterministic tie-breaking and avoid
-rebalance churn: do not move a healthy assignment merely because another bot's
-load changes slightly. Initially, one resource may count as one unit; measure
-before modeling more elaborate weights.
+This planner is not a service, persistent store, message transport, or channel
+integration. Its generations are process-local and do not fence stale work
+across restarts. Callers must serialize access and provide authoritative data.
+The BeBot context helper is not wired into message dispatch, security or the
+existing raid module. Real multi-organization/raid isolation, consent, routing,
+server-confirmed joins/leaves, restart recovery, and failure handling remain
+blocking integration work before a real shared-bot trial.
 
-Define explicit behavior for no available capacity: leave the resource pending,
-report it as uncovered, and retry when capacity returns. Do not falsely report
-coverage. Bot removal, maintenance, pool changes, and forced reassignment should
-be explicit operations with auditable outcomes.
+The `world-status` console command reads the existing WorldEngine loopback status
+endpoint and reports team/raid IDs and member counts without initiating any
+assignment or channel operation:
+
+```cmd
+dotnet run --project Tools\ChatbotControl\ChatbotControl.csproj -- world-status
+```
+
+For continuous read-only monitoring, replace `world-status` with `world-watch`.
+Use `raid-watch` instead to print a raid baseline and subsequent observed raid
+appearances, disappearances and member-count changes. Both refresh every five
+seconds, report an unavailable source, and retry until stopped with Ctrl+C.
+After an error, World recovery or an epoch change, `raid-watch` discards its old
+baseline rather than inventing transitions across an unknown interval. Polling
+can miss changes between snapshots; an absent raid is not proof of a disband.
+These monitors are not the eventual controller service.
+
+The optional URL argument must be a loopback IP HTTP `/status` endpoint; the
+default is `http://127.0.0.1:7601/status`. None of the commands starts WorldEngine.
+World's recovering flag is displayed explicitly. This diagnostic is not an org
+presence source, does not verify bot/human membership, and is not connected to the
+planner; no coverage decision may be inferred from its output.
+
+### Organization presence investigation
+
+The preferred source is engine state, independent of the PORK exporter and its
+configurable tick. ChatEngine tracks accepted chat sessions, marks sessions using
+bot authentication, and joins organization channels at login or when the zone
+reports a membership change. These channel memberships are useful observations,
+not a complete authoritative count of online players: a game session can outlive
+its chat connection, channel joins and disconnects happen separately from session
+registration, and bots can join organization channels. World owns character
+leases but its current status does not include organization membership and its
+lease list is capped at 500. PORK reads database online flags but does not
+identify human sessions separately.
+
+The `org-watch` command reads the grouped count through the character DAO. It is
+a local development diagnostic restricted to loopback `cellao_codex_clean` or
+`aorebirth_new`; the owner explicitly authorized read-only access to the latter.
+Use a database account with SELECT-only permissions. Configure it in the launching
+process, without committing credentials:
+
+```powershell
+$env:CHATBOT_CONTROL_DB = '<local read-only MySQL connection string>'
+$env:CHATBOT_CONTROL_BOT_IDS = '<comma-separated bot character IDs, or none>'
+$env:CHATBOT_CONTROL_ORG_INTERVAL_SECONDS = '60'
+dotnet run --project Tools\ChatbotControl\ChatbotControl.csproj -- org-watch
+```
+
+The interval is optional (1 to 86400 seconds, default 60). The bot ID setting is
+required: `none` is an explicit declaration that there are no bots to exclude.
+The operator must provide the complete bot identity set. Reconciliation prints a
+baseline and subsequent count changes, and discards the baseline on a database
+error. The online flag may be stale during engine recovery and is not proof of a
+human session. The owner confirmed periodic monitoring against the local database;
+query cost under representative load remains unmeasured. No assignments or
+channel operations are performed.
+
+The intended monitor will also react to post-commit presence or organization
+membership changes and coalesce bursts. This event transport, trusted dynamic
+bot identity source, recovery handling and planner integration are not implemented;
+currently `org-watch` only polls. The existing private BotService handles scoped
+chat operations, but does not publish the required notifications or a complete
+organization-presence snapshot. Login, zone snapshots and chat can all write online
+state, and organization membership changes also have caller-owned transactions.
+Any notification must follow the actual commit, not a DAO call that may still be
+inside an uncommitted caller transaction. Reconciliation remains necessary for
+missed notifications and ambiguous commit outcomes.
 
 ## 7. Channel operations and secret handling
 
@@ -265,6 +346,39 @@ it. Membership permissions, channel identity, rate limits, reconnect behavior,
 and the chatbot platform's supported extension API must be verified for the
 chosen bots. The acknowledgement should reflect the actual result and identify
 partial success where one of several channels failed.
+
+## First local trial: `bot-control`
+
+Implemented scope is channel assignment only: join, leave and reply routing.
+It polls (organizations per `CHATBOT_CONTROL_ORG_INTERVAL_SECONDS`, World raids
+every 5 seconds); event delivery, remote agents, durable state and per-resource
+module state (`!loot`, `!online`) are not implemented.
+
+Controller: set the `org-watch` variables plus `CHATBOT_CONTROL_TOKEN` (16+
+characters), then run `ChatbotControl bot-control`. Optional:
+`CHATBOT_CONTROL_PORT` (7610), `CHATBOT_CONTROL_GRACE_SECONDS` (60).
+
+Capacity counts online members for an orgbot and raids for a raidbot. An org or
+raid left uncovered for 15 seconds is reported once as a console `WARNING`.
+
+BeBot (`Modules/Aor/AorCoverage.php`): use a bot character without its own org,
+and set `AOR_COVERAGE_URL=http://localhost:7610`, `AOR_COVERAGE_TOKEN` and
+optionally `AOR_COVERAGE_CAPACITY` (20) in the process environment. The module
+is inactive without them. The pool follows `$guildbot`; configured `$guild_id`
+and `$raid_id` are ignored, and org roster updates are disabled.
+
+For a message on a covered channel the sender temporarily has MEMBER (org),
+GUEST (raid) or LEADER (current World raid leader) access. Nothing is stored,
+bans still apply and tells are unaffected.
+
+Wire format: `POST /sync` with a bearer token,
+`{"bot","pool","capacity","joined":[ids]}` returning
+`{"channels":[ids],"leaders":{"raidId":characterId}}`.
+"Joined" means the chat server announced the channel to the bot. A release is
+confirmed when the bot stops reporting it after sending the leave. A bot silent
+for 20 seconds is dropped and its resources reassigned; the bot leaves its
+channels after 15 seconds without a controller. ChatEngine treats a bot's
+organization or raid channel data set with mute flags as a leave.
 
 ## 8. Observability and failure policy
 

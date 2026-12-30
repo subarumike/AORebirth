@@ -35,6 +35,12 @@ namespace AORebirth.Interfaces.Persistence.Characters
         IList<CharacterDirectoryData> ListLoggedIn();
 
         /// <summary>
+        /// Returns online character counts for existing organizations, excluding the supplied character IDs.
+        /// Only organizations with a positive count are returned. The caller owns the completeness of exclusions.
+        /// </summary>
+        IReadOnlyDictionary<int, long> CountOnlineByOrganization(IReadOnlyCollection<int> excludedCharacterIds);
+
+        /// <summary>
         /// Atomically clears captured nonzero online values after an exact expected-database check.
         /// The caller must establish exclusive runtime recovery safety before calling; this method
         /// retains caller-owned process and port guards. The MySQL implementation fences captured
