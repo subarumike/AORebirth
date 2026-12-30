@@ -204,14 +204,13 @@ namespace ZoneEngine_New.Core.Playfield
             if (_disposed || Gameplay == null || World is not { IsServing: true } || _gameData is not GameDataStore data)
                 return;
 
-            var settings = Gameplay.Events.Seasonal;
+            var settings = Gameplay.Events.Current;
             foreach (var (hash, policy) in Mobs.MonsterCombatRulesCatalog.For(data.RootPath).WorldEvents)
             {
                 if (TryGet(policy.Playfield, out _))
                     continue;
                 var placement = data.GetPlayfieldSpawns(policy.Playfield).Spawns?.SingleOrDefault(point => point.HashText == hash);
-                if (placement?.Extensions?.SeasonalMaster is not string master
-                    || !settings.TryGetValue(master, out var season) || !season.IsActive(null, DateTime.UtcNow))
+                if (placement == null || !HashSpawnSystem.IsSeasonOpen(placement, settings, DateTime.UtcNow))
                     continue;
                 try { GetOrCreate(policy.Playfield); }
                 catch (WorldRecoveringException)

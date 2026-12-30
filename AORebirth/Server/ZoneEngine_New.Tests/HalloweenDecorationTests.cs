@@ -98,7 +98,7 @@ public sealed class HalloweenDecorationTests
         var catalog = new StubCatalog().Add(id, 1);
         var items = new StubItemBuilder().Add(new ItemTemplate { Id = id, Name = "Bound fixture", Quality = 1 });
         using (var off = new HalloweenActivationTests.World(content.Root, false, itemCatalog: catalog, itemBuilder: items))
-            Assert.AreEqual(0, off.Points.Count);
+            Assert.IsTrue(off.Points.Single().SeasonClosed);
         using var on = new HalloweenActivationTests.World(content.Root, true, itemCatalog: catalog, itemBuilder: items);
         HashSpawnPoint point = on.Points.Single();
         Assert.IsTrue(point.IsStatic);
@@ -157,7 +157,9 @@ public sealed class HalloweenDecorationTests
     }
 
     [TestMethod]
-    public void ExplicitBindingDoesNotPropagateToAnUnboundPlacementUsingTheSameHash()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ExplicitBindingDoesNotPropagateToAnUnboundPlacementUsingTheSameHash(bool seasonal)
     {
         using var content = new Content([1200], explicitBindings: true);
         File.WriteAllText(Path.Combine(content.Root, "NpcTemplates.json"),
@@ -166,16 +168,25 @@ public sealed class HalloweenDecorationTests
         var data = JsonSerializer.Deserialize<PlayfieldSpawnsData>(File.ReadAllText(path))!;
         PlayfieldSpawnEntry unbound = JsonSerializer.Deserialize<PlayfieldSpawnEntry>(JsonSerializer.Serialize(data.Spawns[0]))!;
         unbound.StaticTemplateId = null;
+        if (!seasonal)
+            unbound.Extensions = null;
         unbound.Position = [42, 8, 93];
         data.Spawns = [data.Spawns[0], unbound];
         File.WriteAllText(path, JsonSerializer.Serialize(data));
         using var world = new HalloweenActivationTests.World(content.Root, true,
             itemCatalog: new StubCatalog().Add(1200, 1),
             itemBuilder: new StubItemBuilder().Add(new ItemTemplate { Id = 1200, Quality = 1, Name = "Bound fixture" }));
-        Assert.AreEqual(2, world.Points.Count);
-        Assert.AreEqual(1, world.Points.Count(point => point.IsStatic));
+        Assert.AreEqual(seasonal ? 1 : 2, world.Points.Count);
+        Assert.AreEqual(1200, world.Points.Single(point => point.IsStatic).Source.StaticTemplateId);
         SpawnEveryPoint(world);
         Assert.AreEqual(1, world.Registry.Dynels().OfType<WorldItem>().Count());
+        // Only ordinary unbound rows can use the diagnostic actor. A calendar
+        // must never activate a missing template or borrow the other row's binding.
+        if (seasonal)
+        {
+            Assert.IsFalse(world.Registry.Dynels().OfType<NpcCharacter>().Any());
+            return;
+        }
         NpcCharacter placeholder = world.Registry.Dynels().OfType<NpcCharacter>().Single();
         Assert.IsTrue(placeholder.MobTemplate!.UnresolvedPlaceholder);
         Assert.IsFalse(placeholder.Attackable);
@@ -335,7 +346,7 @@ public sealed class HalloweenDecorationTests
         using var content = new Content(DecorationTemplates);
         var items = new ItemBuilder(catalog, new StubLogger());
         using (var off = new HalloweenActivationTests.World(content.Root, false, itemCatalog: catalog, itemBuilder: items))
-            Assert.AreEqual(0, off.Points.Count);
+            Assert.AreEqual(6, off.Points.Count(p => p.SeasonClosed));
         using var on = new HalloweenActivationTests.World(content.Root, true, itemCatalog: catalog, itemBuilder: items);
         Assert.AreEqual(6, on.Points.Count);
         Assert.IsTrue(on.Points.All(point => point.IsStatic));
@@ -432,9 +443,9 @@ public sealed class HalloweenDecorationTests
 
     }
 
-    static Session Observe(HalloweenActivationTests.World world, Vector3? position = null)
+    internal static Session Observe(HalloweenActivationTests.World world, Vector3? position = null, int id = 700)
     {
-        Player player = TestWorld.CreatePlayer(700);
+        Player player = TestWorld.CreatePlayer(id);
         player.Playfield = world.Playfield;
         player.Position = position ?? new Vector3(41, 8, 93);
         var session = new Session();
@@ -476,7 +487,7 @@ public sealed class HalloweenDecorationTests
         public void Dispose() => Directory.Delete(Root, true);
     }
 
-    sealed class Session : IZoneSession
+    internal sealed class Session : IZoneSession
     {
         internal readonly List<MessageBody> Bodies = [];
         internal readonly List<byte[]> Packets = [];

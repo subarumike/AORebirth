@@ -31,8 +31,10 @@ internal static class SpawnContentValidation
         // A family match alone never approves a seasonal placement.
         return !string.IsNullOrWhiteSpace(master) && (entry.StaticTemplateId.HasValue || entry.NpcTemplateHash != null)
             && !entry.SuppressRespawnAfterEncounterProgress
-            && entry.Extensions.Events is { Length: 1 or 2 } events
-            && events.All(tag => !string.IsNullOrWhiteSpace(tag?.Name) && !HashSpawnSystem.IsHalloweenEvent(tag.Name))
+            && entry.Extensions.Events is { Length: > 0 } events
+            && events.Length <= (master == "halloween_all" ? 3 : 2)
+            && events.All(tag => !string.IsNullOrWhiteSpace(tag?.Name)
+                && HashSpawnSystem.IsHalloweenEvent(tag.Name) == (master == "halloween_all"))
             && events.Count(tag => tag.Name == master) == 1;
     }
 

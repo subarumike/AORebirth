@@ -85,7 +85,7 @@ namespace ZoneEngine_New.Core.Configuration
         /// <summary>Inventory rules: how many items the overflow window keeps.</summary>
         public GameplayInventory Inventory { get; init; } = new();
 
-        /// <summary>Halloween is fixed at startup. Calendar events use the latest validated seasonal settings.</summary>
+        /// <summary>Only validated event settings refresh at runtime.</summary>
         public GameplayEvents Events { get; init; } = new();
 
         /// <summary>IP Reset Points (RP) granted on reaching level milestones; the starting pool is in NewCharacter.json.</summary>
@@ -264,17 +264,19 @@ namespace ZoneEngine_New.Core.Configuration
 
     public sealed class GameplayEvents
     {
-        public GameplayHalloween Halloween { get; init; } = new();
+        // Publish both generations of event settings together, only after full validation.
+        internal sealed record Schedule(GameplayHalloween Halloween, IReadOnlyDictionary<string, SeasonalEvent> Seasonal);
+        private volatile Schedule _current = new(new(), new Dictionary<string, SeasonalEvent>());
 
-        private volatile IReadOnlyDictionary<string, SeasonalEvent> _seasonal = new Dictionary<string, SeasonalEvent>();
-
+        internal Schedule Current => _current;
+        public GameplayHalloween Halloween { get => _current.Halloween; init => _current = _current with { Halloween = value }; }
         public IReadOnlyDictionary<string, SeasonalEvent> Seasonal
         {
-            get => _seasonal;
-            init => _seasonal = value;
+            get => _current.Seasonal;
+            init => _current = _current with { Seasonal = value };
         }
 
-        internal void ReloadSeasonal(string path) => _seasonal = GameplaySettings.Load(path).Events.Seasonal;
+        internal void ReloadSeasonal(string path) => _current = GameplaySettings.Load(path).Events.Current;
     }
 
     public sealed class GameplayHalloween

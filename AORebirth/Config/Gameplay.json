@@ -93,6 +93,26 @@
       "enabled": false
     },
     "seasonal": {
+      "halloween_all": {
+        "mode": "off",
+        "categories": {
+          "halloween_uph": true,
+          "halloween_decor": true,
+          "halloween_pvp_uph": true,
+          "halloween_pvp_uph_boss": true,
+          "halloween_quests": true,
+          "halloween_fc_shop": true,
+          "halloween_buttons": true
+        }
+      },
+      "anniversary_all": {
+        "mode": "off",
+        "categories": {
+          "birthday_fc_shop": true,
+          "birthday_desert_nomads": true,
+          "birthday_raid": true
+        }
+      },
       "christmas_all": {
         "mode": "manual",
         "categories": {
