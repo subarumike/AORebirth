@@ -47,6 +47,11 @@
     <Compile Include="Pf127CaptureSnapshot.cs" />
     <Compile Include="ItemTemplateProjection.cs" />
     <Compile Include="RawInventoryLootProjection.cs" />
+    <Compile Include="TypedPacketProjection.cs" />
+    <Compile Include="RawSpellListDecoder.cs" />
+    <Compile Include="RawSpellListDecoderTests.cs" />
+    <Compile Include="RawQuestDecoder.cs" />
+    <Compile Include="RawQuestDecoderTests.cs" />
     <Compile Include="ScfuAcgCorrelation.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>

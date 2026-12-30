@@ -354,12 +354,17 @@ namespace ZoneEngine_New.Core.Network
         /// session that cannot move at all (no player, closed, not in play, quarantined, same playfield).
         /// </summary>
         internal bool TransferToPlayfield(Playfield destination, Vector3 landing,
-            AORebirth.Core.Vector.Quaternion heading, Func<bool>? stillAuthorized, ProxyReturn? returnEntrance = null)
+            AORebirth.Core.Vector.Quaternion heading, Func<bool>? stillAuthorized, ProxyReturn? returnEntrance = null, PortalArrival? arrival = null)
         {
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(landing);
             ArgumentNullException.ThrowIfNull(heading);
             // Nothing to stand on there: the character would hang in the air, unable to cast. Stay put instead.
+            if (!destination.AllowsCityAdmission(Player?.Organization))
+                return false;
+            if (destination.UsesPrivateProxy && (arrival?.Localizer.Type != IdentityType.Playfield3
+                || arrival.Value.Localizer.Instance != ((destination.MetaData!.RaidInstance.EntryLine << 16) | destination.ResourceId)))
+                return false;
             if (Player is { } mover && destination.RefuseArrivalWithoutCollision(mover))
                 return false;
 
@@ -394,7 +399,7 @@ namespace ZoneEngine_New.Core.Network
                             && (authorization?.Invoke() ?? true);
                     }
                     var transfer = new PlayfieldTransfer(this, player, source, destination, landing, heading,
-                        destinationAdmission, stillAuthorized, returnEntrance);
+                        destinationAdmission, stillAuthorized, returnEntrance, arrival);
                     _transfer = transfer;
                     if (!source.ScheduleTransfer(transfer))
                     {
@@ -417,13 +422,14 @@ namespace ZoneEngine_New.Core.Network
 
         /// <param name="destinationId">The destination as the client knows it (<see cref="Playfield.ClientPlayfieldId"/>).</param>
         internal byte[][] PrepareTransferPackets(Player player, Vector3 landing,
-            AORebirth.Core.Vector.Quaternion heading, int destinationId)
+            AORebirth.Core.Vector.Quaternion heading, Playfield destination, Vector3 origin, AORebirth.Core.Vector.Quaternion originHeading, PortalArrival? arrival)
         {
+            int destinationId = destination.ClientPlayfieldId;
             ZoneRedirectEndpoint target = ZoneRedirectEndpoint.Configured();
             AuthorizeZoneRedirect(player.Identity.Instance, target);
             return
             [
-                _codec.Serialize(BuildNormalTeleport(player, landing, destinationId, heading),
+                _codec.Serialize(BuildPortalTeleport(player, landing, heading, destination, origin, originHeading, arrival),
                     destinationId, player.Identity.Instance),
                 _codec.Serialize(new ZoneRedirectionMessage { ServerIpAddress = target.Address, ServerPort = target.Port },
                     destinationId, player.Identity.Instance)
@@ -527,9 +533,19 @@ namespace ZoneEngine_New.Core.Network
         /// the trailing blob at 1000 bytes; the soft branch never reads the blob.
         /// </summary>
         internal static N3TeleportMessage BuildIntrazoneTeleport(Player player, Vector3 landing,
-            AORebirth.Core.Vector.Quaternion heading, int destinationKey)
+            AORebirth.Core.Vector.Quaternion heading, int destinationKey, Vector3? authored = null)
         {
             const IdentityType intrazonePlayfieldProxyType = (IdentityType)51104;
+            // Local death devices preserve the native destination separately from the
+            // resolved landing and carry no second playfield identity.
+            byte[] payload = new byte[authored is null ? 8 : 12];
+            if (authored is not null)
+            {
+                BinaryPrimitives.WriteSingleBigEndian(payload, authored.xf);
+                BinaryPrimitives.WriteSingleBigEndian(payload.AsSpan(4), authored.yf);
+                BinaryPrimitives.WriteSingleBigEndian(payload.AsSpan(8), authored.zf);
+            }
+
 
             return new N3TeleportMessage
             {
@@ -555,8 +571,9 @@ namespace ZoneEngine_New.Core.Network
                 ChangePlayfield = Identity.None,
                 Unknown4 = 0,
                 Unknown5 = 0,
-                Playfield2 = new Identity { Type = IdentityType.Playfield3, Instance = destinationKey },
-                Payload = new byte[8]
+                Playfield2 = authored is not null ? Identity.None
+                    : new Identity { Type = IdentityType.Playfield3, Instance = destinationKey },
+                Payload = payload
             };
         }
 
@@ -564,6 +581,35 @@ namespace ZoneEngine_New.Core.Network
         /// <paramref name="destPlayfieldId"/> is the playfield as the client knows it: a door's proxy instance is sent as
         /// the interior it copies (<see cref="Playfield.ClientPlayfieldId"/>), so the client zones as into that interior.
         /// </summary>
+        internal static N3TeleportMessage BuildPortalTeleport(Player player, Vector3 landing,
+            AORebirth.Core.Vector.Quaternion heading, Playfield destination, Vector3 origin, AORebirth.Core.Vector.Quaternion originHeading, PortalArrival? arrival)
+        {
+            if (arrival is not { } route || (route.Localizer.Type == IdentityType.Playfield3
+                    ? (route.Localizer.Instance & 0xffff) != destination.ResourceId
+                        || destination.MetaData?.DestinationLineClearances?.ContainsKey(route.Localizer.Instance >> 16) != true
+                    : destination.MetaData?.WorldCoordinates == null))
+                return BuildNormalTeleport(player, landing, destination.ClientPlayfieldId, heading);
+
+            // The first triple describes departure. The localizer or the original unsnapped
+            // coordinates select the arrival. PlayfieldAnarchyF then supplies the actual floor.
+            var message = BuildNormalTeleport(player, route.Coordinates ?? landing, destination.ClientPlayfieldId, originHeading);
+            message.Destination = new MsgVector3 { X = origin.xf, Y = origin.yf, Z = origin.zf };
+            if (destination.UsesPrivateProxy || destination.City != null || destination.MetaData?.WorldCoordinates != null)
+            {
+                message.Playfield = destination.ClientProxy;
+                message.GameServerId = destination.ClientProxyServer;
+                message.SgId = destination.City?.OwnerOrganization ?? 0;
+            }
+            message.Playfield2 = route.Localizer;
+            if (route.Localizer.Type == IdentityType.Playfield3)
+            {
+                message.Payload = new byte[8];
+                if (message.Playfield.Type == IdentityType.PlayfieldDoor)
+                    BinaryPrimitives.WriteSingleBigEndian(message.Payload, 0.5f);
+            }
+            return message;
+        }
+
         private static N3TeleportMessage BuildNormalTeleport(Player player, Vector3 landing, int destPlayfieldId,
             AORebirth.Core.Vector.Quaternion heading)
         {

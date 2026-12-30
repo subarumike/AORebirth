@@ -3831,6 +3831,10 @@ namespace ZoneEngine_New.Core.Entities
                 nowUtc.AddTicks(Buff.ModifierIntervalTicks(row))), new WeakReference<Character>(source)));
         }
 
+        internal void ScheduleSpawnAura(ItemTemplate item, ItemSpell row, DateTime nowUtc)
+            => (_detachedEffects ??= new()).Add((item, new Buff.PeriodicEffect(row, 1,
+                nowUtc.AddTicks(Buff.FirstDelayTicks(row))), new WeakReference<Character>(this)));
+
         internal void RunCancellationEffects(Buff removed, DateTime nowUtc)
         {
             if (this is not Player player || !removed.SpellList.TryGetValue(EventType.OnCancel, out var rows))
@@ -3893,7 +3897,8 @@ namespace ZoneEngine_New.Core.Entities
                 if (effect.NextUtc > nowUtc)
                     continue;
                 // Retire missed pulses without bursting them or extending the penalty.
-                long interval = Buff.ModifierIntervalTicks(effect.Spell);
+                // A one-shot cast becomes due on the next eligible tick, even if the tick is longer than its delay.
+                long interval = owner.SpawnAura == null ? Buff.ModifierIntervalTicks(effect.Spell) : 0;
                 long elapsed = interval > 0 ? (nowUtc - effect.NextUtc).Ticks / interval : 0;
                 if (elapsed >= effect.Remaining)
                 {
@@ -4437,14 +4442,14 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         /// <summary>Hand weapon mesh, owned by the weapon pass of a rebase.</summary>
-        protected bool SetHandMesh(int position, int meshId, int overrideTextureId)
+        protected bool SetHandMesh(int position, int meshId, int overrideTextureId, byte layer = (byte)MeshLayer.Equipment)
         {
             var mesh = new Mesh
             {
                 Position = (byte)position,
                 Id = (uint)meshId,
                 OverrideTextureId = overrideTextureId,
-                Layer = (byte)MeshLayer.Equipment
+                Layer = layer
             };
 
             if (_handMeshes.TryGetValue(position, out Mesh existing)
@@ -4969,9 +4974,11 @@ namespace ZoneEngine_New.Core.Entities
 
                 foreach (int place in places)
                 {
-                    int textureId = _wearTextures.TryGetValue(place, out int worn)
-                        ? worn
-                        : _spawnTextures[place];
+                    // Exact NPC slots describe the composed appearance, including explicit empty slots.
+                    bool measured = this is NpcCharacter { MobTemplate.PreserveEmptyTextureSlots: true };
+                    int textureId = measured && _spawnTextures.TryGetValue(place, out int exact)
+                        ? exact
+                        : _wearTextures.TryGetValue(place, out int worn) ? worn : _spawnTextures[place];
                     _textures.Add(new AOTextures(place, textureId));
                 }
             }
@@ -5000,7 +5007,14 @@ namespace ZoneEngine_New.Core.Entities
             }
 
             foreach (KeyValuePair<int, Mesh> mesh in _handMeshes.OrderBy(entry => entry.Key))
-                _meshes.Add(mesh.Value);
+            {
+                int before = this is NpcCharacter { MobTemplate.RightHandLayer: not null }
+                    ? _meshes.FindIndex(m => m.Position > mesh.Key) : -1;
+                if (before < 0)
+                    _meshes.Add(mesh.Value);
+                else
+                    _meshes.Insert(before, mesh.Value);
+            }
         }
 
         #endregion
@@ -5106,7 +5120,7 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>
         /// Builds one WeaponInstance for an equipped hand-slot item, or null when it should not be announced.
-        /// Only a visible weapon (non-zero weapon mesh on that hand) is sent.
+        /// Require a visible mesh unless the NPC explicitly publishes a meshless attachment.
         /// Fists and invisible NPC tag weapons are omitted — AttackInfo/SAW carry those hits.
         /// </summary>
         protected WeaponItemFullUpdateMessage? TryBuildWeaponItemFullUpdate(
@@ -5116,6 +5130,9 @@ namespace ZoneEngine_New.Core.Entities
             bool visibleHand = false,
             Identity? carriedIdentity = null)
         {
+            var npc = visibleHand ? this as NpcCharacter : null;
+            NpcHandPublication? publication = equipmentSlot == (int)WeaponSlots.LeftHand
+                ? npc?.MobTemplate?.LeftHand : npc?.MobTemplate?.RightHand;
             if (carriedIdentity != null)
             {
                 // A carried (not wielded) weapon announced under its own identity: live sends one per carried weapon
@@ -5125,9 +5142,9 @@ namespace ZoneEngine_New.Core.Entities
             }
             else
             {
-                if (!AttackInfoRules.HasVisibleWeaponMesh(item, equipmentSlot))
+                if (publication?.Meshless != true && !AttackInfoRules.HasVisibleWeaponMesh(item, equipmentSlot))
                     return null;
-                if (visibleHand && !item.IsWieldableCombatWeapon())
+                if (visibleHand && publication == null && !item.IsWieldableCombatWeapon())
                     return null;
                 if (!visibleHand && !AttackInfoRules.ShouldAnnounceWeaponItemFullUpdate(item, armed))
                     return null;
@@ -5140,29 +5157,38 @@ namespace ZoneEngine_New.Core.Entities
             // that has the stat, and AttackInfo / Reload then keep it current (WeaponAmmo).
             uint energy = this is Player && WeaponAmmo.UsesAmmo(item) ? (uint)WeaponAmmo.Rounds(item) : 0;
 
+            // A declared NPC hand publishes the selected endpoints and display timings.
+            // Preserve signed item flags and the current clip across repeated visibility updates.
+            int lowId = publication?.LowId ?? item.LowId;
+            int highId = publication?.HighId ?? item.HighId;
             int flags = item.Flags > 0 ? item.Flags : 0x403;
+            if (publication != null)
+            {
+                flags = item.Flags | (int)AORebirth.Enums.ItemFlags.NoSelectionIndicator;
+                energy = unchecked((uint)npc!.PublishedHandEnergy(item));
+            }
             int multipleCount = item.StackCount > 0 ? item.StackCount : 1;
             var stats = new List<GameTuple<CharacterStat, uint>>
             {
                 StatTuple(CharacterStat.Flags, (uint)flags),
-                StatTuple(CharacterStat.StaticInstance, (uint)item.LowId),
+                StatTuple(CharacterStat.StaticInstance, (uint)lowId),
                 StatTuple(CharacterStat.ACGItemLevel, (uint)item.Quality),
-                StatTuple(CharacterStat.ACGItemTemplateID, (uint)item.LowId),
-                StatTuple(CharacterStat.ACGItemTemplateID2, (uint)item.HighId),
+                StatTuple(CharacterStat.ACGItemTemplateID, (uint)lowId),
+                StatTuple(CharacterStat.ACGItemTemplateID2, (uint)highId),
                 StatTuple(CharacterStat.MultipleCount, (uint)multipleCount),
                 StatTuple(CharacterStat.Energy, energy)
             };
 
-            int attackDelay = item.GetStat(CharacterStat.AttackDelay);
+            int attackDelay = publication?.AttackDelay ?? item.GetStat(CharacterStat.AttackDelay);
             if (attackDelay > 0)
                 stats.Add(StatTuple(CharacterStat.AttackDelay, (uint)attackDelay));
 
-            int rechargeDelay = item.GetStat(CharacterStat.RechargeDelay);
+            int rechargeDelay = publication?.RechargeDelay ?? item.GetStat(CharacterStat.RechargeDelay);
             if (rechargeDelay > 0)
                 stats.Add(StatTuple(CharacterStat.RechargeDelay, (uint)rechargeDelay));
 
             int damageType = item.GetStat(CharacterStat.DamageType);
-            if (damageType > 0)
+            if (publication == null && damageType > 0)
                 stats.Add(StatTuple(CharacterStat.DamageType, (uint)damageType));
 
             return new WeaponItemFullUpdateMessage
@@ -5291,12 +5317,21 @@ namespace ZoneEngine_New.Core.Entities
             | AORebirth.Enums.ItemFlags.WantCollision);
 
         /// <summary>The complete Flags stat sent to clients, including the NPC spawn defaults.</summary>
-        protected int GetClientCharacterFlags()
+        protected int GetClientCharacterFlags(bool publish = true)
         {
             int flags = Stats.Get(CharacterStat.Flags);
             if (this is NpcCharacter npc)
             {
                 flags = (StatCollection.IsUnset(flags) ? 0 : flags) | RetailNpcCharacterFlags;
+                // Template flags also drive boss and combat policy. Replace only their wire
+                // contribution, retaining live changes such as charm, shops and protection.
+                if (publish && npc.MobTemplate is { PublishedCharacterFlags: int published } template)
+                {
+                    int authored = template.Stats.GetValueOrDefault((int)CharacterStat.Flags);
+                    int removed = authored & ~published;
+                    int added = published & ~authored;
+                    flags = (flags & ~removed) | added;
+                }
                 if (npc.MobTemplate?.SpawnProtection != null)
                 {
                     flags &= ~(int)AORebirth.Enums.ItemFlags.CanBeAttacked;
@@ -5365,6 +5400,9 @@ namespace ZoneEngine_New.Core.Entities
 
             int race = Stats.Get(CharacterStat.Race, StatDetail.Base);
             int expansions = Stats.Get(CharacterStat.Expansion);
+            if (this is NpcCharacter { MobTemplate.UseOwnerExpansions: true, PetOwner: Player owner }
+                && owner.Identity.Instance == petMasterInstance)
+                expansions = owner.Stats.GetOrZero(CharacterStat.Expansion);
 
             var scfu = new SimpleCharFullUpdateMessage
             {
@@ -5438,7 +5476,8 @@ namespace ZoneEngine_New.Core.Entities
                 };
 
                 scfu.AdditionalFlags |= SimpleCharFullUpdateFlags.UnknownDataFlag;
-                scfu.SuppressedFlags |= SimpleCharFullUpdateFlags.UnknownFlag2;
+                if (this is not NpcCharacter { MobTemplate.FullUpdateUnknownFlag2: true })
+                    scfu.SuppressedFlags |= SimpleCharFullUpdateFlags.UnknownFlag2;
             }
             else
             {
@@ -5497,6 +5536,14 @@ namespace ZoneEngine_New.Core.Entities
                 scfu.AdditionalFlags = SimpleCharFullUpdateFlags.UnknownFlag6
                     | SimpleCharFullUpdateFlags.IsPet
                     | SimpleCharFullUpdateFlags.UnknownDataFlag;
+            }
+
+            // These two full-update bits also occur on ownerless NPCs. Only PetMaster
+            // supplies the owner identity and the owner field in Flags2.
+            if (this is NpcCharacter { MobTemplate.AppearanceFlags: { } bits })
+            {
+                const SimpleCharFullUpdateFlags mask = SimpleCharFullUpdateFlags.UnknownFlag6 | SimpleCharFullUpdateFlags.IsPet;
+                scfu.AdditionalFlags = (scfu.AdditionalFlags & ~mask) | bits;
             }
 
             if (!StatCollection.IsUnset(headMesh) && headMesh != 0)

@@ -24,5 +24,44 @@
   ],
   "Terminate": [
     "Your wish is my command, master! Terminating..."
+  ],
+  "CEGU.Summoned": [
+    "Hello master. I'm ready to obey your commands..."
+  ],
+  "CEGU.Attack": [
+    "Charge!"
+  ],
+  "CEGU.Follow": [
+    "I will follow you wherever you go, master."
+  ],
+  "CEGU.Wait": [
+    "I will wait here."
+  ],
+  "CEGU.OwnerDied": [
+    "Hurry back, master! I won't survive on my own..."
+  ],
+  "CEGU.AttackRefused": [
+    "I'm afraid I can't do that."
+  ],
+  "AYGA.Summoned": [
+    "I'll destroy anyone opposing our initiatives.",
+    "Who needs convincing?"
+  ],
+  "AYGA.Attack": [
+    "I will treat this one as a hostile witness!",
+    "I'll fix his habius corpus!",
+    "OK..but you will be invoiced for my dry cleaning."
+  ],
+  "AYGA.Follow": [
+    "I'll be right behind you.  Don't answer any questions."
+  ],
+  "AYGA.Wait": [
+    "Sure I'll wait...I'm billing by the hour."
+  ],
+  "AYGA.OwnerDied": [
+    "Just because you died doesn't mean you won't have to pay my bill...I love this planet."
+  ],
+  "AYGA.AttackRefused": [
+    "You are in violation of our agreement."
   ]
 }

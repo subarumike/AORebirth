@@ -6,6 +6,7 @@ namespace ZoneEngine_New.Core.Nanos
     using AORebirth.Enums;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
+    using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Entities;
@@ -180,6 +181,7 @@ namespace ZoneEngine_New.Core.Nanos
                 return true;
             }
 
+            List<Identity>? landed = spell.PublishAreaRecipients ? [] : null;
             foreach (Dynel dynel in registry.Dynels())
             {
                 if (dynel is not Character candidate)
@@ -197,8 +199,19 @@ namespace ZoneEngine_New.Core.Nanos
                 if (ResistsArea(caster, center, candidate, child))
                     continue;
 
-                NanoRuntime.ApplyChild(caster, candidate, child, items, inventory, nowUtc, areaSpread: true);
+                if (NanoRuntime.ApplyChild(caster, candidate, child, items, inventory, nowUtc,
+                    areaSpread: true, aggregateArea: landed != null))
+                    landed?.Add(candidate.Identity);
             }
+
+            if (landed is { Count: > 0 })
+                center.Cell?.Announce(new AreaFormulaMessage
+                {
+                    Identity = center.Identity,
+                    Unknown1 = landed.ToArray(),
+                    Unknown2 = nanoId,
+                    Unknown3 = caster.Identity
+                });
 
             return true;
         }
@@ -436,7 +449,7 @@ namespace ZoneEngine_New.Core.Nanos
             {
                 bool hostileRecipient = IsCaughtByHostileArea(source, candidate);
                 if (child.IsHostile)
-                    return hostileRecipient && (!HasNativeFamilyTarget(child)
+                    return hostileRecipient && ((!child.CheckAreaRecipient && !HasNativeFamilyTarget(child))
                         || child.MeetsRecipientRequirements(source, candidate));
 
                 return !hostileRecipient && child.MeetsRecipientRequirements(source, candidate);

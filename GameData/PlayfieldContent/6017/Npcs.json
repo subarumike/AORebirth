@@ -1,0 +1,13 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 6017,
+  "EquipmentDeathActions": [
+    {
+      "SourceHash": "TCKA",
+      "TerminationItemIds": [280518, 280518],
+      "ChancePercent": 100,
+      "PrivateInstanceExit": true,
+      "Provenance": "The original wearable's unconditional OnTerminate program places SRAD and then summons SXON at an independent absolute position. Retail combat death, terminal and successor updates confirm the pair in this instance resource."
+    }
+  ]
+}

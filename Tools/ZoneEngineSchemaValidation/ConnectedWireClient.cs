@@ -30,6 +30,7 @@ sealed class ConnectedWireClient : IDisposable
     public byte[] LastMissionRollRequest { get; private set; } = [];
     public bool ObserveDespawns { get; set; }
     public bool ObserveCorpsePrefixes { get; set; }
+    public ConnectedFullCharacterRaid? ExpectedFullCharacterRaid { get; set; }
     public void ReceiveWhileMoving()
     {
         if (incoming != null) throw new InvalidOperationException("The wire reader is already active.");
@@ -183,7 +184,11 @@ sealed class ConnectedWireClient : IDisposable
                 if (packet.Length >= 20
                     && BinaryPrimitives.ReadInt16BigEndian(header.AsSpan(2, 2)) == (short)PacketType.N3Message
                     && BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(16, 4)) == (uint)N3MessageType.FullCharacter)
-                    return fullCharacter.Decode(stream, packet);
+                {
+                    var message = fullCharacter.Decode(stream, packet);
+                    ExpectedFullCharacterRaid?.Verify(packet, message);
+                    return message;
+                }
                 return serializer.Deserialize(stream, out context)?.Body;
             }
         }

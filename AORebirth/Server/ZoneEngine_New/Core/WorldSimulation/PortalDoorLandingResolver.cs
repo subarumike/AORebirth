@@ -6,6 +6,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
 
     using AODB.Common.RDBObjects;
 
+    using AORebirth.Core.GameData;
     using AORebirth.Enums;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
@@ -28,7 +29,7 @@ namespace ZoneEngine_New.Core.WorldSimulation
         /// <summary>Stand beside a numbered line in Destinations.dat. Used by LineTeleport.</summary>
         DestinationLine,
 
-        /// <summary>Stand on the middle of a numbered line in Destinations.dat. Used by TeleportProxy2.</summary>
+        /// <summary>Stand on a numbered line in Destinations.dat with optional clearance. Used by TeleportProxy2.</summary>
         DestinationMidpoint,
 
         /// <summary>Stand at the coordinates the function names. Used by Teleport.</summary>
@@ -108,12 +109,12 @@ namespace ZoneEngine_New.Core.WorldSimulation
     /// <see cref="ProxyEntryDoorClearance"/> (or <see cref="Proxy2EntryDoorClearance"/>) units in
     /// front of it along its heading — landing on the door itself puts you inside its frame. A
     /// TeleportProxy2 whose full argument list names a destination line lands on that line's
-    /// midpoint instead.</item>
+    /// midpoint with the destination's configured normal clearance.</item>
     /// <item><b>LineTeleport</b> names a <em>destination line</em>, not a door:
     /// <c>{IdentityType.Playfield3, packed, destPlayfieldId}</c>, where the Destinations.dat key is
     /// <c>packed &gt;&gt; 16</c> and a <c>destPlayfieldId</c> of 0 means the door's own playfield.
-    /// The landing is that line's midpoint pushed <see cref="LineLandingOffset"/> units to its
-    /// left, which is the same data wall borders land on.</item>
+    /// The landing is offset to the left of the midpoint by the configured clearance,
+    /// defaulting to <see cref="LineLandingOffset"/>.</item>
     /// <item><b>Teleport</b> names the landing outright: <c>{x, y, z, destPlayfieldId}</c>.</item>
     /// </list>
     /// <para>
@@ -457,26 +458,29 @@ namespace ZoneEngine_New.Core.WorldSimulation
             int playfieldId,
             byte destinationIndex,
             out Vector3 landing,
-            out Quaternion heading)
-            => TryResolveLine(destinations, playfieldId, destinationIndex, LineLandingOffset, out landing, out heading);
+            out Quaternion heading,
+            PlayfieldMetaData? metadata = null)
+            => TryResolveLine(destinations, playfieldId, destinationIndex, LineLandingOffset, metadata, out landing, out heading);
 
         /// <summary>
-        /// Resolves a TeleportProxy2 destination line landing: the line's midpoint, facing the same
-        /// way a LineTeleport arrival would.
+        /// Resolves a TeleportProxy2 destination line landing: use the configured normal clearance
+        /// from the midpoint, facing the same way a LineTeleport arrival would.
         /// </summary>
         public static bool TryResolveMidpointLanding(
             DestinationsCatalog destinations,
             int playfieldId,
             byte destinationIndex,
             out Vector3 landing,
-            out Quaternion heading)
-            => TryResolveLine(destinations, playfieldId, destinationIndex, 0f, out landing, out heading);
+            out Quaternion heading,
+            PlayfieldMetaData? metadata = null)
+            => TryResolveLine(destinations, playfieldId, destinationIndex, 0f, metadata, out landing, out heading);
 
         static bool TryResolveLine(
             DestinationsCatalog destinations,
             int playfieldId,
             byte destinationIndex,
             float offset,
+            PlayfieldMetaData? metadata,
             out Vector3 landing,
             out Quaternion heading)
         {
@@ -486,6 +490,16 @@ namespace ZoneEngine_New.Core.WorldSimulation
             if (!destinations.TryGetDestination(playfieldId, destinationIndex, out PlayfieldDestination? line)
                 || line == null)
                 return false;
+
+            if (metadata?.DestinationLineClearances is { } configured
+                && configured.TryGetValue(destinationIndex, out float clearance))
+            {
+                // The index is local to this destination. A different resource's line cannot authorize a landing.
+                if (metadata.PlayfieldId != playfieldId || line.DestinationId != ((destinationIndex << 16) | playfieldId)
+                    || !float.IsFinite(clearance) || clearance < 0f)
+                    return false;
+                offset = clearance;
+            }
 
             float spanX = line.EndX - line.StartX;
             float spanZ = line.EndZ - line.StartZ;

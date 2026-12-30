@@ -31,5 +31,22 @@
   "unknownV9D": 0,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "destinationLineClearances": {
+    "1": 1.5
+  },
+  "raidInstance": {
+    "teamOnly": true,
+    "entryLine": 1,
+    "generatorInstance": 1,
+    "entryPlayfields": [
+      6013
+    ],
+    "returnPlayfield": 6013,
+    "returnPosition": [
+      526.105896,
+      310.915863,
+      308.427277
+    ]
+  }
 }

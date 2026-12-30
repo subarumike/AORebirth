@@ -4,7 +4,17 @@ namespace ZoneEngine_New.Core.Playfield
     using AORebirth.Core.Vector;
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Network;
+    using Identity = SmokeLounge.AOtomation.Messaging.GameData.Identity;
+    using IdentityType = SmokeLounge.AOtomation.Messaging.GameData.IdentityType;
     using ZoneEngine_New.Core.WorldSimulation;
+
+    /// <summary>The native localizer and unsnapped operand, separate from the server landing.</summary>
+    internal readonly record struct PortalArrival(Identity Localizer, Vector3? Coordinates)
+    {
+        public static PortalArrival Line(int key) => new(new Identity { Type = IdentityType.Playfield3, Instance = key }, null);
+        public static PortalArrival At(Vector3 position) => new(Identity.None, position);
+        public static PortalArrival TeamReturn(Vector3 position) => new(new Identity { Type = IdentityType.TeamReturn }, position);
+    }
 
     /// <summary>
     /// Finite, in-process handoff of the existing authoritative Player. Every transition is
@@ -20,10 +30,11 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly PlayfieldAdmission _destinationAdmission;
         private readonly Func<bool>? _stillAuthorized;
         private readonly ProxyReturn? _returnEntrance;
+        private readonly PortalArrival? _arrival;
 
         public PlayfieldTransfer(ZoneSession session, Player player, Playfield source,
             Playfield destination, Vector3 landing, Quaternion heading, PlayfieldAdmission destinationAdmission,
-            Func<bool>? stillAuthorized = null, ProxyReturn? returnEntrance = null)
+            Func<bool>? stillAuthorized = null, ProxyReturn? returnEntrance = null, PortalArrival? arrival = null)
         {
             Session = session; Player = player; Source = source; Destination = destination;
             Landing = new Vector3(landing.x, landing.y, landing.z);
@@ -31,6 +42,7 @@ namespace ZoneEngine_New.Core.Playfield
             _destinationAdmission = destinationAdmission;
             _stillAuthorized = stillAuthorized;
             _returnEntrance = returnEntrance;
+            _arrival = arrival;
         }
 
         public ZoneSession Session { get; }
@@ -95,7 +107,7 @@ namespace ZoneEngine_New.Core.Playfield
                 try
                 {
                     // Resolve/encode both existing messages before changing destination ownership.
-                    byte[][] packets = Session.PrepareTransferPackets(Player, Landing, Heading, Destination.ClientPlayfieldId);
+                    byte[][] packets = Session.PrepareTransferPackets(Player, Landing, Heading, Destination, _origin!, _originHeading!, _arrival);
                     Destination.ArriveTransferredPlayer(Player, Landing);
                     if (Source.GetService<GameData.IGameData>()?.SavesOnEffectArrival(Source.ResourceId, Destination.ResourceId, Landing) == true)
                         Player.StoreSavePoint(Destination.Identity.Instance, Player.Position);

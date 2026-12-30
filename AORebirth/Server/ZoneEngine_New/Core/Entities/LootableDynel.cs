@@ -224,7 +224,8 @@ namespace ZoneEngine_New.Core.Entities
                     }
                     else
                     {
-                        minter.RollSpawnIds(entry.Hash, minQuality, maxQuality, desired, spawned, random);
+                        minter.RollSpawnIds(entry.Hash, minQuality, maxQuality, desired, spawned, random,
+                            entry.UseExactTemplateAtQuality);
                     }
                     for (int i = 0; i < spawned.Count; i++)
                     {

@@ -274,6 +274,9 @@ namespace ZoneEngine_New.Core.Inventory
                 ActionSkills = source.ActionSkills,
                 Relations = new List<int>(source.Relations),
                 ShopInventory = source.ShopInventory,
+                ReplacesNanoOnEntry = source.ReplacesNanoOnEntry,
+                SpawnAura = source.SpawnAura,
+                CheckAreaRecipient = source.CheckAreaRecipient,
                 ExcludedNanoStackingLine = source.ExcludedNanoStackingLine
             };
         }

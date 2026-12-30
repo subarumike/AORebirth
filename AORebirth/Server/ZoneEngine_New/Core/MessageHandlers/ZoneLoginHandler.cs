@@ -195,6 +195,12 @@ namespace ZoneEngine_New.Core.MessageHandlers
                         throw new ZoneEngine_New.Core.World.LoginRelocationException(expiredExit, expiredLanding);
                 }
 
+                if (!playfield.AllowsCityAdmission(hydration.Organization))
+                {
+                    FailLogin(session, characterId, "Character does not belong to this city.");
+                    return;
+                }
+
                 session.SendInitiateCompression();
                 SendChatServerInfo(session, playfield, characterId);
                 SendPlayfieldAnarchyF(
@@ -303,6 +309,12 @@ namespace ZoneEngine_New.Core.MessageHandlers
             if (playfieldAdmission == null)
             {
                 FailLogin(session, characterId, "In-world playfield is no longer accepting arrivals.");
+                return;
+            }
+
+            if (!playfield.AllowsCityAdmission(player.Organization))
+            {
+                FailLogin(session, characterId, "Character does not belong to this city.");
                 return;
             }
 

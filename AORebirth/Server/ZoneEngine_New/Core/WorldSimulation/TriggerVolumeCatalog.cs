@@ -483,6 +483,12 @@ namespace ZoneEngine_New.Core.WorldSimulation
             if (v.Kind is ZoneTriggerKind.PortalDynel or ZoneTriggerKind.ExitProxy or ZoneTriggerKind.TargetVicinity
                 or ZoneTriggerKind.MissionEntrance or ZoneTriggerKind.DungeonExit or ZoneTriggerKind.ExitDoor)
             {
+                // The overlap set has already been cleared at the destination. Sweeping
+                // back over the starting contact must not consume the next OnEnter.
+                if (v.VicinityEvents?.ReplacesNanoOnEntry == true
+                    && Contains(v, fromX, y, fromZ) && !Contains(v, x, y, z))
+                    return false;
+
                 // Sweep the movement against the trigger so a fast run cannot skip through it.
                 float dist = DistanceToSegment(fromX, fromZ, x, z, v.CenterX, v.CenterZ);
                 if (v.Sphere)

@@ -256,6 +256,7 @@ namespace AORebirth.Interfaces.Persistence.Characters
         public string History { get; set; } = string.Empty;
         public long Tax { get; set; }
         public long Bank { get; set; }
+        public int CityId { get; set; }
     }
 
     /// <summary>The editable text columns of the organizations table.</summary>

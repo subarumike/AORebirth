@@ -56,6 +56,9 @@ public sealed class KnubotScriptFile
 
     public bool? TradeButtonEnabled { get; set; }
     public int? TradeSlots { get; set; }
+
+    /// <summary>Optional close-only line when the player leaves the NPC's conversation range.</summary>
+    public string? OutOfRange { get; set; }
 }
 
 /// <summary>
@@ -125,6 +128,9 @@ public sealed class KnubotLineFile
     /// <summary>Ids from the script's <see cref="KnubotScriptFile.Replies"/>, offered in this order.</summary>
     public string[] Replies { get; set; } = [];
     public bool? ShowGoodbye { get; set; }
+
+    /// <summary>Optional literal message carried by this line's {close} packet.</summary>
+    public string? CloseText { get; set; }
 }
 
 /// <summary>Reads a string, or an array of strings joined with \n.</summary>
@@ -181,7 +187,8 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     KnubotTrade[] trades, string? tradeRefused = null, bool enabled = true, bool facePlayerOnOpen = false,
     WorldVendorDefinition? nanoServiceShop = null,
     IReadOnlyDictionary<string, WorldVendorDefinition>? nanoServiceShops = null,
-    string? tradeDeclined = null, bool dialogueTradeOnly = false, bool? tradeButtonEnabled = null, int? tradeSlots = null)
+    string? tradeDeclined = null, bool dialogueTradeOnly = false, bool? tradeButtonEnabled = null, int? tradeSlots = null,
+    KnubotLine? outOfRange = null)
 {
     public const string CloseTarget = "close";
     public const string OpenerTarget = "opener";
@@ -206,6 +213,7 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     public string? TradeDeclined { get; } = tradeDeclined;
     public bool DialogueTradeOnly { get; } = dialogueTradeOnly;
     public bool? TradeButtonEnabled { get; } = tradeButtonEnabled;
+    public KnubotLine? OutOfRange { get; } = outOfRange;
     public bool HasQuestTurnIn { get; } = Array.Exists(trades, trade => trade.HasTransactionalTurnIn);
     public bool UsesAuthoredTurnIn => TimedTrade != null || HasQuestTurnIn;
 
@@ -291,7 +299,8 @@ public sealed record KnubotLine(
     KnubotReply[] Replies,
     string? Goto,
     int? CloseSeconds,
-    bool? ShowGoodbye = null);
+    bool? ShowGoodbye = null,
+    string? CloseText = null);
 
 /// <summary>Text or pacing inside a line, in the order written.</summary>
 public abstract record KnubotPiece;

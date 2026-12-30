@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.GameData
     using System.Text.Json.Serialization;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
+    using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
     using ZoneEngine_New.Core.Mobs;
     using ZoneEngine_New.Core.Entities;
@@ -107,6 +108,8 @@ namespace ZoneEngine_New.Core.GameData
                 NpcLevelBand[]? bands = pair.Value.Templates;
                 if (pair.Value.ExactLevelStats != null && (bands is not { Length: > 0 } || children?.Length > 0))
                     throw new JsonException("Exact level stats require a template leaf: " + hash);
+                if (pair.Value.ExactLevels != null && (bands is not { Length: > 0 } || children?.Length > 0))
+                    throw new JsonException("Exact appearance requires a template leaf: " + hash);
                 if (pair.Value.IdentityOnly is { } identity)
                 {
                     if (string.IsNullOrWhiteSpace(hash) || hash == MobTemplate.FallbackHash
@@ -171,6 +174,52 @@ namespace ZoneEngine_New.Core.GameData
                             throw new JsonException($"Invalid exact stats for {hash} at {level}.");
                     leaf.ExactLevelStats = points.ToImmutableDictionary(p => p.Key, p => p.Value.ToImmutableDictionary());
                 }
+                if (pair.Value.ExactLevels is { } appearances)
+                {
+                    foreach ((int level, NpcLevelAppearance point) in appearances)
+                    {
+                        if (level < leaf.MinLevel || level > leaf.MaxLevel || point == null
+                            || point.RightHandLayer is not (null or 2 or 4)
+                            || point.LeftHandLayer is not (null or 2 or 4)
+                            || (point.LeftHand == null) != (point.LeftHandLayer == null)
+                            || point.AppearanceFlags is { } flags && (flags & ~(SimpleCharFullUpdateFlags.UnknownFlag6
+                                | SimpleCharFullUpdateFlags.IsPet)) != 0
+                            || point.Meshes?.Any(m => m == null || m.Id == 0 || m.OverrideTextureId < 0) == true
+                            || point.PublishedWeaponTags is { } tags && (point.RightHand == null || tags.Count is 0 or > 15
+                                || tags.Distinct(StringComparer.Ordinal).Count() != tags.Count
+                                || tags.Any(tag => tag == null || tag.Length != 4 || !tag.All(char.IsAsciiLetterOrDigit)))
+                            || point.Textures?.Any(slot => slot.Key < 0 || slot.Value < 0) == true
+                            || point.TextureOverrides?.Any(t => t == null || string.IsNullOrWhiteSpace(t.Material)
+                                || t.Material.Length > TextureOverride.MaterialNameLength || t.Texture <= 0) == true)
+                            throw new JsonException($"Invalid exact appearance for {hash} at {level}.");
+                        if (point.RightHand is { } hand)
+                        {
+                            SelectBands(bands, level, out var low, out var high, out double t);
+                            var equipment = (t <= 0.5 ? low : high).Equipment;
+                            int matches = equipment.Count(pair => pair is { Count: > 0 } && hand.Matches(pair[0],
+                                pair.Count > 1 ? pair[1] : pair[0]));
+                            if (hand.LowId <= 0 || hand.HighId <= 0 || hand.AttackDelay <= 0 || hand.RechargeDelay <= 0
+                                || hand.Meshless != (point.RightHandLayer == null)
+                                || hand.Meshless && (hand.AttachmentQuality == null || hand.LowId != hand.HighId)
+                                || hand.AttachmentQuality is <= 0 or > 500
+                                || matches != (hand.AttachmentQuality.HasValue ? 0 : 1))
+                                throw new JsonException($"Invalid visible hand for '{hash}' at level {level}.");
+                        }
+                        // Independent left-hand attachments have no combat slot or timing fields.
+                        if (point.LeftHand is { } left)
+                        {
+                            SelectBands(bands, level, out var low, out var high, out double t);
+                            var equipment = (t <= 0.5 ? low : high).Equipment;
+                            if (left.LowId <= 0 || left.HighId != left.LowId || left.Meshless
+                                || left.AttachmentQuality is null or <= 0 or > 500
+                                || left.AttackDelay != 0 || left.RechargeDelay != 0
+                                || equipment.Any(pair => pair is { Count: > 0 } && left.Matches(pair[0],
+                                    pair.Count > 1 ? pair[1] : pair[0])))
+                                throw new JsonException($"Invalid left attachment for '{hash}' at level {level}.");
+                        }
+                    }
+                    leaf.ExactLevels = appearances.ToImmutableDictionary();
+                }
                 leaves[hash] = leaf;
             }
 
@@ -213,6 +262,7 @@ namespace ZoneEngine_New.Core.GameData
                         || row.Repeats < 1 || row.Repeats > remaining || row.Chance <= 0 || row.Chance > row.ChanceOutOf
                         || string.IsNullOrWhiteSpace(row.Hash))
                     || row.QualityRadius is < 0 or > 400
+                    || row.UseExactTemplateAtQuality && (row.WeightedPool || !row.DistinctItems.IsDefault)
                     || row.QualityRadius.HasValue && (row.FixedQuality.HasValue || row.LevelMod != 0 || !row.DistinctItems.IsDefault)
                     || row.WeightedPool && (string.IsNullOrWhiteSpace(row.Hash) || row.Chance < 0
                         || row.Chance > row.ChanceOutOf || row.Repeats <= 0))
@@ -254,6 +304,53 @@ namespace ZoneEngine_New.Core.GameData
                                 if (!items.TryGet(id, out _))
                                     throw new InvalidDataException($"Weighted loot pool '{row.Hash}' has an unknown item {id}.");
                     }
+        }
+
+        internal void ValidateHandReferences(IItemTemplateCatalog items)
+        {
+            foreach (NpcLeaf leaf in _leaves.Values)
+                foreach (var (level, point) in leaf.ExactLevels)
+                {
+                    if (point.LeftHand is { } left
+                        && (!items.TryGet(left.LowId, out var attachment) || attachment.Quality != left.AttachmentQuality
+                            || !attachment.Stats.TryGetValue(CharacterStat.WeaponMesh, out int leftMesh) || leftMesh <= 0))
+                        throw new InvalidDataException($"NPC '{leaf.Hash}' at level {level} has invalid left attachment.");
+                    if (point.RightHand is not { } hand)
+                        continue;
+                    if (!items.TryGet(hand.LowId, out var low) || !items.TryGet(hand.HighId, out var high)
+                        || (hand.Meshless
+                            ? low.Stats.GetValueOrDefault(CharacterStat.ItemClass) != (int)AORebirth.Enums.ItemClass.Weapon
+                                || low.Stats.GetValueOrDefault(CharacterStat.WeaponMesh) > 0
+                                || low.Stats.GetValueOrDefault(CharacterStat.WeaponMeshRight) > 0
+                            : !low.Stats.TryGetValue(CharacterStat.WeaponMesh, out int mesh) || mesh <= 0)
+                        || hand.AttachmentQuality is int ql && (ql < low.Quality || ql > high.Quality))
+                        throw new InvalidDataException($"NPC '{leaf.Hash}' at level {level} has invalid visible hand items.");
+
+                    SelectBands(leaf.Bands, level, out var lower, out var upper, out double t);
+                    var equipment = (t <= 0.5 ? lower : upper).Equipment;
+                    if (hand.LowId == hand.HighId && hand.AttachmentQuality == null)
+                    {
+                        foreach (var pair in equipment)
+                            if (pair is { Count: >= 2 } && pair[1] == hand.HighId && pair[0] != hand.LowId
+                                && (pair.Count == 3 ? pair[2] : level) < high.Quality)
+                                throw new InvalidDataException($"NPC '{leaf.Hash}' at level {level} cannot publish the high endpoint.");
+                    }
+
+                    if (point.PublishedWeaponTags is not { } tags)
+                        continue;
+                    var sources = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var pair in equipment)
+                    {
+                        if (pair is { Count: > 0 } && items.TryGet(pair[0], out var item)
+                            && NpcCharacter.TryFindEquipMonsterWeaponHash(item, out string tag) && !sources.Add(tag))
+                            throw new InvalidDataException($"NPC '{leaf.Hash}' at level {level} has a duplicate weapon tag.");
+                    }
+                    // A separate attachment can occupy the hand without an unlisted attack.
+                    // A wielded hand still needs the original one unlisted swing.
+                    int unlisted = hand.AttachmentQuality.HasValue ? 0 : 1;
+                    if (sources.Count != tags.Count + unlisted || !sources.IsSupersetOf(tags))
+                        throw new InvalidDataException($"NPC '{leaf.Hash}' at level {level} has inconsistent weapon tags.");
+                }
         }
 
         internal void ValidateDistinctLootReferences(IItemTemplateCatalog items)
@@ -596,6 +693,7 @@ namespace ZoneEngine_New.Core.GameData
             if (leaf.ExactLevelStats.TryGetValue(level, out var measured))
                 foreach (var (stat, value) in measured)
                     stats[stat] = value;
+            leaf.ExactLevels.TryGetValue(level, out var point);
             stats[(int)CharacterStat.Level] = level;
             bool isFallback = string.Equals(leaf.Hash, MobTemplate.FallbackHash, StringComparison.Ordinal);
             MonsterCombatRules? rules = CombatRules?.Invoke(leaf.Hash);
@@ -622,15 +720,25 @@ namespace ZoneEngine_New.Core.GameData
                 UnresolvedPlaceholder = isFallback,
                 Equipment = equipment,
                 FixedShop = nearest.FixedShop,
-                Textures = CopyStats(nearest.Textures),
-                Meshes = (nearest.Meshes ?? []).Select(mesh => new Mesh
+                Textures = CopyStats(point?.Textures ?? nearest.Textures),
+                PreserveEmptyTextureSlots = point?.Textures != null,
+                FullUpdateUnknownFlag2 = point?.FullUpdateUnknownFlag2 == true,
+                AppearanceFlags = point?.AppearanceFlags,
+                PublishedCharacterFlags = point?.PublishedCharacterFlags,
+                UseOwnerExpansions = point?.UseOwnerExpansions == true,
+                RightHand = point?.RightHand,
+                RightHandLayer = point?.RightHandLayer,
+                LeftHand = point?.LeftHand,
+                LeftHandLayer = point?.LeftHandLayer,
+                PublishedWeaponTags = point?.PublishedWeaponTags?.ToImmutableArray() ?? [],
+                Meshes = (point?.Meshes ?? nearest.Meshes ?? []).Select(mesh => new Mesh
                 {
                     Position = mesh.Position,
                     Id = mesh.Id,
                     OverrideTextureId = mesh.OverrideTextureId,
                     Layer = mesh.Layer
                 }).ToList(),
-                TextureOverrides = new List<TextureOverride>(nearest.TextureOverrides),
+                TextureOverrides = new List<TextureOverride>(point?.TextureOverrides ?? nearest.TextureOverrides),
                 CorpseFullUpdateTemplate = CopyCorpseFullUpdateTemplate(nearest.CorpseFullUpdateTemplate),
                 KnuBotId = nearest.KnuBotId,
                 ItemTable = CopyLoot(nearest.LootTable)
@@ -781,6 +889,7 @@ namespace ZoneEngine_New.Core.GameData
                         QualityRadius = entry.QualityRadius,
                         WeightedPool = entry.WeightedPool,
                         RollTogether = entry.RollTogether,
+                        UseExactTemplateAtQuality = entry.UseExactTemplateAtQuality,
                         LevelMod = entry.LevelMod,
                         DistinctItems = entry.DistinctItems
                     });
@@ -832,6 +941,8 @@ namespace ZoneEngine_New.Core.GameData
             public NpcLevelBand[]? Templates { get; set; }
 
             public Dictionary<int, Dictionary<int, int>>? ExactLevelStats { get; set; }
+
+            public Dictionary<int, NpcLevelAppearance>? ExactLevels { get; set; }
 
             public NpcIdentity? IdentityOnly { get; set; }
 
@@ -900,6 +1011,24 @@ namespace ZoneEngine_New.Core.GameData
         public List<MobItemTableEntry> LootTable { get; set; } = new();
     }
 
+    // ExactLevels is presentation only. ExactLevelStats owns stats and the band owns loot.
+    internal sealed class NpcLevelAppearance
+    {
+        // Omitted collections inherit the nearest band. An explicit list replaces it at this level only.
+        public Dictionary<int, int>? Textures { get; set; }
+        public List<TextureOverride>? TextureOverrides { get; set; }
+        public bool FullUpdateUnknownFlag2 { get; set; }
+        public SimpleCharFullUpdateFlags? AppearanceFlags { get; set; }
+        public int? PublishedCharacterFlags { get; set; }
+        public bool UseOwnerExpansions { get; set; }
+        public List<Mesh>? Meshes { get; set; }
+        public NpcHandPublication? RightHand { get; set; }
+        public byte? RightHandLayer { get; set; }
+        public NpcHandPublication? LeftHand { get; set; }
+        public byte? LeftHandLayer { get; set; }
+        public List<string>? PublishedWeaponTags { get; set; }
+    }
+
     public sealed class NpcLeaf
     {
         public NpcLeaf(string hash, NpcLevelBand[] bands)
@@ -919,6 +1048,9 @@ namespace ZoneEngine_New.Core.GameData
 
         internal ImmutableDictionary<int, ImmutableDictionary<int, int>> ExactLevelStats { get; set; }
             = ImmutableDictionary<int, ImmutableDictionary<int, int>>.Empty;
+
+        internal ImmutableDictionary<int, NpcLevelAppearance> ExactLevels { get; set; }
+            = ImmutableDictionary<int, NpcLevelAppearance>.Empty;
 
         public int MinLevel => Bands[0].Level;
 

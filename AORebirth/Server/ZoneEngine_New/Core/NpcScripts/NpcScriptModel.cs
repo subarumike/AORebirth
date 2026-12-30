@@ -35,7 +35,7 @@ public enum ScriptOpCode : byte
 
     /// <summary>
     /// Blocking walk. D = kind: 0 program vector A; 1 param vector array A at index B; 2 param vector array A at the
-    /// runner's waypoint cursor (advancing it); 3 home. C = flags: 1 run (else walk), 2 direct (straight line, no navmesh).
+    /// runner's waypoint cursor (advancing it); 3 home. C = flags: 1 run (else walk), 2 direct (straight line, no navmesh), 4 continue the script while moving.
     /// </summary>
     MoveTo,
 
@@ -82,7 +82,10 @@ public enum ScriptOpCode : byte
     /// Re-posts the NPC: its home for leash and return becomes the point. A, B, D as <see cref="MoveTo"/>; D = 4 is
     /// the NPC's current position ("Here").
     /// </summary>
-    SetHome
+    SetHome,
+
+    /// <summary>A = line for the anonymous NPC shout channel in this instance.</summary>
+    InstanceShout
 }
 
 public enum GfxAnchor

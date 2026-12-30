@@ -205,7 +205,7 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
     {
         lock (_sync)
         {
-            if (_instances.TryGetValue(identity, out Instance? instance) && (instance.Policy.TeamOnly || instance.Policy.SoloOnly)
+            if (_instances.TryGetValue(identity, out Instance? instance) && ResetsWhenVacant(instance.Policy)
                 && !instance.Vacated && instance.AdmittedCharacters.Count != 0)
             {
                 instance.Vacated = true;
@@ -214,10 +214,13 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
         }
     }
 
+    private static bool ResetsWhenVacant(RaidInstancePolicy policy)
+        => policy.TeamOnly || policy.SoloOnly || policy.EntryLine > 0;
+
     internal bool ResetsWhenVacant(int identity)
     {
         lock (_sync)
-            return _instances.TryGetValue(identity, out Instance? instance) && (instance.Policy.TeamOnly || instance.Policy.SoloOnly);
+            return _instances.TryGetValue(identity, out Instance? instance) && ResetsWhenVacant(instance.Policy);
     }
 
     internal bool RequiresLoadedWorld(int identity)

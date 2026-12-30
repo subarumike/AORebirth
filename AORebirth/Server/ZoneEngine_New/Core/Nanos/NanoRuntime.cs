@@ -126,7 +126,7 @@ namespace ZoneEngine_New.Core.Nanos
             character.CancelNanoCast();
             if (cast != null)
                 CastResolved(character, cast, PlayerActionOutcome.Interrupted, detail: "caster died");
-            List<Buff> removed = character.RemoveBuffs(static buff => !buff.SurvivesDeath);
+            List<Buff> removed = character.RemoveBuffs(static buff => !buff.SurvivesDeath && buff.DeathEffect == null);
             for (int i = 0; i < removed.Count; i++)
                 AnnounceBuffRemoved(character, removed[i]);
         }
@@ -588,7 +588,8 @@ namespace ZoneEngine_New.Core.Nanos
         }
 
         internal static bool ApplyChild(Character source, Character target, NanoSpell spell, IItemBuilder items,
-            IInventoryRepository inventory, DateTime nowUtc, bool gmApply = false, bool areaSpread = false, bool weaponProc = false)
+            IInventoryRepository inventory, DateTime nowUtc, bool gmApply = false, bool areaSpread = false, bool weaponProc = false,
+            bool aggregateArea = false)
         {
             if (target.IsDead || !ReferenceEquals(source.Playfield, target.Playfield))
                 return false;
@@ -597,7 +598,8 @@ namespace ZoneEngine_New.Core.Nanos
                 && spell.SpellList.TryGetValue(EventType.OnUse, out List<ItemSpell>? effects) && effects.Count > 0)
                 target = source;
 
-            return LandImmediate(source, target, spell, inventory, items, nowUtc, gmApply, areaSpread);
+            return LandImmediate(source, target, spell, inventory, items, nowUtc, gmApply, areaSpread,
+                aggregateArea: aggregateArea);
         }
 
         /// <summary>
@@ -835,7 +837,8 @@ namespace ZoneEngine_New.Core.Nanos
             bool areaSpread = false,
             bool beneficialApplication = false,
             Action<IReadOnlyList<ActiveNanoRecord>>? persistAdmission = null,
-            bool paidServiceHeal = false)
+            bool paidServiceHeal = false,
+            bool aggregateArea = false)
         {
             if (!spell.CanBindUseRequirements(target, source))
                 return false;
@@ -909,6 +912,8 @@ namespace ZoneEngine_New.Core.Nanos
 
             void AnnounceLand()
             {
+                if (aggregateArea)
+                    return; // AreaFormula follows the admitted recipients' effects.
                 // Only publish after admission (stacking, NCU and persistence).
                 if (persistAdmission == null)
                 {
@@ -1746,6 +1751,18 @@ namespace ZoneEngine_New.Core.Nanos
                 effectUtc: effectUtc);
         }
 
+        internal static void ReleaseDeathEffect(NpcCharacter npc, bool combatDeath)
+        {
+            foreach (Buff buff in npc.RemoveBuffs(static buff => buff.DeathEffect != null))
+            {
+                var effect = buff.DeathEffect!;
+                buff.DeathEffect = null;
+                PublishBuffRemoval(npc, buff);
+                if (combatDeath && buff.Source == npc.Identity)
+                    effect(npc);
+            }
+        }
+
         static void ExecuteBuffEnd(Character owner, Buff buff)
         {
             Playfield? playfield = owner.Playfield;
@@ -1760,7 +1777,8 @@ namespace ZoneEngine_New.Core.Nanos
                 released = charmed;
             }
 
-            if (playfield != null)
+            // Stripping, retirement and ordinary expiry never claim a corpse-owned summon.
+            if (playfield != null && buff.TerminateSpells is not [{ DeathSummon: not null }])
             {
                 IInventoryRepository inventory = playfield.GetRequiredService<IInventoryRepository>();
                 IItemBuilder items = playfield.GetRequiredService<IItemBuilder>();
@@ -1782,7 +1800,7 @@ namespace ZoneEngine_New.Core.Nanos
             (owner as NpcCharacter)?.Scripts?.Raise(NpcScripts.NpcScriptTrigger.NanoEnded, buff.Id);
         }
 
-        static void AnnounceBuffRemoved(Character owner, Buff buff)
+        static void PublishBuffRemoval(Character owner, Buff buff)
         {
             var message = new BuffMessage
             {
@@ -1798,6 +1816,11 @@ namespace ZoneEngine_New.Core.Nanos
             SessionOf(owner)?.Send(message);
             // Owner already has the direct copy. Everyone else who can see them needs the clear.
             owner.Cell?.Announce(message, exclude: owner);
+        }
+
+        static void AnnounceBuffRemoved(Character owner, Buff buff)
+        {
+            PublishBuffRemoval(owner, buff);
 
             // End effects run after the clear: an OnTerminate that recasts the same nano (Minor Regeneration of
             // Health and Nano 291081) lands a fresh copy the client must not then see removed.

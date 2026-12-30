@@ -38,6 +38,133 @@ using DaoState = AORebirth.Interfaces.Persistence.Missions.MissionLifecycleState
 public sealed class AuthoredQuestTests
 {
     [TestMethod]
+    [DataRow("NVMW", "Return complete necklace", 102586, "KH1Z", 6, "THOH")]
+    [DataRow("CGOO", "Convince Tapiolainen", 102693, "CS8I", 1, "APIO")]
+    [DataRow("FVNT", "Convince Tapiolainen", 102693, "CS8I", 1, "APIO")]
+    public void UntimedTemplateKeepsItsOwnObjectiveAndJournalLink(
+        string hash, string title, int qas, string link, int version, string actor)
+    {
+        var catalog = new QuestCatalog(RuntimeData.Value, new StubLogger());
+        Assert.IsTrue(catalog.TryGet(hash, out var template));
+        var quest = new PlayerQuest
+        {
+            QuestId = hash, Source = QuestSource.Template, AssignedAtUtc = DateTime.UtcNow, Template = template
+        };
+        var entry = QuestJournal.Build(TestWorld.CreatePlayer(111), quest, false)!.Quests.Single();
+        Assert.AreEqual(title, entry.ShortInfo);
+        Assert.IsTrue(entry.LongInfo.StartsWith(title + "<BR><BR>", StringComparison.Ordinal));
+        Assert.AreEqual(qas, entry.Unknown24);
+        Assert.AreEqual(QuestJournal.FourCc(link), entry.Unknown11);
+        Assert.AreEqual(link == "CS8I" ? 0 : 220, entry.Unknown14);
+        Assert.AreEqual(link == "CS8I" ? 220 : 0, entry.Unknown17);
+        Assert.AreEqual((0, 0), (entry.Unknown20, entry.Unknown21));
+        var action = entry.QuestActions.Single();
+        Assert.AreEqual(version, action.Version);
+        Assert.AreEqual(hash == "NVMW" ? 0x48000000 : 0x18000000, action.UnknownId7.Instance ^ entry.UnknownArray1.Single());
+        Assert.AreEqual(QuestJournal.FourCc(actor), action.UnknownId2.Instance);
+        Assert.AreEqual(new string((char)0, 4), action.UnknownHash1);
+        if (hash == "NVMW")
+        {
+            Assert.AreEqual(QuestJournal.FourCc("NEON"), action.Action.Instance);
+            Assert.AreEqual(("ONVH", 500_000, 750_000), (entry.UnknownHash1, entry.CashReward, entry.ExperienceReward));
+        }
+    }
+
+    [TestMethod]
+    public void ActiveQasCannotBecomeAnActionPrerequisite()
+    {
+        var content = LoadCatalog().Content;
+        var data = RuntimeData.Value;
+        content.AddGameDataActions(File.ReadAllBytes(Path.Combine(data.RootPath, InteractionContent.OverlayFile)),
+            new ItemTemplateCatalog(data, new StubLogger()));
+        content.Actions.Values.First().RejectMissions = [new() { Quest = "QAS:104867", States = ["Active"] }];
+        var error = Assert.ThrowsExactly<InvalidDataException>(content.Validate);
+        StringAssert.Contains(error.Message, "Invalid restore-only QAS journal");
+    }
+
+    [TestMethod]
+    public void ActiveQasJournalsRestoreOnceWithoutOfferOrGrant()
+    {
+        var data = RuntimeData.Value;
+        var content = LoadCatalog().Content;
+        content.AddGameDataActions(File.ReadAllBytes(Path.Combine(data.RootPath, InteractionContent.OverlayFile)),
+            new ItemTemplateCatalog(data, new StubLogger()));
+        using var w = new World(content: content);
+        foreach (string key in new[] { "QAS:104867", "QAS:105269" })
+        {
+            var definition = w.Catalog.Definitions.Single(d => d.QuestId == key);
+            Assert.IsFalse(definition.IsResolved);
+            Assert.ThrowsExactly<InvalidOperationException>(() =>
+                w.Dao.Execute(111, tx => AuthoredMissionProgression.Offer(tx, definition, w.Now.Ticks)));
+            w.Dao.Missions.Add(new(222, key), new() { CharacterId = 222, QuestId = key, State = DaoState.Active });
+            w.Dao.Missions.Add(new(111, key), new() { CharacterId = 111, QuestId = key, State = DaoState.Completed });
+        }
+        w.Service.Restore(w.Player);
+        Assert.IsFalse(w.Session.Messages.OfType<QuestFullUpdateMessage>().Any());
+        foreach (var state in w.Dao.Missions.Values.Where(q => q.CharacterId == 111))
+            state.State = DaoState.Active;
+        w.Service.Restore(w.Player);
+        w.Service.Restore(w.Player);
+        var updates = w.Session.Messages.OfType<QuestFullUpdateMessage>().ToArray();
+        Assert.HasCount(2, updates);
+        foreach (var update in updates)
+        {
+            var entry = update.Quests.Single();
+            Assert.AreEqual(w.Player.Identity, entry.UnknownId2);
+            Assert.AreEqual((byte)0, update.Announcement);
+            Assert.AreEqual(QuestJournal.JournalInstance("QAS:" + entry.Unknown24), entry.QuestId.Instance);
+            Assert.AreEqual((0, 0), (entry.ExperienceReward, entry.CashReward));
+            Assert.AreEqual(entry.Unknown24 == 104867 ? 0x48000000 : 0x18000000,
+                entry.QuestActions.Single().UnknownId7.Instance ^ entry.UnknownArray1.Single());
+            var action = entry.QuestActions.Single();
+            var icon = entry.MissionItemData.Single();
+            Assert.AreEqual(1, icon.Ql);
+            Assert.AreEqual(icon.LowId, icon.HighId);
+            if (entry.Unknown24 == 104867)
+            {
+                Assert.AreEqual("You've found a special DOJA-...", entry.ShortInfo);
+                Assert.AreEqual(w.Player.Identity, entry.UnknownId1);
+                Assert.AreEqual(("6FBN", 285612), (entry.UnknownHash1, icon.LowId));
+                Assert.AreEqual((24, 104867, 4001), (action.Version, action.UnknownId2.Instance, action.PlayfieldId.Instance));
+            }
+            else
+            {
+                Assert.AreEqual(105269, entry.Unknown24);
+                Assert.AreEqual("The Purification Ritual - Me...", entry.ShortInfo);
+                Assert.AreEqual(("6X6L", 301647), (entry.UnknownHash1, icon.LowId));
+                Assert.AreEqual((1, QuestJournal.FourCc("EQ03"), 4605),
+                    (action.Version, action.UnknownId2.Instance, action.PlayfieldId.Instance));
+            }
+        }
+        Assert.HasCount(0, w.Dao.Rewards);
+        Assert.HasCount(0, w.Dao.Items);
+        Assert.IsTrue(w.Dao.Missions.Values.All(m => m.State == DaoState.Active));
+
+        // The count ends at offset 33. Only the complete list carries the announce byte.
+        var codec = new ZoneMessageCodec();
+        var single = updates.Select(m => codec.Serialize(m, 0, 111)).ToArray();
+        var batch = new QuestFullUpdateMessage
+        {
+            Identity = w.Player.Identity, Unknown = 1, Quests = updates.Select(x => x.Quests.Single()).ToArray(),
+            Announcement = 1
+        };
+        byte[] frame = codec.Serialize(batch, 0, 111);
+        CollectionAssert.AreEqual(single[0][33..^1].Concat(single[1][33..^1]).Append((byte)1).ToArray(), frame[33..]);
+        var restored = (QuestFullUpdateMessage)codec.Deserialize(frame)!.Body;
+        Assert.AreEqual((byte)1, restored.Announcement);
+        var one = restored.Quests[0];
+        var old = one.Unknown28;
+        var forward = new QuestFullUpdateMessage { Announcement = 1, Quests = [one] };
+        var reverse = new QuestFullUpdateMessage { Quests = [one], Announcement = 0 };
+        Assert.AreEqual((byte)1, forward.Announcement);
+        Assert.AreEqual((byte)0, reverse.Announcement);
+        Assert.AreEqual(old, one.Unknown28);
+        CollectionAssert.AreEqual(batch.Quests.Select(x => x.Unknown24).ToArray(),
+            restored.Quests.Select(x => x.Unknown24).ToArray());
+        CollectionAssert.AreEqual(frame, codec.Serialize(restored, 0, 111));
+    }
+
+    [TestMethod]
     public void DojaTurnInReplaysOnlyTheActiveJournalBeforeExchange()
     {
         using var w = new World(7010);

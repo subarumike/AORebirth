@@ -1,0 +1,13 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 6061,
+  "EquipmentDeathActions": [
+    {
+      "SourceHash": "GHCM",
+      "TerminationItemIds": [280866, 280866],
+      "ChancePercent": 100,
+      "PrivateInstanceExit": true,
+      "Provenance": "The original wearable's unconditional OnTerminate program places ODYK and then summons FPSA at an independent absolute position. Retail combat death, terminal and successor updates confirm the pair in this instance resource."
+    }
+  ]
+}

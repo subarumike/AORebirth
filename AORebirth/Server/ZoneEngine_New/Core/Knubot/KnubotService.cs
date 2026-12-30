@@ -491,7 +491,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
         {
             if (Remove(conversation))
             {
-                transport.Send(CloseMessage(conversation, DefaultCloseSeconds));
+                transport.Send(CloseForDeparture(conversation, DefaultCloseSeconds));
             }
             return true;
         }
@@ -603,7 +603,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
         if (line.CloseSeconds != null || (visible.Length == 0 && line.ShowGoodbye != true))
         {
-            QueueClose(conversation, line.CloseSeconds ?? DefaultCloseSeconds);
+            QueueClose(conversation, line.CloseSeconds ?? DefaultCloseSeconds, line.CloseText);
             return;
         }
 
@@ -677,11 +677,11 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
         return delay;
     }
 
-    void QueueClose(Conversation conversation, int seconds)
+    void QueueClose(Conversation conversation, int seconds, string? text = null)
     {
         conversation.Replies = [];
         conversation.Closing = true;
-        conversation.Packets.Enqueue(Outgoing.Packet(CloseMessage(conversation, seconds), 0));
+        conversation.Packets.Enqueue(Outgoing.Packet(CloseMessage(conversation, seconds, text), 0));
     }
 
     /// <summary>
@@ -735,12 +735,26 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
     // An inbound interaction can replace an out-of-range chat before Tick observes it.
     // Close the old window on its original connection before publishing the replacement.
+    // A client close and the next world tick can race after movement. Both paths consume
+    // the conversation once. A transfer, timeout or vanished speaker is not a distance event.
+    static KnuBotCloseChatWindowMessage CloseForDeparture(Conversation conversation, int seconds)
+    {
+        if (conversation.Script.OutOfRange is { CloseSeconds: int delay } line
+            && ReferenceEquals(conversation.Player.Playfield, conversation.Playfield)
+            && ReferenceEquals(conversation.Npc.Playfield, conversation.Playfield) && !conversation.Npc.IsDead
+            && conversation.Playfield.GetRequiredService<DynelRegistry>().TryGet(conversation.Npc.Identity, out var speaker)
+            && ReferenceEquals(speaker, conversation.Npc) && !InReach(conversation.Player, conversation.Npc))
+            return CloseMessage(conversation, delay, line.CloseText);
+
+        return CloseMessage(conversation, seconds);
+    }
+
     void CloseStale(Conversation conversation)
     {
         if (Remove(conversation) && Current(conversation.Transport, out Player player, out _)
             && ReferenceEquals(player, conversation.Player))
         {
-            conversation.Transport.Send(CloseMessage(conversation, 0));
+            conversation.Transport.Send(CloseForDeparture(conversation, 0));
         }
     }
 
@@ -780,9 +794,9 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
         Identity = conversation.Player.Identity, Target = conversation.Npc.Identity, Unknown1 = 2, Unknown2 = kind, Text = text
     };
 
-    static KnuBotCloseChatWindowMessage CloseMessage(Conversation conversation, int seconds) => new()
+    static KnuBotCloseChatWindowMessage CloseMessage(Conversation conversation, int seconds, string? text = null) => new()
     {
-        Identity = conversation.Player.Identity, Target = conversation.Npc.Identity, Unknown = 0, Unknown1 = 2, Seconds = seconds, Unknown3 = 0
+        Identity = conversation.Player.Identity, Target = conversation.Npc.Identity, Unknown = 0, Unknown1 = 2, Seconds = seconds, Text = text ?? string.Empty
     };
 
     bool TryConversation(IZoneSession transport, Identity target, out Conversation conversation)

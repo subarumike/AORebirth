@@ -21,6 +21,8 @@ namespace ZoneEngine_New.Core.Pets
 
         public const string Summoned = "Summoned";
 
+        public const string OwnerDied = "OwnerDied";
+
         public const string AttackRefused = "AttackRefused";
 
         public const string HealRefused = "HealRefused";
@@ -48,6 +50,9 @@ namespace ZoneEngine_New.Core.Pets
             => _lines.TryGetValue(key, out string[]? lines) && lines.Length > 0
                 ? lines[Random.Shared.Next(lines.Length)]
                 : null;
+
+        // The summon hash survives a rename. A cosmetic pet name cannot select another pet's voice.
+        internal string? Pick(string hash, string key) => Pick(hash + "." + key) ?? Pick(key);
 
         static PetReplyCatalog Load(string root)
         {

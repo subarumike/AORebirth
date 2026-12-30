@@ -597,6 +597,7 @@ message PlayerCard {
   int32 ai_level = 15;
   // Side stat (33): 0 neutral, 1 clan, 2 omni. Team side is derived from it.
   int32 side = 16;
+  int32 city_playfield_id = 17;
 }
 
 message TeamMember {

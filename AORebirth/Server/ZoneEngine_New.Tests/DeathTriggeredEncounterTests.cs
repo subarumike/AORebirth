@@ -34,12 +34,136 @@ using ZoneEngine_New.Core.WorldSimulation;
 
 [TestClass]
 [DoNotParallelize]
-public sealed class DeathTriggeredEncounterTests
+public sealed partial class DeathTriggeredEncounterTests
 {
     static GameDataStore Data => RequirementMaskTests.Data;
     static ItemTemplateCatalog Templates => RequirementMaskTests.Catalog;
 
     public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    [DataRow(6017, "TCKA", 280556, "SXON", 100, 12, 110, 101, 12, 111, 358, 311, 411)]
+    [DataRow(6061, "GHCM", 280557, "FPSA", 190, 17, 210, 191, 17, 211, 518, 311, 315)]
+    public void PrivateExitAndDelayedSpiritUseIndependentNativePositions(int resource, string boss, int item,
+        string child, int x, int y, int z, int sx, int sy, int sz, int tx, int ty, int tz)
+    {
+        using var encounter = new Encounter(resource, RaidPlayfieldIds.Create(resource, 1));
+        using var other = new Encounter(resource, RaidPlayfieldIds.Create(resource, 2));
+        NpcCharacter source = encounter.Spawn(boss);
+        encounter.PlaceObservers(source);
+        Assert.HasCount(0, encounter.Exits);
+        Assert.HasCount(0, encounter.Children(child));
+        encounter.Kill(source);
+        source.OnDeath(encounter.World.First);
+
+        WorldItem device = encounter.Exits.Single();
+        Assert.AreEqual(item, device.LowId);
+        Assert.AreEqual(item, device.HighId);
+        Assert.AreEqual(1, device.Quality);
+        Assert.AreEqual(Identity.None, device.Owner);
+        AssertPosition(device, x, y, z);
+        Assert.IsFalse(device.CanBePickedUpBy(encounter.World.First));
+        Assert.IsTrue(encounter.World.Locality.IsVisibleTo(device, encounter.World.First));
+        SimpleItemFullUpdateMessage update = (SimpleItemFullUpdateMessage)device.BuildSpawnMessage();
+        Assert.AreEqual(0, update.Identitytype);
+        Assert.AreEqual(0, update.Instance);
+        CollectionAssert.AreEqual(new[] { CharacterStat.StaticInstance, CharacterStat.ACGItemLevel,
+            CharacterStat.ACGItemTemplateID, CharacterStat.ACGItemTemplateID2, CharacterStat.MultipleCount,
+            CharacterStat.TimeExist, CharacterStat.AnimPlay, CharacterStat.AnimPos }, update.Stats.Select(s => s.Value1).ToArray());
+        CollectionAssert.AreEqual(new uint[] { (uint)item, 1, (uint)item, (uint)item, 1, 2147483600, 2, 0 },
+            update.Stats.Select(s => s.Value2).ToArray());
+        ItemSpell use = device.Template.SpellList[AORebirth.Enums.EventType.OnUse].Single();
+        Assert.IsTrue(use.Is(AORebirth.Enums.FunctionType.Teleport));
+        int[] expected = [tx, ty, tz, 6013];
+        Assert.AreEqual(expected.Length, use.ArgumentCount);
+        for (int i = 0; i < expected.Length; i++)
+        {
+            Assert.IsTrue(use.TryReadInt(i, out int operand));
+            Assert.AreEqual(expected[i], operand);
+        }
+
+        Assert.AreEqual(1, encounter.PendingEquipmentDeathSpawns);
+        encounter.Advance(TimeSpan.FromSeconds(8) - TimeSpan.FromTicks(1), deathOnly: true);
+        Assert.HasCount(0, encounter.Children(child));
+        encounter.Advance(TimeSpan.FromTicks(1), deathOnly: true);
+        NpcCharacter spirit = encounter.Children(child).Single();
+        Assert.AreEqual(SpawnSource.DeathEvent, spirit.SpawnSource);
+        Assert.AreEqual("Watchful Spirit", spirit.Name);
+        Assert.AreEqual(300, spirit.Stats.GetOrZero(CharacterStat.Level));
+        Assert.AreEqual(217022, spirit.Stats.GetOrZero(CharacterStat.MonsterData));
+        // The isolated trigger world has no simulated floor. Check the raw authored placement here.
+        AssertPosition(spirit, sx, sy, sz);
+        var info = (CharacterInfoPacket)spirit.BuildInfoPacket().Info;
+        Assert.AreEqual(373334, info.Health);
+        Assert.AreEqual(373334, info.MaxHealth);
+        Assert.IsTrue(encounter.World.Locality.IsVisibleTo(spirit, encounter.World.Second));
+        Assert.HasCount(0, other.Exits);
+        Assert.AreEqual(0, other.PendingEquipmentDeathSpawns);
+        Assert.HasCount(0, other.Children(child));
+
+        encounter.Kill(encounter.Spawn(boss));
+        encounter.Advance(TimeSpan.FromSeconds(8), deathOnly: true);
+        Assert.AreSame(device, encounter.Exits.Single());
+        Assert.AreSame(spirit, encounter.Children(child).Single());
+        other.Kill(other.Spawn(boss));
+        Assert.AreNotSame(device, other.Exits.Single());
+        Assert.AreEqual(1, other.PendingEquipmentDeathSpawns);
+        other.Shutdown();
+        Assert.AreEqual(0, other.PendingEquipmentDeathSpawns);
+        other.Advance(TimeSpan.FromSeconds(8), deathOnly: true);
+        Assert.HasCount(0, other.Children(child));
+    }
+
+    [TestMethod]
+    [DataRow(6017, "TCKA", "SXON")]
+    [DataRow(6061, "GHCM", "FPSA")]
+    public void PrivateExitRequiresPlacedCombatDeathInMatchingResource(int resource, string boss, string child)
+    {
+        using var shared = new Encounter(resource);
+        using var wrong = new Encounter(resource, RaidPlayfieldIds.Create(4337, 0));
+        using var instance = new Encounter(resource, RaidPlayfieldIds.Create(resource, 0));
+        shared.Kill(shared.Spawn(boss));
+        wrong.Kill(wrong.Spawn(boss));
+        instance.Kill(instance.Spawn(boss, SpawnSource.Command));
+        NpcCharacter removed = instance.Spawn(boss);
+        instance.World.OnTick(removed.DespawnAsDeath);
+        foreach (Encounter test in new[] { shared, wrong, instance })
+        {
+            Assert.HasCount(0, test.Exits);
+            Assert.AreEqual(0, test.PendingEquipmentDeathSpawns);
+            test.Advance(TimeSpan.FromSeconds(8), deathOnly: true);
+            Assert.HasCount(0, test.Children(child));
+        }
+    }
+
+    [TestMethod]
+    [DataRow("missing-position")]
+    [DataRow("missing-item")]
+    [DataRow("extra-action")]
+    [DataRow("missing-action")]
+    [DataRow("unknown-lifetime")]
+    public void UnsupportedPrivateExitNeverRunsAPartialProgram(string fault)
+    {
+        using var encounter = new Encounter(6017, RaidPlayfieldIds.Create(6017, 2));
+        NpcCharacter source = encounter.Spawn("TCKA");
+        var wearable = source.Equipment.Content.Values.Single(i => i.LowId == 280518);
+        var rows = wearable.SpellList[AORebirth.Enums.EventType.OnTerminate];
+        Assert.AreNotSame(Templates.Require(280518).SpellList[AORebirth.Enums.EventType.OnTerminate], rows);
+        switch (fault)
+        {
+            case "missing-position": rows[1].AbsoluteSpawnPosition = null; break;
+            case "missing-item": rows[0].Arguments[0] = "MISSING"; break;
+            case "extra-action": rows.Add(rows[1].Copy()); break;
+            case "missing-action": rows.RemoveAt(1); break;
+            case "unknown-lifetime": rows[1].Arguments[2] = 90; break;
+            default: Assert.Fail(); break;
+        }
+        encounter.Kill(source);
+        Assert.HasCount(0, encounter.Exits);
+        Assert.AreEqual(0, encounter.PendingEquipmentDeathSpawns);
+        encounter.Advance(TimeSpan.FromSeconds(8), deathOnly: true);
+        Assert.HasCount(0, encounter.Children("SXON"));
+    }
 
     [TestMethod]
     [DataRow("KGBP", "VNSI", "Vengeful Spirit", 260524, 267904, 112)]
@@ -487,13 +611,26 @@ public sealed class DeathTriggeredEncounterTests
         public SpawnService Spawns { get; }
 
         public Encounter(int resource, int? runtimeId = null, Random? random = null, bool withOutdoorCells = false,
-            IZoneLogger? logger = null)
+            IZoneLogger? logger = null, ZoneEngine_New.Core.Teams.TeamService? teams = null)
         {
             _resource = resource;
             logger ??= new StubLogger();
             var items = new ItemBuilder(Templates, new StubInstanceIdAllocator(), logger);
             var manager = Unused<PlayfieldManager>();
-            World = new TriggerTestWorld(items: items, data: Data, templates: Templates, playfieldId: resource,
+            if (runtimeId is int id && RaidPlayfieldIds.TryGetResource(id, out int model) && model == resource
+                && Data.GetPlayfieldMetaData(resource)?.RaidInstance is { EntryLine: > 0 } policy)
+            {
+                var registry = new RaidPlayfieldRegistry(() => _clock.GetUtcNow().UtcDateTime);
+                for (int slot = 0; slot <= id - RaidPlayfieldIds.Create(resource, 0); slot++)
+                {
+                    var roster = new ZoneEngine_New.Core.Teams.TeamSnapshot(slot + 1, 1, [1, 2], !policy.TeamOnly);
+                    Assert.IsTrue(registry.TryEnter(6013, 6013, resource, policy, 1, roster, out int created));
+                    registry.RecordArrival(created, 1);
+                }
+                typeof(PlayfieldManager).GetField("_raidPlayfields", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(manager, registry);
+            }
+            World = new TriggerTestWorld(items: items, teams: teams, data: Data, templates: Templates, playfieldId: resource,
                 runtimeInstanceId: runtimeId, localityMetadata: withOutdoorCells ? Data.GetPlayfieldMetaData(resource) : null,
                 configure: services => services
                     .AddSingleton(provider => new PetService(provider.GetRequiredService<Playfield>(), Data, logger))
@@ -537,6 +674,9 @@ public sealed class DeathTriggeredEncounterTests
             return Spawns.SpawnMob(template, new(point.Position[0], point.Position[1], point.Position[2]),
                 level: point.MinLevel, spawnSource: source, spawnHash: hash, attachDefaultBrain: false);
         }
+
+        public WorldItem[] Exits => World.Registry.Dynels().OfType<WorldItem>()
+            .Where(item => item.SpawnSource == SpawnSource.DeathEvent).ToArray();
 
         public NpcCharacter[] Children(string hash) => World.Registry.Dynels().OfType<NpcCharacter>()
             .Where(n => n.MobTemplate?.Hash == hash).ToArray();

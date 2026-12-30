@@ -124,7 +124,7 @@ namespace ZoneEngine_New.Core.Helpers
             // NPC monster weapons: AttackInfo Unknown6 must equal SAW SpecialAttack.Unknown3,
             // unless a visual weapon overrides the swing.
             if (armed != null && armed.SawTag != 0 && armed.VisualHand == null)
-                return armed.SawTag;
+                return !attackerIsPlayer && armed.WireSlot < 0 ? 0 : armed.SawTag;
 
             // The combined-MA fist that swings beside combined-MA weapons: slot 0, Unknown6 100. The weapons' own hits
             // keep slot 6/8 and 0 (capture 2026-10-05T13:34:38Z..13:34:45Z).

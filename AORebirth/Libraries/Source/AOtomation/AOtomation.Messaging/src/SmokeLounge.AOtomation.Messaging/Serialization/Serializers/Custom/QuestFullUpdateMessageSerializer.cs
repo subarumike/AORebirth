@@ -35,6 +35,10 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
                 message.Quests[i] = ReadQuest(streamReader);
             }
 
+            // QuestFullUpdateIIR_t +0x28 follows the entire list, including in a zone restore.
+            message.Announcement = streamReader.ReadByte();
+            if (message.Quests.Length == 1)
+                message.Quests[0].Unknown28 = message.Announcement;
             return message;
         }
 
@@ -73,6 +77,7 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
             {
                 WriteQuest(streamWriter, quests[i]);
             }
+            streamWriter.WriteByte(message.Announcement);
         }
 
         public Expression SerializerExpression(
@@ -139,8 +144,7 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
                        Unknown26 = reader.ReadInt32(),
                        QuestIdentities = ReadInt32Array(reader, ReadQuestIdentity),
                        Unknown27 = reader.ReadInt32(),
-                       FactionInfos = ReadX3F1Array(reader, r => r.ReadIdentity()),
-                       Unknown28 = reader.ReadByte()
+                       FactionInfos = ReadX3F1Array(reader, r => r.ReadIdentity())
                    };
         }
 
@@ -194,7 +198,6 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
             WriteInt32Array(writer, quest.QuestIdentities, WriteQuestIdentity);
             writer.WriteInt32(quest.Unknown27);
             WriteX3F1Array(writer, quest.FactionInfos, (w, identity) => w.WriteIdentity(identity));
-            writer.WriteByte(quest.Unknown28);
         }
 
         private static MissionItemReward ReadMissionItemReward(StreamReader reader)
@@ -365,7 +368,10 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
 
         private static int ReadX3F1Count(StreamReader reader)
         {
-            return Math.Max((reader.ReadInt32() / 0x03F1) - 1, 0);
+            int scaled = reader.ReadInt32();
+            if (scaled < 0x03F1 || scaled % 0x03F1 != 0)
+                throw new System.IO.InvalidDataException("Invalid scaled quest array count.");
+            return reader.CheckElementCount(scaled / 0x03F1 - 1);
         }
 
         private static void WriteX3F1Count(StreamWriter writer, int count)
@@ -402,7 +408,7 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
 
         private static T[] ReadInt32Array<T>(StreamReader reader, Func<StreamReader, T> readItem)
         {
-            int count = reader.ReadInt32();
+            int count = reader.CheckElementCount(reader.ReadInt32());
             var result = new T[count];
             for (int i = 0; i < count; i++)
             {

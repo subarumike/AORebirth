@@ -31,14 +31,17 @@ internal static class AuthoredQuestJournal
         {
             QuestId = questId, Template = display, Source = QuestSource.Template, State = QuestState.Active,
             RequiredCount = 1, AssignedAtUtc = now,
-            ExpiresAtUtc = now.AddSeconds(Math.Min(remainingSeconds ?? definition.DurationSeconds, definition.DurationSeconds))
+            ExpiresAtUtc = definition.DurationSeconds == 0 ? null
+                : now.AddSeconds(Math.Min(remainingSeconds ?? definition.DurationSeconds, definition.DurationSeconds))
         };
-        return QuestJournal.Build(player, projection, announce: true, authoredInstance: instance) is { } message
+        return QuestJournal.Build(player, projection, announce: definition.Preview == null,
+            authoredInstance: instance, preview: definition.Preview) is { } message
             && QuestJournalPublication.Send(player, instance, () => session.Send(message));
     }
 
-    static int Instance(string questId) =>
-        int.Parse(questId[(questId.LastIndexOf(':') + 1)..], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+    static int Instance(string questId) => questId.StartsWith("QAS:", StringComparison.Ordinal)
+        ? QuestJournal.JournalInstance(questId)
+        : int.Parse(questId[(questId.LastIndexOf(':') + 1)..], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
     static void PublishPacket(Player player, IZoneSession session, JournalDefinition definition, DateTime now, int? remainingSeconds)
     {

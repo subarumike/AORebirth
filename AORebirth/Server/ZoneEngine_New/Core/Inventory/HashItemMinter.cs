@@ -325,7 +325,8 @@ namespace ZoneEngine_New.Core.Inventory
             int maxQuality,
             int rolledQuality,
             List<(int LowId, int HighId, int Quality)> into,
-            Random? corpseRandom)
+            Random? corpseRandom,
+            bool useExactTemplateAtQuality = false)
         {
             ArgumentNullException.ThrowIfNull(into);
             if (string.IsNullOrEmpty(hash))
@@ -371,8 +372,20 @@ namespace ZoneEngine_New.Core.Inventory
                     }
                 }
 
-                if (TryRollIdsFor(family, requestedQuality, out int lowId, out int highId, out int quality))
-                    into.Add((lowId, highId, quality));
+                if (!TryRollIdsFor(family, requestedQuality, out int lowId, out int highId, out int quality))
+                    continue;
+
+                if (corpseRandom != null && useExactTemplateAtQuality && lowId != highId)
+                {
+                    int low = CatalogQuality(lowId);
+                    int high = CatalogQuality(highId);
+                    // Equal-QL siblings cannot be disambiguated by quality.
+                    if (low < high && quality == high)
+                        lowId = highId;
+                    else if (low < high && quality == low)
+                        highId = lowId;
+                }
+                into.Add((lowId, highId, quality));
             }
         }
 

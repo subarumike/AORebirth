@@ -372,6 +372,7 @@ namespace ZoneEngine_New.Core.Playfield
                         ? resource : requestedPlayfield) switch
                     {
                         { SoloOnly: true } => "You need an eligible mission to enter this instance.",
+                        { TeamOnly: true, EntryLine: > 0 } => "You need a team to enter this instance.",
                         { TeamOnly: true } => "A team and an eligible mission are required to enter this instance.",
                         _ => "Your raid cannot enter that instance."
                     }
@@ -577,6 +578,9 @@ namespace ZoneEngine_New.Core.Playfield
 
             // A proxy instance is built from the interior its source door leads to, under its own identity.
             int resourceId = isRaid ? raidResource : playfieldId;
+            var city = CityHouseSnapshot.Find(playfieldId, _gameData);
+            if (city != null)
+                resourceId = city.Resource;
             int sourceDoor = 0;
             if (ProxyPlayfieldIds.IsProxy(playfieldId))
             {
@@ -636,6 +640,8 @@ namespace ZoneEngine_New.Core.Playfield
             ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("pf.build", playfieldId);
             try
             {
+                if (created.City?.OwnerOrganization != city?.OwnerOrganization)
+                    throw new InvalidOperationException("The configured city owner changed during admission.");
                 created.GetRequiredService<HashSpawnSystem>().LoadEncounterLifecyclesAsync().GetAwaiter().GetResult();
                 created.Build();
             }
@@ -742,7 +748,7 @@ namespace ZoneEngine_New.Core.Playfield
                 && _raidPlayfields.TryEnter(source.Identity.Instance, source.ResourceId, destination,
                     policy, player.Identity.Instance, Teams.GetTeam(player), out target,
                     canCreate: policy.SoloOnly ? CanEnterSoloInstance(player, destination)
-                        : !policy.TeamOnly || HasInstanceEntryQuest(policy, player));
+                        : !policy.TeamOnly || policy.EntryLine > 0 || HasInstanceEntryQuest(policy, player));
         }
 
         private bool CanEnterSoloInstance(Player player, int resource)
@@ -760,6 +766,9 @@ namespace ZoneEngine_New.Core.Playfield
                         player.Identity.Instance, Teams.GetTeam(player))
                     && RaidPolicy(resource) is { } policy && (!policy.SoloOnly || CanEnterSoloInstance(player, resource));
 
+        internal bool HasLiveInstance(int instanceId)
+            => _raidPlayfields.TryGet(instanceId, out var instance) && instance?.Vacated == false;
+
         internal void ReleaseVacantTeamPlayfield(int instanceId) => _raidPlayfields?.ReleaseVacantTeam(instanceId);
 
         internal void RecordRaidArrival(int instanceId, Player player)
@@ -773,6 +782,30 @@ namespace ZoneEngine_New.Core.Playfield
                 || (_raidPlayfields.CanReenterSavedInstance(playfield.Identity.Instance, player.Identity.Instance,
                     Teams.GetTeam(player))
                     && RaidPolicy(resource) is { } policy && (!policy.SoloOnly || CanEnterSoloInstance(player, resource)));
+
+        internal void CheckPrivateTeam(Playfield source, Player player, RaidInstancePolicy policy)
+        {
+            if (player.IsDead || player.IsPersistenceQuarantined
+                || player.Session is not ZoneSession { IsTransferring: false, IsClosed: false } session
+                || !ReferenceEquals(session.Player, player)
+                || !_raidPlayfields.TryGet(source.Identity.Instance, out var instance)
+                || instance == null || instance.Vacated || StillMember())
+                return;
+
+            // Recheck after loading the gateway and again at both ends of the handoff.
+            bool StillMember() => Teams.GetMissionTeam(player)?.TeamId == instance.RaidId;
+            var target = ReturnPosition(policy);
+            WithPlayfield(policy.ReturnPlayfield, player, destination =>
+            {
+                if (!ReferenceEquals(player.Playfield, source) || !ReferenceEquals(player.Session, session)
+                    || !ReferenceEquals(session.Player, player) || session.IsClosed || session.IsTransferring
+                    || player.IsDead || player.IsPersistenceQuarantined || StillMember())
+                    return;
+                if (session.TransferToPlayfield(destination, destination.SnapInstanceReturn(target), player.Rotation,
+                        () => !player.IsDead && !player.IsPersistenceQuarantined && !StillMember(), arrival: PortalArrival.TeamReturn(target)))
+                    Helpers.ClientFeedback.Send(player, Helpers.ClientFeedback.TeamPrivatePlayfield);
+            });
+        }
 
         internal bool ReturnFromSoloInstance(Player player)
         {

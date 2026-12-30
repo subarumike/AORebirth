@@ -22715,6 +22715,12 @@
     "Flags": "NoXp, NoCash",
     "Hash": "CGOO",
     "MissionBit": null,
+    "Title": "Convince Tapiolainen",
+    "Description": "Convince Tapiolainen<BR><BR>Ruminating Strife told you about the Hiisi war chief Tapiolainen and asked you to find him and parley with him. You have your doubts about the mechanics of Hiisi peace negotiation but you couldn't get yourself to tell the yutto that. <BR><BR>This Tapiolainen creature is probably somewhere inside the Hollows as all the other Hiisi.",
+    "UntimedJournal": {
+      "LinkHash": "CS8I",
+      "MarkerInField17": true
+    },
     "Name": "Kill Tapiolainen",
     "NextStep": "WU12",
     "Objective": {
@@ -29748,6 +29754,12 @@
     "Flags": "NoXp, NoCash",
     "Hash": "FVNT",
     "MissionBit": null,
+    "Title": "Convince Tapiolainen",
+    "Description": "Convince Tapiolainen<BR><BR>Ruminating Strife told you about the Hiisi war chief Tapiolainen and asked you to find him and parley with him. You have your doubts about the mechanics of Hiisi peace negotiation but you couldn't get yourself to tell the yutto that. <BR><BR>This Tapiolainen creature is probably somewhere inside the Hollows as all the other Hiisi.",
+    "UntimedJournal": {
+      "LinkHash": "CS8I",
+      "MarkerInField17": true
+    },
     "Name": "Kill Tapiolainen",
     "NextStep": "WU12",
     "Objective": {
@@ -46920,6 +46932,11 @@
     "Flags": "None",
     "Hash": "NVMW",
     "MissionBit": null,
+    "Title": "Return complete necklace",
+    "Description": "Return complete necklace<BR><BR>The One Who Sees Dead People mentioned a necklace with five beads. Once you have something that fits the description, you should see him again.<BR><BR><font color=\"#FFFFFF\">Give Necklace of Phobia to The One Who Sees Dead People</font>",
+    "UntimedJournal": {
+      "LinkHash": "KH1Z"
+    },
     "Name": "Deliver complete necklace",
     "NextStep": null,
     "Objective": {

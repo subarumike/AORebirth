@@ -115,6 +115,7 @@ namespace ZoneEngine_New
                 IItemTemplateCatalog itemTemplates = rootServices.GetRequiredService<IItemTemplateCatalog>();
                 if (gameData is GameDataStore store)
                 {
+                    store.LoadedNpcTemplates.ValidateHandReferences(itemTemplates);
                     store.LoadedNpcTemplates.ValidateDistinctLootReferences(itemTemplates);
                     store.LoadedNpcTemplates.ValidateWeightedLootReferences(store.LoadedHashItems, itemTemplates);
                 }

@@ -129,6 +129,9 @@ namespace ZoneEngine_New.Core.Quests
             var recordsIgnored = new List<string>();
             foreach (QuestTemplate template in loaded ?? [])
             {
+                if (template.UntimedJournal is { } journal && (!QuestTemplate.IsCode(journal.LinkHash)
+                    || template.QasInstance <= 0 || template.ExpiresAfterHours > 0 || template.ExpiresAfterSeconds > 0))
+                    throw new InvalidDataException("Invalid untimed quest journal: " + template.Hash);
                 if (template.Reward is { } reward && (!Enum.IsDefined(reward.ProgressionUnit)
                     || reward.Xp < 0 || (reward.ProgressionUnit == ProgressionRewardUnit.ShadowKnowledge
                         && reward.ShadowKnowledgeEligible != true)))

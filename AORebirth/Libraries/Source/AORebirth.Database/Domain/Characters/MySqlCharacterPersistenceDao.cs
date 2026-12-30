@@ -225,7 +225,7 @@ namespace AORebirth.Database.Domain.Characters
         {
             if (organizationId <= 0) return null;
             var rows = Query("SELECT o.Id,o.Creation,o.Name,o.LeaderId,COALESCE(c.Name,''),o.GovernmentForm,"
-                + "o.Description,o.Objective,o.History,o.Tax,o.Bank "
+                + "o.Description,o.Objective,o.History,o.Tax,o.Bank,o.CityID "
                 + "FROM organizations o LEFT JOIN characters c ON c.Id=o.LeaderId WHERE o.Id=@Id LIMIT 1",
                 r => new PersistedOrganizationData
                 {
@@ -235,7 +235,8 @@ namespace AORebirth.Database.Domain.Characters
                     Description = r.IsDBNull(6) ? string.Empty : r.GetString(6),
                     Objective = r.IsDBNull(7) ? string.Empty : r.GetString(7),
                     History = r.IsDBNull(8) ? string.Empty : r.GetString(8),
-                    Tax = r.IsDBNull(9) ? 0 : r.GetInt64(9), Bank = r.IsDBNull(10) ? 0 : r.GetInt64(10)
+                    Tax = r.IsDBNull(9) ? 0 : r.GetInt64(9), Bank = r.IsDBNull(10) ? 0 : r.GetInt64(10),
+                    CityId = r.IsDBNull(11) ? 0 : r.GetInt32(11)
                 }, "@Id", organizationId);
             return rows.Count == 0 ? null : rows[0];
         }

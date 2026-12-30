@@ -267,6 +267,12 @@ internal sealed class GameDataContentProvider
         return overridden ?? ReadCanonicalFile(_root, relativePath);
     }
 
+    // Admission snapshots belong to one runtime instance. Unlike Spawns.json,
+    // neither city occupancy nor additional door access may fall back to base data.
+    internal byte[]? ReadCityHouses(int instance)
+        => _overrideRoot is null ? null : ReadCanonicalFile(_overrideRoot,
+            FormattableString.Invariant($"Playfields/{instance}/CityHouses.json"));
+
     internal static byte[]? ReadCanonicalFile(string root, string relativePath)
     {
         if (!IsRelative(relativePath))

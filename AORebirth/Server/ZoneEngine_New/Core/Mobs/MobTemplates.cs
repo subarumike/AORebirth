@@ -6,6 +6,7 @@ namespace ZoneEngine_New.Core.Mobs
     using System.Text.Json.Serialization;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
+    using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
     public readonly record struct DistinctLootItem(int TemplateId, int Weight);
 
@@ -33,11 +34,26 @@ namespace ZoneEngine_New.Core.Mobs
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool RollTogether { get; set; }
 
+        // Keep interpolated pairs between template QLs. At a real endpoint the corpse
+        // carries the single matching template in both ID fields.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool UseExactTemplateAtQuality { get; set; }
+
         public int LevelMod { get; set; }
 
         /// <summary>Fixed item templates drawn without replacement. Repeats is the guaranteed quantity.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public ImmutableArray<DistinctLootItem> DistinctItems { get; set; }
+    }
+
+    /// <summary>
+    /// Presentation of one hand at one NPC level. Delays are the values advertised
+    /// to observers, independent of combat scheduling. An attachment has no gameplay slot.
+    /// </summary>
+    internal sealed record NpcHandPublication(
+        int LowId, int HighId, int AttackDelay, int RechargeDelay, int? AttachmentQuality = null, bool Meshless = false)
+    {
+        public bool Matches(int low, int high) => HighId == high && (LowId == low || LowId == high);
     }
 
     /// <summary>
@@ -96,6 +112,20 @@ namespace ZoneEngine_New.Core.Mobs
 
         /// <summary>SCFU texture overrides keyed by place. Empty omits the texture block.</summary>
         public Dictionary<int, int> Textures { get; set; } = new();
+
+        // Explicitly authored empty slots are distinct on the wire from an absent texture list.
+        internal bool PreserveEmptyTextureSlots { get; set; }
+        // Version 58 NPC full-update field only. No combat or movement semantics are implied.
+        internal bool FullUpdateUnknownFlag2 { get; set; }
+
+        internal SimpleCharFullUpdateFlags? AppearanceFlags { get; set; }
+        internal int? PublishedCharacterFlags { get; set; }
+        internal bool UseOwnerExpansions { get; set; }
+        internal NpcHandPublication? RightHand { get; set; }
+        internal byte? RightHandLayer { get; set; }
+        internal NpcHandPublication? LeftHand { get; set; }
+        internal byte? LeftHandLayer { get; set; }
+        internal ImmutableArray<string> PublishedWeaponTags { get; set; } = [];
 
         public List<Mesh> Meshes { get; set; } = new();
 

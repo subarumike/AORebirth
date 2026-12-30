@@ -228,7 +228,7 @@ namespace AOSharpCaptureAnalyzer
             }
         }
 
-        private static IEnumerable<RawPacketRow> ReadRawPacketRows(string path)
+        internal static IEnumerable<RawPacketRow> ReadRawPacketRows(string path)
         {
             using (var reader = new System.IO.StreamReader(path, Encoding.UTF8, true))
             {
@@ -334,12 +334,12 @@ namespace AOSharpCaptureAnalyzer
                 unchecked((uint)identity.Instance));
         }
 
-        private static string Csv(string value)
+        internal static string Csv(string value)
         {
             return "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
         }
 
-        private static byte[] FromHex(string hex)
+        internal static byte[] FromHex(string hex)
         {
             if (string.IsNullOrWhiteSpace(hex) || hex.Length % 2 != 0)
             {
@@ -380,7 +380,7 @@ namespace AOSharpCaptureAnalyzer
             }
         }
 
-        private sealed class RawPacketRow
+        internal sealed class RawPacketRow
         {
             internal string CapturedUtc { get; set; }
             internal string Direction { get; set; }
