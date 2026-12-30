@@ -406,6 +406,10 @@ internal static class Host {
                         }
                         ValidateRuntimeSelection(controller, selected, config);
                         Assert(File.ReadAllBytes(path).SequenceEqual(original), "Port selection changed the player's configuration.");
+
+                        // Use the launcher's redirected child process path, as for MySQL.
+                        // Keep the inert host alive across every reservation handoff.
+                        fixture.StartWorld();
                     }
                     finally
                     {
@@ -416,10 +420,12 @@ internal static class Host {
                     }
                     foreach (int port in leases.Keys)
                     {
+                        Assert(!fixture.World.HasExited, "The redirected child exited before the engine port handoff.");
                         var available = new TcpListener(IPAddress.Loopback, port) { ExclusiveAddressUse = true };
                         try { available.Start(); }
                         finally { available.Stop(); }
                     }
+                    Assert(!fixture.World.HasExited, "The redirected child did not survive the engine port handoffs.");
                     var remaining = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
                     foreach (string name in occupied)
                     {

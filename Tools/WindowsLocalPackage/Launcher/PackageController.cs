@@ -955,6 +955,7 @@ namespace AORebirth.WindowsLocalLauncher
 
         private static int ReservePort(int preferredPort, HashSet<int> unavailable, Dictionary<int, Socket> reservations)
         {
+            const uint HandleFlagInherit = 1;
             for (int attempt = 0; attempt < 6; attempt++)
             {
                 int requested = attempt == 0 ? preferredPort : 0;
@@ -967,6 +968,11 @@ namespace AORebirth.WindowsLocalLauncher
                 bool retained = false;
                 try
                 {
+                    // Redirected children (notably MySQL) outlive the handoff.
+                    // A child holding this socket keeps the port bound after Dispose.
+                    if (!SetHandleInformation(socket.Handle, HandleFlagInherit, 0))
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows could not isolate the local server port reservation.");
+
                     try { socket.Bind(new IPEndPoint(IPAddress.Loopback, requested)); }
                     catch (SocketException error) when (error.SocketErrorCode == SocketError.AddressAlreadyInUse
                         || error.SocketErrorCode == SocketError.AccessDenied)
@@ -991,6 +997,10 @@ namespace AORebirth.WindowsLocalLauncher
 
             throw new InvalidOperationException("Windows could not assign a local server port. Your data was preserved.");
         }
+
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
 
         private void SelectDatabasePort()
         {
