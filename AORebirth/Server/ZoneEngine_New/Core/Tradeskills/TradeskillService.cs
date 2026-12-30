@@ -84,6 +84,7 @@ namespace ZoneEngine_New.Core.Tradeskills
             public bool ResultQlNotCovered;
             /// <summary>The target is below the recipe's MinTargetQl.</summary>
             public bool TargetBelowMinQl;
+            public bool OutsideIngredientBand;
             /// <summary>Even with every bump the result stays below the recipe's MinResultQl.</summary>
             public bool ResultBelowMinQl;
             public string? Refusal;
@@ -569,6 +570,7 @@ namespace ZoneEngine_New.Core.Tradeskills
         Plan? MakePlan(Player player, Item source, Item target)
         {
             Plan? firstRefusal = null;
+            Plan? bandRefusal = null;
             foreach ((TradeskillRecipe recipe, bool swapped) in Catalog.Candidates(source.LowId, source.HighId, target.LowId, target.HighId))
             {
                 Plan plan = MakeCandidate(player, source, target, recipe, swapped);
@@ -576,10 +578,14 @@ namespace ZoneEngine_New.Core.Tradeskills
                     continue;
                 if (plan.Refusal == null && !plan.ResultBelowMinQl)
                     return plan;
+                // Prefer the refusal for the supplied QLs. Higher-priority rows can
+                // describe other output bands of the same ingredient pair.
+                if (!plan.OutsideIngredientBand)
+                    bandRefusal ??= plan;
                 firstRefusal ??= plan;
             }
 
-            return firstRefusal;
+            return bandRefusal ?? firstRefusal;
         }
 
         Plan MakeCandidate(Player player, Item source, Item target, TradeskillRecipe recipe, bool swapped)
@@ -605,6 +611,7 @@ namespace ZoneEngine_New.Core.Tradeskills
                 || (recipe.MaxTargetQl > 0 && targetQl > recipe.MaxTargetQl))
                 plan.Refusal ??= "An ingredient is outside the recipe's quality range.";
 
+            plan.OutsideIngredientBand = plan.Refusal != null;
             foreach (TradeskillRelativeQl rule in recipe.RelativeQl)
                 CheckRelativeQl(plan, rule, sourceQl, targetQl);
 
