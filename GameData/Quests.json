@@ -476,7 +476,8 @@
     "Hash": "0A9M",
     "MissionBit": null,
     "Name": "The Unicorn Squadleader",
-    "NextStep": null,
+    "NextStep": "HKD7",
+    "RecoverNextStep": true,
     "Objective": {
       "Count": null,
       "Npc": "ZIXI",
@@ -33811,7 +33812,8 @@
     "Hash": "HKD7",
     "MissionBit": null,
     "Name": "The Unicorn Squadleader",
-    "NextStep": null,
+    "NextStep": "P8S1",
+    "RecoverNextStep": true,
     "Objective": {
       "Count": null,
       "Npc": "ZIXI",
@@ -64366,6 +64368,7 @@
     "MissionBit": null,
     "Name": "The Unicorn Squadleader",
     "NextStep": "0A9M",
+    "RecoverNextStep": true,
     "Objective": {
       "Count": null,
       "Npc": "ZIXI",
