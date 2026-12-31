@@ -154,6 +154,7 @@ public sealed class KnubotLinesConverter : JsonConverter<string>
 
 public sealed class KnubotReplyFile
 {
+    public Quests.TeamMissionOffer? TeamMission { get; set; }
     public string Text { get; set; } = string.Empty;
     public string[] If { get; set; } = [];
     public KnubotRequirementFile[] Requirements { get; set; } = [];
@@ -231,7 +232,8 @@ public sealed record KnubotOpener(KnubotCondition[] If, KnubotCondition[] Any, s
 }
 
 /// <summary><see cref="Id"/> is the reply's key in the script's Replies, for logs.</summary>
-public sealed record KnubotReply(string Id, KnubotTextPiece[] Text, KnubotCondition[] If, string Goto);
+public sealed record KnubotReply(string Id, KnubotTextPiece[] Text, KnubotCondition[] If, string Goto,
+    Quests.TeamMissionOffer? TeamMission = null);
 
 /// <summary>
 /// <see cref="Id"/> is the trade's key in the script's Trades, for logs. <see cref="InspectItems"/>: a match takes

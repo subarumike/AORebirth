@@ -158,7 +158,46 @@ namespace AORebirth.Database.Domain.Missions
             public CharacterQuestCompletionResult TryEarnCharacterQuest(CharacterQuestEarnRequest request)
             {
                 this.EnsureActive();
-                try { return this.EarnCharacterQuest(request); }
+                try
+                {
+                    if (request?.TeamRecipientIds == null)
+                        return this.EarnCharacterQuest(request);
+
+                    // Earn every present member's own pending reward on the existing defeat
+                    // transaction. No second connection, grants or character-id rebinding.
+                    if (request.ExpectedTeamOwner != this.CharacterId || request.TeamRecipientIds.Count == 0
+                        || request.TeamRecipientIds.Any(id => id <= 0)
+                        || request.Grants.Count != 0 || request.Removals.Count != 0)
+                        throw new InvalidOperationException("Invalid shared objective binding.");
+                    if (request.TeamRewardFlags != null && request.TeamRewardFlags.Count != request.TeamRecipientIds.Count)
+                        throw new InvalidOperationException("Incomplete team reward decisions.");
+                    CharacterQuestCompletionResult earned = null;
+                    foreach (int id in request.TeamRecipientIds.Distinct().OrderBy(value => value))
+                    {
+                        var member = new MySqlMissionDaoTransaction(id, null, this.connection, this.transaction);
+                        try
+                        {
+                            earned = member.EarnCharacterQuest(request);
+                            if (earned.Status != CharacterQuestCompletionStatus.Earned)
+                                throw new InvalidOperationException("Cannot earn the exact team objective. " + earned.Reason);
+                            if (request.TeamRewardFlags != null)
+                            {
+                                var key = new MissionKeyData(id, request.QuestId);
+                                if (!request.TeamRewardFlags.TryGetValue(id, out var flag) || flag == null
+                                    || flag.CharacterId != id || flag.QuestId != request.QuestId
+                                    || string.IsNullOrWhiteSpace(flag.FlagKey) || member.GetFlag(key, flag.FlagKey) != null)
+                                    throw new InvalidOperationException("Invalid or repeated team reward decision.");
+                                member.SaveFlag(key, flag);
+                            }
+                            member.EnsureCanCommit();
+                        }
+                        finally { member.Complete(false); }
+                    }
+                    // Close the shared run without consuming pending per-member claims.
+                    MySqlCharacterQuestDao.CloseTeamQuestRows(this.connection, this.transaction,
+                        request.QuestId, null, 2, request.NowUtcTicks, request.AssignedAtUtcTicks);
+                    return earned;
+                }
                 catch { this.failed = true; throw; }
             }
 
@@ -203,7 +242,7 @@ namespace AORebirth.Database.Domain.Missions
                 if (request.Removals == null) throw new ArgumentNullException(nameof(request.Removals));
                 CharacterQuestCompletionSnapshotData quest = this.ReadCharacterQuest(request.QuestId);
                 if (!this.CharacterQuestBindingMatches(quest, request.AssignedAtUtcTicks, request.ExpectedDefinitionJson,
-                    request.ExpectedAcgBuildingGeneratorJson, request.NowUtcTicks))
+                    request.ExpectedAcgBuildingGeneratorJson, request.NowUtcTicks, request.ExpectedTeamOwner))
                     return QuestCompletionResult(CharacterQuestCompletionStatus.Rejected, quest, "The exact assigned quest binding is unavailable or changed.");
 
                 MissionRewardKeyData key = CharacterQuestRewardKey(quest);
@@ -214,7 +253,7 @@ namespace AORebirth.Database.Domain.Missions
                 if (quest.State != 1)
                     return QuestCompletionResult(CharacterQuestCompletionStatus.Rejected, quest, "The quest is no longer active.");
                 bool alreadyEarned = quest.Progress >= quest.RequiredCount;
-                if (!alreadyEarned && quest.Source == 1 && quest.ExpiresAtUtcTicks <= request.NowUtcTicks)
+                if (!alreadyEarned && quest.Source == 1 && quest.ExpiresAtUtcTicks != 0 && quest.ExpiresAtUtcTicks <= request.NowUtcTicks)
                     return QuestCompletionResult(CharacterQuestCompletionStatus.Rejected, quest, "The objective was not earned before expiry.");
                 if (ledger != null && (ledger.RewardType != CharacterQuestRewardType || ledger.Status != MissionRewardStatus.Pending))
                     return QuestCompletionResult(CharacterQuestCompletionStatus.Rejected, quest, "The completion reward ledger has a conflicting state.");
@@ -259,7 +298,7 @@ namespace AORebirth.Database.Domain.Missions
                     throw new ArgumentNullException("completionPlan");
                 CharacterQuestCompletionSnapshotData quest = this.ReadCharacterQuest(request.QuestId);
                 if (!this.CharacterQuestBindingMatches(quest, request.AssignedAtUtcTicks, request.ExpectedDefinitionJson,
-                    request.ExpectedAcgBuildingGeneratorJson, request.NowUtcTicks))
+                    request.ExpectedAcgBuildingGeneratorJson, request.NowUtcTicks, request.ExpectedTeamOwner))
                     return QuestCompletionResult(CharacterQuestCompletionStatus.Rejected, quest, "The exact assigned quest binding is unavailable or changed.");
                 MissionRewardKeyData key = CharacterQuestRewardKey(quest);
                 MissionRewardStageData ledger = this.GetReward(key);
@@ -323,11 +362,15 @@ namespace AORebirth.Database.Domain.Missions
             }
 
             private bool CharacterQuestBindingMatches(CharacterQuestCompletionSnapshotData quest, long assigned,
-                string definition, string acg, long now)
+                string definition, string acg, long now, int? teamOwner = null)
             {
                 if (quest == null || quest.CharacterId != this.CharacterId || assigned <= 0 || now <= 0
                     || quest.AssignedAtUtcTicks != assigned || quest.RequiredCount <= 0 || (quest.Source != 0 && quest.Source != 1))
                     return false;
+                if (teamOwner.HasValue)
+                    return teamOwner.Value > 0 && quest.Source == 1 && quest.OwnerType == 1 && quest.OwnerId == teamOwner.Value
+                        && quest.RequiredCount == 1 && quest.ExpiresAtUtcTicks >= 0 && acg == null && quest.AcgBuildingGeneratorJson == null
+                        && !string.IsNullOrEmpty(definition) && string.Equals(quest.DefinitionJson, definition, StringComparison.Ordinal);
                 return quest.Source == 0 || (quest.OwnerType == 0 && quest.OwnerId == this.CharacterId && quest.ExpiresAtUtcTicks > 0
                     && !string.IsNullOrEmpty(definition) && string.Equals(quest.DefinitionJson, definition, StringComparison.Ordinal)
                     && string.Equals(quest.AcgBuildingGeneratorJson, acg, StringComparison.Ordinal));

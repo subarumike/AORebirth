@@ -796,5 +796,108 @@
       "Invader",
       "UseOnHitWeaponRatings"
     ]
+  },
+  "SHIP01": {
+    "Pets": {
+      "MaxPets": 2,
+      "MaxPetsPerType": null,
+      "SummonIntervalSeconds": 1,
+      "RespawnDelaySeconds": 10,
+      "RetryDelaySeconds": 1
+    }
+  },
+  "SHIP02": {
+    "Pets": {
+      "MaxPets": 2,
+      "MaxPetsPerType": null,
+      "SummonIntervalSeconds": 1,
+      "RespawnDelaySeconds": 10,
+      "RetryDelaySeconds": 1
+    }
+  },
+  "MYOS": { "TeamWeaponNano": 259764 },
+  "MEOO": { "TeamWeaponNano": 260268 },
+  "SHIPCO": {
+    "FlatHitCurve": { "ReferenceLevel": 166, "Exponent": 3 }
+  },
+  "MOOB": {
+    "AttackNano": { "NanoId": 286237, "IntervalSeconds": 25.5, "MinimumLevel": 224 }
+  },
+  "EBOT": {
+    "Reinforcement": {
+      "Hash": "SHIPADS",
+      "OwnerReferenceLevel": 255,
+      "Level": 100,
+      "DelaySeconds": 15,
+      "HealthBelowPercent": 100,
+      "Evidence": "Timed defense wearable 262876. Observed offsets and 40s lifespan, reconstructed multiplicity per combat interval.",
+      "Wave": {
+        "ChildHitCurve": { "ReferenceLevel": 100, "Exponent": 3 },
+        "Maximum": 4,
+        "LifetimeSeconds": 40,
+        "Positions": [
+          {
+            "X": 13,
+            "Z": 2
+          },
+          {
+            "X": 3,
+            "Z": -15
+          },
+          {
+            "X": 0,
+            "Z": -13
+          },
+          {
+            "X": 0,
+            "Z": 13
+          },
+          {
+            "X": 11,
+            "Z": -2
+          },
+          {
+            "X": -11,
+            "Z": 2
+          },
+          {
+            "X": -8,
+            "Z": -9
+          },
+          {
+            "X": 16,
+            "Z": -9
+          },
+          {
+            "X": 13,
+            "Z": 9
+          },
+          {
+            "X": -13,
+            "Z": 9
+          },
+          {
+            "X": -19,
+            "Z": -1
+          },
+          {
+            "X": 19,
+            "Z": 1
+          },
+          {
+            "X": 11,
+            "Z": 13
+          },
+          {
+            "X": 11,
+            "Z": 11
+          }
+        ],
+        "ChildHash": "ATDE",
+        "Pulse": 262715,
+        "PulseSeconds": 3.609,
+        "ChildLifetimeSeconds": 5.68
+      }
+    }
   }
 }

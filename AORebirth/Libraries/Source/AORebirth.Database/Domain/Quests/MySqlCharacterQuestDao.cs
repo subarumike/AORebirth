@@ -238,6 +238,15 @@ namespace AORebirth.Database.Domain.Quests
             });
         }
 
+        // Upgrade an existing accepted NPC selection exactly once. Concurrent
+        // restores reload the winner, never replace its allocated playfield.
+        public bool TryBindAssignedDungeon(string id, string expected, string updated)
+            => Transaction((c, t) => Execute(c, t,
+                "UPDATE generatedquests SET DefinitionJson=@New WHERE QuestId=@Quest AND OwnerType=1 "
+                + "AND AcgBuildingGeneratorJson IS NULL AND BINARY DefinitionJson=BINARY @Old "
+                + "AND EXISTS (SELECT 1 FROM characterquests WHERE QuestId=@Quest AND State=1)",
+                "@New", updated, "@Quest", id, "@Old", expected) == 1, reportUnknownCommit: true);
+
         /// <summary>Inserts the generated quest or replaces the stored one with the same id.</summary>
         public void SaveGenerated(GeneratedQuestRow row)
         {
@@ -606,7 +615,7 @@ namespace AORebirth.Database.Domain.Quests
 
         /// <summary>Reconciles an ended or expired team run and retires its remaining exact artifacts.</summary>
         public IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow artifact,
-            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)
+            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0, GeneratedQuestRow assigned = null)
         {
             if (string.IsNullOrEmpty(questId) || nowUtcTicks <= 0 || state < 2 || state > 5
                 || actingCharacterId < 0 || expectedAssignedAtUtcTicks < 0
@@ -617,8 +626,9 @@ namespace AORebirth.Database.Domain.Quests
             return Transaction((c, t) =>
             {
                 int ownerId;
-                using (IDbCommand command = Prepare(c, t, "SELECT OwnerId FROM generatedquests WHERE QuestId=@Quest AND OwnerType=0",
-                    new object[] { "@Quest", questId }))
+                int ownerType = assigned == null ? 0 : 1;
+                using (IDbCommand command = Prepare(c, t, "SELECT OwnerId FROM generatedquests WHERE QuestId=@Quest AND OwnerType=@Type",
+                    new object[] { "@Quest", questId, "@Type", ownerType }))
                 {
                     object owner = command.ExecuteScalar();
                     if (owner == null)
@@ -632,18 +642,22 @@ namespace AORebirth.Database.Domain.Quests
 
                 long expiresAt;
                 string parameters;
-                using (IDbCommand command = Prepare(c, t, "SELECT ExpiresAtUtcTicks,AcgBuildingGeneratorJson "
-                    + "FROM generatedquests WHERE QuestId=@Quest AND OwnerType=0 AND OwnerId=@Owner FOR UPDATE",
-                    new object[] { "@Quest", questId, "@Owner", ownerId }))
+                using (IDbCommand command = Prepare(c, t, "SELECT ExpiresAtUtcTicks,AcgBuildingGeneratorJson,CreatedAtUtcTicks,DefinitionJson "
+                    + "FROM generatedquests WHERE QuestId=@Quest AND OwnerType=@Type AND OwnerId=@Owner FOR UPDATE",
+                    new object[] { "@Quest", questId, "@Owner", ownerId, "@Type", ownerType }))
                 using (IDataReader reader = command.ExecuteReader())
                 {
-                    if (!reader.Read() || reader.IsDBNull(1))
+                    if (!reader.Read() || reader.IsDBNull(1) != (assigned != null))
                         throw new InvalidOperationException("The exact team mission ownership changed.");
                     expiresAt = reader.GetInt64(0);
-                    parameters = reader.GetString(1);
+                    parameters = assigned == null ? reader.GetString(1) : null;
+                    if (assigned != null && (assigned.QuestId != questId || assigned.OwnerId != ownerId
+                        || assigned.OwnerType != ownerType || assigned.CreatedAtUtcTicks != reader.GetInt64(2)
+                        || assigned.ExpiresAtUtcTicks != expiresAt || assigned.DefinitionJson != reader.GetString(3)))
+                        throw new InvalidOperationException("The assigned mission changed before retirement.");
                 }
                 FrozenTeamMissionRoster roster = ReadTeamRoster(parameters);
-                if (roster == null || !roster.MatchesAcceptor(ownerId))
+                if (assigned == null && (roster == null || !roster.MatchesAcceptor(ownerId)))
                     throw new InvalidOperationException("The exact versioned team mission roster is unavailable.");
                 CharacterQuestRow ownerQuest;
                 using (IDbCommand command = Prepare(c, t, "SELECT " + CharacterColumns + " FROM characterquests WHERE "
@@ -654,7 +668,8 @@ namespace AORebirth.Database.Domain.Quests
                         throw new InvalidOperationException("The team mission accepting-character assignment is unavailable.");
                     ownerQuest = ReadCharacter(reader);
                 }
-                if (nowUtcTicks < ownerQuest.AssignedAtUtcTicks || (actingCharacterId != 0
+                if (assigned != null && assigned.CreatedAtUtcTicks != ownerQuest.AssignedAtUtcTicks
+                    || nowUtcTicks < ownerQuest.AssignedAtUtcTicks || (actingCharacterId != 0
                     && (actingCharacterId != ownerId || expectedAssignedAtUtcTicks != ownerQuest.AssignedAtUtcTicks)))
                     throw new InvalidOperationException("The acting character or assigned mission changed before termination.");
                 if (ownerQuest.State >= 2 && ownerQuest.State <= 5)
@@ -665,21 +680,36 @@ namespace AORebirth.Database.Domain.Quests
                         || ownerQuest.Progress >= ownerQuest.RequiredCount)
                         throw new InvalidOperationException("Only the accepting character can end an unearned active team mission.");
                 }
-                else if (state != 4 || expiresAt > nowUtcTicks)
+                else if (state != 4 || expiresAt > nowUtcTicks || assigned != null && expiresAt <= 0)
                     throw new InvalidOperationException("The accepting character has not ended this team mission.");
 
+                if (assigned != null)
+                {
+                    CloseTeamQuestRows(c, t, questId, null, state, nowUtcTicks, assigned.CreatedAtUtcTicks);
+                    return new List<RetiredDungeonKey>();
+                }
                 CloseTeamQuestRows(c, t, questId, roster, state, nowUtcTicks);
                 return RetireQuestKeys(c, t, questId, state == 2 ? null : artifact);
             }, reportUnknownCommit: true);
         }
 
         internal static void CloseTeamQuestRows(IDbConnection c, IDbTransaction t, string questId,
-            FrozenTeamMissionRoster roster, int state, long nowUtcTicks)
+            FrozenTeamMissionRoster roster, int state, long nowUtcTicks, long assignedAt = 0)
         {
             var parameters = new List<object> { "@Quest", questId, "@State", state, "@Now", nowUtcTicks };
-            string members = InList(roster.CharacterIds, "@Member", parameters);
+            // NPC assignments have one generated id and acceptance timestamp shared by every recipient.
+            string scope;
+            if (roster != null)
+                scope = "CharacterId IN (" + InList(roster.CharacterIds, "@Member", parameters) + ")";
+            else
+            {
+                if (assignedAt <= 0)
+                    throw new InvalidOperationException("Missing assigned team mission identity.");
+                parameters.AddRange(new object[] { "@Assigned", assignedAt });
+                scope = "AssignedAtUtcTicks=@Assigned";
+            }
             Execute(c, t, "UPDATE characterquests SET State=@State,UpdatedAtUtcTicks=@Now "
-                + "WHERE QuestId=@Quest AND Source=1 AND CharacterId IN (" + members + ") AND State=1 "
+                + "WHERE QuestId=@Quest AND Source=1 AND " + scope + " AND State=1 "
                 + "AND (RequiredCount<=0 OR Progress<RequiredCount)", parameters.ToArray());
         }
 
@@ -854,7 +884,9 @@ namespace AORebirth.Database.Domain.Quests
         {
             return Query(
                 "SELECT g.QuestId FROM generatedquests g WHERE g.ExpiresAtUtcTicks<=@Now "
-                + "AND EXISTS (SELECT 1 FROM questdungeonkeys k WHERE k.QuestId=g.QuestId) "
+                + "AND (EXISTS (SELECT 1 FROM questdungeonkeys k WHERE k.QuestId=g.QuestId) "
+                + "OR (g.OwnerType=1 AND g.ExpiresAtUtcTicks>0 AND g.AcgBuildingGeneratorJson IS NULL "
+                + "AND EXISTS (SELECT 1 FROM characterquests a WHERE a.QuestId=g.QuestId AND a.Source=1 AND a.State=1))) "
                 + "AND NOT EXISTS (SELECT 1 FROM characterquests c WHERE c.QuestId=g.QuestId AND c.State=1 AND c.RequiredCount>0 AND c.Progress>=c.RequiredCount) "
                 + "ORDER BY g.ExpiresAtUtcTicks LIMIT " + Math.Max(1, limit).ToString(System.Globalization.CultureInfo.InvariantCulture),
                 r => r.GetString(0),
@@ -872,6 +904,9 @@ namespace AORebirth.Database.Domain.Quests
                 var ids = new List<string>();
                 using (IDbCommand command = Prepare(c, t,
                     "SELECT g.QuestId FROM generatedquests g WHERE g.ExpiresAtUtcTicks<@Cutoff "
+                    // Untimed assignments age from closure. Never purge an active member or pending claim.
+                    + "AND ((g.ExpiresAtUtcTicks<>0 AND g.OwnerType<>1) OR NOT EXISTS (SELECT 1 FROM characterquests a "
+                    + "WHERE a.QuestId=g.QuestId AND (a.State=1 OR a.UpdatedAtUtcTicks>=@Cutoff))) "
                     + "AND NOT EXISTS (SELECT 1 FROM questdungeonkeys k WHERE k.QuestId=g.QuestId) "
                     + "AND NOT EXISTS (SELECT 1 FROM characterquests c WHERE c.QuestId=g.QuestId AND c.State=1 AND c.RequiredCount>0 AND c.Progress>=c.RequiredCount) "
                     + "ORDER BY g.ExpiresAtUtcTicks LIMIT " + Math.Max(1, limit).ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -905,6 +940,18 @@ namespace AORebirth.Database.Domain.Quests
 
         static void PurgeDungeonContents(IDbConnection c, IDbTransaction t, string questId)
         {
+            // Clean only the expired assignment's population and token flags. Keep reward ledgers.
+            const string recipients = " FROM generatedquests g JOIN characterquests a ON a.QuestId=g.QuestId "
+                + "AND a.Source=1 AND a.AssignedAtUtcTicks=g.CreatedAtUtcTicks ";
+            const string exactRun = " WHERE g.QuestId=@Quest AND g.OwnerType=1 AND g.AcgBuildingGeneratorJson IS NULL ";
+            Execute(c, t, "DELETE f" + recipients + "JOIN missionflags f ON f.CharacterId=a.CharacterId AND f.QuestId=a.QuestId"
+                + exactRun + "AND (f.FlagKey=CONCAT('token-reward:',g.CreatedAtUtcTicks) OR "
+                + "(a.CharacterId=g.OwnerId AND f.FlagKey LIKE CONCAT('mission-token:',g.CreatedAtUtcTicks,':%')))", "@Quest", questId);
+            foreach (string table in new[] { "missionobjectiveobservations", "missionobjectiveprogress" })
+                Execute(c, t, "DELETE p" + recipients + "JOIN " + table + " p ON p.CharacterId=a.CharacterId AND p.QuestId=a.QuestId"
+                    + exactRun + "AND a.CharacterId=g.OwnerId AND p.ObjectiveId=CONCAT('mission-token:',g.CreatedAtUtcTicks,':population')",
+                    "@Quest", questId);
+
             int owner;
             long assigned;
             using (IDbCommand command = Prepare(c, t,
@@ -967,6 +1014,52 @@ namespace AORebirth.Database.Domain.Quests
             Execute("UPDATE characterquests SET State=@State,UpdatedAtUtcTicks=@Now WHERE QuestId=@Quest AND State=1 AND (RequiredCount<=0 OR Progress<RequiredCount)",
                 "@State", state, "@Now", nowUtcTicks, "@Quest", questId);
         }
+
+        // NPC offers have no terminal offer row, key or dungeon yet. Serialize conflicting
+        // pulls on the same character locks used by normal quest saves and team acceptance.
+        public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows,
+            Func<bool> stillEligible)
+        {
+            if (quest == null || quest.OwnerType != 1 || string.IsNullOrWhiteSpace(hash)
+                || rows == null || rows.Count < 2 || rows.Any(r => r == null || r.CharacterId <= 0
+                    || r.Source != 1 || r.State != 1 || r.QuestId != quest.QuestId || r.Progress != 0
+                    || r.RequiredCount <= 0 || r.AssignedAtUtcTicks != quest.CreatedAtUtcTicks)
+                || !rows.Any(r => r.CharacterId == quest.OwnerId)
+                || rows.Select(r => r.CharacterId).Distinct().Count() != rows.Count)
+                throw new ArgumentException("Invalid team quest assignments.");
+            try
+            {
+                return Transaction((c, t) =>
+                {
+                    foreach (var row in rows.OrderBy(r => r.CharacterId))
+                    {
+                        var args = new object[] { "@Id", row.CharacterId };
+                        using (var owner = Prepare(c, t, "SELECT Id FROM characters WHERE Id=@Id FOR UPDATE", args))
+                            if (owner.ExecuteScalar() == null)
+                                return false;
+                        using (var active = Prepare(c, t,
+                            "SELECT 1 FROM characterquests q LEFT JOIN generatedquests g ON g.QuestId=q.QuestId "
+                            + "WHERE q.CharacterId=@Id AND q.State=1 AND (q.QuestId=@Hash OR "
+                            + "(q.Source=1 AND JSON_UNQUOTE(JSON_EXTRACT(g.DefinitionJson,'$.Hash'))=@Hash)) LIMIT 1 FOR UPDATE",
+                            new object[] { "@Id", row.CharacterId, "@Hash", hash }))
+                            if (active.ExecuteScalar() != null)
+                                return false;
+                    }
+                    InsertGenerated(c, t, quest);
+                    foreach (var row in rows)
+                        InsertCharacterQuest(c, t, row);
+                    if (!stillEligible())
+                        throw new TeamSelectionChangedException();
+                    return true;
+                }, reportUnknownCommit: true);
+            }
+            catch (TeamSelectionChangedException)
+            {
+                return false;
+            }
+        }
+
+        sealed class TeamSelectionChangedException : Exception { }
 
         static void InsertGenerated(IDbConnection c, IDbTransaction t, GeneratedQuestRow row)
         {

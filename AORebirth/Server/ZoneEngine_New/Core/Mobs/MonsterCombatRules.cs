@@ -145,7 +145,8 @@ namespace ZoneEngine_New.Core.Mobs
             foreach ((string hash, MonsterCombatRules rule) in _rules)
             {
                 if (rule.Pets == null && rule.HealthRegeneration == null && rule.SpawnProtection == null
-                    && rule.TriggeredSelfNanos is not { Count: > 0 } && rule.Reinforcement == null && rule.AttackNano == null)
+                    && rule.TriggeredSelfNanos is not { Count: > 0 } && rule.Reinforcement == null && rule.AttackNano == null
+                    && rule.FlatHitCurve == null && rule.TeamWeaponNano == null)
                     continue;
                 if (!(templates?.HasTemplate(hash) ?? gameData.HasMobTemplate(hash)))
                     throw new InvalidDataException($"{FileName}: encounter rule refers to unknown NPC template '{hash}'.");
@@ -158,13 +159,19 @@ namespace ZoneEngine_New.Core.Mobs
                 if (rule.Pets is { MaxPets: > 0 } && bands != null
                     && bands.Any(band => band.Equipment.Count(pair => HasEquipmentBinding(pair, IsPetCreationItem)) != 1))
                     throw new InvalidDataException($"{FileName}: NPC '{hash}' needs one bound pet creation item in each level band.");
+                if (rule.TeamWeaponNano is int proc && !items.TryGet(proc, out _))
+                    throw new InvalidDataException($"{FileName}: unresolved team weapon proc for '{hash}'.");
                 if (rule.AttackNano is { } attack && !items.TryGet(attack.NanoId, out _))
                     throw new InvalidDataException($"{FileName}: missing triggered attack nano for '{hash}'.");
                 if (rule.Reinforcement is { } reinforcement
                     && (!gameData.TryResolveMobTemplate(reinforcement.Hash, reinforcement.Level, out MobTemplate template)
                         || template.Hash != reinforcement.Hash || !NpcTemplateValidation.CanSpawn(template)
+                        || reinforcement.OwnerReferenceLevel != null && (template.MinLevel > 1 || template.MaxLevel < reinforcement.Level)
                         || template.Has(NpcFeature.NoCombat)))
                     throw new InvalidDataException($"{FileName}: NPC '{hash}' requires a spawnable reinforcement template.");
+                if (rule.Reinforcement?.Wave is { } wave &&
+                    (!items.TryGet(wave.Pulse, out _) || !(templates?.HasTemplate(wave.ChildHash) ?? gameData.HasMobTemplate(wave.ChildHash))))
+                    throw new InvalidDataException($"{FileName}: unresolved timed summon child for '{hash}'.");
                 foreach (MonsterTriggeredSelfNano trigger in rule.TriggeredSelfNanos ?? [])
                 {
                     if (!items.TryGet(trigger.NanoId, out ItemTemplate item) || NanoSpell.From(item).IsHostile)
@@ -249,12 +256,22 @@ namespace ZoneEngine_New.Core.Mobs
                     throw new JsonException($"{path}: '{entry.Key}' needs positive spawn protection IDs and a combat-capable template.");
                 entry.Value.Pets?.Validate($"{FileName}: NPC '{entry.Key}'");
                 entry.Value.HealthRegeneration?.Validate($"{path}: {entry.Key}.HealthRegeneration");
+                if (entry.Value.FlatHitCurve is { IsValid: false } || entry.Value.Reinforcement?.Wave?.ChildHitCurve is { IsValid: false })
+                    throw new JsonException($"{path}: invalid flat hit scaling for '{entry.Key}'.");
                 if (entry.Value.AttackNano is { } attack
                     && (attack.MinimumLevel < 1 || attack.NanoId <= 0 || !double.IsFinite(attack.IntervalSeconds) || attack.IntervalSeconds <= 0))
                     throw new JsonException($"{path}: invalid attack nano for '{entry.Key}'.");
+                if (entry.Value.Reinforcement?.Wave is { } wave
+                    && (wave.Positions is not { Length: > 0 } || wave.Maximum < 1 || wave.Maximum > wave.Positions.Length
+                        || wave.Positions.Any(p => p == null || !float.IsFinite(p.X) || !float.IsFinite(p.Z))
+                        || !double.IsFinite(wave.LifetimeSeconds) || wave.LifetimeSeconds <= 0
+                        || string.IsNullOrWhiteSpace(wave.ChildHash) || wave.Pulse <= 0
+                        || !double.IsFinite(wave.PulseSeconds) || wave.PulseSeconds <= 0
+                        || !double.IsFinite(wave.ChildLifetimeSeconds) || wave.ChildLifetimeSeconds <= wave.PulseSeconds))
+                    throw new JsonException($"{path}: invalid timed summon wave for '{entry.Key}'.");
                 if (entry.Value.Reinforcement is { } timed
                     && (string.IsNullOrWhiteSpace(timed.Hash) || timed.Hash.Equals(entry.Key, StringComparison.OrdinalIgnoreCase)
-                        || timed.Level <= 0 || !double.IsFinite(timed.DelaySeconds) || timed.DelaySeconds <= 0
+                        || timed.Level <= 0 || timed.OwnerReferenceLevel is <= 0 || !double.IsFinite(timed.DelaySeconds) || timed.DelaySeconds <= 0
                         || timed.HealthBelowPercent is < 1 or > 100 || string.IsNullOrWhiteSpace(timed.Evidence)))
                     throw new JsonException($"{path}: invalid timed reinforcement for '{entry.Key}'.");
                 if (entry.Value.TriggeredSelfNanos is { } triggers)
@@ -303,8 +320,10 @@ namespace ZoneEngine_New.Core.Mobs
 
         public MonsterWorldEvent? WorldEvent { get; init; }
 
+        public int? TeamWeaponNano { get; init; }
         public TimedAttackNano? AttackNano { get; init; }
 
+        public FlatHitCurve? FlatHitCurve { get; init; }
         public MonsterTimedReinforcement? Reinforcement { get; init; }
 
         /// <summary>Health-triggered self casts with per-fight limits; excluded from ordinary casting.</summary>
@@ -358,7 +377,23 @@ namespace ZoneEngine_New.Core.Mobs
     }
 
     public sealed record MonsterTimedReinforcement(string Hash, int Level, double DelaySeconds,
-        int HealthBelowPercent, string Evidence);
+        int HealthBelowPercent, string Evidence, MonsterWave? Wave = null, int? OwnerReferenceLevel = null)
+    {
+        internal int AtLevel(int ownerLevel) => OwnerReferenceLevel is int reference
+            ? Math.Clamp((int)Math.Round(Level * (double)Math.Min(reference, ownerLevel) / reference), 1, Level)
+            : Level;
+    }
+
+    // Only a configured actor's flat hit effects scale. Percentage effects already follow their target.
+    public sealed record FlatHitCurve(int ReferenceLevel, double Exponent)
+    {
+        internal bool IsValid => ReferenceLevel > 0 && double.IsFinite(Exponent) && Exponent > 0;
+        internal double Factor(int level) => Math.Pow(Math.Clamp(level / (double)ReferenceLevel, 0, 1), Exponent);
+    }
+
+    public sealed record SummonOffset(float X, float Z);
+    public sealed record MonsterWave(int Maximum, double LifetimeSeconds, SummonOffset[] Positions,
+        string ChildHash, int Pulse, double PulseSeconds, double ChildLifetimeSeconds, FlatHitCurve? ChildHitCurve = null);
 
     /// <summary>One scheduled, durable open-world encounter with notices from its native wear nano.</summary>
     public sealed record MonsterWorldEvent(int Playfield, int ControlNano, double ControlIntervalSeconds, string Evidence)

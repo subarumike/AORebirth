@@ -45,6 +45,20 @@ namespace ZoneEngine_New.Core.Entities
         public MobTemplate? MobTemplate { get; set; }
 
         internal DateTime? ExpiresAtUtc { get; set; }
+        internal NpcBrain? SummonOwner { get; set; }
+        internal Func<NpcCharacter?>? EncounterLeader { get; set; }
+        internal Mobs.MonsterWave? SummonWave { get; set; }
+        internal Mobs.MonsterWave? PendingPulse { get; set; }
+        internal double? SummonHitFactor { get; set; }
+
+        internal int ScaleFlatHit(int amount)
+        {
+            double factor = SummonHitFactor ?? MobTemplate?.FlatHitFactor ?? 1;
+            return factor == 1 || amount == 0 ? amount
+                : Math.Sign(amount) * Math.Max(1, (int)Math.Round(Math.Abs((double)amount) * factor));
+        }
+        double _pulseElapsed;
+
 
         /// <summary>Granted only by an accepted runtime combat adapter, never by a template or name.</summary>
         public virtual bool AcceptsPlayerCombatNanos => false;
@@ -512,6 +526,13 @@ namespace ZoneEngine_New.Core.Entities
                 Scripts.Tick(Environment.TickCount64);
             }
 
+            if (!IsDead && PendingPulse is { } pulse && (_pulseElapsed += deltaTime) >= pulse.PulseSeconds
+                && Playfield is { } field)
+            {
+                PendingPulse = null;
+                Nanos.NanoRuntime.TryApplyImmediate(this, this, pulse.Pulse,
+                    field.GetRequiredService<IItemBuilder>(), field.GetRequiredService<Data.IInventoryRepository>(), DateTime.UtcNow);
+            }
             if (!IsDead)
                 Brain?.Tick(deltaTime);
 

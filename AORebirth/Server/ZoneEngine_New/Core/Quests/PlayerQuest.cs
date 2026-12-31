@@ -58,6 +58,8 @@ namespace ZoneEngine_New.Core.Quests
         public string? AcgBuildingGeneratorJson { get; set; }
 
         internal Dungeons.AcceptedMissionTeamRoster? AcceptedTeam { get; set; }
+        internal int? TeamOwner => AcceptedTeam?.AcceptingCharacterId ?? Template.TeamSelection?.PullerId;
+
 
         internal IReadOnlyList<AORebirth.Interfaces.Persistence.Missions.MissionRetiredDungeonItem> RetiredTeamItems { get; set; } = [];
 

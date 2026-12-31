@@ -430,7 +430,7 @@ public sealed partial class QuestService
                     var completion = RequireCompletion(tx).TryCompleteCharacterQuest(new()
                 {
                     QuestId = quest.QuestId, AssignedAtUtcTicks = earned.Quest.AssignedAtUtcTicks,
-                    ExpectedDefinitionJson = earned.Quest.DefinitionJson,
+                    ExpectedTeamOwner = quest.Template.TeamSelection?.PullerId, ExpectedDefinitionJson = earned.Quest.DefinitionJson,
                     ExpectedAcgBuildingGeneratorJson = earned.Quest.AcgBuildingGeneratorJson, NowUtcTicks = _now().Ticks,
                     Grants = grant.Rows.Select(ToMissionItem).ToArray(), ExpectedStatValues = expected,
                     StatMutations = values.Select(pair => new MissionStatMutationData
@@ -581,8 +581,16 @@ public sealed partial class QuestService
     {
         if (stored == null || stored.CharacterId != player.Identity.Instance || stored.Source != (int)quest.Source
             || stored.AssignedAtUtcTicks != quest.AssignedAtUtc.Ticks
-            || (quest.Source == QuestSource.Generated && (stored.OwnerType != (int)QuestOwnerType.Character
-                || stored.OwnerId != player.Identity.Instance || stored.AcgBuildingGeneratorJson != quest.AcgBuildingGeneratorJson)))
+            || (quest.Source == QuestSource.Generated && (quest.Template.TeamSelection is { } team
+                ? stored.OwnerType != (int)QuestOwnerType.Team || stored.OwnerId != team.PullerId
+                    || stored.AcgBuildingGeneratorJson != null || stored.RequiredCount != 1
+                    || Deserialize(stored.DefinitionJson)?.TeamSelection is not { } saved
+                    || saved.Dungeon == null || saved.Dungeon != team.Dungeon || saved.Offer != team.Offer
+                    || saved.PullerId != team.PullerId || saved.PullerLevel != team.PullerLevel
+                    || saved.LeaderId != team.LeaderId || saved.TeamId != team.TeamId
+                    || !saved.CharacterIds.SequenceEqual(team.CharacterIds) || !saved.CharacterIds.Contains(player.Identity.Instance)
+                : stored.OwnerType != (int)QuestOwnerType.Character || stored.OwnerId != player.Identity.Instance
+                    || stored.AcgBuildingGeneratorJson != quest.AcgBuildingGeneratorJson)))
             throw new InvalidOperationException("Accepted quest authority changed.");
     }
 

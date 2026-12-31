@@ -1051,13 +1051,24 @@ namespace ZoneEngine_New.Core.Entities
             if (present.Count == 0)
                 return null;
 
+            // A failed assigned-death write leaves the actor recoverable on reload.
+            // Do not publish progression or spoils for an uncommitted death.
+            bool assigned = playfield is QuestDungeonPlayfield { Layout.Assignment: not null, TokenProgress: not null };
+            if (assigned)
+            {
+                AdvanceKillQuests(playfield, present);
+                if (((QuestDungeonPlayfield)playfield).TokenProgress!.RequiresReconstruction)
+                    return null;
+            }
+
             if (!IsPlayer && this is not NpcCharacter { WorldKillXpCaptured: true })
             {
                 if (playfield.GetService<PlayfieldManager>()?.WorldKillXp?.TryCaptureProgressionKill(this, playfield) != true)
                     CaptureKillXpAttribution(playfield, freezeProgression: false).AwardOrdinary();
             }
             AwardPvpTitle(present);
-            AdvanceKillQuests(playfield, present);
+            if (!assigned)
+                AdvanceKillQuests(playfield, present);
             return present;
         }
 
@@ -1101,7 +1112,11 @@ namespace ZoneEngine_New.Core.Entities
             GameplayXp xpRules = gameplay?.Xp ?? new GameplayXp();
             bool shadowlands = PlayfieldEntryFlags.ExpansionPlayfield(playfield.MetaData) == 1;
             int victimLevel = Stats.GetOrOne(CharacterStat.Level);
-            if (IsPlayer || CollectPresentQualifiers(playfield).Count == 0)
+            if (IsPlayer || CollectPresentQualifiers(playfield).Count == 0
+                || this is NpcCharacter { SpawnHash: { } hash }
+                    && playfield is QuestDungeonPlayfield dungeon
+                    && dungeon.Layout.PopulationProfile?.Voyage?.NoKillExperience is { IsDefaultOrEmpty: false } excluded
+                    && excluded.Contains(hash))
                 return new KillXpAttribution(victimLevel, [], [], [], null, gameData, gameplay, xpRules, shadowlands, freezeProgression);
 
             int family = Stats.Get(CharacterStat.NPCFamily);
@@ -1425,7 +1440,7 @@ namespace ZoneEngine_New.Core.Entities
         /// Grey for <paramref name="recipient"/>: the victim is more than the level delta (XPKillRange) of the recipient's
         /// Xp.json row below them. The XP table decides, not the character's own XPKillRange stat.
         /// </summary>
-        static bool IsGreyFor(int level, int victimLevel, IGameData gameData)
+        internal static bool IsGreyFor(int level, int victimLevel, IGameData gameData)
         {
             int range = gameData.TryGetXpLevel(level, out XpLevelEntry entry) ? entry.XpKillRange : 0;
             return range > 0 && victimLevel < level - range;
@@ -1627,7 +1642,8 @@ namespace ZoneEngine_New.Core.Entities
 
         /// <summary>Players did enough of the damage for this death to leave spoils (<see cref="KillRewardResolver.PlayersEarnedSpoils"/>).</summary>
         public bool PlayersEarnedSpoils() => this is not NpcCharacter { AwaitingObjectiveCredit: true }
-            && _killRewards.PlayersEarnedSpoils();
+            && _killRewards.PlayersEarnedSpoils()
+            && Playfield is not QuestDungeonPlayfield { Layout.Assignment: not null, TokenProgress.RequiresReconstruction: true };
 
         /// <summary>True when actual player damage qualifies for kill credit, independently of quest eligibility.</summary>
         internal bool HasPlayerKillCredit() => _killRewards.GetQualifyingPlayerInstances().Count != 0;

@@ -63,7 +63,7 @@ public sealed class MissionDungeonDoorModule(IMissionDao dao) : IMissionDungeonD
             int templateId = placement.IsExit ? style.ExitTemplate : style.DoorTemplate;
             if (!templates.TryGet(templateId, out ItemTemplate? template) || template == null)
             {
-                if (playfield.Layout.Content != null)
+                if (playfield.Layout.Content != null || playfield.Layout.Assignment != null)
                     throw new InvalidDataException("Accepted dungeon door template is unavailable: " + templateId);
                 logger.Warn("Dungeon door template " + templateId + " is not in items.dat; door skipped");
                 continue;

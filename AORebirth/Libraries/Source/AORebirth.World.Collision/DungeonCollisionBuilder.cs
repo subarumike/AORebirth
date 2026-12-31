@@ -59,7 +59,8 @@ namespace AORebirth.World.Collision
             return BuildLayout(DungeonStyleCatalog.Load(gameDataRoot, generator.Style), generator);
         }
 
-        public static DungeonWorldLayout BuildLayout(DungeonStyleCatalog style, AcgBuildingGeneratorData generator)
+        public static DungeonWorldLayout BuildLayout(DungeonStyleCatalog style, AcgBuildingGeneratorData generator,
+            bool sampleDoorHeights = false)
         {
             ArgumentNullException.ThrowIfNull(style);
             ArgumentNullException.ThrowIfNull(generator);
@@ -72,7 +73,7 @@ namespace AORebirth.World.Collision
                 generator.Width,
                 generator.Height,
                 generator.RoomsPerFloor,
-                playfieldId: 0);
+                playfieldId: 0, sampleDoorHeights: sampleDoorHeights);
         }
 
         public static DungeonWorldLayout BuildStatic(DungeonStyleCatalog catalog, int playfieldId = 0)
@@ -112,7 +113,8 @@ namespace AORebirth.World.Collision
             int widthBlocks,
             int heightBlocks,
             int floorHeight,
-            int playfieldId)
+            int playfieldId,
+            bool sampleDoorHeights = false)
         {
             ArgumentNullException.ThrowIfNull(catalog);
             ArgumentNullException.ThrowIfNull(rooms);
@@ -166,7 +168,7 @@ namespace AORebirth.World.Collision
             return new DungeonWorldLayout(
                 new PlayfieldCollisionSet(id, meshes, terrain: null),
                 bounds,
-                PlaceDoors(rooms, templates, bounds, catalog.TileSize),
+                PlaceDoors(rooms, templates, bounds, catalog.TileSize, sampleDoorHeights ? catalog : null),
                 placements);
         }
 
@@ -225,7 +227,8 @@ namespace AORebirth.World.Collision
             IReadOnlyList<DungeonRoomSpec> rooms,
             IReadOnlyList<StyleRoomTemplate> templates,
             IReadOnlyList<DungeonRoomBounds> bounds,
-            float tileSize)
+            float tileSize,
+            DungeonStyleCatalog? terrain)
         {
             var byRoom = new List<DoorPoint>[rooms.Count];
             for (int i = 0; i < rooms.Count; i++)
@@ -256,8 +259,23 @@ namespace AORebirth.World.Collision
                         _ => (h - v, u)
                     };
                     int yaw = (180 + (90 * ((rotation + facing) & 3))) % 360;
+                    float height = bounds[i].Min.Y + 1f;
+                    if (terrain != null)
+                    {
+                        // A sunken room's origin is its minimum floor, not its threshold.
+                        // Sample the same two edge vertices as DungeonGroundMesher, in
+                        // unrotated template space, then apply the same ground offset.
+                        int col = template.TileMinX + (int)u - 1;
+                        int row = template.TileMinZ + (int)v - 1;
+                        float first = Sample(col, row);
+                        float last = (rotation & 1) == 0 ? Sample(col + 1, row) : Sample(col, row + 1);
+                        height += (first + last) * 0.5f - terrain.GetRoomCollision(template).GroundOffset;
+
+                        float Sample(int gx, int gz) => DungeonGroundMesher.SampleHeight(
+                            terrain.Gnda, terrain.MapWidth, gx, gz, terrain.HeightScale);
+                    }
                     points.Add(new DoorPoint(i, rooms[i].Floor, bounds[i].Min.X + (x * tileSize),
-                        bounds[i].Min.Z + (z * tileSize), bounds[i].Min.Y + 1f, yaw));
+                        bounds[i].Min.Z + (z * tileSize), height, yaw));
                 }
 
                 byRoom[i] = points;

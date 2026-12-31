@@ -94,6 +94,9 @@ namespace ZoneEngine_New.Core.Nanos
                 && (criteria ?? new SpellCriteria()).Resolve(CharacterStat.Rnd, static _ => 0) > chance)
                 return true;
 
+            if (weaponHit && caster is NpcCharacter npc && npc.MobTemplate?.TeamWeaponNano == nanoId)
+                return TeamCastNano(caster, target, spell, items, inventory, nowUtc);
+
             return NanoRuntime.ApplyChild(caster, target, child, items, inventory, nowUtc,
                 weaponProc: weaponHit && spell.Target == (int)ItemTarget.Fightingtarget);
         }

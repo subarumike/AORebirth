@@ -614,6 +614,8 @@ namespace ZoneEngine_New.Core.GameData
                 Features = ResolveFeatures(rules, stats, isFallback),
                 SpawnProtection = rules?.SpawnProtection,
                 HealthRegeneration = rules?.HealthRegeneration ?? NpcHealthRegenerationPolicy.Compatibility,
+                TeamWeaponNano = rules?.TeamWeaponNano,
+                FlatHitFactor = rules?.FlatHitCurve?.Factor(level) ?? 1,
                 Reinforcement = rules?.Reinforcement,
                 MinLevel = min,
                 MaxLevel = max,

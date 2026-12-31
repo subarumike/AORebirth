@@ -209,8 +209,9 @@ namespace ZoneEngine_New.Core.Quests
             bool isDungeon = QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var dungeon);
             var team = isDungeon ? dungeon.TeamRoster : null;
             bool teamScope = string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase);
-            if ((team != null && (player.Identity.Type != IdentityType.CanbeAffected || !team.Includes(player.Identity.Instance)))
-                || (quest.Source == QuestSource.Generated && teamScope && team == null))
+            var members = team?.CharacterIds ?? template.TeamSelection?.CharacterIds;
+            if ((members != null && (player.Identity.Type != IdentityType.CanbeAffected || Array.IndexOf(members, player.Identity.Instance) < 0))
+                || (quest.Source == QuestSource.Generated && teamScope && members == null))
                 return null;
 
             if (isDungeon)
@@ -227,9 +228,9 @@ namespace ZoneEngine_New.Core.Quests
             if (teamScope || team != null)
                 flags |= QuestInfo.TeamMissionFlag;
 
-            Identity[] participants = team == null
+            Identity[] participants = members == null
                 ? [Copy(player.Identity)]
-                : Array.ConvertAll(team.CharacterIds, id => new Identity { Type = IdentityType.CanbeAffected, Instance = id });
+                : Array.ConvertAll(members, id => new Identity { Type = IdentityType.CanbeAffected, Instance = id });
             var entry = new Quest
             {
                 QuestId = new Identity { Type = IdentityType.Mission, Instance = journalInstance },

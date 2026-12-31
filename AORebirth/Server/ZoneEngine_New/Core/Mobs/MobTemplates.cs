@@ -65,6 +65,8 @@ namespace ZoneEngine_New.Core.Mobs
 
         public NpcHealthRegenerationPolicy HealthRegeneration { get; init; } = NpcHealthRegenerationPolicy.Compatibility;
 
+        internal int? TeamWeaponNano { get; init; }
+        internal double FlatHitFactor { get; init; } = 1;
         internal MonsterTimedReinforcement? Reinforcement { get; init; }
 
         /// <summary>

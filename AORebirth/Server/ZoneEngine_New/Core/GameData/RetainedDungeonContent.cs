@@ -122,6 +122,40 @@ internal sealed class RetainedDungeonContent(string gameDataRoot)
             RetainedMissionNpcContent.ReadStyleDependency(bytes[RetainedMissionNpcContent.ReferenceFile]));
     }
 
+    // A mission with no encounters needs only the original room resources. Pin the
+    // exact physical inputs and reject drift instead of silently changing an active map.
+    internal AssignedStyle ReadAssignedStyle(int style, string expectedMapHash)
+    {
+        string prefix = GameDataPaths.PlayfieldRelativeDirectory(style).Replace('\\', '/') + "/";
+        var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        var identity = new StringBuilder(IdentityHeader);
+        foreach (string name in new[] { DungeonEntranceMap.FileName, GameDataPaths.MetadataFileName,
+                     GameDataPaths.RoomsFileName, GameDataPaths.DistrictsFileName, GameDataPaths.SurfacesFileName,
+                     "DCGA.png", "GNDA.png" })
+        {
+            string path = name == DungeonEntranceMap.FileName ? name : prefix + name;
+            var data = GameDataContentProvider.ReadCanonicalFile(gameDataRoot, path);
+            if (data is not { Length: > 0 })
+                throw new InvalidDataException($"Missing original dungeon resource {path}.");
+            files.Add(name, data);
+            identity.Append(path).Append(' ').Append(Hash(data)).Append('\n');
+        }
+        var map = files[DungeonEntranceMap.FileName];
+        if (Hash(map) != expectedMapHash || !DungeonGenerationContent.ParseDoors(map).TryGetValue(style, out var doors))
+            throw new InvalidDataException("The dungeon entrance snapshot changed or has no door binding.");
+        var catalog = DungeonStyleCatalog.Load(style, name => files[name]);
+        var rooms = StyleRoomSet.Load(catalog, DungeonEntranceMap.Parse(map, style));
+        var districts = JsonSerializer.Deserialize<PlayfieldDistrictsData>(files[GameDataPaths.DistrictsFileName], JsonOptions);
+        if (districts?.SchemaVersion != PlayfieldDistrictsData.SupportedSchemaVersion || districts.RecordId != style
+            || districts.Districts is not { Length: > 0 } || districts.Districts.Length != rooms.All.Count
+            || rooms.All.Any(room => !catalog.SurfacePayloads.ContainsKey(room.RoomId)))
+            throw new InvalidDataException("Assigned dungeon room resources do not match.");
+        return new AssignedStyle(catalog, rooms, doors, districts, Hash(Encoding.UTF8.GetBytes(identity.ToString())));
+    }
+
+    internal sealed record AssignedStyle(DungeonStyleCatalog Catalog, StyleRoomSet Rooms, DungeonDoorStyle Doors,
+        PlayfieldDistrictsData Districts, string Digest);
+
     internal static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 }
 

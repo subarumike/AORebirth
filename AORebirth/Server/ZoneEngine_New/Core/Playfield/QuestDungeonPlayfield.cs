@@ -110,10 +110,10 @@ public sealed class QuestDungeonPlayfield : Playfield
     {
         if (IsBuilt) return;
         var locality = GetRequiredService<PlayfieldLocality>();
-        DungeonWorldLayout? dungeon = Layout.Content != null ? Layout.Geometry : DungeonPlayfieldBinder.TryBuild(
+        DungeonWorldLayout? dungeon = Layout.Content != null || Layout.Assignment != null ? Layout.Geometry : DungeonPlayfieldBinder.TryBuild(
             GameData.RootPath, Identity.Instance, Layout.Generator, Logger);
         _chestDungeon = dungeon;
-        if (dungeon == null && (Layout.Content != null || TokenProgress != null))
+        if (dungeon == null && (Layout.Content != null || Layout.Assignment != null || TokenProgress != null))
             throw new InvalidDataException("The mission dungeon cannot initialize without its generated geometry.");
         if (dungeon != null)
             locality.ApplyDungeonRooms(dungeon);
@@ -128,12 +128,14 @@ public sealed class QuestDungeonPlayfield : Playfield
 
         if (dungeon != null)
         {
-            var districts = Layout.Content != null ? Layout.Districts
+            var districts = Layout.Content != null || Layout.Assignment != null ? Layout.Districts
                 : LoadStyleDistricts(GameData.RootPath, Layout.Generator.Style, Logger);
             int[] roomDistances = DungeonObjectivePlacement.RoomDistances(dungeon, Layout);
             ValidateFrozenObjective(dungeon, districts);
             SpawnDoors(dungeon.Doors, locality);
             SpawnFloorTransitions(locality);
+            if (Layout.Assignment != null && (_simulation == null || !TrySnapFeetToFloor(Layout.Spawn, out _)))
+                throw new InvalidDataException("Assigned dungeon has no supported landing.");
             _population.Populate(this, dungeon, districts, _objectiveNpc, _spawnNpcObjective, GameData, Logger, roomDistances);
             SpawnObjectiveItem(roomDistances, locality);
         }
@@ -146,6 +148,8 @@ public sealed class QuestDungeonPlayfield : Playfield
         EnsureChestPopulation();
 
         TokenProgress?.Seal();
+        if (Layout.Assignment != null && TokenProgress?.IsKilled("objective", 0) == true)
+            PublishObjectiveReturn();
 
         MarkBuilt();
     }
@@ -242,6 +246,29 @@ public sealed class QuestDungeonPlayfield : Playfield
         locality.RegisterDynel(item);
     }
 
+    internal void PublishObjectiveReturn()
+    {
+        if (Layout.PopulationProfile?.Voyage is not { } profile || Layout.BossRoomIndex == null)
+            return;
+        var helpers = Layout.AssignedEnemies.Where(a => a.RetireWithObjective).Select(a => a.Hash).Distinct().ToArray();
+        if (helpers.Length != 0)
+            GetRequiredService<HashSpawnSystem>().RetireQuestPopulation(helpers);
+        var source = Layout.SpawnPoints.Single(p => p.Objective).Position;
+        var registry = GetRequiredService<DynelRegistry>();
+        if (!ItemTemplates.TryGet(profile.ReturnItem, out ItemTemplate? item) || item == null)
+            throw new InvalidDataException("Missing assigned return button.");
+        var entry = Layout.Geometry!.Placements[0].Placed;
+        var landing = new AORebirth.Core.Vector.Vector3(entry.X, entry.Y + 0.01f, entry.Z);
+        var exit = new DungeonFloorTransitionDynel(registry.AllocateStaticDynelIdentity(), item, landing)
+        {
+            Playfield = this,
+            Position = new AORebirth.Core.Vector.Vector3(source.X, source.Y, source.Z),
+            Rotation = new AORebirth.Core.Vector.Quaternion(0, 0, 0, 1)
+        };
+        registry.Register(exit);
+        GetRequiredService<PlayfieldLocality>().RegisterDynel(exit);
+    }
+
     void SpawnFloorTransitions(PlayfieldLocality locality)
     {
         var registry = GetRequiredService<DynelRegistry>();
@@ -295,6 +322,23 @@ public sealed class QuestDungeonPlayfield : Playfield
     /// The exit door's walk-out volume: back outside the ACG entrance, a portal exit's clearance in front of the
     /// entrance along its heading, so the character lands clear of the entrance's own walk-in trigger.
     /// </summary>
+    internal static AORebirth.Core.Vector.Vector3 AssignedReturn(IGameData data, MissionEntrancePlacement entrance)
+    {
+        var dynel = data.GetPlayfieldGeometry(entrance.PlayfieldId).Dynels?.Dynels?.FirstOrDefault(d =>
+            (uint)d.IdentityType == entrance.IdentityType && unchecked((uint)d.IdentityInstance) == entrance.IdentityInstance);
+        if (dynel == null) throw new InvalidDataException("Assigned dungeon entrance is unavailable.");
+        float clearance = PortalDoorLandingResolver.ExitDoorClearance;
+        if (data.TryGetDynelCollisionSphere(dynel.TemplateId, out float radius, out _) && data.PlayerCollisionSphere is { } player)
+        {
+            // Mission entrances have no door plane. The ordinary clearance can
+            // still be inside their trigger. Leave one player radius beyond contact.
+            clearance = Math.Max(clearance, radius + 2 * player.Radius);
+        }
+        return PortalDoorLandingResolver.LandingInFront(new(entrance.LocalX, entrance.LocalY, entrance.LocalZ),
+            new(entrance.RotationComponent1, entrance.RotationComponent2, entrance.RotationComponent3, entrance.RotationComponent0),
+            clearance);
+    }
+
     void RegisterExit(Door exit)
     {
         if (_simulation == null)
@@ -308,7 +352,9 @@ public sealed class QuestDungeonPlayfield : Playfield
         // match all 2,242 catalog rows. The engine's Quaternion constructor takes XYZW.
         var entranceHeading = new AORebirth.Core.Vector.Quaternion(
             Entrance.RotationComponent1, Entrance.RotationComponent2, Entrance.RotationComponent3, Entrance.RotationComponent0);
-        AORebirth.Core.Vector.Vector3 landing = PortalDoorLandingResolver.LandingInFront(
+        AORebirth.Core.Vector.Vector3 landing = Layout.Assignment != null
+            ? AssignedReturn(GameData, Entrance)
+            : PortalDoorLandingResolver.LandingInFront(
             entrancePosition, entranceHeading, PortalDoorLandingResolver.ExitDoorClearance);
         _simulation.RegisterDungeonExit(exit.Position.xf, exit.Position.yf, exit.Position.zf, exit.Identity.Instance,
             Entrance.PlayfieldId, landing, entranceHeading, exit.TemplateId, exit.Rotation);

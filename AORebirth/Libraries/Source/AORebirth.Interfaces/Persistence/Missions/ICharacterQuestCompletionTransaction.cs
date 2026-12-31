@@ -46,8 +46,12 @@ namespace AORebirth.Interfaces.Persistence.Missions
 
     public sealed class CharacterQuestEarnRequest
     {
+        public IReadOnlyList<int> TeamRecipientIds { get; set; }
+        public IReadOnlyDictionary<int, MissionFlagData> TeamRewardFlags { get; set; }
+
         public string QuestId { get; set; }
         public long AssignedAtUtcTicks { get; set; }
+        public int? ExpectedTeamOwner { get; set; }
         public string ExpectedDefinitionJson { get; set; }
         public string ExpectedAcgBuildingGeneratorJson { get; set; }
         public long NowUtcTicks { get; set; }
@@ -59,6 +63,7 @@ namespace AORebirth.Interfaces.Persistence.Missions
     {
         public string QuestId { get; set; }
         public long AssignedAtUtcTicks { get; set; }
+        public int? ExpectedTeamOwner { get; set; }
         public string ExpectedDefinitionJson { get; set; }
         public string ExpectedAcgBuildingGeneratorJson { get; set; }
         public long NowUtcTicks { get; set; }

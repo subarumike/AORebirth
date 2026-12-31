@@ -407,8 +407,12 @@ public sealed class KnubotCatalog
 
             var replyErrors = new List<string>();
             KnubotParser.Parsed text = KnubotParser.Parse(reply.Text, reply: true, load, replyErrors);
+            if (reply.TeamMission is { } offer && (reply.Goto == KnubotScript.OpenerTarget
+                || string.IsNullOrWhiteSpace(offer.Quest) || !load.Quests.TryGet(offer.Quest, out var template)
+                || !offer.Supports(template)))
+                replyErrors.Add("invalid team mission, unsupported template or recursive opener");
             replyTable[pair.Key] = new KnubotReply(pair.Key, text.Pieces.OfType<KnubotTextPiece>().ToArray(),
-                Conditions(reply.If, reply.Requirements, load, replyErrors), (reply.Goto ?? string.Empty).Trim());
+                Conditions(reply.If, reply.Requirements, load, replyErrors), (reply.Goto ?? string.Empty).Trim(), reply.TeamMission);
             foreach (string error in replyErrors)
                 errors.Add("reply '" + pair.Key + "': " + error);
         }

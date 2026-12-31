@@ -92,6 +92,22 @@ namespace AORebirth.Tools.CharacterDaoValidation
             throw new InvalidOperationException("disposable-mysql-startup-timeout");
         }
 
+        internal void Restart()
+        {
+            if (this.disposed || !this.containerCreated)
+                throw new InvalidOperationException("disposable-container-not-active");
+
+            // Bind both the run label and immutable container ID in the same inspection.
+            // A different container reusing the fixture name must never be restarted.
+            Result identity = RunDocker("container", "inspect", "--format",
+                "{{.Id}} {{index .Config.Labels \"" + Label + "\"}}", Container);
+            string[] fields = identity.Output.Trim().Split(' ');
+            if (identity.Code != 0 || fields.Length != 2 || fields[1] != this.run
+                || fields[0].Length != 64 || !fields[0].All(Uri.IsHexDigit))
+                throw new InvalidOperationException("disposable-container-ownership-unverified");
+            Docker("restart", fields[0]);
+        }
+
         public void Dispose()
         {
             if (this.disposed) return;

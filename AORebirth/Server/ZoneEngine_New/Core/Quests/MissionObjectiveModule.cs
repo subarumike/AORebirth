@@ -43,7 +43,8 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
     };
 
     internal static bool RequiresBoundObjective(PlayerQuest quest) => quest.Source == QuestSource.Generated
-        && (ObjectiveType(quest.Template) is MissionRollType.FindItem or MissionRollType.FindItemReturn or MissionRollType.RepairMachine
+        && (quest.Template.TeamSelection != null
+            || ObjectiveType(quest.Template) is MissionRollType.FindItem or MissionRollType.FindItemReturn or MissionRollType.RepairMachine
             || QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
                 && parameters.ObjectiveNpc != null);
 
@@ -79,6 +80,19 @@ internal sealed class MissionObjectiveModule(QuestService quests, IItemBuilder i
     {
         lock (player.PersistenceGate)
         {
+            if (quest.Template.TeamSelection is { } selection)
+            {
+                if (type != MissionRollType.KillPerson || !npc.IsDead || !quest.IsActive || quest.IsRewardPending
+                    || npc.Playfield is not QuestDungeonPlayfield assigned || !ReferenceEquals(assigned, player.Playfield)
+                    || assigned.QuestId != quest.QuestId || assigned.Layout.Assignment != selection.Dungeon
+                    || assigned.Layout.PopulationProfile?.Voyage?.Objective != quest.Template.Objective.Npc
+                    || !selection.CharacterIds.Contains(player.Identity.Instance)
+                    || assigned.TokenProgress?.DefeatedAssignedTarget(npc, player.Identity.Instance) != true)
+                    return;
+                quest.Progress = quest.RequiredCount; // Already durable in the shared defeat transaction.
+                return;
+            }
+
             if (!quests.CanProgressObjective(player) || !quest.IsActive || quest.IsRewardPending
                 || !QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
                 || parameters.ObjectiveNpc is not { IsValid: true } binding

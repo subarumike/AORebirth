@@ -25,6 +25,7 @@ namespace AORebirth.DungeonGenerator
         public const string FileName = "DungeonEntrances.json";
 
         public DungeonTransitionMap? Transitions { get; init; }
+        public IReadOnlySet<int> EndBlockers { get; init; } = new HashSet<int>();
 
         sealed class EntrancesFile
         {
@@ -38,6 +39,7 @@ namespace AORebirth.DungeonGenerator
             public List<EntranceRow> Entrances { get; set; } = [];
 
             public List<int> MainHalls { get; set; } = [];
+            public List<int> EndBlockers { get; set; } = [];
 
             public TransitionRows? FloorTransitions { get; set; }
         }
@@ -86,6 +88,7 @@ namespace AORebirth.DungeonGenerator
         {
             var exits = new Dictionary<int, int>();
             var mainHalls = new HashSet<int>();
+            var blockers = new HashSet<int>();
             DungeonTransitionMap? transitions = null;
             foreach (StyleRow style in file?.Styles ?? [])
             {
@@ -100,6 +103,9 @@ namespace AORebirth.DungeonGenerator
                 foreach (int room in style.MainHalls ?? [])
                     mainHalls.Add(room);
 
+                foreach (int room in style.EndBlockers)
+                    if (!blockers.Add(room))
+                        throw new InvalidDataException("Duplicate end blocker for style " + styleId + ".");
                 if (style.FloorTransitions is TransitionRows roles)
                 {
                     if (transitions != null)
@@ -109,7 +115,7 @@ namespace AORebirth.DungeonGenerator
                 }
             }
 
-            return new DungeonEntranceMap(exits, mainHalls) { Transitions = transitions };
+            return new DungeonEntranceMap(exits, mainHalls) { Transitions = transitions, EndBlockers = blockers };
         }
 
         static IReadOnlyList<DungeonTransitionRoom> ReadTransitionRooms(List<TransitionRoomRow>? rows)

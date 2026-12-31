@@ -21,6 +21,11 @@ namespace ZoneEngine_New.Core.Data
 
         void SaveGenerated(GeneratedQuestRow row);
 
+        bool TryBindAssignedDungeon(string id, string expected, string updated) => false;
+
+        bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows, Func<bool> stillEligible)
+            => throw new NotSupportedException("The quest store cannot atomically assign team templates.");
+
         bool TryAcceptOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
             CharacterQuestRow characterRow, QuestDungeonKeyItemRow key, long nowUtcTicks);
 
@@ -48,7 +53,7 @@ namespace ZoneEngine_New.Core.Data
             int recipientId) => TeamMissionAcceptanceCommitState.Inconsistent;
 
         IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow? artifact,
-            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)
+            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0, GeneratedQuestRow? assigned = null)
             => throw new NotSupportedException("The quest store does not implement atomic team retirement.");
 
         string? TryAddDuplicateKey(int sourceKeyInstanceId, QuestDungeonKeyItemRow copy, int maxKeys, long nowUtcTicks);
@@ -78,6 +83,12 @@ namespace ZoneEngine_New.Core.Data
         readonly MySqlCharacterQuestDao _dao;
         readonly IZoneLogger _logger;
 
+        internal MySqlCharacterQuestStore(IZoneLogger logger, MySqlCharacterQuestDao dao)
+        {
+            _logger = logger;
+            _dao = dao;
+        }
+
         public MySqlCharacterQuestStore(IZoneLogger logger)
         {
             _logger = logger;
@@ -94,6 +105,12 @@ namespace ZoneEngine_New.Core.Data
         public void Save(CharacterQuestRow row) => Run(() => _dao.SaveCharacterQuest(row), _logger);
 
         public void SaveGenerated(GeneratedQuestRow row) => Run(() => _dao.SaveGenerated(row), _logger);
+
+        public bool TryBindAssignedDungeon(string id, string expected, string updated)
+            => Run(() => _dao.TryBindAssignedDungeon(id, expected, updated), _logger);
+
+        public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows, Func<bool> stillEligible)
+            => Run(() => _dao.TryAcceptTeamTemplate(quest, hash, rows, stillEligible), _logger);
 
         public bool TryAcceptOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
             CharacterQuestRow characterRow, QuestDungeonKeyItemRow key, long nowUtcTicks)
@@ -123,8 +140,8 @@ namespace ZoneEngine_New.Core.Data
             => Run(() => _dao.ReadTeamOfferAcceptance(ownerId, offerType, offerInstance, quest, assignments, sourceItem, recipientId), _logger);
 
         public IList<RetiredDungeonKey> EndTeamQuest(string questId, int state, long nowUtcTicks, QuestDungeonKeyItemRow? artifact,
-            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0)
-            => Run(() => _dao.EndTeamQuest(questId, state, nowUtcTicks, artifact, actingCharacterId, expectedAssignedAtUtcTicks), _logger);
+            int actingCharacterId = 0, long expectedAssignedAtUtcTicks = 0, GeneratedQuestRow? assigned = null)
+            => Run(() => _dao.EndTeamQuest(questId, state, nowUtcTicks, artifact, actingCharacterId, expectedAssignedAtUtcTicks, assigned), _logger);
 
         public string? TryAddDuplicateKey(int sourceKeyInstanceId, QuestDungeonKeyItemRow copy, int maxKeys, long nowUtcTicks)
             => Run(() => _dao.TryAddDuplicateKey(sourceKeyInstanceId, copy, maxKeys, nowUtcTicks), _logger);
