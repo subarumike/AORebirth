@@ -82,7 +82,7 @@ public sealed class NpcTeamMissionTests
         return new MySqlCharacterQuestStore(Logger, new MySqlCharacterQuestDao(() => new MySqlConnection(connection)));
     }
 
-    [ClassCleanup]
+    [ClassCleanup(ClassCleanupBehavior.EndOfClass)]
     public static void Stop() => database?.Dispose();
 
     sealed class Dialogue : IDisposable

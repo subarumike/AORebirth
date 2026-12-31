@@ -78,7 +78,7 @@ public sealed class ShipRewardTests
         }
     }
 
-    [ClassCleanup]
+    [ClassCleanup(ClassCleanupBehavior.EndOfClass)]
     public static void StopDatabase() => database?.Dispose();
 
     static MySqlShopDao ShopDao()
