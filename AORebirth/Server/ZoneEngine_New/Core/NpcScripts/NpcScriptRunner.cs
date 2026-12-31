@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Core.NpcScripts;
 
 using System;
+using System.Linq;
 
 using AORebirth.Enums;
 
@@ -404,6 +405,7 @@ public sealed class NpcScriptRunner
 
                     break;
 
+                case ScriptOpCode.InstanceShout:
                 case ScriptOpCode.Say:
                     DoSay(op, now);
                     break;
@@ -534,6 +536,12 @@ public sealed class NpcScriptRunner
         _moveDestination = target;
         _moveRun = (op.C & 1) != 0;
         _moveDirect = (op.C & 2) != 0;
+        if ((op.C & 4) != 0)
+        {
+            if (!brain.IsBusy)
+                brain.ScriptMoveTo(target, _moveRun, _moveDirect);
+            return false;
+        }
         _waitWaypoint = waypoint;
         _waiting = WaitKind.Arrive;
         _wakeAtMs = now + ArrivePollMs;
@@ -654,6 +662,18 @@ public sealed class NpcScriptRunner
         if (string.IsNullOrEmpty(text))
             return;
         _lastSayMs = now;
+        if (op.Code == ScriptOpCode.InstanceShout)
+        {
+            // Anonymous NPC chat carries the speaker in the line, not in a sender field.
+            if (_npc.Playfield is { IsDisposed: false, UsesPrivateProxy: true } field
+                && field.GetService<DynelRegistry>() is { } registry)
+            {
+                var recipients = registry.PlayerEntities().Where(p => ReferenceEquals(p.Playfield, field))
+                    .Select(p => p.Identity.Instance).ToArray();
+                field.GetService<VicinityChatRelay>()?.Announce($"{_npc.Name} shouts: {text}", recipients);
+            }
+            return;
+        }
         _npc.Playfield?.GetService<VicinityChatRelay>()?.Speak(_npc, text, (ChatMessageType)op.B);
     }
 

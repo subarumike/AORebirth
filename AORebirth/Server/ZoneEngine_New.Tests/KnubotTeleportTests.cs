@@ -274,6 +274,77 @@ public sealed class KnubotTeleportTests
     }
 
     [TestMethod]
+    [DataRow("request")]
+    [DataRow("tick")]
+    [DataRow("access")]
+    [DataRow("despawn")]
+    public void JeffersonOffersTheClinicQuoteWithoutGrantingAccess(string finish)
+    {
+        string root = Environment.GetEnvironmentVariable("AO_REBIRTH_RUNTIME_CATALOG_VALIDATION_ROOT")
+            ?? GameDataPaths.ResolveRuntimeRoot();
+        string script = File.ReadAllText(Path.Combine(root, KnubotCatalog.DirectoryName, "DrJefferson.json"));
+        using var world = new Fixture(dialogue: script, spawnHash: "DRJE");
+        world.Player.Stats.Set(CharacterStat.Cash, 27_000_000);
+        world.OpenDialogue();
+        var open = world.Session.Messages.OfType<KnuBotOpenChatWindowMessage>().Single();
+        Assert.AreEqual(0, open.Unknown2);
+        Assert.AreEqual(0, open.Unknown3);
+        Assert.AreEqual("Yes? ", world.Session.Messages.OfType<KnuBotAppendTextMessage>().Single().Text);
+        CollectionAssert.AreEqual(new[] { "Who are you?", "How can I get into the Clinique Plastique?", "Goodbye" },
+            world.Session.Messages.OfType<KnuBotAnswerListMessage>().Single().DialogOptions.Select(x => x.Text).ToArray());
+
+        Assert.IsTrue(world.Answer(1));
+        world.AdvanceDialogue();
+        Assert.AreEqual("Because we can't allow too many users in the clinic at the same time, I will give access "
+            + "when there is room for it.  However, the easy road to perfection isn't without a price.  "
+            + "25,000,000 credits to be exact. ", world.Session.Messages.OfType<KnuBotAppendTextMessage>().Last().Text);
+        CollectionAssert.AreEqual(new[] { "That's fine, I would like to get access!", "Who are you?", "Goodbye" },
+            world.Session.Messages.OfType<KnuBotAnswerListMessage>().Last().DialogOptions.Select(x => x.Text).ToArray());
+
+        if (finish == "access")
+        {
+            Assert.IsTrue(world.Answer(0));
+            world.AssertUnmoved();
+        }
+        else
+        {
+            world.Player.Position = new Vector3(40, 0, 40);
+            if (finish == "despawn")
+                world.Player.Playfield!.GetRequiredService<DynelRegistry>().Unregister(world.Npc.Identity);
+            if (finish == "request")
+                Assert.IsTrue(world.Service.TryClose(world.Session, world.Npc.Identity));
+        }
+        world.AdvanceDialogue();
+        var close = world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Single();
+        if (finish is "request" or "tick")
+        {
+            Assert.AreEqual(5, close.Seconds);
+            Assert.AreEqual("You are too far away from Dr. Jefferson to continue this conversation.", close.Text);
+        }
+        else
+            Assert.AreEqual(string.Empty, close.Text);
+
+        Assert.AreEqual(27_000_000, world.Player.Stats.GetOrZero(CharacterStat.Cash));
+        Assert.IsFalse(world.Service.HasSession(world.Player));
+        Assert.IsFalse(world.Answer(0));
+        Assert.IsFalse(world.Service.TryClose(world.Session, world.Npc.Identity));
+    }
+
+    [TestMethod]
+    public void OutOfRangeMustBeACloseOnlyLine()
+    {
+        using var world = new Fixture();
+        var catalog = new KnubotCatalog(world.Load.GameData, world.Load.Quests, world.Load.Items, new StubLogger());
+        const string broken = """
+            {
+              "Npcs": ["Test"], "Openers": [{"Say":"greeting"}], "OutOfRange": "greeting",
+              "Lines": {"greeting": {"Text":"Unexpected dialogue.{close 5}"}}
+            }
+            """;
+        Assert.IsTrue(catalog.Check("test", broken).Any(error => error.Contains("OutOfRange", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public void OrdinaryDialogueStillRendersAndClosesWithItsOwnDelay()
     {
         using var world = new Fixture();
@@ -469,7 +540,7 @@ public sealed class KnubotTeleportTests
         readonly StubGameData _data;
         long _milliseconds = 1000;
 
-        internal Fixture(bool zyvania = false, bool specialist = false)
+        internal Fixture(bool zyvania = false, bool specialist = false, string? dialogue = null, string? spawnHash = null)
         {
             string dialogueRoot = Directory.CreateDirectory(Path.Combine(_root, KnubotCatalog.DirectoryName)).FullName;
             int origin = specialist ? 567 : zyvania ? 655 : SourceId;
@@ -483,7 +554,7 @@ public sealed class KnubotTeleportTests
                     specialist ? "NanoEnhancementSpecialist.json" : "ZyvaniaBagh.json"), script);
             }
             else
-                File.WriteAllText(script, """
+                File.WriteAllText(script, dialogue ?? """
                 {
                   "Npcs": ["TeleportTestNpc"],
                   "TradeRefused": "failure",
@@ -542,7 +613,7 @@ public sealed class KnubotTeleportTests
             Npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 2 }, _items)
             {
                 Name = "Travel guide",
-                SpawnHash = specialist ? "NESP" : zyvania ? "ZYBA" : "TeleportTestNpc",
+                SpawnHash = specialist ? "NESP" : zyvania ? "ZYBA" : spawnHash ?? "TeleportTestNpc",
                 Playfield = _source,
                 Position = new Vector3(2, 0, 2)
             };

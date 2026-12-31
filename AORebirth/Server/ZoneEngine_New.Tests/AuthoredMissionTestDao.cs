@@ -19,8 +19,8 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
     internal Dictionary<int, long> Stats = [];
     private readonly Dictionary<int, Dictionary<int, long>> _otherCharacterStats = [];
     internal CharacterQuestCompletionSnapshotData? CharacterQuest;
-    internal Func<int, string, CharacterQuestCompletionSnapshotData?>? ReadTemplateQuest;
-    internal Action<CharacterQuestCompletionSnapshotData>? CommitTemplateQuest;
+    internal QuestDungeonDestinationTests.QuestStore? TemplateStore;
+    private CharacterQuestCompletionSnapshotData? _assignedSuccessor;
     internal Dictionary<string, CharacterQuestCompletionSnapshotData> TemplateRows = [];
     internal int Calls;
     internal int CharacterReads;
@@ -33,12 +33,12 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
     public T Execute<T>(int characterId, Func<IMissionDaoTransaction, T> operation) => Execute(characterId, null!, operation);
     public T Execute<T>(int characterId, string accountKey, Func<IMissionDaoTransaction, T> operation)
     {
-        if ((ReadTemplateQuest == null && characterId != 111) || accountKey != null && accountKey != "account") throw new InvalidOperationException("Owner mismatch.");
+        if ((TemplateStore == null && characterId != 111) || accountKey != null && accountKey != "account") throw new InvalidOperationException("Owner mismatch.");
         Calls++;
         var working = new AuthoredMissionTestDao
         {
-            CharacterId = characterId, AccountKey = accountKey!, CharacterQuest = CloneCharacterQuest(CharacterQuest),
-            ReadTemplateQuest = ReadTemplateQuest,
+            CharacterId = characterId, AccountKey = accountKey!, TemplateStore = TemplateStore,
+            CharacterQuest = TemplateStore == null ? CloneCharacterQuest(CharacterQuest) : null,
             TemplateRows = TemplateRows.ToDictionary(x => x.Key, x => CloneCharacterQuest(x.Value)!),
             Missions = Missions.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
             Objectives = Objectives.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
@@ -59,7 +59,11 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
             Stats = working.Stats;
         else
             _otherCharacterStats[characterId] = working.Stats;
-        if (CharacterQuest != null) CommitTemplateQuest?.Invoke(CharacterQuest);
+        if (TemplateStore != null)
+        {
+            if (CharacterQuest != null) SaveTemplate(TemplateStore, CharacterQuest);
+            if (working._assignedSuccessor != null) SaveTemplate(TemplateStore, working._assignedSuccessor);
+        }
         if (UnknownCommit) throw new MissionCommitOutcomeUnknownException(new InvalidOperationException("Transport lost after database commit."));
         return result;
     }
@@ -71,7 +75,7 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
         CharacterReads++;
         return new(characterId, GetMissions(characterId), Objectives.Values, Flags.Values, Rewards.Values);
     }
-    public string ResolveCharacterAccountKey(int characterId) => characterId == 111 || ReadTemplateQuest != null ? "account" : throw new InvalidOperationException();
+    public string ResolveCharacterAccountKey(int characterId) => characterId == 111 || TemplateStore != null ? "account" : throw new InvalidOperationException();
     public MissionAccountFlagData GetAccountFlag(string accountKey, string flagKey) => AccountFlags.GetValueOrDefault(accountKey + "|" + flagKey)?.Clone()!;
     public IList<MissionAccountFlagData> GetAccountFlags(string accountKey) => AccountFlags.Values.Where(value => value.AccountKey == accountKey).Select(value => value.Clone()).ToArray();
     public void SaveMission(MissionKeyData key, MissionStateData record)
@@ -116,7 +120,8 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
         }
         foreach (var row in grants)
         {
-            if (row.ContainerType != 104 || row.ContainerInstance != CharacterId || Items.Values.Any(value => value.ContainerType == row.ContainerType
+            if ((row.ContainerType != (int)IdentityType.Inventory && row.ContainerType != (int)IdentityType.OverflowWindow)
+                || row.ContainerInstance != CharacterId || Items.Values.Any(value => value.ContainerType == row.ContainerType
                 && value.ContainerInstance == row.ContainerInstance && value.ContainerPlacement == row.ContainerPlacement)) throw new InvalidOperationException("Grant slot conflict.");
             Items.Add(row.InstanceId, Copy(row));
         }
@@ -130,6 +135,14 @@ internal sealed partial class AuthoredMissionTestDao : IMissionDao, IMissionDaoT
         try { ApplyInventoryMutation([], [offered]); }
         catch (InvalidOperationException conflict) { throw new MissionOfferConflictException(conflict); }
     }
+    static void SaveTemplate(QuestDungeonDestinationTests.QuestStore store, CharacterQuestCompletionSnapshotData row)
+        => store.Save(new()
+        {
+            CharacterId = row.CharacterId, QuestId = row.QuestId, Source = row.Source, State = row.State,
+            Progress = row.Progress, RequiredCount = row.RequiredCount, AssignedAtUtcTicks = row.AssignedAtUtcTicks,
+            UpdatedAtUtcTicks = row.UpdatedAtUtcTicks
+        });
+
     internal static CharacterQuestCompletionSnapshotData? CloneCharacterQuest(CharacterQuestCompletionSnapshotData? row)
         => row == null ? null : new()
         {

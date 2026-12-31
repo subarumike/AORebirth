@@ -14,6 +14,15 @@ public sealed partial class AretePhaseThreeTests
     [DataRow(false, true)]
     [DataRow(true, true)]
     public void BrandonThornResumesAfterTheReetWithoutReissuingTheLeet(bool kill, bool interrupt)
+        => VerifyBrandonThorn(kill, interrupt, historicalGap: false);
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void BrandonThornRecoversHistoricalMissingAssignmentAfterTheReet(bool kill)
+        => VerifyBrandonThorn(kill, interrupt: false, historicalGap: true);
+
+    static void VerifyBrandonThorn(bool kill, bool interrupt, bool historicalGap)
     {
         var store = new Storage();
         var ids = new RkDynaPrivateLootIntegrationTests.CountingIds();
@@ -43,14 +52,14 @@ public sealed partial class AretePhaseThreeTests
             {
                 SpawnHash = hashes[step], Playfield = player.Playfield, Position = player.Position
             };
-            store.InterruptNextAssignment = interrupt && step == 1;
+            bool lost = interrupt && step == 1;
+            if (lost) store.LoseSuccessorAcknowledgment(chain[step], chain[step + 1]);
             if (kill)
                 quests.OnNpcKilled(npc, [player]);
             else
                 quests.OnNpcTargeted(player, npc);
-            Assert.AreEqual(QuestState.Completed, active.State);
-            Assert.AreEqual(!interrupt || step != 1, store.Dao.TemplateRows.ContainsKey(chain[step + 1]));
-            store = store.Restart();
+            store.VerifyCommittedSuccessor(player, active, chain[step + 1], lost);
+            store = historicalGap && step == 1 ? store.RestartWithHistoricalGap(chain[step + 1]) : store.Restart();
         }
     }
 }

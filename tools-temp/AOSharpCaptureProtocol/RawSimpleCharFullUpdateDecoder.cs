@@ -16,6 +16,7 @@ namespace AORebirth.CaptureProtocol
         private const int HasFightingTarget = 0x00000020;
         private const int HasPlayfieldId = 0x00000040;
         private const int HasHeadMesh = 0x00000080;
+        private const int HasAttackWeapons = 0x00000100;
         private const int HasHeading = 0x00000200;
         private const int IsUnderAttack = 0x00000400;
         private const int HasSmallHealth = 0x00000800;
@@ -29,33 +30,13 @@ namespace AORebirth.CaptureProtocol
         private const int UnknownFlag3 = 0x01000000;
         private const int UnknownDataFlag = 0x02000000;
         private const int HasOrgName = 0x04000000;
-        private const int IsPet = 0x08000000;
 
         private const int CharacterTower = 0x00020000;
         private const int CharacterHasVisibleName = 0x00400000;
 
         private const int Flags2Unknown1 = 0x00000002;
         private const int Flags2HasOwner = 0x00000004;
-        private const int Flags2Unknown3 = 0x00000040;
         private const int SimpleCharIdentityType = 0x0000C350;
-
-        private static readonly byte[] PlayerFlags2Fc4OpaqueExtension =
-        {
-            0x12, 0x95, 0x00, 0x00, 0x00, 0x8E, 0x42, 0x52,
-            0x41, 0x57, 0x00, 0x00, 0x00, 0x00, 0x00
-        };
-
-        private static readonly byte[] PetFlags2Bd3OpaqueExtension =
-        {
-            0x3D, 0x00, 0x01, 0xD7, 0x3E, 0x4D, 0x45, 0x57,
-            0x31, 0x4D, 0x45, 0x57, 0x31, 0x00, 0x00, 0x00,
-            0x04, 0x79, 0x1C, 0x10, 0x0D, 0x00
-        };
-
-        private static readonly byte[] PetFlags27e2OpaqueExtension =
-        {
-            0x04, 0x79, 0x1C, 0x10, 0x0D, 0x00
-        };
 
         internal static bool TryDecodePacket(
             byte[] packet,
@@ -88,6 +69,11 @@ namespace AORebirth.CaptureProtocol
                 throw new InvalidDataException("SCFU packet does not contain an N3 body after offset 16.");
             }
 
+            if (packet[2] != 0 || packet[3] != 10)
+            {
+                throw new InvalidDataException("Expected an N3 frame at packet offset 2.");
+            }
+
             int declaredPacketLength = (packet[6] << 8) | packet[7];
             if (declaredPacketLength != packet.Length)
             {
@@ -101,7 +87,7 @@ namespace AORebirth.CaptureProtocol
 
             byte[] rawPacket = Copy(packet, 0, packet.Length);
             byte[] rawBody = Copy(packet, N3BodyOffset, packet.Length - N3BodyOffset);
-            var reader = new BigEndianReader(rawBody);
+            var reader = new BigEndianReader(rawBody, "SCFU", N3BodyOffset);
             var result = new RawSimpleCharFullUpdate
             {
                 RawPacket = rawPacket,
@@ -122,6 +108,11 @@ namespace AORebirth.CaptureProtocol
             result.Identity = ReadIdentity(reader, "Identity");
             result.HeaderUnknown = reader.ReadByte("HeaderUnknown");
             result.Version = reader.ReadByte("Version");
+            if (result.Version != 57 && result.Version != 58)
+            {
+                throw new InvalidDataException("Unsupported SCFU version at packet offset 29.");
+            }
+
             result.Flags = reader.ReadInt32("Flags");
 
             if (Has(result.Flags, HasPlayfieldId))
@@ -247,11 +238,22 @@ namespace AORebirth.CaptureProtocol
             result.Health = Has(result.Flags, HasSmallHealth)
                                 ? reader.ReadUInt16("Health")
                                 : reader.ReadInt32("Health");
-            result.HealthDamage = Has(result.Flags, HasSmallHealthDamage)
-                                      ? reader.ReadByte("HealthDamage")
-                                      : Has(result.Flags, HasSmallHealth)
-                                            ? reader.ReadUInt16("HealthDamage")
-                                            : reader.ReadInt32("HealthDamage");
+            // Gamecode 0x100794C2..0x10079515. Only the byte form carries
+            // missing HP. Both wider forms carry current HP directly.
+            result.HealthFieldOffset = N3BodyOffset + reader.Position;
+            if (Has(result.Flags, HasSmallHealthDamage))
+            {
+                result.HealthDamage = reader.ReadByte("HealthDamage");
+                result.CurrentHealth = checked(result.Health - result.HealthDamage);
+            }
+            else
+            {
+                result.CurrentHealth = Has(result.Flags, HasSmallHealth)
+                    ? reader.ReadUInt16("CurrentHealth")
+                    : reader.ReadInt32("CurrentHealth");
+                result.HealthDamage = checked(result.Health - result.CurrentHealth);
+            }
+
             result.MonsterData = reader.ReadUInt32("MonsterData");
             result.MonsterScale = reader.ReadInt16("MonsterScale");
             result.VisualFlags = reader.ReadInt16("VisualFlags");
@@ -287,8 +289,129 @@ namespace AORebirth.CaptureProtocol
                 result.FightingTarget = ReadIdentity(reader, "FightingTarget");
             }
 
+            // Gamecode 0x100795B0 reads the flagged material list, then 0x10079615
+            // always reads a nano list. A lone empty count cannot identify which one
+            // is absent. Preserve the ambiguous bytes even if the suffix is intact.
+            int listsStart = reader.Position;
+            bool missingList = HasSingleEmptyListPrefix(result, reader);
+            if (missingList)
+            {
+                reader.ReadInt32("AmbiguousEmptyList");
+            }
+            else
+            {
+                ReadAppearanceAndNanos(result, reader);
+            }
+
+            result.TextureListOffset = N3BodyOffset + reader.Position;
+            ReadTexturesAndMeshes(result, reader);
+            if (Has(result.Flags, HasAttackWeapons))
+            {
+                // Gamecode 0x100796DC / 0x100798AA. The third and fourth
+                // words can differ. Keep the exact tag bytes, including NULs.
+                result.AttackWeaponListOffset = N3BodyOffset + reader.Position;
+                int count = ReadX3F1Count(reader, "AttackWeapons");
+                EnsureElementBytes(reader, count, 16, "AttackWeapons");
+                result.AttackWeapons = new RawScfuAttackWeapon[count];
+                for (int i = 0; i < count; i++)
+                {
+                    result.AttackWeapons[i] = new RawScfuAttackWeapon
+                    {
+                        PacketOffset = N3BodyOffset + reader.Position,
+                        LowId = reader.ReadInt32("AttackWeaponLow"),
+                        HighId = reader.ReadInt32("AttackWeaponHigh"),
+                        Word = reader.ReadInt32("AttackWeaponWord"),
+                        Tag = reader.ReadBytes(4, "AttackWeaponTag")
+                    };
+                }
+            }
+
+            if ((result.Flags & 0x60000000) != 0)
+            {
+                throw new InvalidDataException("Unsupported pre-Flags2 fields at packet offset "
+                    + (N3BodyOffset + reader.Position));
+            }
+
+            result.Flags2Offset = N3BodyOffset + reader.Position;
+            result.Flags2 = reader.ReadInt32("Flags2");
+            if ((result.Flags2 & ~0x46) != 0)
+            {
+                throw new InvalidDataException("Unsupported SCFU Flags2 at packet offset " + result.Flags2Offset);
+            }
+
+            // Gamecode 0x100797C0..0x100797E6. Bit 0x40 reads no extra list.
+            if (Has(result.Flags2, Flags2Unknown1))
+            {
+                result.Unknown4 = reader.ReadByte("ScfuUnknown4");
+            }
+
+            if (Has(result.Flags2, Flags2HasOwner))
+            {
+                result.Owner = new RawScfuIdentity
+                {
+                    Type = SimpleCharIdentityType,
+                    Instance = reader.ReadInt32("OwnerInstance")
+                };
+            }
+
+            result.Unknown2 = reader.ReadByte("ScfuUnknown2");
+            if (missingList)
+            {
+                if (reader.Remaining != 0 || result.Flags2 != 0 || result.Unknown2 != 0
+                    || !HasEmptyTextureSlots(result.Textures) || result.Meshes.Length > 1)
+                {
+                    throw new InvalidDataException("Unverified single-list suffix at packet offset "
+                        + (N3BodyOffset + listsStart));
+                }
+
+                result.AmbiguousListOffset = N3BodyOffset + listsStart;
+                result.BytesConsumed = listsStart;
+                result.UndecodedTail = Copy(rawBody, listsStart, rawBody.Length - listsStart);
+            }
+            else
+            {
+                result.BytesConsumed = reader.Position;
+                result.UndecodedTail = reader.ReadRemaining();
+            }
+
+            result.DecodeFullyConsumed = result.UndecodedTail.Length == 0;
+            return result;
+        }
+
+        // A short nano list alone cannot establish an alternative framing.
+        private static bool HasEmptyTextureSlots(RawScfuTexture[] textures)
+        {
+            for (int i = 0; i < textures.Length; ++i)
+            {
+                if (textures[i].Place != i || textures[i].Id != 0 || textures[i].Unknown != 0)
+                {
+                    return false;
+                }
+            }
+
+            return textures.Length != 0;
+        }
+
+        private static bool HasSingleEmptyListPrefix(RawSimpleCharFullUpdate result, BigEndianReader reader)
+        {
+            if (result.Version != 58 || !Has(result.Flags, IsNpc | HasExtendedTextures)
+                || (result.Flags & (IsImmune | UnknownFlag3 | HasWaypoints | HasAttackWeapons)) != 0
+                || reader.Remaining < 8 || reader.PeekInt32(0) != 0x3F1
+                || !IsValidX3F1Marker(reader.PeekInt32(4)))
+            {
+                return false;
+            }
+
+            int count = reader.PeekInt32(4) / 0x3F1 - 1;
+            // Never prefer the partial interpretation when the declared nanos fit.
+            return count * 20 > reader.Remaining - 8;
+        }
+
+        private static void ReadAppearanceAndNanos(RawSimpleCharFullUpdate result, BigEndianReader reader)
+        {
             if (Has(result.Flags, HasExtendedTextures))
             {
+                result.TextureOverrideListOffset = N3BodyOffset + reader.Position;
                 int count = ReadX3F1Count(reader, "TextureOverrides");
                 EnsureElementBytes(reader, count, 44, "TextureOverrides");
                 var values = new RawScfuTextureOverride[count];
@@ -322,6 +445,7 @@ namespace AORebirth.CaptureProtocol
                 result.UnknownFlag3Data = reader.ReadByte("UnknownFlag3Data");
             }
 
+            result.ActiveNanoListOffset = N3BodyOffset + reader.Position;
             int activeNanoCount = ReadX3F1Count(reader, "ActiveNanos");
             EnsureElementBytes(reader, activeNanoCount, 20, "ActiveNanos");
             var activeNanos = new RawScfuActiveNano[activeNanoCount];
@@ -357,6 +481,10 @@ namespace AORebirth.CaptureProtocol
                 result.Waypoints = new RawScfuVector3[0];
             }
 
+        }
+
+        private static void ReadTexturesAndMeshes(RawSimpleCharFullUpdate result, BigEndianReader reader)
+        {
             int textureCount = ReadX3F1Count(reader, "Textures");
             EnsureElementBytes(reader, textureCount, 12, "Textures");
             var textures = new RawScfuTexture[textureCount];
@@ -387,79 +515,6 @@ namespace AORebirth.CaptureProtocol
             }
 
             result.Meshes = meshes;
-            result.Flags2 = reader.ReadInt32("Flags2");
-            if (Has(result.Flags2, Flags2HasOwner))
-            {
-                result.Owner = new RawScfuIdentity
-                {
-                    Type = SimpleCharIdentityType,
-                    Instance = reader.ReadInt32("OwnerInstance")
-                };
-            }
-
-            result.Unknown2 = reader.ReadByte("ScfuUnknown2");
-            if (Has(result.Flags2, Flags2Unknown3))
-            {
-                int count = reader.ReadByte("SpecialAttackCount");
-                var attacks = new RawScfuSpecialAttack[count];
-                for (int i = 0; i < count; i++)
-                {
-                    if (result.TerminalSpecialAttackSlotOmitted)
-                    {
-                        break;
-                    }
-
-                    if (IsObservedOpaqueExtensionBeforeDeclaredSpecialAttackSlots(result, reader))
-                    {
-                        result.TerminalSpecialAttackSlotOmitted = true;
-                        break;
-                    }
-
-                    if (IsObservedTerminalSpecialAttackSlotOmission(result, reader, i, count))
-                    {
-                        // The final byte is the flags2 Unknown1 field which follows
-                        // the attack list. Preserve that byte for the normal field
-                        // decoder instead of treating it as a truncated attack slot.
-                        result.TerminalSpecialAttackSlotOmitted = true;
-                        break;
-                    }
-
-                    short unknown1 = reader.ReadInt16("SpecialAttackUnknown1");
-                    if (unknown1 == 0)
-                    {
-                        continue;
-                    }
-
-                    attacks[i] = new RawScfuSpecialAttack
-                    {
-                        Unknown1 = unknown1,
-                        Unknown2 = reader.ReadInt16("SpecialAttackUnknown2"),
-                        Unknown3 = reader.ReadInt16("SpecialAttackUnknown3"),
-                        Unknown4 = reader.ReadInt16("SpecialAttackUnknown4"),
-                        Unknown5 = reader.ReadInt16("SpecialAttackUnknown5"),
-                        Name = reader.ReadAscii(4, false, "SpecialAttackName"),
-                        Unknown6 = ReadSpecialAttackUnknown6(result, reader, i, count)
-                    };
-                }
-
-                result.SpecialAttacks = attacks;
-            }
-            else
-            {
-                result.SpecialAttacks = new RawScfuSpecialAttack[0];
-            }
-
-            if (Has(result.Flags2, Flags2Unknown1))
-            {
-                result.Unknown4 = reader.ReadByte("ScfuUnknown4");
-            }
-
-            result.OpaqueExtension = ReadObservedOpaqueExtension(result, reader);
-
-            result.BytesConsumed = reader.Position;
-            result.UndecodedTail = reader.ReadRemaining();
-            result.DecodeFullyConsumed = result.UndecodedTail.Length == 0;
-            return result;
         }
 
         private static RawScfuIdentity ReadIdentity(BigEndianReader reader, string field)
@@ -497,7 +552,7 @@ namespace AORebirth.CaptureProtocol
             int marker = reader.ReadInt32(field + "Marker");
             if (marker < 0x3F1 || marker % 0x3F1 != 0)
             {
-                throw new InvalidDataException("Invalid SCFU " + field + " marker.");
+                throw new InvalidDataException("Invalid SCFU " + field + " marker at packet offset " + (N3BodyOffset + reader.Position - 4));
             }
 
             int count = marker / 0x3F1 - 1;
@@ -559,87 +614,6 @@ namespace AORebirth.CaptureProtocol
             return count >= 0 && count <= 4096;
         }
 
-        private static bool IsObservedTerminalSpecialAttackSlotOmission(
-            RawSimpleCharFullUpdate result,
-            BigEndianReader reader,
-            int index,
-            int count)
-        {
-            return Has(result.Flags2, Flags2Unknown1)
-                   && index < count
-                   && reader.Remaining == 1
-                   && reader.PeekByte(0) == 0;
-        }
-
-        private static bool IsObservedOpaqueExtensionBeforeDeclaredSpecialAttackSlots(
-            RawSimpleCharFullUpdate result,
-            BigEndianReader reader)
-        {
-            return result.Flags2 == 0x00000FC4
-                   && reader.RemainingEquals(PlayerFlags2Fc4OpaqueExtension);
-        }
-
-        private static short ReadSpecialAttackUnknown6(
-            RawSimpleCharFullUpdate result,
-            BigEndianReader reader,
-            int index,
-            int count)
-        {
-            if (reader.Remaining == 1
-                && reader.PeekByte(0) == 0)
-            {
-                if (index < count - 1)
-                {
-                    result.TerminalSpecialAttackSlotOmitted = true;
-                }
-
-                if (!Has(result.Flags2, Flags2Unknown1))
-                {
-                    reader.ReadByte("TerminalSpecialAttackUnknown6");
-                }
-
-                return 0;
-            }
-
-            if (result.Flags2 == 0x00000FC4
-                && Has(result.Flags, IsNpc)
-                && Has(result.Flags, IsPet)
-                && index == count - 1
-                && reader.Remaining == 1
-                && reader.PeekByte(0) == 0)
-            {
-                reader.ReadByte("TerminalSpecialAttackUnknown6");
-                return 0;
-            }
-
-            return reader.ReadInt16("SpecialAttackUnknown6");
-        }
-
-        private static byte[] ReadObservedOpaqueExtension(
-            RawSimpleCharFullUpdate result,
-            BigEndianReader reader)
-        {
-            bool observedFamily =
-                (result.Flags2 == 0x00000FC4
-                    && reader.RemainingEquals(PlayerFlags2Fc4OpaqueExtension))
-                || (result.Flags2 == 0x00000BD3
-                    && Has(result.Flags, IsPet)
-                    && reader.RemainingEquals(PetFlags2Bd3OpaqueExtension))
-                || (result.Flags2 == 0x000007E2
-                    && Has(result.Flags, IsPet)
-                    && reader.RemainingEquals(PetFlags27e2OpaqueExtension))
-                || (result.Flags2 == 0x00000BD3
-                    && !Has(result.Flags, IsPet)
-                    && reader.RemainingEquals(FromHex("DA0001D8DB524F5731524F57310000000000")))
-                || (result.Flags2 == 0x000013B5
-                    && reader.RemainingEquals(FromHex("03D1EA48564A5048564A500003D1E60003D1E756514857565148570003D1E30003D1E44B4C475A4B4C475A0003D1E00003D1E150514541505145410000000000")))
-                || (result.Flags2 == 0x000017A6
-                    && reader.RemainingEquals(FromHex("D4544E4D4C4B4E4D4C4B0003D4500003D45152444D5552444D550003D44D0003D44E44474755444747550003D44A0003D44B445A5447445A54470003D4470003D44854535A5354535A530000000000")))
-                || (result.Flags2 == 0x000017A6
-                    && reader.RemainingEquals(FromHex("D46353485951534859510003D45F0003D460434E4859434E48590003D45C0003D45D4F494E444F494E440003D4590003D45A4D41434A4D41434A0003D4560003D45742444542424445420000000000")));
-            return observedFamily ? reader.ReadRemaining() : new byte[0];
-        }
-
         private static void ValidateCount(int count, string field)
         {
             if (count < 0 || count > 4096)
@@ -668,22 +642,6 @@ namespace AORebirth.CaptureProtocol
             return (value & flag) == flag;
         }
 
-        private static byte[] FromHex(string hex)
-        {
-            if (string.IsNullOrEmpty(hex))
-            {
-                return new byte[0];
-            }
-
-            var bytes = new byte[hex.Length / 2];
-            for (int i = 0; i < bytes.Length; i++)
-            {
-                bytes[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
-            }
-
-            return bytes;
-        }
-
         private static byte[] Copy(byte[] value, int offset, int count)
         {
             var result = new byte[count];
@@ -691,14 +649,20 @@ namespace AORebirth.CaptureProtocol
             return result;
         }
 
-        private sealed class BigEndianReader
+        internal sealed class BigEndianReader
         {
             private readonly byte[] bytes;
             private int position;
 
-            internal BigEndianReader(byte[] bytes)
+            private readonly string source;
+
+            private readonly int frameOffset;
+
+            internal BigEndianReader(byte[] bytes, string source, int frameOffset = 0)
             {
                 this.bytes = bytes ?? new byte[0];
+                this.source = source;
+                this.frameOffset = frameOffset;
             }
 
             internal int Position
@@ -727,24 +691,6 @@ namespace AORebirth.CaptureProtocol
                        | this.bytes[start + 3];
             }
 
-            internal bool RemainingEquals(byte[] expected)
-            {
-                if (expected == null || this.Remaining != expected.Length)
-                {
-                    return false;
-                }
-
-                for (int i = 0; i < expected.Length; i++)
-                {
-                    if (this.bytes[this.position + i] != expected[i])
-                    {
-                        return false;
-                    }
-                }
-
-                return true;
-            }
-
             internal void EnsureRemaining(int count, string field)
             {
                 if (count < 0 || count > this.Remaining)
@@ -752,9 +698,9 @@ namespace AORebirth.CaptureProtocol
                     throw new InvalidDataException(
                         string.Format(
                             CultureInfo.InvariantCulture,
-                            "Truncated SCFU {0} data at body offset {1}; need {2}, have {3}.",
+                            "Truncated " + this.source + " {0} data at packet offset {1}; need {2}, have {3}.",
                             field,
-                            this.position,
+                            this.position + this.frameOffset,
                             count,
                             this.Remaining));
                 }
@@ -844,6 +790,8 @@ namespace AORebirth.CaptureProtocol
         internal short Level { get; set; }
         internal int Health { get; set; }
         internal int HealthDamage { get; set; }
+        internal int CurrentHealth { get; set; }
+        internal int HealthFieldOffset { get; set; }
         internal uint MonsterData { get; set; }
         internal short MonsterScale { get; set; }
         internal short VisualFlags { get; set; }
@@ -865,10 +813,14 @@ namespace AORebirth.CaptureProtocol
         internal byte Unknown2 { get; set; }
         internal float? Unknown3 { get; set; }
         internal byte? Unknown4 { get; set; }
-        internal RawScfuSpecialAttack[] SpecialAttacks { get; set; }
-        internal bool TerminalSpecialAttackSlotOmitted { get; set; }
+        internal RawScfuAttackWeapon[] AttackWeapons { get; set; } = new RawScfuAttackWeapon[0];
+        internal int? TextureOverrideListOffset { get; set; }
+        internal int? ActiveNanoListOffset { get; set; }
+        internal int TextureListOffset { get; set; }
+        internal int? AttackWeaponListOffset { get; set; }
+        internal int Flags2Offset { get; set; }
+        internal int? AmbiguousListOffset { get; set; }
         internal bool LegacyExtendedRunSpeedAlignment { get; set; }
-        internal byte[] OpaqueExtension { get; set; }
         internal int BytesConsumed { get; set; }
         internal bool DecodeFullyConsumed { get; set; }
         internal byte[] UndecodedTail { get; set; }
@@ -1001,15 +953,13 @@ namespace AORebirth.CaptureProtocol
         internal byte Layer { get; set; }
     }
 
-    internal sealed class RawScfuSpecialAttack
+    internal sealed class RawScfuAttackWeapon
     {
-        internal short Unknown1 { get; set; }
-        internal short Unknown2 { get; set; }
-        internal short Unknown3 { get; set; }
-        internal short Unknown4 { get; set; }
-        internal short Unknown5 { get; set; }
-        internal string Name { get; set; }
-        internal short Unknown6 { get; set; }
+        internal int PacketOffset { get; set; }
+        internal int LowId { get; set; }
+        internal int HighId { get; set; }
+        internal int Word { get; set; }
+        internal byte[] Tag { get; set; }
     }
 
     internal sealed class RawScfuCaptureMetadata
@@ -1102,7 +1052,16 @@ namespace AORebirth.CaptureProtocol
                 "ScfuUnknown3",
                 "LegacyExtendedRunSpeedAlignment",
                 "TerminalSpecialAttackSlotOmitted",
-                "OpaqueExtensionHex"
+                "OpaqueExtensionHex",
+                "AttackWeapons",
+                "AttackWeaponListOffset",
+                "Flags2Offset",
+                "TextureOverrideListOffset",
+                "ActiveNanoListOffset",
+                "TextureListOffset",
+                "AmbiguousListOffset",
+                "CurrentHealth",
+                "HealthFieldOffset"
             });
 
         internal static string FormatRow(
@@ -1118,6 +1077,11 @@ namespace AORebirth.CaptureProtocol
                                       : message.DecodeFullyConsumed
                                             ? "decoded_complete"
                                             : "raw_complete_decode_pending";
+            if (message != null && message.AmbiguousListOffset.HasValue)
+            {
+                decodeError = "One count for two lists at packet offset " + message.AmbiguousListOffset.Value;
+            }
+
             byte[] rawBody = message == null ? CopyBody(packet) : message.RawBody;
             var fields = new List<string>
             {
@@ -1188,7 +1152,7 @@ namespace AORebirth.CaptureProtocol
                 message == null || !message.Owner.HasValue ? string.Empty : message.Owner.Value.ToString(),
                 message == null ? string.Empty : FormatInt(message.Unknown2),
                 message == null || !message.Unknown4.HasValue ? string.Empty : FormatInt(message.Unknown4.Value),
-                message == null ? string.Empty : RawScfuFormatting.FormatSpecialAttacks(message.SpecialAttacks),
+                string.Empty, // Reserved historical SpecialAttacks column.
                 message == null || !message.ImmuneUnknown.HasValue ? string.Empty : FormatInt(message.ImmuneUnknown.Value),
                 message == null || !message.UnknownFlag3Data.HasValue ? string.Empty : FormatInt(message.UnknownFlag3Data.Value),
                 message == null ? string.Empty : FormatInt(message.HeaderUnknown),
@@ -1199,8 +1163,17 @@ namespace AORebirth.CaptureProtocol
                 npc == null ? string.Empty : FormatInt(npc.UnknownDataWidth),
                 message == null || !message.Unknown3.HasValue ? string.Empty : FormatFloat(message.Unknown3.Value),
                 message == null ? string.Empty : message.LegacyExtendedRunSpeedAlignment ? "true" : "false",
-                message == null ? string.Empty : message.TerminalSpecialAttackSlotOmitted ? "true" : "false",
-                message == null ? string.Empty : RawScfuFormatting.ToHex(message.OpaqueExtension)
+                message == null ? string.Empty : "false",
+                string.Empty, // Reserved historical OpaqueExtensionHex column.
+                message == null ? string.Empty : RawScfuFormatting.FormatAttackWeapons(message.AttackWeapons),
+                message == null ? string.Empty : message.AttackWeaponListOffset.ToString(),
+                message == null ? string.Empty : FormatInt(message.Flags2Offset),
+                message == null ? string.Empty : message.TextureOverrideListOffset.ToString(),
+                message == null ? string.Empty : message.ActiveNanoListOffset.ToString(),
+                message == null ? string.Empty : FormatInt(message.TextureListOffset),
+                message == null ? string.Empty : message.AmbiguousListOffset.ToString(),
+                message == null ? string.Empty : FormatInt(message.CurrentHealth),
+                message == null ? string.Empty : FormatInt(message.HealthFieldOffset)
             };
 
             for (int i = 0; i < fields.Count; i++)
@@ -1294,7 +1267,7 @@ namespace AORebirth.CaptureProtocol
             AddFlag(names, value, 0x00000020, "HasFightingTarget");
             AddFlag(names, value, 0x00000040, "HasPlayfieldId");
             AddFlag(names, value, 0x00000080, "HasHeadMesh");
-            AddFlag(names, value, 0x00000100, "HasNoWeaponPairs");
+            AddFlag(names, value, 0x00000100, "HasAttackWeapons");
             AddFlag(names, value, 0x00000200, "HasHeading");
             AddFlag(names, value, 0x00000400, "IsUnderAttack");
             AddFlag(names, value, 0x00000800, "HasSmallHealth");
@@ -1304,7 +1277,9 @@ namespace AORebirth.CaptureProtocol
             AddFlag(names, value, 0x00010000, "HasWaypoints");
             AddFlag(names, value, 0x00020000, "HasSmallNpcFamily");
             AddFlag(names, value, 0x00080000, "HasSmallNpcLosHeight");
-            AddFlag(names, value, 0x00200000, "UnknownFlag7");
+            // Older CSVs called this UnknownFlag7. AOtomation reserves that name
+            // for 0x00400000. Keep that bit numeric to avoid reusing the old alias.
+            AddFlag(names, value, 0x00200000, "UnknownFlag2");
             AddFlag(names, value, 0x00800000, "IsImmune");
             AddFlag(names, value, 0x01000000, "UnknownFlag3");
             AddFlag(names, value, 0x02000000, "UnknownDataFlag");
@@ -1443,28 +1418,13 @@ namespace AORebirth.CaptureProtocol
             return string.Join("|", result.ToArray());
         }
 
-        internal static string FormatSpecialAttacks(IEnumerable<RawScfuSpecialAttack> values)
+        internal static string FormatAttackWeapons(IEnumerable<RawScfuAttackWeapon> values)
         {
             var result = new List<string>();
-            foreach (RawScfuSpecialAttack value in values ?? new RawScfuSpecialAttack[0])
+            foreach (var weapon in values)
             {
-                if (value == null)
-                {
-                    result.Add("null");
-                    continue;
-                }
-
-                result.Add(
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "{0}:{1}:{2}:{3}:{4}:{5}:{6}",
-                        value.Unknown1,
-                        value.Unknown2,
-                        value.Unknown3,
-                        value.Unknown4,
-                        value.Unknown5,
-                        value.Name,
-                        value.Unknown6));
+                result.Add(string.Format(CultureInfo.InvariantCulture, "{0}:{1}:{2}:{3}:{4}",
+                    weapon.PacketOffset, weapon.LowId, weapon.HighId, weapon.Word, ToHex(weapon.Tag)));
             }
 
             return string.Join("|", result.ToArray());

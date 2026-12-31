@@ -42,10 +42,7 @@ namespace SmokeLounge.AOtomation.Messaging.Messages.N3Messages
         public int Unknown2 { get; set; }
 
         [AoMember(3, SerializeSize = ArraySizeType.Int32)]
-        public string Text { get; set; }
-
-        [AoMember(4)]
-        public int Unknown3 { get; set; }
+        public string Text { get; set; } = string.Empty;
 
         #endregion
     }

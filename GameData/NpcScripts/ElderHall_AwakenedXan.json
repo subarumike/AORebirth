@@ -1,0 +1,72 @@
+{
+  "Id": "ElderHall_AwakenedXan",
+  "Handlers": [
+    {
+      "On": "Spawned",
+      "Do": [
+        {
+          "Wait": 1305
+        },
+        {
+          "RunTo": {
+            "To": [
+              100.232689,
+              29.5,
+              55.189358
+            ],
+            "WaitForArrival": false
+          }
+        },
+        {
+          "Wait": 3238
+        },
+        {
+          "InstanceShout": "There is always hope.  "
+        },
+        {
+          "Wait": 1000
+        },
+        {
+          "InstanceShout": "I know this now.  "
+        },
+        {
+          "Wait": 1799
+        },
+        {
+          "InstanceShout": "I thank you for what you have done.  "
+        },
+        {
+          "Wait": 1999
+        },
+        {
+          "InstanceShout": "You have proven this world belongs to you...  "
+        },
+        {
+          "Wait": 1984
+        },
+        {
+          "InstanceShout": "So before I take my leave, I give back to you a part of what you have rightfully claimed and bravely defended.  "
+        },
+        {
+          "Wait": 4014
+        },
+        {
+          "InstanceShout": "Farewell brave children!"
+        },
+        {
+          "Wait": 1408
+        },
+        {
+          "Despawn": true
+        }
+      ]
+    }
+  ],
+  "Bindings": [
+    {
+      "Hash": "AAXA",
+      "Playfield": 6015,
+      "Provenance": "Post-transformation speech in The Elder Hall. Relative offsets follow the first successor update, subject to the script speech interval."
+    }
+  ]
+}

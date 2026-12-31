@@ -516,11 +516,11 @@ public sealed partial class AretePhaseThreeTests
             j.Buy("VOEQ", 248306);
             j.Buy("VOEQ", 121565);
             j.LootOptionalIngredient("WTSO", 248325);
-            j.Combine(248306, 248325);
+            j.CombineStarterUpgrade(248306, 248325);
             Assert.AreEqual(0, j.Held(248306));
             Assert.AreEqual(0, j.Held(248325));
             Assert.AreEqual(1, j.Held(248326));
-            j.Combine(248326, 121565);
+            j.CombineStarterUpgrade(248326, 121565);
             Assert.AreEqual(1, j.Held(301071));
             Assert.AreEqual(0, j.Held(248326));
             Assert.AreEqual(0, j.Held(121565));

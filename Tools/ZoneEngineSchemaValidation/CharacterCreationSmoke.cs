@@ -23,7 +23,8 @@ static class CharacterCreationSmoke
         FixtureSql.Execute(connection, "DROP TABLE characters; DROP TABLE stats");
         string tables = Path.Combine(RepositoryRoot(),
             "AORebirth", "Libraries", "Source", "AORebirth.Database", "SqlTables");
-        foreach (string name in new[] { "characters", "stats", "login", "missionstates", "missionobjectiveprogress",
+        // The organization vote migration has a foreign key to the baseline organizations table.
+        foreach (string name in new[] { "characters", "stats", "login", "organizations", "missionstates", "missionobjectiveprogress",
             "missionflags", "missionobjectiveobservations", "missionaccountflags" })
             FixtureSql.Execute(connection, File.ReadAllText(Path.Combine(tables, name + ".sql")));
         FixtureSql.Execute(connection,
@@ -55,7 +56,7 @@ static class CharacterCreationSmoke
                 CharacterName character = Character("CreationBreed" + breed, breed, profession);
                 var transaction = new PersistenceFault();
                 int id = character.CreateNewChar(false, starter, account, Package(profession),
-                    () => new FaultConnection(fixture.Open(), transaction));
+                    new CharacterDao(() => new FaultConnection(fixture.Open(), transaction)));
                 Require(id > 0 && transaction.CommitCalls == 1 && transaction.RollbackCalls == 0,
                     "creation-one-commit-breed-" + breed);
 
@@ -94,7 +95,7 @@ static class CharacterCreationSmoke
             // The existing SL path intentionally has no Rubi-Ka selection marker.
             var slTransaction = new PersistenceFault();
             int slId = Character("CreationShadowlands", 1, 1).CreateNewChar(true, starter, account, Package(1),
-                () => new FaultConnection(fixture.Open(), slTransaction));
+                new CharacterDao(() => new FaultConnection(fixture.Open(), slTransaction)));
             Require(slTransaction.CommitCalls == 1 && FixtureSql.Scalar(connection,
                 "SELECT COUNT(*) FROM missionflags WHERE CharacterId=" + slId) == 0, "creation-sl-marker-contract");
 
@@ -106,7 +107,7 @@ static class CharacterCreationSmoke
                 try
                 {
                     Character("CreationFault" + table, 1, 1).CreateNewChar(false, starter, account, Package(1),
-                        () => new CreationFaultConnection(fixture.Open(), fault));
+                        new CharacterDao(() => new CreationFaultConnection(fixture.Open(), fault)));
                 }
                 catch (InvalidOperationException exception) { failure = exception; }
                 Require(failure?.GetBaseException() is IOException && fault.Fired
@@ -123,7 +124,7 @@ static class CharacterCreationSmoke
                 try
                 {
                     Character("CreationInvalid", missingAccount ? 1 : 99, 1).CreateNewChar(false, starter,
-                        missingAccount ? null! : account, Package(1), () => { opened = true; return fixture.Open(); });
+                        missingAccount ? null! : account, Package(1), new CharacterDao(() => { opened = true; return fixture.Open(); }));
                 }
                 catch (InvalidOperationException exception) { failure = exception; }
                 Require(failure != null && !opened && Fingerprint() == baseline,

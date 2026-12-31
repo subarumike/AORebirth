@@ -6708,9 +6708,11 @@
       "APPI",
       "XACO",
       "XADE",
-      "BLXA",
       "REXA",
       "XANA"
+    ],
+    "UnresolvedChildren": [
+      "Blue Xan Belt Tuning Device"
     ]
   },
   "40AA": {
@@ -36912,6 +36914,16 @@
       46456
     ]
   },
+  "AR0004423C0004423C": {
+    "Templates": [
+      279100
+    ]
+  },
+  "AR0004428500044285": {
+    "Templates": [
+      279173
+    ]
+  },
   "AR000470E3000470E3": {
     "Templates": [
       291043,
@@ -37769,6 +37781,19 @@
   "ARDI": {
     "Templates": [
       227338
+    ]
+  },
+  "ARDIRV": {
+    "Children": [
+      "ARVXGQ",
+      "XAWE",
+      "XACO",
+      "XADE",
+      "XANA"
+    ],
+    "UnresolvedChildren": [
+      "Blue Xan Belt Tuning Device",
+      "Red Xan Belt Tuning Device"
     ]
   },
   "ARDJPJ": {
@@ -161495,6 +161520,11 @@
       281487
     ]
   },
+  "EGVT": {
+    "Templates": [
+      302830
+    ]
+  },
   "EGVX": {
     "Templates": [
       179363,
@@ -174690,6 +174720,11 @@
       176559
     ]
   },
+  "EVVT": {
+    "Templates": [
+      302834
+    ]
+  },
   "EVWM": {
     "Templates": [
       256620
@@ -176705,10 +176740,20 @@
       181322
     ]
   },
+  "EYVT": {
+    "Templates": [
+      302831
+    ]
+  },
   "EYVW": {
     "Templates": [
       218437,
       218438
+    ]
+  },
+  "EYVX": {
+    "Templates": [
+      302883
     ]
   },
   "EYW1": {
@@ -290431,6 +290476,7 @@
     "Children": [
       "XISP",
       "XSSR",
+      "AR0004428500044285",
       "XASI"
     ]
   },
@@ -541172,6 +541218,7 @@
       "XRRL",
       "XTRL",
       "XISI",
+      "AR0004423C0004423C",
       "XNSI",
       "XAST",
       "XNSP"
@@ -640964,7 +641011,10 @@
   "XACO": {
     "Templates": [
       279439
-    ]
+    ],
+    "CorpseLoot": {
+      "UseTemplateQuality": true
+    }
   },
   "XACS": {
     "Templates": [
@@ -640985,7 +641035,10 @@
   "XADE": {
     "Templates": [
       279440
-    ]
+    ],
+    "CorpseLoot": {
+      "UseTemplateQuality": true
+    }
   },
   "XAEA": {
     "Templates": [
@@ -694729,6 +694782,15 @@
     "ARVVFX": {
         "Templates": [218117]
     },
+  "ARVXGQ": {
+    "Templates": [
+      277432,
+      277433,
+      277434,
+      277435,
+      277436
+    ]
+  },
     "ARVXPP": {
         "Templates": [223144]
     },

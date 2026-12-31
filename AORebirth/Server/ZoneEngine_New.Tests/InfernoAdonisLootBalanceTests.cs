@@ -260,7 +260,9 @@ public sealed class InfernoAdonisLootBalanceTests
 
     sealed class CorpseDraw(bool accept) : Random
     {
-        public override int Next(int maxValue) => accept ? 0 : maxValue - 1;
+        // NPSL has separate 60/100 pattern and 20/100 stiletto rolls. The
+        // last accepted pattern ticket must still reject the stiletto.
+        public override int Next(int maxValue) => accept ? 0 : Math.Min(59, maxValue - 1);
         public override int Next(int minValue, int maxValue)
             => minValue == 187 && maxValue == 190 ? 188 : minValue;
     }

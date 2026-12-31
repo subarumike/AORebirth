@@ -81,6 +81,9 @@ namespace SmokeLounge.AOtomation.Messaging.GameData
         /// <summary>Playfield door / proxy destination identity (TeleportProxy dest type).</summary>
         PlayfieldDoor = 0x0000C79E,
 
+        PrivatePlayfieldGenerator = 51069,
+        TeamReturn = 100010,
+
         /// <summary>ACG building generator DbObject (mission interiors).</summary>
         AcgBuildingGenerator = 0x0000C79F,
 

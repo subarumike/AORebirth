@@ -46,7 +46,6 @@ namespace ZoneEngine_New.Tests
                 player.Stats.Set(CharacterStat.MaxHealth, FullHealth);
                 player.Stats.Set(CharacterStat.Health, DisplayedHealth, dirty: true);
                 teams.AttachPlayer(player);
-                world.Locality.ActivatePlayerVisibility(player);
             }
             Assert.IsTrue(teams.TryHandle(owner, new CharacterActionMessage
             {
@@ -68,6 +67,10 @@ namespace ZoneEngine_New.Tests
             await using var teammateWire = await WirePeer.ConnectAsync(listener, teammate);
             await using var observerWire = await WirePeer.ConnectAsync(listener, observer);
             WirePeer[] peers = [ownerWire, teammateWire, observerWire];
+            // Visibility belongs to the session bound by ConnectAsync, not the original recording session.
+            foreach (WirePeer peer in peers)
+                world.Locality.ActivatePlayerVisibility(peer.Player);
+            CollectionAssert.AreEquivalent(new[] { teammate, observer }, world.Locality.SnapshotObservers(owner));
             owner.FlushDirtyStats();
             await Task.WhenAll(peers.Select(peer => ReadHealth(peer, owner.Identity, DisplayedHealth)));
 

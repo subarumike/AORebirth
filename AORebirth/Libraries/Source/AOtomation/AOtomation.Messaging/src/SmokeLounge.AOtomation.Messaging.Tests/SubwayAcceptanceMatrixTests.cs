@@ -10,7 +10,10 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
 
     using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+    using SmokeLounge.AOtomation.Messaging.GameData;
+
     using ZoneEngine.Core.Playfields;
+    using ZoneEngine.Core.Subway.Quests;
 
     #endregion
 
@@ -140,17 +143,96 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
                 "TailorFirstOpenAndReopenResolveToCapturedGreetingNodes");
 
             AssertFileContainsAll(
-                @"AORebirth\Libraries\Source\AOtomation\AOtomation.Messaging\src\SmokeLounge.AOtomation.Messaging.Tests\WindcallerKarrecNpcContentTests.cs",
-                "Karrec NPC and patrol tests",
-                "CaptureDefinesExactlyTheThreeQuestNpcsInPlayfield655",
-                "EverySpawnDefinitionResolvesToCheckedInDialogueContent",
-                "RuntimeRegistryPreventsDuplicateEntriesAndTearsDownByPlayfield");
+                @"AORebirth\Libraries\Source\AOtomation\AOtomation.Messaging\src\SmokeLounge.AOtomation.Messaging.Tests\QuestNpcOutboundTransportDiagnosticsTests.cs",
+                "Karrec visibility tests",
+                "FilterAcceptsOnlyTheThreePf655QuestNpcVisibilityPackets");
+            // Dialogue now resolves through Knubot. A quest pack alone cannot authorize a conversation.
+            AssertFileContainsAll(
+                @"AORebirth\Server\ZoneEngine_New\Core\Knubot\KnubotCatalog.cs",
+                "dialogue identity resolution",
+                "TryGetBinding(npc, out NpcContentBinding binding)",
+                "Find(byNpc, binding.ContentNpcIdentity, out script)",
+                "FindOrdinary(byNpc, npc.SpawnHash, out script)",
+                "FindOrdinary(byNpc, npc.MobTemplate?.Hash, out script)");
+            AssertFileContainsAll(
+                @"AORebirth\Server\ZoneEngine_New\Core\Knubot\KnubotService.cs",
+                "dialogue dispatch",
+                "!catalog.TryResolve(npc, out KnubotScript script)");
             AssertFileContainsAll(
                 @"AORebirth\Libraries\Source\AOtomation\AOtomation.Messaging\src\SmokeLounge.AOtomation.Messaging.Tests\WindcallerKarrecInteractionRulesTests.cs",
                 "Karrec interaction tests",
                 "ExactPlayerPlayfieldNpcStateAndTwoOfferingsAreRequired",
                 "WrongNpcAndWrongItemCombinationsFailClosed",
                 "GatewayRequiresExactTerminalIdentityTypeAndInstance");
+        }
+
+        [TestMethod]
+        public void CapturedPf655ActorsKeepTheirIdentitiesPatrolsAndPlayfieldOwnership()
+        {
+            var definitions = WindcallerKarrecNpcContent.Definitions;
+            CollectionAssert.AreEqual(
+                new[] { "SimpleChar:796360BB", "SimpleChar:796360BD", "SimpleChar:796360BC" },
+                definitions.Select(actor => actor.SourceNpcIdentity).ToArray());
+            CollectionAssert.AreEqual(
+                new[] { "Windcaller Karrec", "Annoying Dude", "Maddy Cardile" },
+                definitions.Select(actor => actor.DisplayName).ToArray());
+            CollectionAssert.AreEqual(
+                new[] { WindcallerKarrecNpcContent.KarrecAppearanceEvidence, WindcallerKarrecNpcContent.Evidence,
+                    WindcallerKarrecNpcContent.Evidence }, definitions.Select(actor => actor.Evidence).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 16, 19 }, definitions.Select(actor => actor.PatrolSegments.Count).ToArray());
+            Assert.IsTrue(definitions.SelectMany(actor => actor.PatrolSegments).All(segment => segment.MoveMode == 24));
+            CollectionAssert.AreEqual(
+                new[] { false, true, true }, definitions.Select(actor => actor.HasPatrol).ToArray());
+            Assert.IsTrue(definitions.All(actor => actor.PlayfieldId == 655));
+            Assert.IsFalse(WindcallerKarrecNpcContent.TryGetBySourceInstance(12345, out _));
+
+            var field = new Identity { Type = IdentityType.Playfield, Instance = 655 };
+            var other = new Identity { Type = IdentityType.Playfield, Instance = 127 };
+            try
+            {
+                for (int index = 0; index < definitions.Count; index++)
+                {
+                    var identity = new Identity { Type = IdentityType.CanbeAffected, Instance = 1000000 + index };
+                    var actor = new WindcallerKarrecNpcRuntimeDefinition(field, identity, definitions[index]);
+                    WindcallerKarrecNpcRuntimeRegistry.Register(actor);
+                    WindcallerKarrecNpcRuntimeRegistry.Register(actor);
+                    Assert.IsTrue(WindcallerKarrecNpcRuntimeRegistry.TryGet(field, identity, out var registered));
+                    Assert.AreSame(actor, registered);
+                    Assert.IsTrue(WindcallerKarrecNpcRuntimeRegistry.TryGet(identity.Instance, out var byInstance));
+                    Assert.AreSame(definitions[index], byInstance.Content);
+                    Assert.IsFalse(WindcallerKarrecNpcRuntimeRegistry.TryGet(field,
+                        new Identity { Type = IdentityType.Terminal, Instance = identity.Instance }, out _));
+                    Assert.IsFalse(WindcallerKarrecNpcRuntimeRegistry.TryGet(other, identity, out _));
+                }
+                Assert.AreEqual(3, WindcallerKarrecNpcRuntimeRegistry.CountForPlayfield(field));
+                Assert.IsTrue(WindcallerKarrecNpcRuntimeRegistry.ContainsPlayfield(field));
+                Assert.IsFalse(WindcallerKarrecNpcRuntimeRegistry.ContainsPlayfield(other));
+            }
+            finally
+            {
+                WindcallerKarrecNpcRuntimeRegistry.RemoveForPlayfield(field);
+            }
+            Assert.IsFalse(WindcallerKarrecNpcRuntimeRegistry.ContainsPlayfield(field));
+            Assert.AreEqual(0, WindcallerKarrecNpcRuntimeRegistry.CountForPlayfield(field));
+        }
+
+        [TestMethod]
+        public void KarrecQuestPackBindsBothOfferingsToTheCapturedActor()
+        {
+            const string content = @"AORebirth\Server\ZoneEngine_New\Content\";
+            const string karrec = content + @"Subway\windcaller-karrec\";
+            AssertFileContainsAll(content + @"Runtime\interactions.json", "runtime manifests",
+                "Subway/windcaller-karrec/manifest.json");
+            AssertFileContainsAll(karrec + "manifest.json", "Karrec quest manifest",
+                "quests/windcaller-karrec.quests.json");
+            string target = WindcallerKarrecNpcContent.Karrec.SourceNpcIdentity;
+            AssertFileContainsAll(karrec + @"quests\windcaller-karrec.quests.json", "Karrec offering contract",
+                "\"QuestId\": \"Mission:55579381\"",
+                "\"SourceNpcIdentity\": \"" + target + "\"",
+                "\"TargetIdentity\": \"" + target + "\"",
+                "\"RequiredCount\": 2",
+                "\"burgerItemId\": \"" + WindcallerKarrecInteractionRules.BurgerItemId + "\"",
+                "\"creditCardItemId\": \"" + WindcallerKarrecInteractionRules.CreditCardItemId + "\"");
         }
 
         [TestMethod]

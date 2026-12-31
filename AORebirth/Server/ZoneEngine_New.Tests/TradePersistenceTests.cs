@@ -54,12 +54,34 @@ namespace ZoneEngine_New.Tests
             Assert.IsTrue(secondItem.IsPersisted);
             Assert.AreEqual(85, world.First.Stats.GetOrZero(CharacterStat.Cash));
             Assert.AreEqual(215, world.Second.Stats.GetOrZero(CharacterStat.Cash));
-            Assert.IsTrue(world.FirstSession.Messages.OfType<AddTemplateMessage>().Any());
-            Assert.IsTrue(world.FirstSession.Messages.OfType<TradeMessage>().Any(m => m.Action == TradeAction.Complete));
+            // Each client places the item already rendered in its partner's pane on completion.
+            AssertPlayerCompletion(world.FirstSession, world.First, world.Second);
+            AssertPlayerCompletion(world.SecondSession, world.Second, world.First);
             Assert.AreEqual(0, world.Trade.InitiatorOffer.Count + world.Trade.PartnerOffer.Count);
             Assert.IsFalse(world.First.Inventory.HasDirtyEntries || world.Second.Inventory.HasDirtyEntries);
+            int sent = world.FirstSession.Messages.Count + world.SecondSession.Messages.Count;
             world.Commit();
             Assert.AreEqual(1, world.Persistence.Calls, "A duplicate final packet cannot replay the transaction.");
+            Assert.AreEqual(sent, world.FirstSession.Messages.Count + world.SecondSession.Messages.Count);
+        }
+
+        static void AssertPlayerCompletion(RecordingSession session, Player viewer, Player partner)
+        {
+            Assert.IsFalse(session.Messages.Any(message => message is AddTemplateMessage or InventoryUpdateMessage));
+            var frames = session.Messages.OfType<TradeMessage>().Where(m => m.Action == TradeAction.Complete).ToArray();
+            Assert.AreEqual(2, frames.Length);
+            Assert.AreEqual(viewer.Identity, frames[0].Identity);
+            Assert.AreEqual(partner.Identity, frames[0].Target);
+            Assert.AreEqual(partner.Identity, frames[0].Container);
+            Assert.AreEqual(partner.Identity, frames[1].Identity);
+            Assert.AreEqual(viewer.Identity, frames[1].Target);
+            Assert.AreEqual(viewer.Identity, frames[1].Container);
+
+            // The client applies offered credits on Complete. The final authoritative balance follows both panes.
+            var balance = session.Messages.OfType<StatMessage>().Single(m => m.Stats.Any(stat => stat.Value1 == CharacterStat.Cash));
+            Assert.AreEqual(viewer.Identity, balance.Identity);
+            Assert.AreEqual((uint)viewer.Stats.GetOrZero(CharacterStat.Cash), balance.Stats.Single(stat => stat.Value1 == CharacterStat.Cash).Value2);
+            Assert.IsTrue(session.Messages.IndexOf(frames[1]) < session.Messages.IndexOf(balance));
         }
 
         [TestMethod]
@@ -237,7 +259,8 @@ namespace ZoneEngine_New.Tests
             int slot = page.Offset;
             Item offered = page.Content[slot];
             world.OfferShopItem(shop, slot);
-            Assert.AreSame(offered, shop.InitiatorOffer.Items.Single().Value);
+            var entry = shop.InitiatorOffer.Items.Single();
+            Assert.AreSame(offered, entry.Value);
 
             // The player uses the slot the offer left; its row was parked, so the two never share a location.
             Item mover = TestWorld.CreateItem(instanceId: 79);
@@ -251,7 +274,15 @@ namespace ZoneEngine_New.Tests
             PlayerInventory.InventoryDirtyFlush flush = world.First.Inventory.TakeDirty()!;
             ItemLocationUpdate returned = flush.Updates.Single(update => update.InstanceId == offered.InstanceId);
             Assert.AreEqual((int)IdentityType.OverflowWindow, returned.ContainerType);
-            Assert.IsTrue(world.FirstSession.Messages.OfType<TemplateActionMessage>().Any(m => m.Action == TemplateActionType.Overflow));
+            Assert.AreSame(offered, world.First.Inventory.Overflow.Content[returned.ContainerPlacement]);
+            var move = world.FirstSession.Messages.OfType<ContainerAddItemMessage>().Single(m => m.Target.Type == IdentityType.OverflowWindow);
+            Assert.AreEqual(world.First.Identity, move.Identity);
+            Assert.AreEqual(new Identity { Type = IdentityType.KnuBotTradeWindow, Instance = entry.Key }, move.SourceContainer);
+            Assert.AreEqual(0, move.Target.Instance);
+            Assert.AreEqual(returned.ContainerPlacement, move.TargetPlacement);
+            var decline = world.FirstSession.Messages.OfType<TradeMessage>().Single(m => m.Action == TradeAction.Decline);
+            Assert.IsTrue(world.FirstSession.Messages.IndexOf(move) < world.FirstSession.Messages.IndexOf(decline));
+            Assert.IsFalse(world.FirstSession.Messages.Any(m => m is AddTemplateMessage or TemplateActionMessage { Action: TemplateActionType.Overflow }));
         }
 
         [TestMethod]

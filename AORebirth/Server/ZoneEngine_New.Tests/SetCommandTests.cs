@@ -80,6 +80,12 @@ namespace ZoneEngine_New.Tests
             Player gm = world.Player(1, "Gm");
             Player target = world.Player(2, "Target");
             gm.SetTarget(target.Identity);
+            gm.Stats.Set(CharacterStat.GmLevel, 99);
+            int original = target.Stats.Get(CharacterStat.Health);
+            new SetCommand().Execute(new GmCommandContext(new RecordingZoneSession(), gm, ["health", "250"]));
+            Assert.AreEqual(original, target.Stats.Get(CharacterStat.Health));
+            Assert.IsFalse(gm.Stats.TryGetValue(CharacterStat.Health, out _));
+            gm.Stats.Set(CharacterStat.GmLevel, 100);
             var session = new RecordingZoneSession();
 
             new SetCommand().Execute(new GmCommandContext(session, gm, ["health", "250"]));
@@ -96,6 +102,12 @@ namespace ZoneEngine_New.Tests
             Player gm = world.Player(1, "Gm");
             NpcCharacter npc = world.Npc(9, "Leet");
             gm.SetTarget(npc.Identity);
+            gm.Stats.Set(CharacterStat.GmLevel, 99);
+            int original = npc.Stats.Get(CharacterStat.Level);
+            new SetCommand().Execute(new GmCommandContext(new RecordingZoneSession(), gm, ["level", "42"]));
+            Assert.AreEqual(original, npc.Stats.Get(CharacterStat.Level));
+            Assert.IsFalse(gm.Stats.TryGetValue(CharacterStat.Level, out _));
+            gm.Stats.Set(CharacterStat.GmLevel, 100);
 
             new SetCommand().Execute(new GmCommandContext(new RecordingZoneSession(), gm, ["level", "42"]));
 

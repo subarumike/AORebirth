@@ -1,0 +1,47 @@
+{
+  "Notes": "Only the opening menu and clinic quote are established. Unobserved answers close without charging or admitting the player.",
+  "Npcs": [
+    "DRJE"
+  ],
+  "TradeButtonEnabled": false,
+  "OutOfRange": "distance",
+  "Openers": [
+    {
+      "Say": "welcome"
+    }
+  ],
+  "Replies": {
+    "who": {
+      "Text": "Who are you?",
+      "Goto": "close"
+    },
+    "clinic": {
+      "Text": "How can I get into the Clinique Plastique?",
+      "Goto": "quote"
+    },
+    "access": {
+      "Text": "That's fine, I would like to get access!",
+      "Goto": "close"
+    }
+  },
+  "Lines": {
+    "welcome": {
+      "Text": "Yes? ",
+      "Replies": [
+        "who",
+        "clinic"
+      ]
+    },
+    "quote": {
+      "Text": "Because we can't allow too many users in the clinic at the same time, I will give access when there is room for it.  However, the easy road to perfection isn't without a price.  25,000,000 credits to be exact. ",
+      "Replies": [
+        "access",
+        "who"
+      ]
+    },
+    "distance": {
+      "Text": "{close 5}",
+      "CloseText": "You are too far away from Dr. Jefferson to continue this conversation."
+    }
+  }
+}

@@ -115,6 +115,7 @@ namespace ZoneEngine_New
                 IItemTemplateCatalog itemTemplates = rootServices.GetRequiredService<IItemTemplateCatalog>();
                 if (gameData is GameDataStore store)
                 {
+                    store.LoadedNpcTemplates.ValidateHandReferences(itemTemplates);
                     store.LoadedNpcTemplates.ValidateDistinctLootReferences(itemTemplates);
                     store.LoadedNpcTemplates.ValidateWeightedLootReferences(store.LoadedHashItems, itemTemplates);
                 }
@@ -362,7 +363,9 @@ namespace ZoneEngine_New
                 () => provider.GetRequiredService<ZoneEngine_New.Core.GameData.GameDataReloadRegistry>(),
                 () => provider.GetRequiredService<ZoneEngine_New.Core.Accounts.AccountSanctionService>(),
                 () => provider.GetRequiredService<ZoneEngine_New.Core.Lifecycle.ShutdownScheduler>()));
-            services.AddSingleton<ZoneEngine_New.Core.Accounts.IAccountSanctionRepository, ZoneEngine_New.Core.Accounts.MySqlAccountSanctionRepository>();
+            services.AddSingleton<AORebirth.Interfaces.Persistence.Accounts.IAccountDao>(_ =>
+                new AORebirth.Database.Domain.Accounts.MySqlAccountDao(
+                    () => new MySqlConnection(MySqlConnectionSettings.GetRequiredConnectionString())));
             services.AddSingleton<ZoneEngine_New.Core.Accounts.AccountSanctionService>();
             services.AddSingleton<ZoneEngine_New.Core.Characters.StuckService>();
             services.AddSingleton<HashItemMinter>();

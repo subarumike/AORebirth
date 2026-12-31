@@ -11,6 +11,8 @@
   <ItemGroup Condition="'$(MissionChestConnectedTests)' == 'true'">
     <!-- These older acceptance bodies use removed product APIs; chest mode uses the current quest path. -->
     <Compile Remove="ConnectedMissionSeed.cs;CharacterPersistenceGameplaySmoke.cs;ConnectedHandoffAcceptance.cs" />
+    <Compile Include="../../AORebirth/Server/ChatEngine/PacketIO.cs" Link="Chat/PacketIO.cs" />
+    <Compile Include="../../AORebirth/Server/ChatEngine/Packets/MessageType.cs" Link="Chat/MessageType.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../SharedBuild/Tests/DeterministicLoginKeyEncoder.cs" Link="Shared/DeterministicLoginKeyEncoder.cs" />

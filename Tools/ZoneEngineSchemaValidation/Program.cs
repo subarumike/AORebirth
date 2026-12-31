@@ -50,6 +50,13 @@ bool connectedTeamMissions = args.Length == 9 && args[0] == "--run-connected-tea
     && File.Exists(args[4]) && args[5] == "--world-engine" && File.Exists(args[6])
     && args[7] == "--chat-engine" && File.Exists(args[8]);
 bool connectedEncounters = args.Length == 7 && (args[0] is "--run-connected-encounters"
+    or "--run-connected-elder-hall"
+    or "--run-connected-named-appearance"
+    or "--run-connected-nerko-transitions"
+    or "--run-connected-pyramid"
+    or "--run-connected-interactions"
+    or "--run-connected-cities"
+    or "--run-connected-pet-commands"
     or "--run-connected-encounters-natural-reset" or "--run-connected-encounters-persistence"
     or "--run-connected-encounters-ncu" or "--run-connected-encounters-idle"
     or "--run-connected-encounters-corpse" or "--run-connected-world-kill-xp"
@@ -62,7 +69,7 @@ bool connected = connectedChests || connectedLifecycle || connectedArete || conn
     || args.Length == 5 && args[0] == "--run-connected" && args[3] == "--login-engine" && File.Exists(args[4]);
 if (!factionPersistence && !dailyLogin && !activeNanoPersistence && ((!connected && (args.Length != 3 || args[0] != "--run-disposable")) || args[1] != "--engine" || !File.Exists(args[2])))
 {
-    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-arete/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp/--run-connected-team-armor-xp/--run-connected-team-armor-stale/--run-connected-team-armor-normal/--run-connected-team-armor-single/--run-connected-team-armor-multiple/--run-connected-team-armor-ordinary-stale/--run-connected-world-kill-xp-ordering/--run-connected-world-kill-xp-rejected-predecessor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
+    Console.Error.WriteLine("USAGE: ZoneEngineSchemaValidation --run-active-nano-persistence OR --run-daily-login OR --run-disposable --engine <absolute ZoneEngine_New.dll> OR --run-connected --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> OR --run-connected-chests/--run-connected-lifecycle/--run-connected-backpack/--run-connected-arete/--run-connected-encounters/--run-connected-encounters-natural-reset/--run-connected-encounters-idle/--run-connected-encounters-corpse/--run-connected-world-kill-xp/--run-connected-team-armor-xp/--run-connected-team-armor-stale/--run-connected-team-armor-normal/--run-connected-team-armor-single/--run-connected-team-armor-multiple/--run-connected-team-armor-ordinary-stale/--run-connected-world-kill-xp-ordering/--run-connected-world-kill-xp-rejected-predecessor/--run-connected-elder-hall/--run-connected-named-appearance/--run-connected-nerko-transitions/--run-connected-pyramid/--run-connected-interactions/--run-connected-cities/--run-connected-pet-commands --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> OR --run-connected-team-missions --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll> --chat-engine <absolute ChatEngine.exe-or-dll>. Creates its own loopback-only, labeled disposable MySQL. Never reads production connection settings.");
     Console.Error.WriteLine("For crafting: --run-connected-tradeskills/--run-connected-pocket-bosses/--run-connected-timed-armor --engine <absolute ZoneEngine_New.dll> --login-engine <absolute LoginEngine.exe-or-dll> --world-engine <absolute WorldEngine.dll>.");
     return 64;
 }
@@ -181,7 +188,17 @@ try
 #if MISSION_CHEST_CONNECTED_TESTS
         if (connectedEncounters)
         {
-            if (args[0] == "--run-connected-encounters-natural-reset")
+            if (args[0] == "--run-connected-pet-commands")
+                ConnectedAcceptanceSmoke.ValidatePetCommands(args[2], args[4], args[6], fixture, connection);
+            else if (args[0] == "--run-connected-cities")
+                ConnectedAcceptanceSmoke.ValidateCities(args[2], args[4], args[6], fixture, connection);
+            else if (args[0] == "--run-connected-interactions")
+                ConnectedAcceptanceSmoke.ValidateInteractions(args[2], args[4], args[6], fixture, connection);
+            else if (args[0] == "--run-connected-pyramid")
+                ConnectedAcceptanceSmoke.ValidatePyramid(args[2], args[4], args[6], fixture, connection);
+            else if (args[0] is "--run-connected-elder-hall" or "--run-connected-named-appearance" or "--run-connected-nerko-transitions")
+                ConnectedAcceptanceSmoke.ValidateNerkoTransitions(args[0], args[2], args[4], args[6], fixture, connection);
+            else if (args[0] == "--run-connected-encounters-natural-reset")
                 ConnectedAcceptanceSmoke.ValidateNaturalDreadlochReset(args[2], args[4], args[6], fixture, connection);
             else if (args[0] == "--run-connected-encounters-idle")
                 ConnectedAcceptanceSmoke.ValidateNaturalDreadlochReset(args[2], args[4], args[6], fixture, connection, idleOnly: true);

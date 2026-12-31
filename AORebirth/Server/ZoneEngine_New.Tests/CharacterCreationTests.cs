@@ -141,7 +141,7 @@ public sealed class CharacterCreationTests
     [DataRow("0", "0")]
     [DataRow("127", "1")]
     [DataRow("2047", "511")]
-    public void ConsoleAccountCreationAlwaysGrantsAllExpansionsAndPreservesOtherFields(string expansions, string gm)
+    public void ConsoleAccountCreationGrantsAllExpansionsAndFourteenSlotsAndPreservesOtherFields(string expansions, string gm)
     {
         string[] arguments = { "adduser", "ConsoleFixture", "Console-Password-123!", "8", expansions, gm,
             "console@example.test", "First", "Last" };
@@ -151,7 +151,8 @@ public sealed class CharacterCreationTests
 
         Assert.AreEqual((int)Expansions.All, account.Expansions);
         Assert.AreEqual(arguments[1], account.Username);
-        Assert.AreEqual(8, account.AllowedCharacters);
+        // The legacy slot argument (8 above) cannot reduce the new account entitlement.
+        Assert.AreEqual(14, account.AllowedCharacters);
         Assert.AreEqual(arguments[6], account.Email);
         Assert.AreEqual(arguments[7], account.FirstName);
         Assert.AreEqual(arguments[8], account.LastName);
@@ -209,7 +210,7 @@ public sealed class CharacterCreationTests
     {
         var character = Character(breed);
         AssertRejectedBeforeConnection(() => character.CreateNewChar(false, NewCharacterStats.Load(DefaultFile),
-            Account(), Package(), RefuseConnection));
+            Account(), Package(), new CharacterDao(RefuseConnection)));
     }
 
     [DataTestMethod]
@@ -218,7 +219,7 @@ public sealed class CharacterCreationTests
     public void MissingAccountIsRejectedBeforeOpeningAConnection(bool emptyAccount)
     {
         AssertRejectedBeforeConnection(() => Character(1).CreateNewChar(false, NewCharacterStats.Load(DefaultFile),
-            emptyAccount ? new DBLoginData() : null!, Package(), RefuseConnection));
+            emptyAccount ? new DBLoginData() : null!, Package(), new CharacterDao(RefuseConnection)));
     }
 
     static CharacterName Character(int breed) => new CharacterName

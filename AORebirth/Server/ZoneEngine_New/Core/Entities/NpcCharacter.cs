@@ -45,6 +45,7 @@ namespace ZoneEngine_New.Core.Entities
         public MobTemplate? MobTemplate { get; set; }
 
         internal DateTime? ExpiresAtUtc { get; set; }
+        internal NanoSpell? PendingSpawnCast { get; set; }
         internal NpcBrain? SummonOwner { get; set; }
         internal Func<NpcCharacter?>? EncounterLeader { get; set; }
         internal Mobs.MonsterWave? SummonWave { get; set; }
@@ -80,9 +81,16 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         // A null entry represents a restriction already removed from this living spawn.
+        internal int? SpawnAuraId { get; set; }
+
         internal IReadOnlyDictionary<int, Buff?>? HoldSpawnWearRestrictions()
-            => _spawnWearRestrictions?.ToDictionary(entry => entry.Key, entry =>
+        {
+            var held = _spawnWearRestrictions?.ToDictionary(entry => entry.Key, entry =>
                 TryGetBuff(entry.Key, out Buff? live) && ReferenceEquals(live, entry.Value) ? live : null);
+            if (SpawnAuraId is { } id)
+                (held ??= new())[id] = TryGetBuff(id, out var aura) && aura?.Source == Identity ? aura : null;
+            return held;
+        }
 
         // The RK dyna captures correlate shared scaling QL to bosses wearing the generated modifier equipment.
         internal bool SharesEquipmentLootQuality
@@ -223,7 +231,7 @@ namespace ZoneEngine_New.Core.Entities
             ArgumentNullException.ThrowIfNull(controller);
             Pet = controller;
             Stats.Set(CharacterStat.Flags,
-                GetClientCharacterFlags() | (int)CharacterFlags.IsPet,
+                GetClientCharacterFlags(publish: false) | (int)CharacterFlags.IsPet,
                 StatDetail.Base, dirty: true);
         }
 
@@ -231,7 +239,7 @@ namespace ZoneEngine_New.Core.Entities
         {
             Pet = null;
             Stats.Set(CharacterStat.Flags,
-                GetClientCharacterFlags() & ~(int)CharacterFlags.IsPet,
+                GetClientCharacterFlags(publish: false) & ~(int)CharacterFlags.IsPet,
                 StatDetail.Base, dirty: true);
         }
 
@@ -437,8 +445,19 @@ namespace ZoneEngine_New.Core.Entities
         /// <summary>Pets leave no corpse.</summary>
         protected override void SpawnDeathCorpse()
         {
-            if (Pet == null)
+            if (Pet != null)
+                return;
+
+            // Consume once, immediately before the corpse enters visibility. A failed
+            // successor must never cost the original kill its corpse or its loot.
+            try
+            {
+                NanoRuntime.ReleaseDeathEffect(this, combatDeath: true);
+            }
+            finally
+            {
                 base.SpawnDeathCorpse();
+            }
         }
 
         protected override void RemoveFromWorldAfterDeath()
@@ -493,21 +512,18 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         /// <summary>
-        /// Announces a WeaponInstance after SCFU for the visual right-hand weapon when it has a
-        /// non-zero WeaponMesh. Monster weapons are never announced; SAW and AttackInfo carry them.
+        /// Publishes declared hand attachments after SCFU. Monster attacks remain in SAW and AttackInfo.
         /// </summary>
         public override List<WeaponItemFullUpdateMessage> BuildWeaponInstanceMessages()
         {
             var messages = new List<WeaponItemFullUpdateMessage>();
-            if (VisualRightHand == null)
-                return messages;
-
-            WeaponItemFullUpdateMessage? visible = TryBuildWeaponItemFullUpdate(
-                VisualRightHand,
-                (int)WeaponSlots.Righthand,
-                visibleHand: true);
-            if (visible != null)
-                messages.Add(visible);
+            Item? hand = MobTemplate?.RightHand == null ? VisualRightHand : _publishedRightHand;
+            if (hand != null && TryBuildWeaponItemFullUpdate(
+                    hand, (int)WeaponSlots.Righthand, visibleHand: true) is { } right)
+                messages.Add(right);
+            if (_publishedLeftHand != null && TryBuildWeaponItemFullUpdate(
+                    _publishedLeftHand, (int)WeaponSlots.LeftHand, visibleHand: true) is { } left)
+                messages.Add(left);
             return messages;
         }
 
@@ -526,6 +542,16 @@ namespace ZoneEngine_New.Core.Entities
                 Scripts.Tick(Environment.TickCount64);
             }
 
+            // First live tick after publication, before acquiring an opponent.
+            if (PendingSpawnCast is { } cast)
+            {
+                PendingSpawnCast = null;
+                if (!IsDead && Playfield is { IsDisposed: false } world
+                    && world.GetRequiredService<DynelRegistry>().TryGet(Identity, out var current)
+                    && ReferenceEquals(this, current) && cast.MeetsRecipientRequirements(this, this))
+                    NanoRuntime.ApplyChild(this, this, cast, world.GetRequiredService<IItemBuilder>(),
+                        world.GetRequiredService<Data.IInventoryRepository>(), DateTime.UtcNow);
+            }
             if (!IsDead && PendingPulse is { } pulse && (_pulseElapsed += deltaTime) >= pulse.PulseSeconds
                 && Playfield is { } field)
             {
@@ -605,6 +631,8 @@ namespace ZoneEngine_New.Core.Entities
 
             _equipmentSawHashes.Clear();
             _combatWeaponSlots.Clear();
+            _publishedRightHand = null;
+            _publishedLeftHand = null;
             int level = Stats.GetOrOne(CharacterStat.Level);
             List<List<int>> pairs = template.Equipment;
             TickStallWatch.Stage("equip.bossmod", Identity.Instance);
@@ -629,9 +657,18 @@ namespace ZoneEngine_New.Core.Entities
                     return;
 
                 TickStallWatch.Stage("equip.weapon", lowId);
+                if (template.RightHand is { AttachmentQuality: null } hand && hand.Matches(lowId, highId))
+                    _publishedRightHand = item;
+
                 TryExpandMonsterWeapon(gameData, item, quality, logger);
                 ApplyComboName(gameData, item);
             }
+
+            // An independently attached prop must never add a combat weapon, wear cast or loot source.
+            if (template.RightHand is { AttachmentQuality: int ql } attachment)
+                _publishedRightHand = _items.CreateWithNewInstance(attachment.LowId, attachment.HighId, ql, ItemSource.Other);
+            if (template.LeftHand is { AttachmentQuality: int leftQl } left)
+                _publishedLeftHand = _items.CreateWithNewInstance(left.LowId, left.HighId, leftQl, ItemSource.Other);
         }
 
         /// <summary>A ComboNameGen item (the boss "Name Giver") renames the NPC from ComboNames.json by its Clan stat.</summary>
@@ -779,6 +816,9 @@ namespace ZoneEngine_New.Core.Entities
         }
 
         internal static bool TryFindEquipMonsterWeaponHash(Item item, out string hash)
+            => TryFindEquipMonsterWeaponHash(item.Definition, out hash);
+
+        internal static bool TryFindEquipMonsterWeaponHash(ItemTemplate item, out string hash)
         {
             hash = string.Empty;
             foreach (KeyValuePair<EventType, List<ItemSpell>> pair in item.SpellList)
@@ -907,6 +947,14 @@ namespace ZoneEngine_New.Core.Entities
         /// </summary>
         int _handClipRounds = -1;
 
+        Item? _publishedRightHand;
+        Item? _publishedLeftHand;
+
+        internal int PublishedHandEnergy(Item hand)
+            => _handClipRounds >= 0 && hand == VisualRightHand
+                ? _handClipRounds
+                : hand.Definition.Stats.GetValueOrDefault(CharacterStat.MaxEnergy, -1);
+
         /// <summary>
         /// The swing bound to a ranged hand weapon spends a round: AttackInfo carries the rounds left after the shot
         /// (24 from a 25-round Ofab Shark Mk 5). An empty clip keeps firing at 0 and never reloads. Retail ICC Shuttle
@@ -955,17 +1003,23 @@ namespace ZoneEngine_New.Core.Entities
                 }
 
                 VisualRightHand = slot.Value;
-                int meshId = StatCollection.Normalize(slot.Value.GetStat(CharacterStat.WeaponMesh));
-                if (meshId > 0)
-                    SetHandMesh(RightHandMeshPosition, meshId, overrideTextureId: 0);
-                return;
+                break;
             }
 
-            // No real weapon to show: a hand-held prop with a weapon mesh but no attack (Carlo Pinnetti's The Briefcase,
-            // no InitiativeType or AttackRange) is drawn in the hand. It is only a mesh: the monster weapons keep
-            // their own swing and range.
-            if (prop != null)
-                SetHandMesh(RightHandMeshPosition, StatCollection.Normalize(prop.GetStat(CharacterStat.WeaponMesh)), overrideTextureId: 0);
+            // A selected display range or an attached prop (e.g. a briefcase) changes
+            // neither the logical hand nor the attack's damage, clip or range source.
+            if ((_publishedRightHand ?? VisualRightHand ?? prop) is { } shown)
+            {
+                int meshId = StatCollection.Normalize(shown.GetStat(CharacterStat.WeaponMesh));
+                if (meshId > 0)
+                    SetHandMesh(RightHandMeshPosition, meshId, 0, MobTemplate?.RightHandLayer ?? (byte)MeshLayer.Equipment);
+            }
+            if (_publishedLeftHand is { } left && MobTemplate?.LeftHandLayer is byte layer)
+            {
+                int meshId = StatCollection.Normalize(left.GetStat(CharacterStat.WeaponMesh));
+                if (meshId > 0)
+                    SetHandMesh(LeftHandMeshPosition, meshId, 0, layer);
+            }
         }
 
         /// <summary>A weapon-class item that only draws a mesh in the hand.</summary>
@@ -994,6 +1048,13 @@ namespace ZoneEngine_New.Core.Entities
                 WeaponSlot logical = (WeaponSlot)((int)WeaponSlot.Npc0 + armed);
                 ArmFromItem(logical, slot.Value, wireSlot: armed, sawHash: sawHash);
                 CharacterWeapon weapon = Weapons[logical];
+                if (sawHash != null && MobTemplate is { PublishedWeaponTags.IsEmpty: false } template)
+                {
+                    // Keep the logical weapon and its ammo semantics. Only declared tags
+                    // receive a wire slot. No hand association follows from an omitted tag.
+                    int index = template.PublishedWeaponTags.IndexOf(sawHash);
+                    weapon.WireSlot = index >= 0 ? template.PublishedWeaponTags.Length - index : -1;
+                }
                 bool boundToHand = armed == 0 && VisualRightHand != null;
                 weapon.VisualHand = boundToHand ? VisualRightHand : null;
                 weapon.RangeSource = boundToHand ? VisualRightHand : slot.Value;

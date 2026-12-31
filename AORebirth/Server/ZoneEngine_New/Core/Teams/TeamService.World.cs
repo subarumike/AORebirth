@@ -443,7 +443,7 @@ namespace ZoneEngine_New.Core.Teams
                     LastName = card.LastName ?? string.Empty,
                     LegacyTitle = string.Empty,
                     PvpTitle = string.Empty,
-                    CityPlayfieldId = 0,
+                    CityPlayfieldId = card.CityPlayfieldId,
                     InvadersKilled = card.InvadersKilled,
                     KilledByInvaders = card.KilledByInvaders,
                     AiLevel = card.AiLevel,

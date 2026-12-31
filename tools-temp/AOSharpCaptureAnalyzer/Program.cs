@@ -9,6 +9,8 @@ namespace AOSharpCaptureAnalyzer
 
     using AORebirth.CaptureProtocol;
 
+    using ScfuFlags = SmokeLounge.AOtomation.Messaging.Messages.N3Messages.SimpleCharFullUpdateFlags;
+
     internal static class Program
     {
         private const string HexMarker = " hex=";
@@ -58,6 +60,12 @@ namespace AOSharpCaptureAnalyzer
                 && string.Equals(args[0], "--decode-loot", StringComparison.Ordinal))
             {
                 return RawInventoryLootProjection.Run(args[1]);
+            }
+
+            if (args.Length == 2
+                && string.Equals(args[0], "--decode-typed-packets", StringComparison.Ordinal))
+            {
+                return TypedPacketProjection.Run(args[1]);
             }
 
             if (args.Length == 1
@@ -128,6 +136,7 @@ namespace AOSharpCaptureAnalyzer
                 Console.Error.WriteLine("Usage: AOSharpCaptureAnalyzer <capture-folder> [capture-folder ...]");
                 Console.Error.WriteLine("       AOSharpCaptureAnalyzer --self-test");
                 Console.Error.WriteLine("       AOSharpCaptureAnalyzer --decode-loot <capture-folder>");
+                Console.Error.WriteLine("       AOSharpCaptureAnalyzer --decode-typed-packets <capture-folder>");
                 Console.Error.WriteLine("       AOSharpCaptureAnalyzer --self-test-pf127-los-promotion");
                 Console.Error.WriteLine("       AOSharpCaptureAnalyzer --self-test-pf127-capture-snapshot");
                 Console.Error.WriteLine("       AOSharpCaptureAnalyzer --project-item-templates <items.dat> <sha256> <byte-length> <comma-separated-template-ids> <output-json>");
@@ -1158,6 +1167,7 @@ namespace AOSharpCaptureAnalyzer
         {
             try
             {
+                ItemTemplateProjection.CheckArchivedOperator();
                 byte[] abmouthPacket = FromHex(AbmouthPacketHex);
                 RawSimpleCharFullUpdate abmouth = RawSimpleCharFullUpdateDecoder.DecodePacket(abmouthPacket);
                 AssertEqual(224, abmouthPacket.Length, "Abmouth packet length");
@@ -1169,6 +1179,8 @@ namespace AOSharpCaptureAnalyzer
                 AssertEqual(0x79607A11, abmouth.Identity.Instance, "Abmouth identity instance");
                 AssertEqual(58, abmouth.Version, "Abmouth version");
                 AssertEqual(0x022A4A43, abmouth.Flags, "Abmouth flags");
+                AssertEqual(nameof(ScfuFlags.UnknownFlag2), RawScfuFormatting.FormatFlags((int)ScfuFlags.UnknownFlag2),
+                    "SCFU bit 21 uses the messaging label");
                 AssertEqual(0x00153008, abmouth.PlayfieldId.GetValueOrDefault(), "Abmouth playfield");
                 AssertEqual(0x43B28B51, FloatBits(abmouth.Position.X), "Abmouth position X bits");
                 AssertEqual(0x42983745, FloatBits(abmouth.Position.Y), "Abmouth position Y bits");
@@ -1229,87 +1241,9 @@ namespace AOSharpCaptureAnalyzer
                     legacyRunSpeed.LegacyExtendedRunSpeedAlignment,
                     "Legacy two-byte run speed alignment recorded");
 
-                byte[] playerOpaquePacket = ReplaceScfuTail(
-                    abmouthPacket,
-                    FromHex(
-                        "00000FC4000000000000"
-                        + "12950000008E425241570000000000"));
-                RawSimpleCharFullUpdate playerOpaque =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(playerOpaquePacket);
-                Assert(playerOpaque.DecodeFullyConsumed, "Observed flags2 FC4 extension fully decoded");
-                AssertEqual(15, playerOpaque.OpaqueExtension.Length, "Observed flags2 FC4 extension length");
-
-                byte[] petBd3Packet = ReplaceScfuTail(
-                    abmouthPacket,
-                    FromHex(
-                        "00000BD3000000"
-                        + "3D0001D73E4D4557314D45573100000004791C100D00"));
-                SetInt32BigEndian(petBd3Packet, 30, 0x0A2A4A43);
-                RawSimpleCharFullUpdate petBd3 =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(petBd3Packet);
-                Assert(petBd3.DecodeFullyConsumed, "Observed pet flags2 BD3 extension fully decoded");
-                AssertEqual(22, petBd3.OpaqueExtension.Length, "Observed pet flags2 BD3 extension length");
-
-                byte[] pet7e2Packet = ReplaceScfuTail(
-                    abmouthPacket,
-                    FromHex("000007E200000004791C100D00"));
-                SetInt32BigEndian(pet7e2Packet, 30, 0x0A2A4A43);
-                RawSimpleCharFullUpdate pet7e2 =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(pet7e2Packet);
-                Assert(pet7e2.DecodeFullyConsumed, "Observed pet flags2 7E2 extension fully decoded");
-                AssertEqual(6, pet7e2.OpaqueExtension.Length, "Observed pet flags2 7E2 extension length");
-
-                byte[] terminalSpecialAttackPacket = ReplaceScfuTail(
-                    abmouthPacket,
-                    FromHex(
-                        "000007E20003"
-                        + "115D0003115E44425057444250570000"
-                        + "000000"));
-                RawSimpleCharFullUpdate terminalSpecialAttack =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(terminalSpecialAttackPacket);
-                Assert(
-                    terminalSpecialAttack.DecodeFullyConsumed,
-                    "Observed terminal special-attack slot omission fully decoded");
-                Assert(
-                    terminalSpecialAttack.TerminalSpecialAttackSlotOmitted,
-                    "Observed terminal special-attack slot omission recorded");
-                AssertEqual(
-                    0,
-                    terminalSpecialAttack.Unknown4.GetValueOrDefault(),
-                    "Observed terminal special-attack Unknown4 preserved");
-
-                byte[] flags2Fc4OmittedSlotsPacket = ReplaceScfuTail(
-                    abmouthPacket,
-                    FromHex(
-                        "00000FC40004"
-                        + "191C0004191D4C5347584C5347580004"
-                        + "19190004191A50475856504758560004"
-                        + "1916000419174D4F5A534D4F5A530000"
-                        + "000000"));
-                RawSimpleCharFullUpdate flags2Fc4OmittedSlots =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(flags2Fc4OmittedSlotsPacket);
-                Assert(
-                    flags2Fc4OmittedSlots.DecodeFullyConsumed,
-                    "Observed flags2 FC4 omitted special-attack slots fully decoded");
-                Assert(
-                    flags2Fc4OmittedSlots.TerminalSpecialAttackSlotOmitted,
-                    "Observed flags2 FC4 omitted special-attack slots recorded");
-
-                byte[] flags2Bd3OmittedSlotsPacket = ReplaceScfuTail(
-                    abmouthPacket,
-                    FromHex(
-                        "00000BD30004"
-                        + "19B6000419B74C50504B4C50504B0004"
-                        + "19B3000419B44B46504F4B46504F0000"
-                        + "000000"));
-                RawSimpleCharFullUpdate flags2Bd3OmittedSlots =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(flags2Bd3OmittedSlotsPacket);
-                Assert(
-                    flags2Bd3OmittedSlots.DecodeFullyConsumed,
-                    "Observed flags2 BD3 omitted special-attack slots fully decoded");
-                Assert(
-                    flags2Bd3OmittedSlots.TerminalSpecialAttackSlotOmitted,
-                    "Observed flags2 BD3 omitted special-attack slots recorded");
+                TestHealthFields(abmouthPacket);
+                TestAttackWeapons(abmouthPacket);
+                TestSingleListSuffix(abmouthPacket);
 
                 RawSimpleCharFullUpdate characterTowerFlag =
                     RawSimpleCharFullUpdateDecoder.DecodePacket(
@@ -1348,95 +1282,11 @@ namespace AOSharpCaptureAnalyzer
                 AssertEqual(1300, legacyVersion57Player.Health, "Legacy player health");
                 AssertEqual(42, legacyVersion57Player.Unknown1.Length, "Legacy player Unknown1 length");
 
-                RawSimpleCharFullUpdate multipleTerminalSlots =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(
-                        FromHex(MultipleTerminalSpecialAttackSlotsPacketHex));
-                Assert(
-                    multipleTerminalSlots.DecodeFullyConsumed,
-                    "Multiple omitted terminal special-attack slots fully decoded");
-                Assert(
-                    multipleTerminalSlots.TerminalSpecialAttackSlotOmitted,
-                    "Multiple omitted terminal special-attack slots recorded");
-                AssertEqual(
-                    4,
-                    multipleTerminalSlots.SpecialAttacks.Length,
-                    "Multiple omitted terminal special-attack declared count");
-                Assert(
-                    multipleTerminalSlots.SpecialAttacks[0] != null,
-                    "Multiple omitted terminal special-attack first record present");
-                AssertEqual(
-                    "QKSI",
-                    multipleTerminalSlots.SpecialAttacks[0].Name,
-                    "Multiple omitted terminal special-attack name");
-                Assert(
-                    multipleTerminalSlots.SpecialAttacks[2] == null
-                    && multipleTerminalSlots.SpecialAttacks[3] == null,
-                    "Multiple omitted terminal special-attack records remain absent");
-                AssertEqual(
-                    0,
-                    multipleTerminalSlots.Unknown4.GetValueOrDefault(),
-                    "Multiple omitted terminal special-attack final flag preserved");
-
-                RawSimpleCharFullUpdate declaredSlotBeforeOpaque =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(
-                        FromHex(DeclaredSlotBeforePlayerOpaqueExtensionPacketHex));
-                Assert(
-                    declaredSlotBeforeOpaque.DecodeFullyConsumed,
-                    "Declared slot before player opaque extension fully decoded");
-                Assert(
-                    declaredSlotBeforeOpaque.TerminalSpecialAttackSlotOmitted,
-                    "Declared slot before player opaque extension recorded");
-                AssertEqual(
-                    3,
-                    declaredSlotBeforeOpaque.SpecialAttacks.Length,
-                    "Player opaque fixture declared special-attack count");
-                Assert(
-                    declaredSlotBeforeOpaque.SpecialAttacks[0] != null
-                    && declaredSlotBeforeOpaque.SpecialAttacks[1] != null
-                    && declaredSlotBeforeOpaque.SpecialAttacks[2] == null,
-                    "Player opaque fixture preserves two observed records");
-                AssertEqual(
-                    15,
-                    declaredSlotBeforeOpaque.OpaqueExtension.Length,
-                    "Player opaque fixture extension length");
-
-                RawSimpleCharFullUpdate terminalOneByteUnknown6 =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(
-                        FromHex(TerminalOneByteSpecialAttackUnknown6PacketHex));
-                Assert(
-                    terminalOneByteUnknown6.DecodeFullyConsumed,
-                    "Terminal one-byte special-attack Unknown6 fully decoded");
-                AssertEqual(
-                    3,
-                    terminalOneByteUnknown6.SpecialAttacks.Length,
-                    "Terminal one-byte special-attack declared count");
-                Assert(
-                    terminalOneByteUnknown6.SpecialAttacks[2] != null,
-                    "Terminal one-byte special-attack final record present");
-                AssertEqual(
-                    0,
-                    terminalOneByteUnknown6.SpecialAttacks[2].Unknown6,
-                    "Terminal one-byte special-attack Unknown6 value");
-
-                RawSimpleCharFullUpdate iccShuttleportTerminalUnknown4 =
-                    RawSimpleCharFullUpdateDecoder.DecodePacket(
-                        FromHex(IccShuttleportTerminalScfuUnknown4PacketHex));
-                Assert(
-                    iccShuttleportTerminalUnknown4.DecodeFullyConsumed,
-                    "ICC Shuttleport terminal ScfuUnknown4 fully decoded");
-                AssertEqual(
-                    "Scout - Jaax'Sinuh",
-                    iccShuttleportTerminalUnknown4.Name,
-                    "ICC Shuttleport terminal ScfuUnknown4 fixture name");
-                AssertEqual(
-                    0x00000FC4,
-                    iccShuttleportTerminalUnknown4.Flags2,
-                    "ICC Shuttleport terminal special-attack Unknown6 flags2");
-                AssertEqual(
-                    0,
-                    iccShuttleportTerminalUnknown4.SpecialAttacks[
-                        iccShuttleportTerminalUnknown4.SpecialAttacks.Length - 1].Unknown6,
-                    "ICC Shuttleport terminal special-attack Unknown6 value");
+                // The old "omitted slots" were X3F1 weapon counts, not secondary flags.
+                CheckWeapons(MultipleTerminalSpecialAttackSlotsPacketHex, 327, "QKSI");
+                CheckWeapons(DeclaredSlotBeforePlayerOpaqueExtensionPacketHex, 314, "MAAT", "DIIT", "BRAW");
+                CheckWeapons(TerminalOneByteSpecialAttackUnknown6PacketHex, 276, "IDLY", "QFCK", "BQIO");
+                CheckWeapons(IccShuttleportTerminalScfuUnknown4PacketHex, 229, "DXZJ", "HFRS", "UGPQ");
 
                 var truncated = new byte[infectorPacket.Length - 1];
                 Buffer.BlockCopy(infectorPacket, 0, truncated, 0, truncated.Length);
@@ -1459,7 +1309,7 @@ namespace AOSharpCaptureAnalyzer
                     !RawSimpleCharFullUpdateDecoder.TryDecodePacket(truncated, out truncatedMessage, out truncatedError),
                     "Truncated packet rejected without escaping callback");
                 Assert(truncatedMessage == null, "Truncated packet has no partial projection");
-                Assert(truncatedError.IndexOf("ScfuUnknown4", StringComparison.Ordinal) >= 0, "Truncated packet field error");
+                Assert(truncatedError.IndexOf("ScfuUnknown2", StringComparison.Ordinal) >= 0, "Truncated packet field error");
                 string failedRow = RawScfuAppearanceCsv.FormatRow(
                     new RawScfuCaptureMetadata(),
                     truncated,
@@ -1468,6 +1318,13 @@ namespace AOSharpCaptureAnalyzer
                 Assert(
                     failedRow.IndexOf(RawScfuFormatting.ToHex(truncated), StringComparison.Ordinal) >= 0,
                     "Truncated packet raw bytes preserved");
+
+                var unsupportedVersion = (byte[])abmouthPacket.Clone();
+                unsupportedVersion[29] = 59;
+                RequireRejected(unsupportedVersion);
+                unsupportedVersion[29] = 58;
+                unsupportedVersion[3] = 11;
+                RequireRejected(unsupportedVersion);
 
                 byte[] badMarker = (byte[])abmouthPacket.Clone();
                 int markerOffset = FindBytes(badMarker, new byte[] { 0x00, 0x00, 0x03, 0xF1 }, RawSimpleCharFullUpdateDecoder.N3BodyOffset);
@@ -1601,14 +1458,18 @@ namespace AOSharpCaptureAnalyzer
                         "2026-07-08T06:06:07.9373411Z",
                         boundedExpectations),
                     "Trailing packet after finalized legacy capture excluded");
+                TestFollowTarget();
+                TestPositionTrigger();
+                RawSpellListDecoder.RunSelfTest();
+                RawQuestDecoder.RunSelfTest();
                 RawInventoryLootProjection.RunSelfTest();
                 ScfuAcgCorrelation.RunSelfTest();
-                Console.WriteLine("SCFU decoder, ACG correlation, and loot projection self-test PASS");
+                Console.WriteLine("SCFU, FollowTarget, position trigger, SpellList, quest, ACG correlation and loot projection self-test PASS");
                 return 0;
             }
             catch (Exception exception)
             {
-                Console.Error.WriteLine("SCFU decoder self-test FAIL: " + exception.Message);
+                Console.Error.WriteLine("Capture analyzer self-test FAIL: " + exception.Message);
                 return 1;
             }
         }
@@ -1637,6 +1498,275 @@ namespace AOSharpCaptureAnalyzer
             Buffer.BlockCopy(packet, offset, result, offset + 1, packet.Length - offset);
             SetFrameLength(result);
             return result;
+        }
+
+        private static void CheckWeapons(string packetHex, int offset, params string[] tags)
+        {
+            var packet = RawSimpleCharFullUpdateDecoder.DecodePacket(FromHex(packetHex));
+            Assert(packet.DecodeFullyConsumed && packet.Flags2 == 0 && !packet.Owner.HasValue, "Weapon tail alignment");
+            AssertEqual(offset, packet.AttackWeaponListOffset.Value, "Weapon count offset");
+            AssertEqual(tags.Length, packet.AttackWeapons.Length, "Weapon count");
+            for (int i = 0; i < tags.Length; ++i)
+            {
+                AssertEqual(offset + 4 + i * 16, packet.AttackWeapons[i].PacketOffset, "Weapon offset");
+                AssertEqual(tags[i], Encoding.ASCII.GetString(packet.AttackWeapons[i].Tag), "Weapon tag");
+            }
+        }
+
+        private static void TestHealthFields(byte[] template)
+        {
+            var small = (byte[])template.Clone();
+            small[104] = 10;
+            var one = RawSimpleCharFullUpdateDecoder.DecodePacket(small);
+            Assert(one.DecodeFullyConsumed && one.HealthDamage == 10 && one.CurrentHealth == 10314,
+                "One byte of missing health");
+
+            var medium = InsertByte(small, 104, 0x20);
+            SetInt32BigEndian(medium, 30, 0x022A0A43);
+            var two = RawSimpleCharFullUpdateDecoder.DecodePacket(medium);
+            Assert(two.DecodeFullyConsumed && two.CurrentHealth == 8202 && two.HealthDamage == 2122,
+                "Two bytes of current health");
+
+            var large = medium;
+            for (int i = 0; i < 4; i++)
+            {
+                large = InsertByte(large, 102, 0);
+            }
+
+            SetInt32BigEndian(large, 30, 0x022A0243);
+            SetInt32BigEndian(large, 102, 200000);
+            SetInt32BigEndian(large, 106, 150000);
+            var four = RawSimpleCharFullUpdateDecoder.DecodePacket(large);
+            Assert(four.DecodeFullyConsumed && four.CurrentHealth == 150000 && four.HealthDamage == 50000
+                && four.HealthFieldOffset == 106, "Four bytes of current health");
+        }
+
+        private static void TestFollowTarget()
+        {
+            var json = new System.Web.Script.Serialization.JavaScriptSerializer();
+            string status, detail;
+            var prefix = FromHex("0000000A000100380000000100000002260F3671"
+                + "0000C350000000070002190000C35000000009402000003F800000C00000003F00000000");
+            foreach (int count in new[] { 0, 1, 2, 3, 6, 30 })
+            {
+                var frame = new byte[prefix.Length + count * 12];
+                Buffer.BlockCopy(prefix, 0, frame, 0, prefix.Length);
+                SetFrameLength(frame);
+                frame[30] = (byte)(count == 1 ? 21 : 25);
+                frame[55] = (byte)count;
+                if (count > 0)
+                {
+                    SetInt32BigEndian(frame, frame.Length - 4, 0x40800000);
+                }
+
+                var body = TypedPacketProjection.DecodeFollowTarget(frame, out status, out detail);
+                var fields = (Dictionary<string, object>)json.DeserializeObject(json.Serialize(body));
+                var target = (Dictionary<string, object>)fields["Target"];
+                var start = (Dictionary<string, object>)fields["Coordinates"];
+                var path = (object[])fields["Path"];
+                Assert(status == "fully_consumed" && (int)fields["Consumed"] == frame.Length
+                    && (int)target["Instance"] == 9 && Convert.ToDouble(fields["UnknownFloat"]) == 2.5
+                    && (int)start["Y"] == -2 && (int)fields["CoordinateCount"] == count
+                    && path.Length == count, "FollowTarget fields and boundaries");
+                if (count > 0)
+                {
+                    Assert((int)((Dictionary<string, object>)path[count - 1])["Z"] == 4, "Last path coordinate");
+                }
+            }
+
+            var extra = InsertByte(prefix, prefix.Length, 0xAB);
+            var partial = TypedPacketProjection.DecodeFollowTarget(extra, out status, out detail);
+            var tail = (Dictionary<string, object>)json.DeserializeObject(json.Serialize(partial));
+            Assert(status == "partial" && (string)tail["RemainingHex"] == "AB", "Preserve follow extension");
+            var oversized = new byte[56 + 31 * 12];
+            Buffer.BlockCopy(prefix, 0, oversized, 0, prefix.Length);
+            SetFrameLength(oversized);
+            oversized[55] = 31;
+            var truncated = (byte[])prefix.Clone();
+            truncated[55] = 1;
+            string folder = Path.Combine(Path.GetTempPath(), "follow-projection-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string opcode = ((int)SmokeLounge.AOtomation.Messaging.Messages.N3MessageType.FollowTarget).ToString(CultureInfo.InvariantCulture);
+                File.WriteAllLines(Path.Combine(folder, "raw-packets.csv"), new[]
+                {
+                    "Direction,Sequence,N3TypeValue,RawHex",
+                    "IN,1," + opcode + "," + RawScfuFormatting.ToHex(truncated),
+                    "IN,2," + opcode + "," + RawScfuFormatting.ToHex(prefix)
+                });
+                TypedPacketProjection.Run(folder);
+                string[] lines = File.ReadAllLines(Path.Combine(folder, "typed-packets.csv"));
+                Assert(lines.Length == 3 && lines[1].Contains("decode_error") && lines[1].Contains("offset 55")
+                    && lines[2].Contains("FollowTargetMessage") && lines[2].Contains("fully_consumed"),
+                    "FollowTarget records the malformed count offset and resumes at the next packet");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+
+            var wrongType = (byte[])prefix.Clone();
+            wrongType[29] = 1;
+            var nonFinite = (byte[])prefix.Clone();
+            SetInt32BigEndian(nonFinite, 43, 0x7FC00000);
+            foreach (byte[] invalid in new[] { oversized, truncated, wrongType, nonFinite })
+            {
+                try
+                {
+                    TypedPacketProjection.DecodeFollowTarget(invalid, out status, out detail);
+                }
+                catch (InvalidDataException)
+                {
+                    continue;
+                }
+
+                throw new InvalidDataException("Accepted invalid FollowTarget frame.");
+            }
+        }
+
+        private static void TestPositionTrigger()
+        {
+            byte[] frame = FromHex("0000000A0001003100000001000000027A222202"
+                + "0000C3500000000701000000010000002A3F800000C00000003F000000");
+            string status, detail;
+            var body = TypedPacketProjection.DecodePositionTrigger(frame, out status, out detail);
+            var json = new System.Web.Script.Serialization.JavaScriptSerializer();
+            var fields = (Dictionary<string, object>)json.DeserializeObject(json.Serialize(body));
+            Assert(status == "fully_consumed" && (int)fields["GfxId"] == 42
+                && (string)fields["PositionHex"] == "3F800000C00000003F000000"
+                && !fields.ContainsKey("Target"), "Position-only trigger");
+            var extra = InsertByte(frame, frame.Length, 0xAB);
+            body = TypedPacketProjection.DecodePositionTrigger(extra, out status, out detail);
+            fields = (Dictionary<string, object>)json.DeserializeObject(json.Serialize(body));
+            Assert(status == "partial" && (string)fields["RemainingHex"] == "AB", "Trigger extension");
+            foreach (var invalid in new[] { new byte[48], new byte[49] })
+            {
+                Buffer.BlockCopy(frame, 0, invalid, 0, invalid.Length);
+                SetFrameLength(invalid);
+                if (invalid.Length == 49)
+                {
+                    SetInt32BigEndian(invalid, 29, 2);
+                }
+
+                try
+                {
+                    TypedPacketProjection.DecodePositionTrigger(invalid, out status, out detail);
+                }
+                catch (InvalidDataException)
+                {
+                    continue;
+                }
+
+                throw new InvalidDataException("Accepted invalid position trigger.");
+            }
+        }
+
+        private static void TestAttackWeapons(byte[] template)
+        {
+            byte[] packet = ReplaceScfuTail(template, FromHex(
+                "000007E2" + "00000064000000C80000012C4100FF42" + "00000006011122334409"));
+            SetInt32BigEndian(packet, 30, 0x022A4B43);
+            var decoded = RawSimpleCharFullUpdateDecoder.DecodePacket(packet);
+            var weapon = decoded.AttackWeapons[0];
+            Assert(decoded.DecodeFullyConsumed && decoded.AttackWeapons.Length == 1, "One complete weapon");
+            Assert(weapon.LowId == 100 && weapon.HighId == 200 && weapon.Word == 300, "Three weapon words");
+            AssertEqual("4100FF42", RawScfuFormatting.ToHex(weapon.Tag), "Binary tag");
+            Assert(decoded.Owner.Value.Instance == 0x11223344 && decoded.Unknown4 == 1 && decoded.Unknown2 == 9,
+                "Flags2 byte, owner and terminal byte in client order");
+            int marker = decoded.AttackWeaponListOffset.Value;
+            foreach (int count in new[] { -1, 0, 1010, 3027, 4098 * 1009 })
+            {
+                var malformed = (byte[])packet.Clone();
+                SetInt32BigEndian(malformed, marker, count);
+                RequireRejected(malformed);
+            }
+
+            for (int length = marker; length < packet.Length; ++length)
+            {
+                var truncated = new byte[length];
+                Buffer.BlockCopy(packet, 0, truncated, 0, length);
+                SetFrameLength(truncated);
+                RequireIncomplete(truncated);
+            }
+
+            var owner = RawSimpleCharFullUpdateDecoder.DecodePacket(
+                ReplaceScfuTail(template, FromHex("00000006015566778802")));
+            Assert(owner.DecodeFullyConsumed && owner.Owner.Value.Instance == 0x55667788
+                && owner.Unknown4 == 1 && owner.Unknown2 == 2, "Owner without attack list");
+            var noList = RawSimpleCharFullUpdateDecoder.DecodePacket(
+                ReplaceScfuTail(template, FromHex("0000004000")));
+            Assert(noList.DecodeFullyConsumed && noList.AttackWeapons.Length == 0, "Bit 0x40 has no slots");
+            var emptyList = ReplaceScfuTail(template, FromHex("000003F10000000000"));
+            SetInt32BigEndian(emptyList, 30, 0x022A4B43);
+            var empty = RawSimpleCharFullUpdateDecoder.DecodePacket(emptyList);
+            Assert(empty.DecodeFullyConsumed && empty.AttackWeapons.Length == 0
+                && empty.AttackWeaponListOffset.HasValue, "Explicit zero weapon count");
+            var flagged = RawSimpleCharFullUpdateDecoder.DecodePacket(
+                ReplaceScfuTail(template, FromHex("00000046021234567803")));
+            Assert(flagged.DecodeFullyConsumed && flagged.Owner.Value.Instance == 0x12345678
+                && flagged.Unknown4 == 2 && flagged.Unknown2 == 3, "Flag 0x40 with owner");
+            RequireRejected(ReplaceScfuTail(template, FromHex("00000FC400000000000012950000008E425241570000000000")));
+            RequireRejected(ReplaceScfuTail(template, FromHex("000007E200000064000000C80000012C4100FF420000000000")));
+        }
+
+        private static void RequireRejected(byte[] packet)
+        {
+            RawSimpleCharFullUpdate result;
+            string error;
+            Assert(!RawSimpleCharFullUpdateDecoder.TryDecodePacket(packet, out result, out error)
+                && result == null && !string.IsNullOrEmpty(error), "Reject unsupported framing");
+        }
+
+        private static void RequireIncomplete(byte[] packet)
+        {
+            RawSimpleCharFullUpdate result;
+            string error;
+            Assert(!RawSimpleCharFullUpdateDecoder.TryDecodePacket(packet, out result, out error)
+                || (!result.DecodeFullyConsumed && result.UndecodedTail.Length != 0), "Reject or retain malformed suffix");
+        }
+
+        private static void TestSingleListSuffix(byte[] template)
+        {
+            int start = RawSimpleCharFullUpdateDecoder.DecodePacket(template).ActiveNanoListOffset.Value;
+            foreach (string meshes in new[] { "000003F1", "000007E200000007D00000000000" })
+            {
+                string slots = "000017A6" + "000000000000000000000000" + "000000010000000000000000"
+                    + "000000020000000000000000" + "000000030000000000000000" + "000000040000000000000000";
+                string suffix = "000003F1" + slots + meshes + "0000000000";
+                byte[] prefix = new byte[start + 5];
+                Buffer.BlockCopy(template, 0, prefix, 0, start);
+                SetInt32BigEndian(prefix, 30, 0x022A4A53);
+                byte[] shortFrame = ReplaceScfuTail(prefix, FromHex(suffix));
+                var partial = RawSimpleCharFullUpdateDecoder.DecodePacket(shortFrame);
+                Assert(!partial.DecodeFullyConsumed && partial.AmbiguousListOffset == start
+                    && partial.TextureListOffset == start + 4 && partial.ActiveNanos == null
+                    && partial.TextureOverrides == null, "Ambiguous list is not a verified empty list");
+                Assert(partial.Textures.Length == 5 && partial.Textures[4].Place == 4
+                    && partial.Meshes.Length == (meshes.Length == 8 ? 0 : 1), "Bounded suffix recovery");
+                AssertEqual(suffix, RawScfuFormatting.ToHex(partial.UndecodedTail), "Preserve ambiguous bytes");
+
+                // The same suffix is complete when the header requires only the nano list.
+                // A successful parse under a different header cannot resolve the original.
+                var unflagged = (byte[])shortFrame.Clone();
+                SetInt32BigEndian(unflagged, 30, partial.Flags & ~(int)ScfuFlags.HasExtendedTextures);
+                var single = RawSimpleCharFullUpdateDecoder.DecodePacket(unflagged);
+                Assert(single.DecodeFullyConsumed && single.ActiveNanoListOffset == start
+                    && single.ActiveNanos.Length == 0 && single.TextureListOffset == start + 4
+                    && single.UndecodedTail.Length == 0, "Unflagged single list is complete");
+
+                var full = RawSimpleCharFullUpdateDecoder.DecodePacket(
+                    ReplaceScfuTail(prefix, FromHex("000003F1" + suffix)));
+                Assert(full.DecodeFullyConsumed && full.ActiveNanos.Length == 0
+                    && full.TextureOverrides.Length == 0, "Two explicit empty lists");
+                RequireIncomplete(ReplaceScfuTail(prefix, FromHex(suffix + "FF")));
+                RequireIncomplete(ReplaceScfuTail(prefix, FromHex(suffix.Substring(0, suffix.Length - 2))));
+                var malformedSlot = (byte[])shortFrame.Clone();
+                SetInt32BigEndian(malformedSlot, start + 8, 42);
+                RequireRejected(malformedSlot);
+                SetInt32BigEndian(shortFrame, start + 4, 1009 * 99);
+                RequireRejected(shortFrame);
+            }
         }
 
         private static byte[] ReplaceScfuTail(byte[] packet, byte[] replacement)

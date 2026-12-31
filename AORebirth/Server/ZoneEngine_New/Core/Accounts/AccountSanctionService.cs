@@ -7,7 +7,11 @@ namespace ZoneEngine_New.Core.Accounts
     using System.Threading;
     using System.Threading.Tasks;
 
+    using AORebirth.Interfaces.Persistence.Accounts;
+
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
+    using CharacterStat = SmokeLounge.AOtomation.Messaging.GameData.CharacterStat;
+    using IdentityType = SmokeLounge.AOtomation.Messaging.GameData.IdentityType;
 
     using ZoneEngine_New.Core.Entities;
     using ZoneEngine_New.Core.Logging;
@@ -34,13 +38,13 @@ namespace ZoneEngine_New.Core.Accounts
 
         public static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(60);
 
-        readonly IAccountSanctionRepository _repository;
+        readonly IAccountDao _repository;
         readonly Lazy<PlayfieldManager> _playfields;
         readonly IZoneLogger _logger;
         readonly Timer _sweep;
         int _sweeping;
 
-        public AccountSanctionService(IAccountSanctionRepository repository, Lazy<PlayfieldManager> playfields, IZoneLogger logger)
+        public AccountSanctionService(IAccountDao repository, Lazy<PlayfieldManager> playfields, IZoneLogger logger)
         {
             ArgumentNullException.ThrowIfNull(repository);
             ArgumentNullException.ThrowIfNull(playfields);
@@ -110,7 +114,10 @@ namespace ZoneEngine_New.Core.Accounts
         public Task<AccountDetails?> Details(string account)
         {
             string name = (account ?? string.Empty).Trim();
-            return name.Length == 0 ? Task.FromResult<AccountDetails?>(null) : Task.Run(() => _repository.Details(name));
+            return name.Length == 0
+                ? Task.FromResult<AccountDetails?>(null)
+                : Task.Run(() => _repository.Details(name, (int)IdentityType.CanbeAffected,
+                    (int)CharacterStat.Level, (int)CharacterStat.Profession));
         }
 
         /// <summary>The account's block when it may not log in now, or null. Blocking: call from a worker thread.</summary>

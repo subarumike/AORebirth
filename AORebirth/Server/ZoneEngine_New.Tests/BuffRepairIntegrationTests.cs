@@ -1,7 +1,6 @@
 namespace ZoneEngine_New.Tests
 {
     using System;
-    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Reflection;
     using System.Runtime.CompilerServices;
@@ -118,9 +117,20 @@ namespace ZoneEngine_New.Tests
         {
             var due = new List<ItemSpell>();
             DateTime start = DateTime.UtcNow;
-            Buff buff = Buff.Create(TestNanos.Create(ParentId,
-                modifiers: [Periodic(FunctionType.CastNano, count, (uint)interval)]), IdentityFor(1), 1, start);
+            var cast = Periodic(FunctionType.CastNano, count, (uint)interval);
+            Buff buff = Buff.Create(TestNanos.Create(ParentId, flags: NanoFlags.IsBuff,
+                modifiers: [cast]), IdentityFor(1), 1, start);
 
+            buff.CollectDueTicks(start.AddMilliseconds(999), due);
+            Assert.AreEqual(0, due.Count);
+            if (count == 1 && interval > 0)
+            {
+                // A single delayed cast fires once at the deadline, then never repeats.
+                buff.CollectDueTicks(start.AddSeconds(1), due);
+                Assert.AreEqual(1, due.Count);
+                Assert.AreSame(cast, due[0]);
+                due.Clear();
+            }
             buff.CollectDueTicks(start.AddSeconds(10), due);
 
             Assert.AreEqual(0, due.Count);
@@ -214,7 +224,8 @@ namespace ZoneEngine_New.Tests
             const int trainedRank = 810001;
             const int nextRank = 810002;
             ItemSpell heal = HealthHit(7, 3, 100);
-            heal.Target = (int)ItemTarget.User;
+            // An all-User/Wearer nano runs on its NCU owner. Self targets the original caster here.
+            heal.Target = (int)ItemTarget.Self;
             heal.Requirements =
             [
                 new() { Operator = (int)Operator.OnCaster },
@@ -226,6 +237,7 @@ namespace ZoneEngine_New.Tests
                 new() { Operator = (int)Operator.And },
             ];
             NanoSpell parent = TestNanos.Create(ParentId, modifiers: [heal]);
+            Assert.IsFalse(parent.IsSelfOnly, "The owner and the periodic heal's caster must be distinct.");
             var items = new StubItemBuilder().Add(parent);
             using var world = new PeriodicWorld(items);
             NpcCharacter owner = world.Character(1);
@@ -348,8 +360,7 @@ namespace ZoneEngine_New.Tests
                     .BuildServiceProvider();
                 typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .SetValue(_playfield, _services);
-                typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(_playfield, new ConcurrentDictionary<Character, byte>());
+                TestWorld.InitializePlayfieldState(_playfield);
             }
 
             public NpcCharacter Character(int id)

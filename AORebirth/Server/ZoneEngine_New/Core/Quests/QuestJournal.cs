@@ -182,15 +182,17 @@ namespace ZoneEngine_New.Core.Quests
             Mission = new Identity { Type = IdentityType.Mission, Instance = instance }
         };
 
-        internal static QuestFullUpdateMessage? Build(Player player, PlayerQuest quest, bool announce, int? authoredInstance = null)
+        internal static QuestFullUpdateMessage? Build(Player player, PlayerQuest quest, bool announce, int? authoredInstance = null,
+            JournalRewardPreview? preview = null)
         {
             QuestTemplate template = quest.Template;
             QuestReward? reward = template.Reward;
             int journalInstance = authoredInstance ?? JournalInstance(quest.QuestId);
             ActionLayout? layout;
+            var untimed = template.UntimedJournal;
             if (template.Instance?.Sequence != null && QuestTemplate.IsCode(template.Objective.Npc))
                 layout = Layouts[QuestTemplate.KillOneAction];
-            else if (authoredInstance.HasValue || template.Objective.Interaction != null)
+            else if (authoredInstance.HasValue || template.Objective.Interaction != null || untimed != null)
             {
                 layout = TemplateLayout(template);
             }
@@ -238,22 +240,27 @@ namespace ZoneEngine_New.Core.Quests
                 Flags = flags,
                 ShortInfo = ShortName(string.IsNullOrEmpty(template.Title) ? template.Name : template.Title),
                 LongInfo = LongInfo(template),
-                // Retail names the giver NPC here; Quests.json has no giver, so the instance stays 0.
-                UnknownId1 = new Identity { Type = IdentityType.CanbeAffected, Instance = 0 },
+                // Only self-sourced journals identify the owner here. Do not manufacture a giver instance.
+                UnknownId1 = untimed?.UsesRecipient == true ? Copy(player.Identity)
+                    : new Identity { Type = IdentityType.CanbeAffected, Instance = 0 },
                 RewardDescriptorVersion = 6,
                 CashReward = reward?.Credits ?? 0,
                 ExperienceReward = reward?.Xp ?? 0,
                 Unknown9 = 0x3F1,
                 Unknown10 = 0x3F1,
-                MissionItemData = RewardItems(player, quest, team != null ? dungeon.TeamRewardChoices ?? [] : null),
-                UnknownHash1 = reward?.Hash ?? string.Empty,
-                Unknown14 = 220,
+                MissionItemData = preview != null
+                    ? [new MissionItemReward { LowId = preview.ItemId, HighId = preview.ItemId, Ql = preview.Quality }]
+                    : RewardItems(player, quest, team != null ? dungeon.TeamRewardChoices ?? [] : null),
+                Unknown11 = FourCc(untimed?.LinkHash),
+                UnknownHash1 = preview?.Hash ?? reward?.Hash ?? string.Empty,
+                Unknown14 = untimed?.MarkerInField17 == true ? 0 : 220,
+                Unknown17 = untimed?.MarkerInField17 == true ? 220 : 0,
                 UnknownId2 = Copy(player.Identity),
                 MissionIconId = isDungeon && dungeon.MissionIconId > 0 ? dungeon.MissionIconId
                     : template.IconId is int icon and > 0 ? icon
                     : layout?.IconId ?? DefaultIconId,
-                Unknown20 = 7200,
-                Unknown21 = 7200,
+                Unknown20 = untimed == null ? 7200 : 0,
+                Unknown21 = untimed == null ? 7200 : 0,
                 QuestActions = layout == null ? [] : [Action(player, layout, template, quest, slot, isDungeon ? dungeon : null)],
                 PlayerIds = participants,
                 UnknownArray1 = [slot],
@@ -371,7 +378,8 @@ namespace ZoneEngine_New.Core.Quests
                 }
             }
             DateTime expires = quest.ExpiresAtUtc ?? quest.AssignedAtUtc + DisplayedLifetime;
-            uint expiresOnClient = ClientExpiry(player, DateTime.SpecifyKind(expires, DateTimeKind.Utc), DateTime.UtcNow);
+            uint expiresOnClient = template.UntimedJournal != null && quest.ExpiresAtUtc == null ? 0
+                : ClientExpiry(player, DateTime.SpecifyKind(expires, DateTimeKind.Utc), DateTime.UtcNow);
 
             // Waypoint: the dungeon entrance for terminal missions, else the quest's captured live waypoint.
             QuestWaypoint? waypoint = dungeon == null && template.Waypoint is { Playfield: > 0 } w ? w : null;
@@ -399,7 +407,14 @@ namespace ZoneEngine_New.Core.Quests
                 UnknownId6 = new Identity(),
                 // Retail's four bytes here are the big-endian Unix time the quest expires.
                 UnknownHash1 = BigEndianChars(expiresOnClient),
-                UnknownId7 = new Identity { Type = (IdentityType)layout.SlotType, Instance = 0x18000000 | slot },
+                // Untimed QAS slot pairs share the low 27 bits, with distinct high
+                // bits for the two action types. Leave generated mission slots alone.
+                UnknownId7 = new Identity
+                {
+                    Type = (IdentityType)layout.SlotType,
+                    Instance = (template.UntimedJournal != null && dungeon == null && layout.SlotType == 0xD2F1
+                        ? 0x48000000 : 0x18000000) | slot
+                },
                 // Waypoint: playfield and position; a dungeon entrance also carries the entrance building's template pair.
                 PlayfieldId = waypointPlayfield,
                 Unknown10 = dungeon?.BuildingLowId ?? (waypoint != null ? WaypointUnknown : 0),

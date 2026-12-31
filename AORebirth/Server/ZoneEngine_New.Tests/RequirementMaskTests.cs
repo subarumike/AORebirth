@@ -54,7 +54,8 @@ public sealed class RequirementMaskTests
                 Check(item.Id, spell.Requirements, false);
         }
 
-        Assert.AreEqual(131807, Catalog.Templates.Count);
+        // Include the build and restriction nanos bound by PetShellProgram.
+        Assert.AreEqual(131809, Catalog.Templates.Count);
         Assert.AreEqual((13762, 736, 14464, 6, 28, 27, 26), (actions, effects, single, zero, multiple, programs, exposed.Count));
         Assert.IsTrue(wrongLeaves.Count == 0 && wrongPrograms.Count == 0,
             $"{wrongLeaves.Count} wrong leaves [{string.Join(", ", wrongLeaves)}], " +

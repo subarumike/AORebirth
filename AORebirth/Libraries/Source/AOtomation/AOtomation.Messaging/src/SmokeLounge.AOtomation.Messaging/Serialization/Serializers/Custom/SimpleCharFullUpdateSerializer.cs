@@ -395,7 +395,9 @@ namespace SmokeLounge.AOtomation.Messaging.Serialization.Serializers.Custom
                 }
             }
 
-            if (scfu.CharacterFlags.HasFlag(CharacterFlags.Tower))
+            // In version 58 the NPC level immediately follows SimpleNpcInfo even when
+            // character bit 17 is set. An extra byte shifts health and every later field.
+            if ((snpc == null || scfu.Version != 58) && scfu.CharacterFlags.HasFlag(CharacterFlags.Tower))
             {
                 streamWriter.WriteByte(scfu.ScfuTowerUnk);
             }

@@ -35,14 +35,11 @@ namespace LoginEngine.Packets
 
     using System;
     using System.Collections.Generic;
-    using System.Data;
     using System.Text;
 
-    using AORebirth.Database;
     using AORebirth.Database.Dao;
     using AORebirth.Database.Entities;
     using AORebirth.Interfaces.Persistence.CharacterCreation;
-    using AORebirth.Interfaces.Persistence.Characters;
     using AORebirth.Interfaces.Persistence.Missions;
 
     using LoginEngine.CharacterCreation;
@@ -283,15 +280,15 @@ namespace LoginEngine.Packets
             NewCharacterStats starter = NewCharacterStats.Current;
             var startPackage = CharacterStartPackageApplier.RequirePackage(this.Profession);
             DBLoginData account = LoginDataDao.Instance.GetByUsername(this.AccountName);
-            return this.CreateNewChar(startInSL, starter, account, startPackage, Connector.GetConnection);
+            return this.CreateNewChar(startInSL, starter, account, startPackage, CharacterDao.Instance);
         }
 
         internal int CreateNewChar(bool startInSL, NewCharacterStats starter, DBLoginData account,
-            CharacterStartProfessionPackage startPackage, Func<IDbConnection> connectionFactory)
+            CharacterStartProfessionPackage startPackage, CharacterDao characters)
         {
             if (starter == null) throw new ArgumentNullException(nameof(starter));
             if (startPackage == null) throw new ArgumentNullException(nameof(startPackage));
-            if (connectionFactory == null) throw new ArgumentNullException(nameof(connectionFactory));
+            if (characters == null) throw new ArgumentNullException(nameof(characters));
             if (string.IsNullOrWhiteSpace(this.Name) || string.IsNullOrWhiteSpace(this.AccountName))
                 throw new InvalidOperationException("Character creation requires a name and authenticated account.");
             if (account == null || account.Id <= 0
@@ -319,8 +316,6 @@ namespace LoginEngine.Packets
                                            Username = this.AccountName,
                                        };
 
-            int charID = 0;
-
             #region Statistics
 
             // Fixed starter stats and breed abilities come from GameData/NewCharacter.json.
@@ -339,7 +334,7 @@ namespace LoginEngine.Packets
             List<DBStats> stats = new List<DBStats>();
             foreach (StatValue starterStat in starter.Stats)
             {
-                stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = starterStat.Stat, StatValue = starterStat.Value });
+                stats.Add(new DBStats { Type = 50000, StatId = starterStat.Stat, StatValue = starterStat.Value });
             }
 
             // Transmit GM level into stats table
@@ -347,61 +342,59 @@ namespace LoginEngine.Packets
                 new DBStats
                 {
                     Type = 50000,
-                    Instance = charID,
                     StatId = 215,
                     StatValue = account.GM
                 });
 
             // SEXXX
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 59, StatValue = this.Gender });
+            stats.Add(new DBStats { Type = 50000, StatId = 59, StatValue = this.Gender });
 
             // Headmesh
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 64, StatValue = this.HeadMesh });
+            stats.Add(new DBStats { Type = 50000, StatId = 64, StatValue = this.HeadMesh });
 
             // MonsterScale
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 360, StatValue = this.MonsterScale });
+            stats.Add(new DBStats { Type = 50000, StatId = 360, StatValue = this.MonsterScale });
 
             // Visual Sex (even better ^^)
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 369, StatValue = this.Gender });
+            stats.Add(new DBStats { Type = 50000, StatId = 369, StatValue = this.Gender });
 
             // Breed
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 4, StatValue = this.Breed });
+            stats.Add(new DBStats { Type = 50000, StatId = 4, StatValue = this.Breed });
 
             // Visual Breed
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 367, StatValue = this.Breed });
+            stats.Add(new DBStats { Type = 50000, StatId = 367, StatValue = this.Breed });
 
             // Profession / 60
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 60, StatValue = this.Profession });
+            stats.Add(new DBStats { Type = 50000, StatId = 60, StatValue = this.Profession });
 
             // VisualProfession / 368
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 368, StatValue = this.Profession });
+            stats.Add(new DBStats { Type = 50000, StatId = 368, StatValue = this.Profession });
 
             // Fatness / 47
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 47, StatValue = this.Fatness });
+            stats.Add(new DBStats { Type = 50000, StatId = 47, StatValue = this.Fatness });
 
             // Strength / 16
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 16, StatValue = this.Abis[0] });
+            stats.Add(new DBStats { Type = 50000, StatId = 16, StatValue = this.Abis[0] });
 
             // Psychic / 21
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 21, StatValue = this.Abis[1] });
+            stats.Add(new DBStats { Type = 50000, StatId = 21, StatValue = this.Abis[1] });
 
             // Sense / 20
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 20, StatValue = this.Abis[2] });
+            stats.Add(new DBStats { Type = 50000, StatId = 20, StatValue = this.Abis[2] });
 
             // Intelligence / 19
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 19, StatValue = this.Abis[3] });
+            stats.Add(new DBStats { Type = 50000, StatId = 19, StatValue = this.Abis[3] });
 
             // Stamina / 18
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 18, StatValue = this.Abis[4] });
+            stats.Add(new DBStats { Type = 50000, StatId = 18, StatValue = this.Abis[4] });
 
             // Agility / 17
-            stats.Add(new DBStats { Type = 50000, Instance = charID, StatId = 17, StatValue = this.Abis[5] });
+            stats.Add(new DBStats { Type = 50000, StatId = 17, StatValue = this.Abis[5] });
 
             stats.Add(
                 new DBStats
                 {
                     Type = 50000,
-                    Instance = charID,
                     StatId = 389,
                     StatValue = account.Expansions
                 });
@@ -420,105 +413,9 @@ namespace LoginEngine.Packets
                 throw new InvalidOperationException("New-character stats require a positive level and nonnegative BodyDevelopment and NanoPool.");
             #endregion
 
-            IDbConnection connection = null;
-            IDbTransaction transaction = null;
-            Exception failure = null;
-            bool commitAttempted = false;
-            try
-            {
-                connection = connectionFactory();
-                if (connection == null) throw new InvalidOperationException("Character creation connection is unavailable.");
-                if (connection.State != ConnectionState.Open) connection.Open();
-                transaction = connection.BeginTransaction();
-                string stage = "character insertion";
-                try
-                {
-                    CharacterDao.Instance.Add(newCharacter, connection, transaction);
-                    charID = newCharacter.Id;
-                    if (charID <= 0) throw new InvalidOperationException("Character insertion returned no identity.");
-                    foreach (DBStats stat in stats) stat.Instance = charID;
-
-                    stage = "initial stats";
-                    StatDao.Instance.BulkReplace(stats, connection, transaction);
-                    stage = "bio change tracking";
-                    using (IDbCommand touch = connection.CreateCommand())
-                    {
-                        touch.Transaction = transaction;
-                        touch.CommandText = "INSERT INTO character_bio_meta (id_char,last_updated) VALUES (@Id,UTC_TIMESTAMP(6)) "
-                            + "ON DUPLICATE KEY UPDATE last_updated=VALUES(last_updated)";
-                        IDbDataParameter idParameter = touch.CreateParameter();
-                        idParameter.ParameterName = "@Id";
-                        idParameter.Value = charID;
-                        touch.Parameters.Add(idParameter);
-                        touch.ExecuteNonQuery();
-                    }
-                    stage = "starting inventory and uploaded nanos";
-                    CharacterStartPackageApplier.Apply(charID, startPackage, connection, transaction);
-                    stage = "starting health and nano";
-                    StarterVitalStats.Apply(charID, this.Breed, this.Profession, this.Abis, connection, transaction);
-                    stage = "character creation time";
-                    CharacterPlayedBornDao.RecordCreation(charID, newCharacter.Name ?? string.Empty,
-                        DateTimeOffset.UtcNow.ToUnixTimeSeconds(), connection, transaction);
-                    stage = "starting location";
-                    CharacterDao.Instance.Save(newCharacter,
-                        new { Id = charID, Playfield = startLocation.Playfield, X = startLocation.X, Y = startLocation.Y, Z = startLocation.Z },
-                        connection, transaction);
-                    CharacterDao.Instance.SetPlayfield(charID, (int)IdentityType.Playfield, startLocation.Playfield, connection, transaction);
-                    if (!startInSL)
-                    {
-                        stage = "Rubi-Ka start-area selection";
-                        if (!NewCharacterStartAreaSelectionDao.MarkPending(charID, connection, transaction))
-                            throw new InvalidOperationException("The starting-area selection marker was not persisted.");
-                    }
-
-                    stage = "commit";
-                    commitAttempted = true;
-                    try { transaction.Commit(); }
-                    catch (Exception exception) { throw new CharacterPersistenceCommitOutcomeUnknownException(exception); }
-                    return charID;
-                }
-                catch (Exception exception)
-                {
-                    if (!commitAttempted)
-                    {
-                        try { transaction.Rollback(); }
-                        catch (Exception rollbackFailure) { exception.Data["CharacterCreation.RollbackFailure"] = rollbackFailure; }
-                    }
-                    if (exception is CharacterPersistenceCommitOutcomeUnknownException) throw;
-                    throw new InvalidOperationException("Character creation failed during " + stage + ".", exception);
-                }
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-                throw;
-            }
-            finally
-            {
-                bool hadFailure = failure != null;
-                DisposeCreationResource(transaction, ref failure, commitAttempted);
-                DisposeCreationResource(connection, ref failure, commitAttempted);
-                if (!hadFailure && failure != null) throw failure;
-            }
-        }
-
-        private static void DisposeCreationResource(IDisposable resource, ref Exception failure, bool commitAttempted)
-        {
-            if (resource == null) return;
-            try { resource.Dispose(); }
-            catch (Exception cleanupFailure)
-            {
-                if (failure == null)
-                {
-                    failure = commitAttempted
-                        ? new CharacterPersistenceCommitOutcomeUnknownException(cleanupFailure)
-                        : cleanupFailure;
-                }
-                else
-                {
-                    failure.Data["CharacterCreation.DisposeFailure." + resource.GetType().Name] = cleanupFailure;
-                }
-            }
+            var vitals = StarterVitalStats.Calculate(this.Breed, this.Profession);
+            return characters.CreateWithStarter(newCharacter, stats, vitals, startPackage,
+                startLocation.Playfield, startLocation.X, startLocation.Y, startLocation.Z, !startInSL);
         }
 
         #endregion

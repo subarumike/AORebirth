@@ -132,6 +132,15 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
                 instance.AdmittedCharacters.Add(character);
     }
 
+    // Departure by an existing occupant does not authorize a later entry or reconnect.
+    internal bool CanUseRaidExit(int runtimeId, int resource, int character)
+    {
+        lock (_sync)
+            return _instances.TryGetValue(runtimeId, out Instance? instance) && !instance.Vacated
+                && instance.Resource == resource && instance.Policy is { EntryLine: > 0, TeamOnly: false, SoloOnly: false }
+                && instance.AdmittedCharacters.Contains(character);
+    }
+
     internal bool CanReenterSavedInstance(int runtimeId, int character, TeamSnapshot? raid = null)
     {
         lock (_sync)
@@ -205,7 +214,7 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
     {
         lock (_sync)
         {
-            if (_instances.TryGetValue(identity, out Instance? instance) && (instance.Policy.TeamOnly || instance.Policy.SoloOnly)
+            if (_instances.TryGetValue(identity, out Instance? instance) && ResetsWhenVacant(instance.Policy)
                 && !instance.Vacated && instance.AdmittedCharacters.Count != 0)
             {
                 instance.Vacated = true;
@@ -214,10 +223,13 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
         }
     }
 
+    private static bool ResetsWhenVacant(RaidInstancePolicy policy)
+        => policy.TeamOnly || policy.SoloOnly || policy.EntryLine > 0;
+
     internal bool ResetsWhenVacant(int identity)
     {
         lock (_sync)
-            return _instances.TryGetValue(identity, out Instance? instance) && (instance.Policy.TeamOnly || instance.Policy.SoloOnly);
+            return _instances.TryGetValue(identity, out Instance? instance) && ResetsWhenVacant(instance.Policy);
     }
 
     internal bool RequiresLoadedWorld(int identity)

@@ -151,7 +151,10 @@ public sealed class EquipmentLootTests
     public void OnlyOutdoorRubiKaHashBossesWithModifierEquipmentShare(
         SpawnSource source, bool boss, bool indoor, bool shadowlands, bool modifier, bool expected)
     {
-        using var services = new ServiceCollection().BuildServiceProvider();
+        using var services = new ServiceCollection()
+            .AddSingleton<IGameData>(new StubGameData(
+                HashItemCatalog.Parse(CatalogJson), rootPath: GameDataPaths.ResolveRuntimeRoot()))
+            .BuildServiceProvider();
         var npc = CreateNpc(services, new PlayfieldMetaData
         {
             IsIndoor = indoor,

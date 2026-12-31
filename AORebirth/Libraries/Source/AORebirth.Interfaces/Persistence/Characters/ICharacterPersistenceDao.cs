@@ -134,8 +134,13 @@ namespace AORebirth.Interfaces.Persistence.Characters
         void SaveResearch(int characterId, IList<PersistedResearchData> research);
 
         /// <summary>Compose progression writes using this DAO's existing transaction, including research and leveling armor.</summary>
+#if NETCOREAPP3_0_OR_GREATER
         void SaveProgression(int characterId, WorldKillXpMutation mutation)
             => throw new NotSupportedException("This persistence owner does not support a composite progression write.");
+#else
+        // The .NET Framework capture tools reference this contract. That runtime requires an abstract member.
+        void SaveProgression(int characterId, WorldKillXpMutation mutation);
+#endif
         int LeaseItemInstanceIds(int count);
         void SaveLocation(CharacterStateData character, int online);
         void SaveSnapshot(CharacterStateData character, int online, IList<CharacterStatData> stats);

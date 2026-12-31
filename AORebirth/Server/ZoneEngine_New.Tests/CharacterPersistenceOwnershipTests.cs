@@ -14,11 +14,20 @@ public sealed class CharacterPersistenceOwnershipTests
     public void RuntimeAdaptersCannotRegainStorageExecution()
     {
         string root = Root();
+        // Item names come from the template catalog. Guard that owner and prevent a second one.
+        string core = Path.Combine(root, "AORebirth/Server/ZoneEngine_New/Core");
+        Assert.IsFalse(File.Exists(Path.Combine(core, "Data/MySqlItemNameRepository.cs")));
+        AssertNoStorage(Path.Combine(core, "Inventory/ItemTemplateCatalog.cs"));
         foreach (string name in new[] { "MySqlCharacterRepository", "MySqlStatRepository", "MySqlInventoryRepository",
-            "MySqlUploadedNanoRepository", "MySqlItemNameRepository", "MySqlCharacterCoalesceCommit",
+            "MySqlUploadedNanoRepository", "MySqlCharacterCoalesceCommit",
             "MySqlInventoryMutationPersistence", "MySqlTradePersistence", "MySqlActiveNanoRepository", "SharedCharacterPersistence" })
         {
-            string source = File.ReadAllText(Path.Combine(root, "AORebirth/Server/ZoneEngine_New/Core/Data", name + ".cs"));
+            AssertNoStorage(Path.Combine(core, "Data", name + ".cs"));
+        }
+
+        static void AssertNoStorage(string name)
+        {
+            string source = File.ReadAllText(name);
             Assert.IsFalse(Regex.IsMatch(source, @"\bMySqlCommand\b|\bBeginTransaction\s*\(|\.Execute(?:Reader|Scalar|NonQuery)\s*\("), name);
         }
     }

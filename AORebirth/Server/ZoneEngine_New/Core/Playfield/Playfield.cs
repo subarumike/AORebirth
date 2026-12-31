@@ -1,6 +1,7 @@
 namespace ZoneEngine_New.Core.Playfield
 {
     using System;
+    using System.Buffers.Binary;
     using System.Collections.Concurrent;
     using System.Diagnostics;
     using System.Globalization;
@@ -148,6 +149,12 @@ namespace ZoneEngine_New.Core.Playfield
             MetaData = _gameData.GetPlayfieldMetaData(ResourceId);
             ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("pf.geometry", id);
             Geometry = _gameData.GetPlayfieldGeometry(ResourceId);
+            if (IsProxyInstance && !ProxyPlayfieldIds.IsProxy(id) && !RaidPlayfieldIds.TryGetResource(id, out _))
+            {
+                City = CityHouseSnapshot.Find(id, gameData);
+                if (City != null && City.Resource != ResourceId)
+                    throw new InvalidOperationException("The configured city resource changed during admission.");
+            }
             ZoneEngine_New.Core.Metrics.TickStallWatch.Stage("pf.navmesh", id);
             Pathfinder = TryLoadPathfinder(_gameData.RootPath, ResourceId, _logger);
             FightModes = DistrictFightModes.Load(_gameData.RootPath, ResourceId, _logger);
@@ -232,7 +239,49 @@ namespace ZoneEngine_New.Core.Playfield
         /// only the server knows the instance apart. Every other playfield is shown as itself.
         /// </summary>
         public int ClientPlayfieldId => ProxyPlayfieldIds.IsProxy(Identity.Instance)
-            || RaidPlayfieldIds.TryGetResource(Identity.Instance, out _) ? ResourceId : Identity.Instance;
+            || RaidPlayfieldIds.TryGetResource(Identity.Instance, out _) && !UsesPrivateProxy
+            ? ResourceId : Identity.Instance;
+
+        internal bool UsesPrivateProxy => MetaData?.RaidInstance is { EntryLine: > 0 }
+            && RaidPlayfieldIds.TryGetResource(Identity.Instance, out int model) && model == ResourceId;
+
+        internal CityHouseSnapshot.Admission? City { get; }
+
+        internal bool AllowsCityAdmission(Data.OrganizationRecord? organization)
+            => CityHouseSnapshot.Allows(Identity.Instance, City, organization);
+
+        // A saved city is private. The sole unconditional walk-out, if present, establishes
+        // a public landing without granting any access to the city or guessing a save point.
+        internal bool TryResolveCityExit(out PortalDestination route, out AORebirth.Core.Vector.Vector3 landing)
+        {
+            route = default;
+            landing = default!;
+            if (City == null || Geometry.Dynels?.Dynels is not { } placements)
+                return false;
+
+            var door = placements.SingleOrDefault(d => d.IdentityType == (int)IdentityType.Door);
+            if (door == null || DynelEventSpells.ReadWalkIn(door) is not [var action]
+                || !action.Is(AORebirth.Enums.FunctionType.LineTeleport) || action.Requirements.Count != 0
+                || !PortalDoorLandingResolver.TryReadPortal(door, out route)
+                || route.Kind != PortalLandingKind.DestinationLine || route.DestinationIndex == 0
+                || route.PlayfieldId is <= 0 or > ushort.MaxValue || route.PlayfieldId == ResourceId
+                || route.DestinationKey != ((route.DestinationIndex << 16) | route.PlayfieldId))
+                return false;
+
+            var target = _gameData.GetPlayfieldMetaData(route.PlayfieldId);
+            return target is { RaidInstance: null, DestinationLineClearances: { } lines }
+                && lines.ContainsKey(route.DestinationIndex)
+                && PortalDoorLandingResolver.TryResolveLineLanding(DestinationsCatalog.Instance, route.PlayfieldId,
+                    route.DestinationIndex, out landing, out _, target);
+        }
+
+        internal Identity ClientProxy => new()
+        {
+            Type = UsesPrivateProxy || City != null ? IdentityType.PlayfieldDoor : IdentityType.Playfield1,
+            Instance = UsesPrivateProxy || City != null ? ResourceId : ClientPlayfieldId
+        };
+
+        internal int ClientProxyServer => UsesPrivateProxy ? 2 : 0;
 
         /// <summary>The walk-in door a proxy instance was entered through (full dynel instance); 0 for an ordinary playfield.</summary>
         public int ProxySourceDoorInstance { get; }
@@ -269,9 +318,32 @@ namespace ZoneEngine_New.Core.Playfield
                 ?? (GetService<PlayfieldLocality>()?.Grid.TryGetCellId(dynel.Position, out int cellId) == true ? cellId : -1);
         }
 
-        /// <summary>
-        /// Same XZ; Y is the heightfield / surface-mesh floor. No Recast.
-        /// </summary>
+        // Resolve the optional clearance only on the actual receiving world. An intrazone
+        // line or a different copy of the same resource retains its original landing.
+        internal bool TryPlaceOnLine(DestinationsCatalog destinations, byte line, ref AORebirth.Core.Vector.Vector3 landing)
+        {
+            if (MetaData?.DestinationLineClearances?.ContainsKey(line) != true)
+                return true;
+            if (!PortalDoorLandingResolver.TryResolveLineLanding(destinations, ResourceId, line,
+                    out var at, out _, MetaData))
+                return false;
+            // The authored line can be higher than the ordinary movement snap tolerance.
+            if (!TrySnapFeetToFloor(at, out landing)
+                && WorldAccess.Instance?.TryRaycastDown(at, Movement.MovementConfig.VoidProbeDepth, out landing) != true)
+                return false;
+            if (UsesPrivateProxy)
+                landing = InstanceStandingPosition(landing);
+            return true;
+        }
+
+        // Private door arrivals and summoned occupants stand one centimetre above the collision
+        // surface, as with generated dungeon entries. The N3 localizer still carries the native target.
+        internal static AORebirth.Core.Vector.Vector3 InstanceStandingPosition(AORebirth.Core.Vector.Vector3 floor)
+            => new(floor.x, floor.yf + 0.01f, floor.z);
+
+        internal AORebirth.Core.Vector.Vector3 SnapInstanceReturn(AORebirth.Core.Vector.Vector3 target)
+            => TrySnapFeetToFloor(target, out var floor) ? InstanceStandingPosition(floor) : target;
+
         public bool TrySnapFeetToFloor(
             AORebirth.Core.Vector.Vector3 position,
             out AORebirth.Core.Vector.Vector3 floor)
@@ -363,13 +435,21 @@ namespace ZoneEngine_New.Core.Playfield
 
         /// <summary>
         /// Builds a PlayfieldAnarchyF login packet for this playfield.
-        /// TEMP: PlayfieldX/Z hardcoded from Playfields.xml 4310; special playfield types not wired yet.
+        /// Preserve existing defaults for resources without authored world coordinates.
         /// </summary>
         public virtual PlayfieldAnarchyFMessage CreatePlayfieldAnarchyFMessage(Vector3 characterCoordinates)
         {
-            // TEMP: Playfields.xml 4310 (Nascense Frontier) until GameData / Playfields.xml lookup is wired.
-            int playfieldX = 32321;
-            int playfieldZ = 26244;
+            int[]? world = MetaData?.WorldCoordinates;
+            byte[]? generator = City?.Generator;
+            if (UsesPrivateProxy)
+            {
+                // Native single-model generator. The live instance is carried separately in PlayfieldId2.
+                generator = new byte[20];
+                BinaryPrimitives.WriteInt32BigEndian(generator, (int)IdentityType.PrivatePlayfieldGenerator);
+                BinaryPrimitives.WriteInt32BigEndian(generator.AsSpan(4), MetaData!.RaidInstance.GeneratorInstance);
+                BinaryPrimitives.WriteInt32BigEndian(generator.AsSpan(8), 1);
+                BinaryPrimitives.WriteInt32BigEndian(generator.AsSpan(12), 1);
+            }
 
             return new PlayfieldAnarchyFMessage
             {
@@ -379,21 +459,17 @@ namespace ZoneEngine_New.Core.Playfield
                     Instance = ClientPlayfieldId
                 },
                 CharacterCoordinates = characterCoordinates,
-                PlayfieldId1 = new Identity
-                {
-                    Type = IdentityType.Playfield1,
-                    Instance = ClientPlayfieldId
-                },
-                // Mission / apartment / private-city PlayfieldId1 overrides not wired yet.
-                // Unknown3 / Unknown4 org-building overrides not wired yet.
+                PlayfieldId1 = ClientProxy,
+                Unknown3 = ClientProxyServer,
+                GeneratorPayload = generator,
+                Unknown4 = City?.OwnerOrganization ?? 0,
                 PlayfieldId2 = new Identity
                 {
                     Type = IdentityType.Playfield2,
                     Instance = ClientPlayfieldId
                 },
-                // GeneratorPayload — ACG generator layouts not wired yet (Identity 0:0 written).
-                PlayfieldX = playfieldX,
-                PlayfieldZ = playfieldZ
+                PlayfieldX = UsesPrivateProxy || City != null ? -1 : world?[0] ?? 32321,
+                PlayfieldZ = UsesPrivateProxy || City != null ? -1 : world?[1] ?? 26244
             };
         }
 
@@ -920,6 +996,8 @@ namespace ZoneEngine_New.Core.Playfield
                 {
                     if (!ReferenceEquals(player.Playfield, this))
                         continue;
+                    if (MetaData?.RaidInstance is { TeamOnly: true, EntryLine: > 0 } policy && UsesPrivateProxy)
+                        _playfieldManager.CheckPrivateTeam(this, player, policy);
                     _playfieldManager.WorldKillXp?.CheckForStall(player);
                     _characterSnapshot.CheckpointIfDue(player);
                 }

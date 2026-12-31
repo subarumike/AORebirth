@@ -93,5 +93,8 @@
   "unknownV9D": 0,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "destinationLineClearances": {
+    "1": 1.5
+  }
 }

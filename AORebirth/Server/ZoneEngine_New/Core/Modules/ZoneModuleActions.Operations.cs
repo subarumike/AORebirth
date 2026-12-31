@@ -80,7 +80,7 @@ namespace ZoneEngine_New.Core.Modules
         static async Task<IReadOnlyList<AccountSanctionInfo>> ReadSanctions(
             ZoneEngine_New.Core.Accounts.AccountSanctionService accounts, string account, int limit)
         {
-            IReadOnlyList<ZoneEngine_New.Core.Accounts.AccountSanction> rows = await accounts.History(account, limit).ConfigureAwait(false);
+            IReadOnlyList<AORebirth.Interfaces.Persistence.Accounts.AccountSanction> rows = await accounts.History(account, limit).ConfigureAwait(false);
             DateTime now = DateTime.UtcNow;
             return rows.Select(x => new AccountSanctionInfo(x.Id, x.Account, x.IssuedAtUtc, x.EndsAtUtc, x.IssuedBy, x.Reason,
                 x.LiftedAtUtc, x.LiftedBy, x.LiftReason, x.IsActive(now))).ToArray();
@@ -284,7 +284,7 @@ namespace ZoneEngine_New.Core.Modules
             if (account.Length == 0)
                 return OperationResult.Fail(OperationCodes.BadArgs, "An account name is needed.");
 
-            ZoneEngine_New.Core.Accounts.SanctionLift lift;
+            AORebirth.Interfaces.Persistence.Accounts.SanctionLift lift;
             try
             {
                 lift = await _accounts!().Lift(account, issuer, args.GetString("reason")).ConfigureAwait(false);

@@ -15,11 +15,14 @@
 namespace SmokeLounge.AOtomation.Messaging.Messages.N3Messages
 {
     using SmokeLounge.AOtomation.Messaging.GameData;
+    using SmokeLounge.AOtomation.Messaging.Serialization;
     using SmokeLounge.AOtomation.Messaging.Serialization.MappingAttributes;
 
     [AoContract((int)N3MessageType.KnuBotCloseChatWindow)]
     public class KnuBotCloseChatWindowMessage : N3Message
     {
+        public const int MaxTextBytes = 1000;
+
         #region Constructors and Destructors
 
         public KnuBotCloseChatWindowMessage()
@@ -40,8 +43,9 @@ namespace SmokeLounge.AOtomation.Messaging.Messages.N3Messages
         [AoMember(2)]
         public int Seconds { get; set; }
 
-        [AoMember(3)]
-        public int Unknown3 { get; set; }
+        // Original client 024, GUI+5a517 presents this text before starting the close timer.
+        [AoMember(3, SerializeSize = ArraySizeType.Int32)]
+        public string Text { get; set; } = string.Empty;
 
         #endregion
     }

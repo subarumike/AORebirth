@@ -128,6 +128,7 @@ namespace ZoneEngine_New.Tests
         static Playfield BlankPlayfield(int id, string root, PlayfieldManager? manager)
         {
             var playfield = (Playfield)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
+            TestWorld.InitializePlayfieldState(playfield);
             Set(playfield, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield, Instance = id });
             IGameData data = new StubGameData(HashItemCatalog.Parse("{}"), rootPath: root);
             IServiceCollection services = new ServiceCollection()

@@ -574,6 +574,7 @@ namespace ZoneEngine_New.Core.GameData
                     MonsterCombatRulesCatalog.For(rulesRoot).TryGet(hash, out MonsterCombatRules rules) ? rules : null;
                 if (items != null)
                 {
+                    loaded.ValidateHandReferences(items);
                     loaded.ValidateDistinctLootReferences(items);
                     loaded.ValidateWeightedLootReferences(_hashItems, items);
                     MonsterCombatRulesCatalog.For(rulesRoot).ValidateEncounterReferences(items, this, loaded);

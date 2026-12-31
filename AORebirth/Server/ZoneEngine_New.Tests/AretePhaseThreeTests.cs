@@ -22,6 +22,7 @@ using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Knubot;
 using ZoneEngine_New.Core.MessageHandlers;
@@ -55,13 +56,26 @@ public sealed partial class AretePhaseThreeTests
         internal CharacterRecord? Location;
 
         // Cross a disk boundary without carrying over live actors, a DAO, inventory objects or service caches.
-        internal Storage Restart()
+        internal Storage Restart() => Restart(Dao.TemplateRows);
+
+        // Earlier versions saved the assignment separately. Recreate that persisted image
+        // without deleting the successor from the committed transaction being verified.
+        internal Storage RestartWithHistoricalGap(string successor)
+        {
+            var oldRows = new Dictionary<string, CharacterQuestCompletionSnapshotData>(Dao.TemplateRows);
+            Assert.IsTrue(oldRows.Remove(successor));
+            var restored = Restart(oldRows);
+            Assert.IsFalse(restored.Dao.TemplateRows.ContainsKey(successor));
+            return restored;
+        }
+
+        Storage Restart(Dictionary<string, CharacterQuestCompletionSnapshotData> quests)
         {
             string path = Path.GetTempFileName();
             try
             {
                 File.WriteAllText(path, JsonSerializer.Serialize(new Checkpoint(
-                    Dao.TemplateRows, Dao.Items, Dao.Stats, Dao.Rewards.Values.ToArray(),
+                    quests, Dao.Items, Dao.Stats, Dao.Rewards.Values.ToArray(),
                     Dao.Missions.Values.ToArray(), Dao.Objectives.Values.ToArray(), Dao.Observations.ToArray(), Nanos.ToArray(), Location)));
                 var image = JsonSerializer.Deserialize<Checkpoint>(File.ReadAllText(path))!;
                 var restored = new Storage();
@@ -89,14 +103,39 @@ public sealed partial class AretePhaseThreeTests
                 UpdatedAtUtcTicks = row.UpdatedAtUtcTicks
             }).ToList();
 
-        internal bool InterruptNextAssignment;
+        internal void LoseSuccessorAcknowledgment(string predecessor, string successor)
+        {
+            Assert.IsFalse(Dao.TemplateRows.ContainsKey(successor));
+            Dao.BeforeCommit = working =>
+            {
+                if (!working.TemplateRows.ContainsKey(successor)) return; // Allow the earn transaction to commit.
+                Assert.AreEqual((int)QuestState.Active, Dao.TemplateRows[predecessor].State);
+                Assert.IsFalse(Dao.TemplateRows.ContainsKey(successor));
+                Assert.AreEqual((int)QuestState.Completed, working.TemplateRows[predecessor].State);
+                Assert.AreEqual((int)QuestState.Active, working.TemplateRows[successor].State);
+                Dao.BeforeCommit = null;
+                Dao.UnknownCommit = true; // Execute publishes its private copy, then throws.
+            };
+        }
+
+        internal void VerifyCommittedSuccessor(Player player, PlayerQuest parent, string successor, bool lost)
+        {
+            Assert.AreEqual(lost, Dao.UnknownCommit);
+            Assert.AreEqual(lost, player.IsPersistenceQuarantined);
+            Assert.AreEqual(lost ? QuestState.Active : QuestState.Completed, parent.State);
+            Assert.AreEqual(lost, parent.IsRewardPending);
+            Assert.AreEqual(!lost, player.QuestLog!.Quests.ContainsKey(successor));
+            var stored = Dao.TemplateRows[parent.QuestId];
+            Assert.AreEqual((int)QuestState.Completed, stored.State);
+            Assert.AreEqual(stored.RequiredCount, stored.Progress);
+            Assert.AreEqual(MissionRewardStatus.Applied, Dao.Rewards.Values.Single(x => x.QuestId == parent.QuestId).Status);
+            Assert.AreEqual((int)QuestState.Active, Dao.TemplateRows[successor].State);
+            Assert.AreEqual(stored.UpdatedAtUtcTicks, Dao.TemplateRows[successor].AssignedAtUtcTicks);
+            Dao.UnknownCommit = false;
+        }
+
         public void Save(CharacterQuestRow row)
         {
-            if (InterruptNextAssignment)
-            {
-                InterruptNextAssignment = false;
-                throw new IOException("Simulated interruption after delivery, before successor assignment.");
-            }
             Assert.AreEqual(111, row.CharacterId);
             Assert.AreEqual((int)QuestSource.Template, row.Source);
             Dao.TemplateRows[row.QuestId] = new()
@@ -355,17 +394,21 @@ public sealed partial class AretePhaseThreeTests
             Pump();
         }
 
-        internal void Payout(int credits, int experience, Action complete)
+        internal (int Cash, int Level, int Experience) Payout(int credits, int experience, Action complete,
+            bool lost = false)
         {
             int cash = Player.Stats.GetOrZero(CharacterStat.Cash, StatDetail.Base);
+            int beforeLevel = Player.Stats.GetOrZero(CharacterStat.Level, StatDetail.Base);
+            int beforeXp = Player.Stats.GetOrZero(CharacterStat.XP, StatDetail.Base);
             var xp = DirectXpRewardPlan.CreateQuestReward(Player, experience);
             int rewards = db.Dao.Rewards.Count;
             complete();
             Assert.AreEqual(rewards + 1, db.Dao.Rewards.Count);
-            Assert.AreEqual(cash + credits, Player.Stats.GetOrZero(CharacterStat.Cash, StatDetail.Base));
+            Assert.AreEqual(lost ? cash : cash + credits, Player.Stats.GetOrZero(CharacterStat.Cash, StatDetail.Base));
             Assert.AreEqual((long)cash + credits, db.Dao.Stats[(int)CharacterStat.Cash]);
-            Assert.AreEqual(xp.LevelAfter, Player.Stats.GetOrZero(CharacterStat.Level, StatDetail.Base));
-            Assert.AreEqual(xp.ExperienceAfter, Player.Stats.GetOrZero(CharacterStat.XP, StatDetail.Base));
+            Assert.AreEqual(lost ? beforeLevel : xp.LevelAfter, Player.Stats.GetOrZero(CharacterStat.Level, StatDetail.Base));
+            Assert.AreEqual(lost ? beforeXp : xp.ExperienceAfter, Player.Stats.GetOrZero(CharacterStat.XP, StatDetail.Base));
+            return (cash + credits, xp.LevelAfter, xp.ExperienceAfter);
         }
 
         internal void OtherPlayerKill(string key)
@@ -418,6 +461,29 @@ public sealed partial class AretePhaseThreeTests
                 Target = id == null ? [target.Identity] : selected || inventoryOnly ? [Slot(id.Value)] : [Slot(id.Value), target.Identity]
             }, Player.Session!);
             flush.HardFlush(Player);
+        }
+
+        internal void CombineStarterUpgrade(int tool, int component)
+        {
+            const CharacterStat skill = CharacterStat.ComputerLiteracy;
+            const int required = 20;
+            int bonus = Player.Stats.GetOrZero(skill, StatDetail.Bonus);
+            var main = Player.Inventory.Inventory.Content;
+            var source = main[Slot(tool).Instance];
+            var target = main[Slot(component).Instance];
+            int start = Session.Sent.Count;
+            Player.Stats.Set(skill, required - 1 - bonus, StatDetail.Base, dirty: true);
+            Assert.AreEqual(required - 1, Player.Stats.GetOrZero(skill));
+            Combine(tool, component);
+            var refusal = Session.Sent.Skip(start).OfType<FormatFeedbackMessage>().Single();
+            Assert.AreEqual(ClientFeedback.FormatText(ClientFeedback.CombineNeedsSkill,
+                source.Definition.Name, target.Definition.Name, required, skill.ToString()), refusal.FormattedMessage);
+            Assert.AreSame(source, main[Slot(tool).Instance]);
+            Assert.AreSame(target, main[Slot(component).Instance]);
+
+            Player.Stats.Set(skill, required - bonus, StatDetail.Base, dirty: true);
+            Assert.AreEqual(required, Player.Stats.GetOrZero(skill));
+            Combine(tool, component);
         }
 
         internal void Combine(int tool, int component)
@@ -922,7 +988,7 @@ public sealed partial class AretePhaseThreeTests
         Assert.AreEqual(1, db.Inventory().Count(row => row.LowId == powerSupply && row.Quality == 1));
 
         Assert.AreEqual(1, j.Held(factory));
-        j.Combine(factory, powerSupply);
+        j.CombineStarterUpgrade(factory, powerSupply);
         Assert.AreEqual(0, j.Held(factory));
         Assert.AreEqual(0, j.Held(powerSupply));
         Assert.AreEqual(1, j.Held(adaptedPowerSupply));
@@ -1058,7 +1124,15 @@ public sealed partial class AretePhaseThreeTests
     [DataRow(13)]
     [DataRow(14)]
     public void FromCharacterCreationThroughIccArrival(int fire)
+        => VerifyIccArrival(fire, historicalGap: false);
+
+    [TestMethod]
+    public void IccArrivalRecoversHistoricalMissingAssignmentWithoutPayingAgain()
+        => VerifyIccArrival(8, historicalGap: true);
+
+    static void VerifyIccArrival(int fire, bool historicalGap)
     {
+        (int Cash, int Level, int Experience) payout;
         int profession = new[] { 1, 15, 14, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15 }[fire];
         bool shade = profession == 15;
         bool loseTools = fire == 1;
@@ -1315,17 +1389,13 @@ public sealed partial class AretePhaseThreeTests
             }
             else
                 j.Kill("UNAF");
-            j.Active("4365");
+            var parent = j.Active("4365");
             j.Open("ALGI");
-            bool interrupt = fire == 8;
-            db.InterruptNextAssignment = interrupt;
-            j.Payout(1200, 2569, () => j.Answer("don't think"));
-            if (interrupt)
-            {
-                Assert.IsTrue(j.Player.IsPersistenceQuarantined);
-                Assert.IsFalse(db.Dao.TemplateRows.ContainsKey("4366"));
-            }
-            else
+            bool interrupt = fire == 8 && !historicalGap;
+            if (interrupt) db.LoseSuccessorAcknowledgment("4365", "4366");
+            payout = j.Payout(1200, 2569, () => j.Answer("don't think"), interrupt);
+            db.VerifyCommittedSuccessor(j.Player, parent, "4366", interrupt);
+            if (!interrupt)
             {
                 j.Close();
                 j.Active("4366");
@@ -1335,11 +1405,14 @@ public sealed partial class AretePhaseThreeTests
             }
         }
 
-        db = db.Restart();
+        db = historicalGap ? db.RestartWithHistoricalGap("4366") : db.Restart();
         using (var j = new Journey(db, ids))
         lock (j.Zone.Tick)
         {
             j.Active("4366");
+            Assert.AreEqual(payout.Cash, j.Player.Stats.GetOrZero(CharacterStat.Cash, StatDetail.Base));
+            Assert.AreEqual(payout.Level, j.Player.Stats.GetOrZero(CharacterStat.Level, StatDetail.Base));
+            Assert.AreEqual(payout.Experience, j.Player.Stats.GetOrZero(CharacterStat.XP, StatDetail.Base));
             Assert.AreEqual(15, db.Dao.TemplateRows.Count);
             Assert.AreEqual(14, db.Dao.TemplateRows.Values.Count(x => x.State == (int)QuestState.Completed && x.Progress == x.RequiredCount));
             Assert.AreEqual(14, db.Dao.Rewards.Count);

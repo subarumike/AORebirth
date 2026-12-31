@@ -9,11 +9,11 @@ namespace AORebirth.Database.Domain.Missions
     using AORebirth.Enums;
     using AORebirth.Interfaces.Persistence.Missions;
     using Dapper;
-    using SmokeLounge.AOtomation.Messaging.GameData;
 
     /// <summary>Generated missions share the existing DAO connection factory and reward ledger.</summary>
     public sealed partial class MySqlMissionDao : IGeneratedMissionDao, IGeneratedMissionOfferReader
     {
+        private const int PersistedMissionType = 0xDAC3;
         private const string OfferColumns = "OwnerId,BatchIdentity,OfferIndex,OfferType,OfferInstance,MissionType,Quality,DestinationType,DestinationInstance,DestinationPlayfield,DestinationX,DestinationY,DestinationZ,EntranceType,EntranceInstance,EntranceLow,EntranceHigh,CashReward,ExperienceReward,RewardLowId,RewardHighId,RewardQuality,RewardCount,Title,Description,FrozenWireBody,FrozenWireSha256,State,OfferedAtUtcTicks,ExpiresAtUtcTicks,Version";
         private const string BindingColumns = "OwnerId,OfferType,OfferInstance,QuestType,QuestInstance,TeamType,TeamInstance,KeyInstance,BundleId,BundleSha256,BuildingType,BuildingInstance,LivePlayfield,ObjectiveType,ObjectiveInstance,ObjectiveTemplateId,ObjectiveInteraction,RequiredCount,Progress,State,CleanupCheckpoints,TokenProgressPercent,TokenClaimLevel,TokenClaimSide,TokenDisposition,TokenCount,CompletionFrozenAtUtcTicks,AcceptedAtUtcTicks,ExpiresAtUtcTicks,CompletedAtUtcTicks,UpdatedAtUtcTicks,Version";
 
@@ -119,7 +119,7 @@ namespace AORebirth.Database.Domain.Missions
 
         public GeneratedMissionOffer ReadCurrentOffer(int ownerId, int offerType, int offerInstance, long nowUtcTicks)
         {
-            if (ownerId <= 0 || offerType != (int)IdentityType.Mission || offerInstance <= 0 || nowUtcTicks <= 0)
+            if (ownerId <= 0 || offerType != PersistedMissionType || offerInstance <= 0 || nowUtcTicks <= 0)
                 return null;
 
             using (var connection = OpenConnection())
@@ -414,7 +414,7 @@ namespace AORebirth.Database.Domain.Missions
 
         private static void ValidateObject(GeneratedMissionObject value)
         {
-            if (value == null || value.OwnerId <= 0 || value.QuestType != 0xDAC3 || value.QuestInstance <= 0 || value.RuntimeType <= 0 || value.RuntimeInstance <= 0
+            if (value == null || value.OwnerId <= 0 || value.QuestType != PersistedMissionType || value.QuestInstance <= 0 || value.RuntimeType <= 0 || value.RuntimeInstance <= 0
                 || value.CapturedType <= 0 || value.CapturedInstance == 0 || value.Kind < 1 || value.Kind > 8 || value.TemplateId < 0 || value.Version <= 0
                 || !Finite(value.X) || !Finite(value.Y) || !Finite(value.Z) || !Finite(value.HeadingX) || !Finite(value.HeadingY) || !Finite(value.HeadingZ) || !Finite(value.HeadingW)
                 || value.Level <= 0 || value.CurrentHealth < 0 || value.MaxHealth <= 0 || (value.CurrentHealth.HasValue != value.MaxHealth.HasValue) || value.CurrentHealth > value.MaxHealth
@@ -511,7 +511,7 @@ namespace AORebirth.Database.Domain.Missions
         }
         private static void ValidateFrozenOffer(GeneratedMissionOffer offer)
         {
-            if (offer == null || offer.OwnerId <= 0 || offer.OfferType != 0xDAC3 || offer.OfferInstance <= 0 || offer.MissionType < 0 || offer.MissionType > 4 || offer.Quality <= 0
+            if (offer == null || offer.OwnerId <= 0 || offer.OfferType != PersistedMissionType || offer.OfferInstance <= 0 || offer.MissionType < 0 || offer.MissionType > 4 || offer.Quality <= 0
                 || offer.DestinationType <= 0 || offer.DestinationInstance <= 0 || offer.DestinationPlayfield <= 0 || offer.EntranceType <= 0 || offer.EntranceInstance == 0
                 || offer.EntranceLow <= 0 || offer.EntranceHigh <= 0 || !Finite(offer.DestinationX) || !Finite(offer.DestinationY) || !Finite(offer.DestinationZ)
                 || offer.CashReward < 0 || offer.ExperienceReward < 0 || offer.RewardCount < 0 || (offer.RewardCount > 0 && (offer.RewardLowId <= 0 || offer.RewardHighId <= 0 || offer.RewardQuality <= 0))
@@ -523,7 +523,7 @@ namespace AORebirth.Database.Domain.Missions
         }
         private static void ValidateAcceptance(GeneratedMissionAcceptance value)
         {
-            if (value == null || value.OwnerId <= 0 || value.OfferType != 0xDAC3 || value.OfferInstance <= 0 || value.QuestType != 0xDAC3 || value.QuestInstance <= 0 || value.KeyInstance <= 0
+            if (value == null || value.OwnerId <= 0 || value.OfferType != PersistedMissionType || value.OfferInstance <= 0 || value.QuestType != PersistedMissionType || value.QuestInstance <= 0 || value.KeyInstance <= 0
                 || (value.TeamType == 0) != (value.TeamInstance == 0) || value.TeamType < 0 || value.TeamInstance < 0 || string.IsNullOrWhiteSpace(value.BundleId) || value.BundleId.Length > 128
                 || value.BundleSha256 == null || value.BundleSha256.Length != 64 || value.BundleSha256.Any(c => !(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f')) || value.BuildingType <= 0 || value.BuildingInstance <= 0 || value.LivePlayfield <= 0
                 || value.ObjectiveType <= 0 || value.ObjectiveInstance <= 0 || value.ObjectiveTemplateId <= 0 || value.ObjectiveInteraction < 1 || value.ObjectiveInteraction > 5 || value.RequiredCount <= 0

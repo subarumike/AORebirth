@@ -46,6 +46,14 @@ namespace ZoneEngine_New.Core.Inventory
 
         /// <summary>Original common SpellStat35 metadata; its native semantic name remains unverified.</summary>
         public int Metadata35 { get; set; } = -1;
+        internal (int X, int Y, int Z)? RepeatedSpawnOffset { get; set; }
+        internal (int X, int Y, int Z, bool Absolute)? TargetSummonPlacement { get; set; }
+        internal bool AtWearerOrigin { get; set; }
+        internal NpcDeathSummon? DeathSummon { get; set; }
+        internal bool PublishAreaRecipients { get; set; }
+        internal bool PublishLocalDestination { get; set; }
+        internal bool UseTargetSummonPlacement { get; set; }
+        internal (int X, int Y, int Z)? AbsoluteSpawnPosition { get; set; }
 
         public List<object> Arguments { get; set; } = new();
 
@@ -144,6 +152,14 @@ namespace ZoneEngine_New.Core.Inventory
                 Target = Target,
                 TickCount = TickCount,
                 TickInterval = TickInterval,
+                RepeatedSpawnOffset = RepeatedSpawnOffset,
+                TargetSummonPlacement = TargetSummonPlacement,
+                AtWearerOrigin = AtWearerOrigin,
+                DeathSummon = DeathSummon,
+                PublishAreaRecipients = PublishAreaRecipients,
+                PublishLocalDestination = PublishLocalDestination,
+                UseTargetSummonPlacement = UseTargetSummonPlacement,
+                AbsoluteSpawnPosition = AbsoluteSpawnPosition,
                 Metadata35 = Metadata35,
                 ProcOnHolder = ProcOnHolder,
                 Arguments = new List<object>(Arguments),
@@ -165,6 +181,9 @@ namespace ZoneEngine_New.Core.Inventory
     /// </summary>
     public sealed class SpellCriteria
     {
+        /// <summary>Resolve native active-quest tests against the already hydrated journal for vicinity effects.</summary>
+        internal bool CheckActiveQuest { get; init; }
+
         /// <summary>Static event owner, source and accepted invocation, kept separate from the character recipient.</summary>
         public WorldSimulation.AreaTriggerContext? TriggerContext { get; init; }
 

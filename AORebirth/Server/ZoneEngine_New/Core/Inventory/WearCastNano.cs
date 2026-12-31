@@ -46,6 +46,22 @@ namespace ZoneEngine_New.Core.Inventory
             ArgumentNullException.ThrowIfNull(inventory);
 
             ApplyEvent(wearer, item, EventType.OnWear, items, inventory, heldWearRestrictions);
+            // A delayed controller is started by a validated NPC use row once per living spawn.
+            if (wearer is NpcCharacter { SpawnSource: SpawnSource.HashSpawn, SpawnAuraId: null } owner
+                && item.Definition.SpawnAura is { } aura && item.LowId == aura.SourceId && item.HighId == aura.SourceId
+                && item.Definition.MeetsActionRequirements(stat => owner.Stats.Get(stat), ActionType.ToWield, owner.ResolveRequirement)
+                && NanoCastFunctions.TryResolveChild(items, aura.ControllerId, out var controller)
+                && controller != null && controller.MeetsRecipientRequirements(owner, owner))
+            {
+                owner.SpawnAuraId = aura.ControllerId;
+                if (heldWearRestrictions != null && heldWearRestrictions.TryGetValue(aura.ControllerId, out var active))
+                {
+                    if (active != null && !active.IsExpired(DateTime.UtcNow))
+                        owner.TryRestoreBuff(active, owner.Identity, active.NanoInstance, active.ExpiresAtUtc);
+                }
+                else
+                    owner.ScheduleSpawnAura(item.Definition, item.SpellList[EventType.OnUse][0], DateTime.UtcNow);
+            }
             // Explicitly selected single protection casts use the same retained deadline as wear effects.
             if (wearer is NpcCharacter npc && npc.MobTemplate?.SpawnProtection is { CastOnUse: true } policy
                 && item.LowId == policy.EquipmentId && item.HighId == policy.EquipmentId

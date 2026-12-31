@@ -124,6 +124,7 @@ namespace ZoneEngine_New.Core.Inventory.Dat
                             var fields = raw[i].Stats;
                             if (fields.TryGetValue(35, out int metadata))
                                 spell.Metadata35 = metadata;
+                            ReadSpawnPlacement(spell, fields);
                             // The old positional export stops after Action and Stat.
                             // Never infer Value from a lock duration or a neighbouring row.
                             if (spell.Is(FunctionType.AddSkill) && spell.ArgumentCount == 2
@@ -143,6 +144,62 @@ namespace ZoneEngine_New.Core.Inventory.Dat
             }
 
             return spellList;
+        }
+
+        private static void ReadSpawnPlacement(ItemSpell spell, Dictionary<int, int> fields)
+        {
+            if (!spell.Is(FunctionType.SpawnMonster2) || spell.TickCount < 1 || spell.ArgumentCount != 3)
+                return;
+
+            // The compiled argument list ends at TimeExist. The original spell retains
+            // the offset and selectors. Require both representations to identify the same
+            // native program before exposing the extra operands to the caller.
+            const int placementMode = 80001;
+            const int noExpiry = -1;
+            if (!spell.TryReadString(0, out string hash) || !fields.TryGetValue(77, out int packed)
+                || hash != HashText(unchecked((uint)packed))
+                || !spell.TryReadInt(1, out int level) || !Matches(84, level)
+                || !spell.TryReadInt(2, out int timeExist) || !Matches(72, timeExist)
+                || !Matches(102, 0) || !Matches(103, 0)
+                || !fields.TryGetValue(28, out int x) || !fields.TryGetValue(29, out int y)
+                || !fields.TryGetValue(30, out int z))
+                return;
+
+            // Instant wearer-relative summons also have a zero-selector form. Keep the native
+            // operands distinct from absent metadata and from absolute or delayed placements.
+            if (spell.Target == (int)ItemTarget.Wearer && spell.TickCount == 1 && spell.TickInterval == 0
+                && timeExist == noExpiry && x == 0 && y == 0 && z == 0 && Matches(73, 0) && Matches(81, 0)
+                && Matches(3, 1) && Matches(4, 0) && Matches(32, spell.Target) && Matches(35, 9))
+            {
+                spell.AtWearerOrigin = true;
+                return;
+            }
+
+            if (spell.Target == (int)ItemTarget.Target && spell.TickCount == 1 && spell.TickInterval == 0
+                && (timeExist == noExpiry || timeExist > 0) && Matches(81, placementMode)
+                && Matches(3, 1) && Matches(4, 0) && Matches(32, spell.Target) && Matches(35, 9)
+                && (Matches(73, 0) || Matches(73, 1)))
+            {
+                spell.TargetSummonPlacement = (x, y, z, Matches(73, 1));
+                return;
+            }
+            if (spell.Target != (int)ItemTarget.Wearer || spell.TickInterval == 0
+                || !(timeExist == noExpiry && Matches(81, placementMode)
+                    || timeExist > 0 && spell.TickCount == 1 && Matches(81, 0)))
+                return;
+
+            if (spell.TickCount > 1 && Matches(73, 0))
+            {
+                spell.RepeatedSpawnOffset = (x, y, z);
+            }
+            else if (spell.TickCount == 1 && Matches(73, 1) && Matches(3, 1)
+                && Matches(4, unchecked((int)spell.TickInterval)) && Matches(32, spell.Target) && Matches(35, 9))
+            {
+                // Original absolute SpawnMonster2 coordinates, independently observed on retail death programs.
+                spell.AbsoluteSpawnPosition = (x, y, z);
+            }
+
+            bool Matches(int operand, int expected) => fields.TryGetValue(operand, out int actual) && actual == expected;
         }
 
         private static List<ItemAction> ToActions(List<DatAction>? actions)

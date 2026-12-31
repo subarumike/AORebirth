@@ -1,11 +1,13 @@
 namespace ZoneEngine_New.Tests;
 
 using System;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Missions;
 using ZoneEngine_New.Core.Playfield.Locality;
 using Vector3 = AORebirth.Core.Vector.Vector3;
@@ -15,6 +17,37 @@ public sealed class AcceptedQuestPropTests
 {
     static Identity Slot => new() { Type = IdentityType.Inventory, Instance = 64 };
     static Identity Target(int instance) => new() { Type = IdentityType.Terminal, Instance = instance };
+    // The authored placement path supplies the eight captured stats when no native binding exists.
+    // Keep that contract separate from PF6553's current geometry-owned terminals.
+    static AuthoredQuestTests.World World(bool native)
+        => native ? new() : new(gameData: new StubGameData(new HashItemCatalog([], []),
+            rootPath: Path.Combine(AppContext.BaseDirectory, "Content")));
+
+    static Identity PlaceTarget(AuthoredQuestTests.World w, int authored, bool native)
+    {
+        if (!native) return Target(authored);
+        var field = w.Player.Playfield!;
+        var data = field.GetRequiredService<IGameData>();
+        var bindings = data.GetPlayfieldNpcs(field.ResourceId).NativeQuestProps;
+        var records = data.GetPlayfieldGeometry(field.ResourceId).Dynels!.Dynels;
+        foreach (var definition in w.Catalog.Content.Props)
+        {
+            var identity = Target(bindings[definition.Instance]);
+            var record = records.Single(row => row.IdentityInstance == identity.Instance);
+            Assert.AreEqual((int)identity.Type, (int)record.IdentityType);
+            Assert.AreEqual(definition.TemplateId, record.TemplateId);
+            var placement = new PlayfieldStaticDynel(identity, new StubItemBuilder().CreateTemplate(record.TemplateId, record.TemplateId, 1))
+            {
+                Playfield = field, SpawnSource = SpawnSource.StaticDynel,
+                Position = new Vector3(record.Position.X, record.Position.Y, record.Position.Z),
+                Rotation = new AORebirth.Core.Vector.Quaternion(record.Heading.X, record.Heading.Y, record.Heading.Z, record.Heading.W)
+            };
+            w.Registry.Register(placement);
+            field.GetRequiredService<PlayfieldLocality>().RegisterDynel(placement);
+        }
+        return Target(bindings[authored]);
+    }
+
     static QuestPropService Create(AuthoredQuestTests.World w, bool complete = true)
     {
         var catalog = new StubCatalog();
@@ -25,7 +58,7 @@ public sealed class AcceptedQuestPropTests
     [TestMethod]
     public void BothAcceptedPropsMaterializeExactIdentityTemplatePositionAndEightCapturedStatsOnce()
     {
-        using var w = new AuthoredQuestTests.World(); var service = Create(w); service.Activate(); service.Activate();
+        using var w = World(native: false); var service = Create(w); service.Activate(); service.Activate();
         Assert.AreEqual(3, w.Registry.Dynels().Count()); // two props and the actual player
         foreach (var definition in w.Catalog.Content.Props)
         {
@@ -43,7 +76,7 @@ public sealed class AcceptedQuestPropTests
     [TestMethod]
     public void MissingCatalogOrConflictingExistingIdentityCannotMintAQuestCapability()
     {
-        using var w = new AuthoredQuestTests.World(); var missing = Create(w, false); missing.Activate();
+        using var w = World(native: false); var missing = Create(w, false); missing.Activate();
         Assert.AreEqual(2, missing.Unavailable.Count); Assert.AreEqual(1, w.Registry.Dynels().Count());
         var impostor = new Dynel(Target(QuestPropFixture.RemainsInstance)) { Playfield = w.Player.Playfield };
         w.Registry.Register(impostor); var conflict = Create(w); conflict.Activate();
@@ -54,11 +87,37 @@ public sealed class AcceptedQuestPropTests
     }
 
     [TestMethod]
-    public void StrongboxRequiresExactLiveTargetAndDurableOwnedLockpickThenAcknowledgesAfterCommit()
+    public void AbsentMappedNativeTerminalsCannotCreateReplacementPropsOrGrantItems()
     {
-        using var w = new AuthoredQuestTests.World(); var service = Create(w); service.Activate();
+        using var w = World(native: true);
+        var service = Create(w);
+        service.Activate();
+        Assert.AreEqual(1, w.Registry.Dynels().Count());
+        Assert.AreEqual(2, service.Unavailable.Count);
+        var data = w.Player.Playfield!.GetRequiredService<IGameData>();
+        foreach (var definition in w.Catalog.Content.Props)
+        {
+            int native = data.GetPlayfieldNpcs(definition.Playfield).NativeQuestProps[definition.Instance];
+            Assert.IsTrue(service.Unavailable.ContainsKey(native));
+            Assert.IsFalse(service.ClaimsTarget(Target(definition.Instance)));
+            Assert.IsTrue(service.ClaimsTarget(Target(native)));
+            Assert.IsFalse(service.TryUseProp(w.Session, Target(native), () => Assert.Fail("Missing native terminal acknowledged.")));
+            Assert.IsFalse(service.TryUseItemOnProp(w.Session, Slot, Target(native), () => Assert.Fail("Missing native terminal acknowledged.")));
+        }
+        Assert.AreEqual(0, w.Dao.Calls);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void StrongboxRequiresExactLiveTargetAndDurableOwnedLockpickThenAcknowledgesAfterCommit(bool native)
+    {
+        using var w = World(native);
+        var target = PlaceTarget(w, QuestPropFixture.StrongboxInstance, native);
+        var service = Create(w);
+        service.Activate();
+        Assert.AreEqual(0, service.Unavailable.Count, string.Join(", ", service.Unavailable.Values));
         var pick = w.Add(95577); w.Activate(AuthoredQuestFixture.Strongbox);
-        var target = Target(QuestPropFixture.StrongboxInstance);
         w.Player.Position = new Vector3(3409.956f, 9.01f, 893.5452f);
         int acknowledgements = 0;
         w.Dao.BeforeCommit = _ => Assert.AreEqual(0, acknowledgements);
@@ -68,11 +127,16 @@ public sealed class AcceptedQuestPropTests
     }
 
     [TestMethod]
-    public void RangeWrongSourceSlotReplacedTargetAndShutdownCannotProgressStrongbox()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RangeWrongSourceSlotReplacedTargetAndShutdownCannotProgressStrongbox(bool native)
     {
-        using var w = new AuthoredQuestTests.World(); var service = Create(w); service.Activate();
+        using var w = World(native);
+        var target = PlaceTarget(w, QuestPropFixture.StrongboxInstance, native);
+        var service = Create(w);
+        service.Activate();
+        Assert.AreEqual(0, service.Unavailable.Count, string.Join(", ", service.Unavailable.Values));
         w.Add(95577); w.Activate(AuthoredQuestFixture.Strongbox);
-        var target = Target(QuestPropFixture.StrongboxInstance);
         Action noAck = () => Assert.Fail("Rejected target emitted success.");
         Assert.IsFalse(service.TryUseItemOnProp(w.Session, Slot, target, noAck));
         w.Player.Position = new Vector3(3409.956f, 9.01f, 893.5452f);
@@ -84,12 +148,18 @@ public sealed class AcceptedQuestPropTests
     }
 
     [TestMethod]
-    public void RemainsRejectForeignSessionAndPreserveQuestOnRolledBackItemGrant()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RemainsRejectForeignSessionAndPreserveQuestOnRolledBackItemGrant(bool native)
     {
-        using var w = new AuthoredQuestTests.World(); var service = Create(w); service.Activate();
+        using var w = World(native);
+        var target = PlaceTarget(w, QuestPropFixture.RemainsInstance, native);
+        var service = Create(w);
+        service.Activate();
+        Assert.AreEqual(0, service.Unavailable.Count, string.Join(", ", service.Unavailable.Values));
         w.Activate(AuthoredQuestFixture.FindThief);
         w.Player.Position = new Vector3(3424.016f, 0.01011355f, 887.8564f);
-        var target = Target(QuestPropFixture.RemainsInstance); int acks = 0;
+        int acks = 0;
         using var foreign = new AuthoredQuestTests.World();
         Assert.IsFalse(service.TryUseProp(foreign.Session, target, () => acks++));
         w.Dao.BeforeCommit = _ => throw new InvalidOperationException("injected rollback after planning");

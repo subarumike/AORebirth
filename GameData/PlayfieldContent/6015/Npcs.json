@@ -1,0 +1,110 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 6015,
+  "EquipmentDeathActions": [
+    {
+      "SourceHash": "XRSI",
+      "TerminationItemIds": [
+        281025,
+        281025
+      ],
+      "ChancePercent": 100,
+      "PrivateSequence": {
+        "PlayerNanoIds": [
+          281064,
+          281026
+        ],
+        "SuccessorHash": "XABO",
+        "Companions": [
+          {
+            "Hash": "NOUS",
+            "Level": 1,
+            "Position": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "Hash": "URMU",
+            "Level": 1,
+            "Position": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "Hash": "GCCV",
+            "Level": 300,
+            "Position": [
+              110.0,
+              29.032454,
+              65.0
+            ]
+          },
+          {
+            "Hash": "TESN",
+            "Level": 300,
+            "Position": [
+              90.0,
+              29.032635,
+              65.0
+            ]
+          }
+        ]
+      },
+      "Provenance": "Spirit death activates the original absolute boss summon. Consecutive private actor identities, full updates and native name bindings support the accompanying leets and Hands. Their first visible sites are used with the native summon, not separate activation timers."
+    },
+    {
+      "SourceHash": "GCCV",
+      "TerminationItemIds": [
+        281155,
+        281155
+      ],
+      "ChancePercent": 100,
+      "PrivateSequence": {
+        "PlayerNanoIds": [
+          281064
+        ],
+        "SuccessorHash": "XAFR",
+        "AdditionalFieldProgramId": 281031
+      },
+      "Provenance": "Left Hand terminates with the native leet summon. The same player lock refresh as the other three deaths is observed independently. Use the single field action of Playfield Blocker, without attributing physical equipment or an expiry unit."
+    },
+    {
+      "SourceHash": "TESN",
+      "TerminationItemIds": [
+        281032,
+        281032
+      ],
+      "ChancePercent": 100,
+      "PrivateSequence": {
+        "PlayerNanoIds": [
+          281064
+        ]
+      },
+      "Provenance": "The Right Hand running nano and death refresh match the two events of the original wearable."
+    },
+    {
+      "SourceHash": "XABO",
+      "TerminationItemIds": [
+        281030,
+        281030
+      ],
+      "ChancePercent": 100,
+      "PrivateSequence": {
+        "PlayerNanoIds": [
+          281064,
+          281026,
+          281334
+        ],
+        "SuccessorHash": "AAXA",
+        "NativeDeviceHash": "MYPO",
+        "ExitDeviceHash": "MYVO",
+        "HeldRewardNanoId": 281275
+      },
+      "Provenance": "Deranged Xan terminates with the original field effects and Awakened Xan. Only this termination operand resolves to the independently identified exit terminal. The item-grant child remains withheld pending quest eligibility and item delivery evidence."
+    }
+  ]
+}

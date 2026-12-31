@@ -20,6 +20,10 @@ public sealed class ItemBehaviorContent
     static readonly Lazy<ItemBehaviorContent> Runtime = new(() => Load());
 
     public static ItemBehaviorContent Current => Runtime.Value;
+    public ContactReplacement[] ContactReplacements { get; init; } = [];
+    public int[] TargetSummonNanos { get; init; } = [];
+    public NpcDeathSummon[] NpcDeathSummons { get; init; } = [];
+    public NpcSpawnAura[] NpcSpawnAuras { get; init; } = [];
     public int[] ProtectedItems { get; set; } = [];
     public ItemPackageContent[] Packages { get; set; } = [];
     public ItemUseBinding[] UseBindings { get; set; } = [];
@@ -54,6 +58,16 @@ public sealed class ItemBehaviorContent
             || result.UseBindings.SelectMany(binding => binding.TemplateIds).Distinct().Count()
                 != result.UseBindings.Sum(binding => binding.TemplateIds.Length))
             throw new InvalidDataException("Invalid or duplicate item use binding.");
+        if (result.TargetSummonNanos == null || result.TargetSummonNanos.Any(id => id <= 0)
+            || result.TargetSummonNanos.Distinct().Count() != result.TargetSummonNanos.Length)
+            throw new InvalidDataException("Invalid or duplicate targeted summon program.");
+        if (result.ContactReplacements == null || result.NpcSpawnAuras == null
+            || result.ContactReplacements.Any(x => x == null || x.SourceId <= 0 || x.RunningId <= 0 || x.ResultId <= 0)
+            || result.NpcSpawnAuras.Any(x => x == null || x.SourceId <= 0 || x.ControllerId <= 0 || x.PulseId <= 0)
+            || result.ContactReplacements.Select(x => x.SourceId).Concat(result.NpcSpawnAuras.Select(x => x.SourceId))
+                .Distinct().Count()
+                != result.ContactReplacements.Length + result.NpcSpawnAuras.Length)
+            throw new InvalidDataException("Invalid or duplicate native cast source.");
         if (result.ProtectedItems.Any(id => id <= 0) || result.Packages.Any(p => p.SourceIds.Length == 0
             || p.SourceIds.Any(id => id <= 0) || p.ProductLowId <= 0 || p.ProductHighId <= 0 || p.Quality <= 0)
             || result.VitalItems.Any(v => v.TemplateIds.Length == 0 || v.TemplateIds.Any(id => id <= 0)
@@ -204,6 +218,31 @@ public sealed class ItemBehaviorContent
                 StringComparison.Ordinal);
         }
 
+        foreach (int id in TargetSummonNanos)
+        {
+            if (!templates.TryGetValue(id, out var program) || !program.IsNanoProgram
+                || !program.SpellList.TryGetValue(EventType.OnUse, out var rows)
+                || !rows.Exists(row => row.Is(FunctionType.SpawnMonster2)))
+                throw new InvalidDataException($"Missing targeted summon program {id}.");
+            foreach (var row in rows.Where(row => row.Is(FunctionType.SpawnMonster2)))
+            {
+                if (row.TargetSummonPlacement == null || !row.TryReadString(0, out string hash)
+                    || string.IsNullOrWhiteSpace(hash) || !row.TryReadInt(1, out int level) || level <= 0)
+                    throw new InvalidDataException($"Missing native summon placement for {id}.");
+                row.UseTargetSummonPlacement = true;
+            }
+        }
+
+        foreach (var replacement in ContactReplacements)
+            replacement.Bind(templates);
+        if (NpcDeathSummons == null || NpcDeathSummons.Any(entry => entry == null)
+            || NpcDeathSummons.Select(entry => entry.HolderId).Distinct().Count() != NpcDeathSummons.Length)
+            throw new InvalidDataException("Invalid or duplicate NPC death summon.");
+        foreach (var summon in NpcDeathSummons)
+            summon.Bind(templates);
+
+        foreach (var aura in NpcSpawnAuras)
+            aura.Bind(templates);
         foreach (NanoStackingOverrideContent value in NanoStackingOverrides)
         {
             if (!templates.TryGetValue(value.NanoId, out ItemTemplate? template))

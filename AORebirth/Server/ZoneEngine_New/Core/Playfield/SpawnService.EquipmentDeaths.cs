@@ -6,6 +6,8 @@ using System.Linq;
 
 using AORebirth.Core.Vector;
 using AORebirth.Enums;
+using AORebirth.World.Contracts;
+using IdentityType = SmokeLounge.AOtomation.Messaging.GameData.IdentityType;
 
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
@@ -17,13 +19,18 @@ public sealed partial class SpawnService
     private readonly TimeProvider _deathEventClock;
     private readonly Random _deathEventRandom;
     private EquipmentDeathActionDefinition[]? _equipmentDeathActions;
-    private readonly PriorityQueue<EquipmentDeathNpc, (DateTime Due, long Order)> _equipmentDeathSpawns = new();
+    private readonly PriorityQueue<EquipmentDeathEvent, (DateTime Due, long Order)> _equipmentDeathSpawns = new();
     private long _equipmentDeathSpawnOrder;
+    private HashSet<string>? _completedInstanceExits;
+
+    internal bool HasCompletedExit(string hash) => _completedInstanceExits?.Contains(hash) == true;
 
     private DateTime WorldItemUtcNow => _deathEventClock.GetUtcNow().UtcDateTime;
 
+    private abstract record EquipmentDeathEvent;
+
     private sealed record EquipmentDeathNpc(MobTemplate Template, int Level, Vector3 Position,
-        Quaternion Heading, int DelaySeconds);
+        Quaternion Heading, int DelaySeconds) : EquipmentDeathEvent;
 
     private void BindEquipmentDeathAction(NpcCharacter npc)
     {
@@ -43,6 +50,9 @@ public sealed partial class SpawnService
             return;
 
         EquipmentDeathActionDefinition binding = _equipmentDeathActions!.First(action => action.SourceHash == npc.MobTemplate!.Hash);
+        if ((binding.PrivateInstanceExit || binding.PrivateSequence != null) && HasCompletedExit(binding.SourceHash))
+            return;
+
         Item? item = npc.Equipment.Content.Values.FirstOrDefault(item =>
             item.LowId == binding.TerminationItemIds[0] && item.HighId == binding.TerminationItemIds[1]);
         if (item?.Definition == null
@@ -57,6 +67,20 @@ public sealed partial class SpawnService
         {
             if (!RollEquipmentDeathAction(binding.ChancePercent, _deathEventRandom))
                 return;
+
+            if (binding.PrivateInstanceExit || binding.PrivateSequence != null)
+            {
+                bool published = binding.PrivateSequence is { } sequence
+                    ? TryPublishPrivateSequence(npc, spells, sequence)
+                    : TryPublishInstanceExit(npc, spells);
+                if (!published)
+                {
+                    _logger.Warn($"Invalid private death program or instance for {binding.SourceHash} in {_playfield.Identity}.");
+                    return;
+                }
+                (_completedInstanceExits ??= new(StringComparer.Ordinal)).Add(binding.SourceHash);
+                return;
+            }
 
             // Resolve the entire retained program before committing its first world action.
             var successors = new List<EquipmentDeathNpc>();
@@ -129,10 +153,23 @@ public sealed partial class SpawnService
         DateTime now = WorldItemUtcNow;
         while (_equipmentDeathSpawns.TryPeek(out _, out var priority) && priority.Due <= now)
         {
-            EquipmentDeathNpc spawn = _equipmentDeathSpawns.Dequeue();
+            var action = _equipmentDeathSpawns.Dequeue();
+            if (_completedInstanceExits != null && !_playfieldManager.HasLiveInstance(_playfield.Identity.Instance))
+                continue;
+            if (action is DeathFieldEffect effect)
+            {
+                ApplyDeathFieldEffect(effect, now);
+                continue;
+            }
+            var spawn = (EquipmentDeathNpc)action;
             try
             {
-                SpawnMob(spawn.Template, spawn.Position, spawn.Heading, level: spawn.Level, spawnSource: SpawnSource.DeathEvent);
+                var child = SpawnMob(spawn.Template, spawn.Position, spawn.Heading, level: spawn.Level,
+                    spawnSource: SpawnSource.DeathEvent);
+                // Only our own successors in the live private chain can continue it.
+                if (_completedInstanceExits != null && _equipmentDeathActions!.Any(binding =>
+                    binding.SourceHash == spawn.Template.Hash && binding.PrivateSequence != null))
+                    child.CombatDeathConfirmed += RunEquipmentDeathActions;
             }
             catch (Exception error)
             {
@@ -141,5 +178,9 @@ public sealed partial class SpawnService
         }
     }
 
-    internal void ClearEquipmentDeathSpawns() => _equipmentDeathSpawns.Clear();
+    internal void ClearEquipmentDeathSpawns()
+    {
+        _equipmentDeathSpawns.Clear();
+        _completedInstanceExits?.Clear();
+    }
 }

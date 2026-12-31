@@ -124,7 +124,10 @@ public sealed class AcceptedGardenVendorTests
         Assert.IsTrue(w.Trade.TryGetSession(w.State.Player, out var session)); Assert.AreSame(w.Npc.Shop, session.Machine);
         var packet = w.State.Session.Messages.OfType<ShopUpdateMessage>().Single();
         Assert.AreEqual(placement.SourceVendorInstance, w.Npc.Shop!.Identity.Instance);
-        CollectionAssert.AreEqual(placement.Stock.Select(row => (row.LowId, row.HighId, row.Quality)).ToArray(),
+        Assert.AreEqual(w.Npc.Shop.ShopIdentity, packet.Identity);
+        // The stub catalog leaves every name empty, so the display uses the QL and template tie-breakers.
+        var display = placement.Stock.OrderBy(row => row.Quality).ThenBy(row => row.LowId).ThenBy(row => row.HighId);
+        CollectionAssert.AreEqual(display.Select(row => (row.LowId, row.HighId, row.Quality)).ToArray(),
             packet.VendingMachineSlots.Select(row => (row.ItemLowId, row.ItemHighId, row.Quality)).ToArray());
         Assert.AreEqual(0, w.State.Dao.Calls);
     }
@@ -159,9 +162,20 @@ public sealed class AcceptedGardenVendorTests
             _services = new ServiceCollection().AddSingleton(State.Registry).AddSingleton(State.Npcs).AddSingleton(locality).AddSingleton(Trade).BuildServiceProvider();
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(playfield, _services);
             State.Npcs.Activate();
+            // Live actors belong to hash spawns. Register this captured endpoint for the generic-use fixture.
+            var definition = GardenVendorFixture.Definitions.Single(row => ReferenceEquals(row.Content, placement.Data));
+            Npc = definition.Create(items);
+            Npc.Playfield = playfield;
+            Assert.IsTrue(GardenVendorFixture.TryAttachShop(Npc, items, catalog, out var failure), failure);
+            Assert.IsTrue(State.Registry.TryRegister(Npc), placement.Data.Key);
+            State.Npcs.Bind(Npc, definition.Binding);
             Assert.IsTrue(State.Registry.TryGet(new() { Type = IdentityType.CanbeAffected, Instance = placement.SourceNpcInstance }, out var actor));
-            Npc = (NpcCharacter)actor;
-            Assert.IsTrue(State.Npcs.TryGetBinding(Npc, out _)); Assert.IsNotNull(Npc.Shop);
+            Assert.AreSame(Npc, actor);
+            Assert.IsTrue(State.Npcs.TryGetBinding(Npc, out var binding));
+            Assert.AreEqual(definition.Binding, binding);
+            Assert.IsNotNull(Npc.Shop);
+            CollectionAssert.AreEqual(placement.Stock.Select(row => (row.LowId, row.HighId, row.Quality)).ToArray(),
+                Npc.Shop.Stock.Slots.Select(row => (row.LowId, row.HighId, row.Quality)).ToArray());
             State.Player.Position = new(Npc.Position.xf, Npc.Position.yf, Npc.Position.zf);
         }
         public void Dispose() { Trade.Cancel(State.Player, "fixture complete"); _services.Dispose(); State.Dispose(); }

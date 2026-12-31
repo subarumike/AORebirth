@@ -88,6 +88,7 @@ namespace ZoneEngine_New.Core.World
                 MaxHealth = Math.Max(0, health),
                 MaxNano = hasVitals ? nano : 0,
                 HasVitals = hasVitals,
+                CityPlayfieldId = player.Organization?.CityId ?? 0,
                 InvadersKilled = player.Stats.GetOrZero(CharacterStat.InvadersKilled),
                 KilledByInvaders = player.Stats.GetOrZero(CharacterStat.KilledByInvaders),
                 AiLevel = player.Stats.GetOrZero(CharacterStat.AlienLevel),

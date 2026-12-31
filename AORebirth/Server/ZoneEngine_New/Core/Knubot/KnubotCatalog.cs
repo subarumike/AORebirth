@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
@@ -441,12 +443,19 @@ public sealed class KnubotCatalog
                     lineErrors.Add("unknown reply '" + replyId + "'");
             }
 
+            if (!string.IsNullOrEmpty(source.CloseText))
+            {
+                if (parsed.CloseSeconds == null)
+                    lineErrors.Add("CloseText needs an explicit {close}");
+                if (Encoding.ASCII.GetByteCount(source.CloseText) > KnuBotCloseChatWindowMessage.MaxTextBytes)
+                    lineErrors.Add("CloseText exceeds the client byte limit");
+            }
             foreach (string error in lineErrors)
                 errors.Add("line '" + lineId + "': " + error);
 
             lines[lineId] = new KnubotLine(lineId, parsed.Pieces.ToArray(), parsed.Effects.ToArray(),
                 string.IsNullOrWhiteSpace(source.Fail) ? null : source.Fail.Trim(), replies.ToArray(), parsed.Goto,
-                parsed.CloseSeconds, source.ShowGoodbye);
+                parsed.CloseSeconds, source.ShowGoodbye, source.CloseText);
         }
 
         var openers = new List<KnubotOpener>();
@@ -628,9 +637,15 @@ public sealed class KnubotCatalog
                 errors.Add("named shop '" + entry.Key + "' needs valid native service stock and a matching shop tag");
         }
 
+        KnubotLine? outOfRange = null;
+        if (file.OutOfRange != null && (!lines.TryGetValue(file.OutOfRange, out outOfRange)
+            || outOfRange is not { CloseSeconds: not null, Pieces.Length: 0, Effects.Length: 0,
+                Goto: null, Fail: null, Replies.Length: 0 }))
+            errors.Add("OutOfRange must reference a close-only line");
+
         return new KnubotScript(id, npcs, openers.ToArray(), lines, trades.ToArray(), tradeRefused, file.Enabled,
             file.FacePlayerOnOpen, file.NanoServiceShop, serviceShops, tradeDeclined, file.DialogueTradeOnly == true,
-            file.TradeButtonEnabled, file.TradeSlots);
+            file.TradeButtonEnabled, file.TradeSlots, outOfRange);
     }
 
     static TimedTurnInDefinition? ResolveTimedTurnIn(KnubotLoadContext load, string key, string[] npcs, List<string> errors)

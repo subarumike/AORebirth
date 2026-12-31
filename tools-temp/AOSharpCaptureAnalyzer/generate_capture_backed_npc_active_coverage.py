@@ -148,7 +148,13 @@ def editable_content_inventory(repo_root: Path) -> dict[str, Any]:
         document = load_json(repo_path(repo_root, relative))
         if not isinstance(document, dict):
             raise CoverageError(f"playfield NPC content must be an object: {relative}")
-        npcs = document.get("Npcs")
+        # PlayfieldNpcContentCatalog initializes omitted arrays to empty. Action-only
+        # playfields still contribute their own input hashes and playfield identity.
+        # The runtime would also read a case variant. Refuse an ambiguous or
+        # misspelled property instead of classifying it as an omitted array.
+        if any(key.casefold() == "npcs" and key != "Npcs" for key in document):
+            raise CoverageError(f"PlayfieldContent must spell Npcs exactly once when present: {relative}")
+        npcs = document.get("Npcs", [])
         shops = document.get("StandaloneShops", [])
         playfield_id = document.get("PlayfieldId")
         if not isinstance(npcs, list):

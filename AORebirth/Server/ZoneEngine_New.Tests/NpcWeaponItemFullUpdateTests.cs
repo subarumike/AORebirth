@@ -45,14 +45,19 @@ namespace ZoneEngine_New.Tests
 
             SpecialAttack[] specials = npc.BuildSpecialAttackWeaponMessage().Specials;
             Assert.AreEqual(3, specials.Length);
-            Assert.AreEqual(121567, specials[0].Unknown1);
-            Assert.AreEqual(121569, specials[2].Unknown1);
-            Assert.AreEqual("SIW1", specials[0].Unknown4);
-            Assert.AreEqual("SIW3", specials[2].Unknown4);
-
-            CharacterWeapon armed = npc.Weapons[WeaponSlot.Npc2];
-            Assert.AreEqual(0, AttackInfoRules.ResolveWeaponSlot(armed, WeaponSlot.Npc2, armed.Item, false));
-            Assert.AreEqual(armed.SawTag, AttackInfoRules.ResolveWeaponInstance(armed, armed.Item, false));
+            // SAW lists the non-hand weapons from highest to lowest wire slot.
+            WeaponSlot[] slots = [WeaponSlot.Npc2, WeaponSlot.Npc1, WeaponSlot.Npc0];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                int wireSlot = 2 - i;
+                CharacterWeapon armed = npc.Weapons[slots[i]];
+                Assert.AreEqual(121567 + wireSlot, specials[i].Unknown1);
+                Assert.AreEqual(121567 + wireSlot, specials[i].Unknown2);
+                Assert.AreEqual(0x53495731 + wireSlot, specials[i].Unknown3);
+                Assert.AreEqual("SIW" + (wireSlot + 1), specials[i].Unknown4);
+                Assert.AreEqual(wireSlot, AttackInfoRules.ResolveWeaponSlot(armed, slots[i], armed.Item, false));
+                Assert.AreEqual(specials[i].Unknown3, AttackInfoRules.ResolveWeaponInstance(armed, armed.Item, false));
+            }
         }
 
         [TestMethod]
@@ -60,7 +65,7 @@ namespace ZoneEngine_New.Tests
         {
             var armed = new CharacterWeapon { WireSlot = 5, Item = MeleeWeapon(77) };
             Assert.AreEqual(
-                0,
+                5,
                 AttackInfoRules.ResolveWeaponSlot(armed, WeaponSlot.Npc5, armed.Item, attackerIsPlayer: false));
 
             armed.VisualHand = MeleeWeapon(78);

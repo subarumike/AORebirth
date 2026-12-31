@@ -39,6 +39,7 @@ namespace SmokeLounge.AOtomation.Messaging.Messages
         SetPos = 0x195e496e, 
 
         CityControllerWindowClose = 0x1b3c614d,
+        ToggleCloak = 0x3f5e4b46,
 
         ReflectAttack = 0x1c3a4f77, 
 

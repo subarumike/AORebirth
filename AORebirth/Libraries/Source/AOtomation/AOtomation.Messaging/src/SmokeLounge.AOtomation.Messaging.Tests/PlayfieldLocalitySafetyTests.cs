@@ -15,20 +15,26 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
                 @"AORebirth\Libraries\Source\Utility\Config\LocalitySettings.cs");
             string config = ReadRepositoryFile(@"AORebirth\Config\Config.xml");
             string example = ReadRepositoryFile(@"AORebirth\Config\Config.example.xml");
+            string policy = ReadRepositoryFile(@"AORebirth\Server\ZoneEngine_New\Core\Playfield\Locality\LocalityPolicy.cs");
+            string scheduler = ReadRepositoryFile(@"AORebirth\Server\ZoneEngine_New\Core\Playfield\Locality\CellHeatScheduler.cs");
 
+            // The shipped server opts in. Missing locality settings and the example remain fail-safe.
             StringAssert.Contains(settings, "public bool EnableCellHeatScheduling { get; set; }");
-            StringAssert.Contains(config, "<EnableCellHeatScheduling>false</EnableCellHeatScheduling>");
-            StringAssert.Contains(example, "<EnableCellHeatScheduling>false</EnableCellHeatScheduling>");
-            Assert.IsFalse(
-                config.Contains("<EnableCellHeatScheduling>true</EnableCellHeatScheduling>"),
-                "The checked-in runtime configuration must keep cell heat scheduling disabled by default.");
+            StringAssert.Contains(policy, "bool enableCellHeatScheduling = settings != null && settings.EnableCellHeatScheduling;");
+            string tick = ExtractBlock(scheduler, "internal void Tick(IEnumerable<Dynel> tracked, double heartbeatDeltaTime)");
+            string fullRate = ExtractBlock(tick, "if ((!_grid.IsOutdoor && !_grid.IsDungeon) || !_policy.EnableCellHeatScheduling)");
+            StringAssert.Contains(fullRate, "dynel.Tick(heartbeatDeltaTime);");
+            StringAssert.Contains(fullRate, "return;");
+            AssertScheduling(config, "true");
+            AssertScheduling(example, "false");
         }
 
-
-
-
-
-
+        private static void AssertScheduling(string config, string expected)
+        {
+            const string opening = "<EnableCellHeatScheduling>";
+            Assert.AreEqual(2, config.Split(new[] { opening }, StringSplitOptions.None).Length, "Expected one scheduling setting.");
+            StringAssert.Contains(config, opening + expected + "</EnableCellHeatScheduling>");
+        }
 
         private static string ReadRepositoryFile(string relativePath)
         {

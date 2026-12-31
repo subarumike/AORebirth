@@ -135,6 +135,8 @@ namespace ZoneEngine_New.Core.Inventory
                     return target is Player linePlayer && LineTeleport(linePlayer, spell);
                 case FunctionType.TeleportProxy:
                     return target is Player proxyDoorPlayer && TeleportProxy(proxyDoorPlayer, spell, criteria);
+                case FunctionType.InstancedPlayerCity:
+                    return target is Player member && EnterPlayerCity(member, spell);
                 case FunctionType.TeleportProxy2:
                     return target is Player proxyPlayer && TeleportProxy2(proxyPlayer, spell);
                 case FunctionType.SpawnMonster2:
@@ -1129,9 +1131,11 @@ namespace ZoneEngine_New.Core.Inventory
 
             if (samePlayfield)
             {
-                Vector3 local = source.SnapFeetToFloor(new Vector3(x, y, z));
+                var authored = new Vector3(x, y, z);
+                Vector3 local = source.SnapFeetToFloor(authored);
                 FinishSamePlayfieldMove(player, source, local, heading: null,
-                    inRaid ? source.ClientPlayfieldId : source.Identity.Instance);
+                    inRaid ? source.ClientPlayfieldId : source.Identity.Instance,
+                    spell.PublishLocalDestination ? authored : null);
                 return true;
             }
 
@@ -1140,7 +1144,14 @@ namespace ZoneEngine_New.Core.Inventory
             {
                 if (!ReferenceEquals(player.Playfield, source) || player.Session is not { IsTransferring: false } session)
                     return;
-                session.TransferToPlayfield(destination, destination.SnapFeetToFloor(new Vector3(x, y, z)));
+                var coordinates = new Vector3(x, y, z);
+                var floor = source.UsesPrivateProxy && source.MetaData!.RaidInstance.ReturnPlayfield == destination.ResourceId
+                    ? destination.SnapInstanceReturn(coordinates)
+                    : destination.SnapFeetToFloor(coordinates);
+                if (session is Network.ZoneSession zone)
+                    zone.TransferToPlayfield(destination, floor, player.Rotation, null, arrival: PortalArrival.At(coordinates));
+                else
+                    session.TransferToPlayfield(destination, floor);
             }, new ZoneEngine_New.Core.World.RemoteArrival(new Vector3(x, y, z), Kind: AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport));
         }
 
@@ -1200,12 +1211,18 @@ namespace ZoneEngine_New.Core.Inventory
                 return true;
             }
 
-            player.Rotation = heading;
             return source.GetRequiredService<PlayfieldManager>().WithPlayfield(playfieldId, player, destPlayfield =>
             {
                 if (!ReferenceEquals(player.Playfield, source) || player.Session is not { IsTransferring: false } session)
                     return;
-                session.TransferToPlayfield(destPlayfield, landing, heading);
+                var floor = landing;
+                if (!destPlayfield.TryPlaceOnLine(DestinationsCatalog.Instance, destination.DestinationIndex, ref floor))
+                    return;
+                if (session is Network.ZoneSession zone)
+                    zone.TransferToPlayfield(destPlayfield, floor, heading, null,
+                        arrival: PortalArrival.Line(destination.DestinationKey));
+                else
+                    session.TransferToPlayfield(destPlayfield, floor, heading);
             }, new ZoneEngine_New.Core.World.RemoteArrival(landing, heading, AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport));
         }
 
@@ -1219,14 +1236,19 @@ namespace ZoneEngine_New.Core.Inventory
         /// A teleport that names the playfield the character is already on. It stays a soft in-place move: the
         /// zone-change N3Teleport (ChangePlayfield set) would make the client unload and reload the zone.
         /// </summary>
-        internal static void FinishSamePlayfieldMove(Player player, Playfield source, Vector3 landing, Quaternion? heading, int destinationKey)
+        internal static void FinishSamePlayfieldMove(Player player, Playfield source, Vector3 landing,
+            Quaternion? heading, int destinationKey, Vector3? authored = null)
         {
             if (heading != null)
                 player.Motor.Warp(landing, heading);
             else
                 player.Motor.Warp(landing);
 
-            player.Session!.SendIntrazoneTeleport(landing, player.Rotation, destinationKey);
+            if (authored is null)
+                player.Session!.SendIntrazoneTeleport(landing, player.Rotation, destinationKey);
+            else
+                player.Session!.Send(Network.ZoneSession.BuildIntrazoneTeleport(player, landing,
+                    player.Rotation, destinationKey, authored));
             AnnounceArrival(player, source, landing);
         }
 
@@ -1387,6 +1409,63 @@ namespace ZoneEngine_New.Core.Inventory
             }, new ZoneEngine_New.Core.World.RemoteArrival(landing, heading, AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport, landsOnLine ? 0 : destDoor));
         }
 
+        // InstancedPlayerCity names the model and destination line, never the
+        // organization's instance. Both the organization and the receiving city
+        // must agree. This is not a city creation, guest-key or purchase path.
+        // The paired shuttle Text and city instructions test the organization
+        // predicate. Solo members traverse with SocialStatus 4, whereas the
+        // general team flags would require leadership. Keep all other gates intact.
+        internal static bool MeetsCityDoorRequirements(Player player, ItemSpell spell)
+            => ItemTemplate.MeetsRequirements(spell.Requirements, stat => player.Stats.Get(stat),
+                r => (spell.Is(FunctionType.InstancedPlayerCity) || spell.Is(FunctionType.Text))
+                     && r.StatNumber == (int)CharacterStat.SocialStatus && r.Value == 2
+                     && r.Operator == (int)Operator.BitAnd
+                    ? player.Organization is { Id: > 0 }
+                    : RequirementPredicates.ResolveActiveQuest(player, r));
+
+        static bool EnterPlayerCity(Player player, ItemSpell spell)
+        {
+            if (player.Session is not Network.ZoneSession session || player.Playfield is not { } source
+                || player.Organization is not { CityId: > ushort.MaxValue } organization
+                || !TryCityLine(spell, out var route)
+                || !CityHouseSnapshot.IsCandidate(organization.CityId) || organization.CityId == source.Identity.Instance
+                || !PortalDoorLandingResolver.TryResolveMidpointLanding(DestinationsCatalog.Instance,
+                    route.PlayfieldId, route.DestinationIndex, out var landing, out var heading))
+                return false;
+
+            bool Eligible() => ReferenceEquals(session, player.Session)
+                && !player.IsDead && !player.IsPersistenceQuarantined
+                && player.Organization?.Id == organization.Id && player.Organization.CityId == organization.CityId
+                && (player.Playfield == null || MeetsCityDoorRequirements(player, spell));
+
+            if (!Eligible())
+                return false;
+            return source.GetRequiredService<PlayfieldManager>().WithPlayfield(organization.CityId, player, city =>
+            {
+                if (!ReferenceEquals(player.Playfield, source) || session.IsTransferring
+                    || city.ResourceId != route.PlayfieldId || city.City?.Allows(player.Organization) != true
+                    || !Eligible() || city.RefuseArrivalWithoutCollision(player))
+                    return;
+
+                var floor = landing;
+                if (city.TryPlaceOnLine(DestinationsCatalog.Instance, route.DestinationIndex, ref floor)
+                    && session.TransferToPlayfield(city, floor, heading, Eligible,
+                        arrival: PortalArrival.Line(route.DestinationKey)))
+                    ClearProxyReturn(player);
+            });
+        }
+
+        internal static bool TryCityLine(ItemSpell spell, out PortalDestination route)
+        {
+            route = default;
+            return spell.Is(FunctionType.InstancedPlayerCity) && spell.ArgumentCount == 7
+                && spell.TryReadInt(2, out int door) && door == 0
+                && spell.TryReadInt(3, out int source) && source == 0
+                && spell.TryReadInt(6, out int tail) && tail == 500
+                && PortalDoorLandingResolver.TryParseProxyDestination(spell.Arguments, 0, false, out route)
+                && route.Kind == PortalLandingKind.DestinationMidpoint;
+        }
+
         /// <summary>
         /// One-way proxy teleport used by Grid enter terminals and similar OnUse machines. A full
         /// argument list names a Destinations.dat line and lands on its midpoint; otherwise the
@@ -1442,11 +1521,28 @@ namespace ZoneEngine_New.Core.Inventory
                 return true;
             }
 
+            var initiatingSession = player.Session;
             return source.GetRequiredService<PlayfieldManager>().WithPlayfield(destination.PlayfieldId, player, destPlayfield =>
             {
                 if (!ReferenceEquals(player.Playfield, source) || player.Session is not { IsTransferring: false } session)
                     return;
-                if (session.TransferToPlayfield(destPlayfield, landing, heading))
+
+                // Recheck native walk-in criteria after an asynchronous load, then at departure.
+                // Between ticks the actor is detached. The transfer also checks the source roster.
+                bool Eligible() => ReferenceEquals(initiatingSession, player.Session)
+                    && !player.IsDead && !player.IsPersistenceQuarantined
+                    && (player.Playfield == null || ItemTemplate.MeetsRequirements(spell.Requirements,
+                        stat => player.Stats.Get(stat), player.ResolveRequirement));
+                if (destPlayfield.UsesPrivateProxy && (!landsOnLine
+                    || destination.DestinationIndex != destPlayfield.MetaData!.RaidInstance.EntryLine || !Eligible()))
+                    return;
+                var floor = landing;
+                if (landsOnLine && !destPlayfield.TryPlaceOnLine(DestinationsCatalog.Instance, destination.DestinationIndex, ref floor))
+                    return;
+                if (landsOnLine && session is Network.ZoneSession zone
+                        ? zone.TransferToPlayfield(destPlayfield, floor, heading, destPlayfield.UsesPrivateProxy ? Eligible : null,
+                            arrival: PortalArrival.Line(destination.DestinationKey))
+                        : session.TransferToPlayfield(destPlayfield, floor, heading))
                     ClearProxyReturn(player);
             }, new ZoneEngine_New.Core.World.RemoteArrival(landing, heading, AORebirth.World.Contracts.V1.ArrivalKind.ArrivalTeleport,
                 Prepare: () =>
@@ -1515,9 +1611,19 @@ namespace ZoneEngine_New.Core.Inventory
                         return false;
                     expires = spawns.ChildSummonExpiry(DateTime.MaxValue, seconds);
                 }
+                var position = target.Position;
+                if (spell.UseTargetSummonPlacement)
+                {
+                    if (spell.TargetSummonPlacement is not { } at || !spell.TryReadInt(2, out int duration))
+                        return false;
+                    position = at.Absolute ? new Vector3(at.X, at.Y, at.Z)
+                        : new Vector3(position.x + at.X, position.y + at.Y, position.z + at.Z);
+                    if (duration > 0 && expires == null)
+                        expires = spawns.ChildSummonExpiry(DateTime.MaxValue, duration);
+                }
                 IReadOnlyList<NpcCharacter> spawned = spawns.SpawnBranches(
                     hash,
-                    target.Position,
+                    position,
                     target.Rotation,
                     level,
                     SpawnSource.Summoned,

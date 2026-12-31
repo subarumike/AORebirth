@@ -195,11 +195,19 @@ namespace AORebirth.SharedBuild.Stage8OfflineSmokeTests
                     "AORebirth.Database",
                     "SqlTables",
                     "charactersactivenanos.sql"));
+            // DatabaseMigrationTool init applies both packaged scripts. Duplicating a forward
+            // column in CREATE would make the following ALTER fail on a fresh database.
             Require(
-                activeNanoSchema.Contains("`NanoInstance` int(32) NOT NULL DEFAULT 0")
-                && activeNanoSchema.Contains("`DurationCentiseconds` int(32) NOT NULL DEFAULT 0")
-                && activeNanoSchema.Contains("`ExpiresAtUtcTicks` bigint(20) NOT NULL DEFAULT 0"),
-                "governed base schema lacks the authoritative active-nano persistence cohort");
+                activeNanoSchema.Contains("`charactersactivenanos`")
+                && activeNanoSchema.Contains("`Id` int(32) NOT NULL AUTO_INCREMENT")
+                && activeNanoSchema.Contains("`CharacterId` int(32) NOT NULL")
+                && activeNanoSchema.Contains("`NanoId` int(32) unsigned NOT NULL")
+                && activeNanoSchema.Contains("`Strain` int(32) unsigned NOT NULL")
+                && activeNanoSchema.Contains("PRIMARY KEY (`Id`)")
+                && !activeNanoSchema.Contains("`NanoInstance`")
+                && !activeNanoSchema.Contains("`DurationCentiseconds`")
+                && !activeNanoSchema.Contains("`ExpiresAtUtcTicks`"),
+                "active-nano base schema must supply the migration prerequisites without duplicate forward columns");
 
             string activeNanoAlter = File.ReadAllText(
                 Stage8RepositoryRootResolver.ResolveRequiredFile(
@@ -211,10 +219,11 @@ namespace AORebirth.SharedBuild.Stage8OfflineSmokeTests
                     "SqlTables",
                     "charactersactivenanos_alter.sql"));
             Require(
-                activeNanoAlter.Contains("`NanoInstance` int(32) NOT NULL DEFAULT 0")
-                && activeNanoAlter.Contains("`DurationCentiseconds` int(32) NOT NULL DEFAULT 0")
-                && activeNanoAlter.Contains("`ExpiresAtUtcTicks` bigint(20) NOT NULL DEFAULT 0"),
-                "forward active-nano migration diverges from the governed base schema cohort");
+                activeNanoAlter.Contains("ALTER TABLE `charactersactivenanos`")
+                && activeNanoAlter.Contains("ADD COLUMN `NanoInstance` int(32) NOT NULL DEFAULT 0 AFTER `Strain`")
+                && activeNanoAlter.Contains("ADD COLUMN `DurationCentiseconds` int(32) NOT NULL DEFAULT 0 AFTER `NanoInstance`")
+                && activeNanoAlter.Contains("ADD COLUMN `ExpiresAtUtcTicks` bigint(20) NOT NULL DEFAULT 0 AFTER `DurationCentiseconds`"),
+                "forward active-nano migration lacks the authoritative persistence cohort");
 
             string databaseProject = File.ReadAllText(
                 Stage8RepositoryRootResolver.ResolveRequiredFile(
@@ -225,8 +234,9 @@ namespace AORebirth.SharedBuild.Stage8OfflineSmokeTests
                     "AORebirth.Database",
                     "AORebirth.Database.csproj"));
             Require(
-                databaseProject.Contains("SqlTables\\charactersactivenanos_alter.sql"),
-                "authoritative active-nano forward migration is not packaged as governed database content");
+                databaseProject.Contains("SqlTables\\charactersactivenanos.sql")
+                && databaseProject.Contains("SqlTables\\charactersactivenanos_alter.sql"),
+                "both active-nano initialization scripts must be packaged as governed database content");
 
         }
 

@@ -12,6 +12,7 @@ using ZoneEngine.Core.Arete;
 using ZoneEngine.Core.Arete.Quests;
 using ZoneEngine.Core.Missions;
 using ZoneEngine_New.Core.Missions.Content;
+using ZoneEngine_New.Core.Quests;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
@@ -114,8 +115,12 @@ public sealed class InteractionContent
                 throw new InvalidDataException("Quest interaction replaces an existing action: " + key);
         }
         foreach (var (key, journal) in overlay.Journals)
+        {
+            if (journal.Preview != null)
+                items.Require(journal.Preview.ItemId);
             if (!Journals.TryAdd(key, journal))
                 throw new InvalidDataException("Quest interaction replaces an existing journal: " + key);
+        }
         foreach (var (key, condition) in overlay.RequireObjectiveToAdvance)
         {
             if (!Actions.TryGetValue(key, out var existing) || !existing.Complete.Any(x => x.Quest == condition)
@@ -184,10 +189,31 @@ public sealed class InteractionContent
         foreach (var pair in Journals)
         {
             var journal = pair.Value;
-            if (!quests.Contains(pair.Key) || journal.DurationSeconds <= 0
+            if (!quests.Contains(pair.Key) || journal.DurationSeconds < 0)
+                throw new InvalidDataException("Invalid journal definition: " + pair.Key);
+
+            // A QAS identifies the journal resource, not an offer, completion or reward rule.
+            // Publish only an already active owner's display, never a captured mission identity.
+            if (pair.Key.StartsWith("QAS:", StringComparison.Ordinal))
+            {
+                if (journal.Display is not { QasInstance: > 0, UntimedJournal: { } layout } view
+                    || pair.Key != "QAS:" + view.QasInstance.ToString(CultureInfo.InvariantCulture)
+                    || !QuestTemplate.IsCode(layout.LinkHash) || journal.DurationSeconds != 0
+                    || view.ExpiresAfterSeconds > 0 || view.ExpiresAfterHours > 0
+                    || journal.Preview is not { ItemId: > 0, Quality: > 0 } icon || !QuestTemplate.IsCode(icon.Hash)
+                    || MissionDefinitions.Single(x => x.QuestId == pair.Key).IsResolved
+                    || MissionDefinitions.Any(d => d.PrerequisiteQuestIds.Contains(pair.Key, StringComparer.OrdinalIgnoreCase))
+                    || TimedTurnIns.Any(t => t.Quest == pair.Key || t.CooldownQuest == pair.Key)
+                    || Actions.Values.Any(a => a.Accept.Contains(pair.Key) || a.SendJournals.Contains(pair.Key)
+                        || a.DeleteJournals.Contains(pair.Key) || a.Complete.Any(step => step.Quest == pair.Key)
+                        || a.StatReward?.Quest == pair.Key
+                        || a.RequireMissions.Concat(a.RejectMissions).Concat(a.AnyMissions).Any(c => c.Quest == pair.Key)))
+                    throw new InvalidDataException("Invalid restore-only QAS journal: " + pair.Key);
+            }
+            else if (journal.DurationSeconds == 0 || journal.Preview != null || journal.Display?.UntimedJournal != null
                 || !pair.Key.StartsWith("Mission:", StringComparison.Ordinal) || pair.Key.Length != 16
                 || !int.TryParse(pair.Key.AsSpan(8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _))
-                throw new InvalidDataException("Invalid journal definition: " + pair.Key);
+                throw new InvalidDataException("Invalid journal identity: " + pair.Key);
 
             if (journal.Display is { } display)
             {
@@ -297,9 +323,14 @@ public sealed class StatReward
     public string EffectReference { get; set; } = "";
     public int? MissionBit { get; set; }
 }
+/// <summary>A single displayed icon. No inventory, progression or grant semantics.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record JournalRewardPreview(string Hash, int ItemId, int Quality);
+
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class JournalDefinition
 {
+    public JournalRewardPreview? Preview { get; set; }
     public ZoneEngine_New.Core.Quests.QuestTemplate? Display { get; set; }
     public JsonElement? Packet { get; set; }
     public int RecipientMarker { get; set; }

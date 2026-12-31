@@ -57,25 +57,7 @@ public sealed class AlbtraumProgressionTests
         var minter = new HashItemMinter(gameData, templates, items);
         var questCatalog = new QuestCatalog(gameData, logger, minter);
         var store = new QuestDungeonDestinationTests.QuestStore { TemplateAssignments = [] };
-        var database = new AuthoredMissionTestDao();
-        database.ReadTemplateQuest = (character, quest) =>
-        {
-            if (!store.TemplateAssignments.TryGetValue((character, quest), out var row))
-                return null;
-            return new CharacterQuestCompletionSnapshotData
-            {
-                CharacterId = character, QuestId = quest, State = row.State, Source = row.Source,
-                AssignedAtUtcTicks = row.AssignedAtUtcTicks, UpdatedAtUtcTicks = row.UpdatedAtUtcTicks,
-                RequiredCount = row.RequiredCount, Progress = row.Progress
-            };
-        };
-        database.CommitTemplateQuest = snapshot =>
-        {
-            var row = store.TemplateAssignments[(snapshot.CharacterId, snapshot.QuestId)];
-            row.State = snapshot.State;
-            row.Progress = snapshot.Progress;
-            row.UpdatedAtUtcTicks = snapshot.UpdatedAtUtcTicks;
-        };
+        var database = new AuthoredMissionTestDao { TemplateStore = store };
         var persistence = new TestInventory(database);
         DestinationsCatalog.Instance.ConfigureRoot(gameData.RootPath);
         using var fixture = new PlayfieldTransferTests.Fixture(inventoryPersistence: persistence);

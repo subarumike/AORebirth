@@ -113,11 +113,14 @@ namespace ZoneEngine_New.Tests
 
             player.Inventory.Armor.Add(ArmorHead, MeshItem(FunctionType.HeadMesh, meshId: 12345));
             player.Rebase();
-            Assert.AreEqual(12345u, HeadSlotMesh(player));
+            Assert.AreEqual(40683u, HeadSlotMesh(player));
+            Assert.AreEqual(12345u, player.BuildSpawnMessage().Meshes.Single(
+                mesh => mesh.Position == 0 && mesh.Layer == (byte)MeshLayer.Helmet).Id);
 
             player.Inventory.Armor.Remove(ArmorHead);
             player.Rebase();
             Assert.AreEqual(40683u, HeadSlotMesh(player));
+            Assert.IsFalse(player.BuildSpawnMessage().Meshes.Any(mesh => mesh.Layer == (byte)MeshLayer.Helmet));
         }
 
         [TestMethod]
@@ -224,18 +227,21 @@ namespace ZoneEngine_New.Tests
             }
         }
 
-        [TestMethod]
-        public void Wear_page_slot_decides_the_mesh_position()
+        [DataTestMethod]
+        [DataRow(888, 0)]
+        [DataRow(5941, 0)]
+        [DataRow(5942, 5942)]
+        public void Wear_page_slot_decides_the_mesh_position(int texture, int expectedTexture)
         {
             Player player = TestWorld.CreatePlayer(6);
-            player.Inventory.Armor.Add(ArmorBack, MeshItem(FunctionType.BackMesh, meshId: 777, overrideTextureId: 888));
+            player.Inventory.Armor.Add(ArmorBack, MeshItem(FunctionType.BackMesh, meshId: 777, overrideTextureId: texture));
             player.Rebase();
 
             Mesh back = player.Meshes.Single();
             Assert.AreEqual(5, back.Position);
             Assert.AreEqual(777u, back.Id);
-            Assert.AreEqual(888, back.OverrideTextureId);
-            Assert.AreEqual((byte)MeshLayer.Equipment, back.Layer);
+            Assert.AreEqual(expectedTexture, back.OverrideTextureId);
+            Assert.AreEqual((byte)MeshLayer.Head, back.Layer);
         }
 
         [TestMethod]

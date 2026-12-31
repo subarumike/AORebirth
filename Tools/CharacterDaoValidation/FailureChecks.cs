@@ -107,9 +107,10 @@ namespace AORebirth.Tools.CharacterDaoValidation
                 },operation+"-partial-reader-never-returns-partial-success");
                 Require(partial.ReadersCreated==partial.ReadersDisposed && partial.Disposed,operation+"-partial-reader-disposal");
             }
-            foreach(int command in new[]{1,2,3,4})
+            foreach(int command in new[]{1,2,3,4,5})
             {
-                FaultFixture();string original=OnlineSnapshot();
+                FaultFixture();SeedOrganization(101,4101);
+                string original=OnlineSnapshot();
                 var connection=new ObservedConnection(application){FailCommandNumber=command};
                 Exception failure=Expect<InjectedFailure>(()=>new MySqlCharacterDao(()=>connection).RecoverStaleOnline(DatabaseName),
                     "stale-command-"+command+"-failure");
@@ -117,6 +118,7 @@ namespace AORebirth.Tools.CharacterDaoValidation
                     "stale-command-"+command+"-primary-rollback");
                 Require(OnlineSnapshot()==original && connection.TransactionDisposed && connection.Disposed,
                     "stale-command-"+command+"-atomic-restoration-disposal");
+                Require(UpdatedOrganizations().Length==0,"stale-command-"+command+"-metadata-rolled-back");
             }
             foreach(string kind in new[]{"after-write","row-count","post-count"})
             {
@@ -145,6 +147,27 @@ namespace AORebirth.Tools.CharacterDaoValidation
                     if(online)dao.MarkOnline(101);else dao.MarkOffline(101);},"ordinary-write-executed-before-failure-"+online);
                 Require(OnlineSnapshot()==original && writeFault.RollbackCount==1 && writeFault.CommitCount==0,
                     "ordinary-write-precommit-failure-rolls-back-"+online);
+
+                SeedOrganization(101,4101);
+                foreach(bool after in new[]{false,true})
+                {
+                    // Fail before the metadata command and again after its row has been written.
+                    var metadataFault=new ObservedConnection(application);
+                    if(after)
+                        metadataFault.AfterCommand=command=>{
+                            if(command.Sql.StartsWith("INSERT INTO org_online_meta",StringComparison.OrdinalIgnoreCase))
+                                throw metadataFault.Error;
+                        };
+                    else
+                        metadataFault.FailCommandNumber=2;
+                    string tag="ordinary-metadata-"+(after?"after":"before")+"-"+online;
+                    Exception error=Expect<InjectedFailure>(()=>{var dao=new MySqlCharacterDao(()=>metadataFault);
+                        if(online)dao.MarkOnline(101);else dao.MarkOffline(101);},tag+"-failure");
+                    Require(object.ReferenceEquals(error,metadataFault.Error) && metadataFault.RollbackCount==1
+                        && metadataFault.CommitCount==0 && metadataFault.TransactionDisposed && metadataFault.Disposed
+                        && metadataFault.CommandsDisposed==2,tag+"-rollback-and-disposal");
+                    Require(OnlineSnapshot()==original && UpdatedOrganizations().Length==0,tag+"-restores-both-tables");
+                }
             }
 
             foreach(bool before in new[]{false,true})

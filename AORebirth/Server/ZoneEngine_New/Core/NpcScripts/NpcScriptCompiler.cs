@@ -347,6 +347,13 @@ public sealed class NpcScriptCompiler
                 CompileEmote(value, ctx);
                 return;
 
+            case "InstanceShout":
+                if (value.ValueKind != JsonValueKind.String || value.GetString() is not { Length: > 0 and <= MaxSayLength } line)
+                    ctx.Error("InstanceShout needs a non-empty line of up to " + MaxSayLength + " characters");
+                else
+                    ctx.Ops.Add(new ScriptOp(ScriptOpCode.InstanceShout, ctx.String(line)));
+                return;
+
             case "Say":
                 CompileSay(value, ctx);
                 return;
@@ -454,7 +461,18 @@ public sealed class NpcScriptCompiler
 
             bool directFlag = value.TryGetProperty("Direct", out JsonElement directElement)
                 && directElement.ValueKind == JsonValueKind.True;
+            int moveIndex = ctx.Ops.Count;
             CompileMove(to, run, ctx, directFlag, code);
+            if (code == ScriptOpCode.MoveTo && value.TryGetProperty("WaitForArrival", out var wait))
+            {
+                if (wait.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    ctx.Error("WaitForArrival needs a boolean");
+                else if (!wait.GetBoolean() && ctx.Ops.Count == moveIndex + 1)
+                {
+                    var move = ctx.Ops[moveIndex];
+                    ctx.Ops[moveIndex] = new ScriptOp(code, move.A, move.B, move.C | 4, move.D);
+                }
+            }
             return;
         }
 

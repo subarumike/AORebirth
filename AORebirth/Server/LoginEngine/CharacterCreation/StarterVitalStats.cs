@@ -10,15 +10,13 @@ namespace LoginEngine.CharacterCreation
     #region Usings ...
 
     using System;
-    using System.Data;
     using AORebirth.Database.Dao;
-    using AORebirth.Database.Entities;
 
     #endregion
 
     /// <summary>
     /// Sets level-1 current HP/NP from the same breed/profession formulas used by ZoneEngine StatLife and StatMaxNanoEnergy.
-    /// Persists current and maximum vitals so NewEngine can reject incomplete aggregates before publication.
+    /// Return current and maximum vitals together for the character creation transaction.
     /// </summary>
     internal static class StarterVitalStats
     {
@@ -26,16 +24,8 @@ namespace LoginEngine.CharacterCreation
         private const int BodyDevelopmentBase = 5;
         private const int NanoEnergyPoolBase = 5;
 
-        public static void Apply(int characterId, int breed, int profession, int[] abis,
-            IDbConnection connection = null, IDbTransaction transaction = null)
+        public static DBStats[] Calculate(int breed, int profession)
         {
-            if ((connection == null) != (transaction == null))
-                throw new ArgumentException("Connection and transaction must be supplied together.");
-            if (abis == null || abis.Length < 6)
-            {
-                return;
-            }
-
             // Character creation persists base BodyDevelopment and NanoPool. The zone
             // calculators consume those same base values, so applying ability trickle
             // here would make the stored current/max pair exceed the post-rebase max.
@@ -44,10 +34,13 @@ namespace LoginEngine.CharacterCreation
             int maxHealth = CalculateMaxHealth(breed, profession, bodyDevelopment);
             int maxNano = CalculateMaxNano(breed, profession, nanoEnergyPool);
 
-            UpsertStat(characterId, 27, maxHealth, connection, transaction);
-            UpsertStat(characterId, 1, maxHealth, connection, transaction);
-            UpsertStat(characterId, 214, maxNano, connection, transaction);
-            UpsertStat(characterId, 221, maxNano, connection, transaction);
+            return new[]
+            {
+                new DBStats { Type = CharacterStatType, StatId = 27, StatValue = maxHealth },
+                new DBStats { Type = CharacterStatType, StatId = 1, StatValue = maxHealth },
+                new DBStats { Type = CharacterStatType, StatId = 214, StatValue = maxNano },
+                new DBStats { Type = CharacterStatType, StatId = 221, StatValue = maxNano }
+            };
         }
 
         private static int CalculateMaxHealth(int breed, int profession, int bodyDevelopment)
@@ -127,33 +120,6 @@ namespace LoginEngine.CharacterCreation
             }
 
             return value;
-        }
-
-        private static void UpsertStat(int characterId, int statId, int statValue,
-            IDbConnection connection, IDbTransaction transaction)
-        {
-            var stat = new DBStats
-                       {
-                           Type = CharacterStatType,
-                           Instance = characterId,
-                           StatId = statId,
-                           StatValue = statValue
-                       };
-
-            DBStats existing = StatDao.Instance.GetById(stat.Type, stat.Instance, stat.StatId, connection, transaction);
-            if (existing.Id != 0)
-            {
-                if (existing.StatValue == stat.StatValue)
-                {
-                    return;
-                }
-
-                existing.StatValue = stat.StatValue;
-                StatDao.Instance.Save(existing, null, connection, transaction);
-                return;
-            }
-
-            StatDao.Instance.Add(stat, connection, transaction);
         }
     }
 }

@@ -1,0 +1,73 @@
+{
+  "SchemaVersion": 1,
+  "PlayfieldId": 8020,
+  "SpawnNanos": [
+    {
+      "SourceHash": "BFBU",
+      "Level": 300,
+      "HolderId": 302845,
+      "Provenance": "Nine independent Blumbo deaths remove the held program immediately before a new body at the corpse. Native wearer summon BUWR then casts its two area effects."
+    },
+    {
+      "SourceHash": "THCY",
+      "Level": 300,
+      "HolderId": 302836,
+      "Provenance": "Cybernetic Daemon holds Sleeping Nightmare. Its removal publishes EVVT at the corpse. Direct terminal use returns within the same playfield.",
+      "RefreshId": 302623
+    },
+    {
+      "SourceHash": "AZDA",
+      "Level": 300,
+      "RefreshId": 302701,
+      "Provenance": "Azdaja carries this repeat program and self-casts it in combat. Downstream phase actions remain unresolved."
+    },
+    {
+      "SourceHash": "AFOO",
+      "Level": 300,
+      "RefreshId": 302693,
+      "Provenance": "Purification repeatedly self-casts this program. Alternating body observed at both sites."
+    },
+    {
+      "SourceHash": "AOOR",
+      "Level": 300,
+      "RefreshId": 302694,
+      "Provenance": "Torture repeatedly self-casts this program. Alternating body observed at both sites."
+    },
+    {
+      "SourceHash": "AWWR",
+      "Level": 300,
+      "RefreshId": 294123,
+      "Provenance": "All full updates for this family carry the native control-removal loop. Self-cast recurs on termination."
+    },
+    {
+      "SourceHash": "SAHO",
+      "Level": 300,
+      "RefreshId": 294123,
+      "Provenance": "All full updates for this family carry the native control-removal loop. Self-cast recurs on termination."
+    },
+    {
+      "SourceHash": "CTSN",
+      "Level": 300,
+      "RefreshId": 294123,
+      "Provenance": "All full updates for this family carry the native control-removal loop. Self-cast recurs on termination."
+    },
+    {
+      "SourceHash": "CUSC",
+      "Level": 300,
+      "RefreshId": 294123,
+      "Provenance": "All full updates for this family carry the native control-removal loop. Self-cast recurs on termination."
+    },
+    {
+      "SourceHash": "CUEL",
+      "Level": 300,
+      "RefreshId": 294123,
+      "Provenance": "All full updates for this family carry the native control-removal loop. Self-cast recurs on termination."
+    },
+    {
+      "SourceHash": "ANVF",
+      "Level": 300,
+      "RefreshId": 294123,
+      "Provenance": "All full updates for this family carry the native control-removal loop. Self-cast recurs on termination."
+    }
+  ]
+}

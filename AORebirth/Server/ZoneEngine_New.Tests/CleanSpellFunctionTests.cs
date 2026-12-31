@@ -1,7 +1,6 @@
 namespace ZoneEngine_New.Tests
 {
     using System;
-    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
     using System.Reflection;
@@ -118,7 +117,7 @@ namespace ZoneEngine_New.Tests
                 """);
             var builder = new StubItemBuilder();
             player.Playfield = PlayfieldWith(
-                new HashItemMinter(new StubGameData(catalog), new StubCatalog(), builder),
+                new HashItemMinter(new StubGameData(catalog), new StubCatalog().Add(1, 10), builder),
                 builder);
 
             Assert.IsFalse(Run(player, FunctionType.SpawnItem, "ENAU", 10, 2));
@@ -222,8 +221,7 @@ namespace ZoneEngine_New.Tests
             var playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(playfield, provider);
-            typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(playfield, new ConcurrentDictionary<Character, byte>());
+            TestWorld.InitializePlayfieldState(playfield);
             return playfield;
         }
 

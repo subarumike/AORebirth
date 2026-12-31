@@ -467,6 +467,9 @@
                         else if (crossing.Trigger.Kind == ZoneTriggerKind.WaterExit
                                  && crossing.DestPlayfieldId == WaterExit.ToSavePoint)
                             SendToSavePoint(playfield, player, crossing, now);
+                        else if (crossing.Trigger.WalkIn is { } actions
+                                 && actions.Exists(s => s.Is(AORebirth.Enums.FunctionType.InstancedPlayerCity)))
+                            EnterCityDoor(playfield, player, crossing.Trigger, actions);
                         else if (MayWalkThrough(player, crossing.Trigger))
                             TryTransfer(playfield, player, crossing, now);
                     }
@@ -914,9 +917,21 @@
 
                 // Door and explicit LineTeleport arrivals face along their landing clearance; borders keep
                 // the character's current heading rather than imposing a global compass direction.
+                PortalArrival? arrival = null;
+                if (crossing.Trigger.Kind == ZoneTriggerKind.PortalDynel)
+                {
+                    if (crossing.Trigger.LandingKind is PortalLandingKind.DestinationLine or PortalLandingKind.DestinationMidpoint)
+                    {
+                        if (!destination.TryPlaceOnLine(_destinations, crossing.Trigger.DestIndex, ref landing))
+                            return;
+                        arrival = PortalArrival.Line((crossing.Trigger.DestIndex << 16) | destination.ResourceId);
+                    }
+                    else if (crossing.Trigger.LandingKind == PortalLandingKind.Coordinates)
+                        arrival = PortalArrival.At(crossing.Landing);
+                }
                 if (current is ZoneSession zoneSession)
                     zoneSession.TransferToPlayfield(destination, landing, crossing.Heading ?? player.Rotation,
-                        stillAuthorized: null, returnEntrance: returnEntrance);
+                        stillAuthorized: null, returnEntrance: returnEntrance, arrival: arrival);
                 else if (current.TransferToPlayfield(destination, landing, crossing.Heading ?? player.Rotation))
                     returnEntrance.Apply(player);
             }, new ZoneEngine_New.Core.World.RemoteArrival(crossing.Landing, crossing.Heading,
@@ -957,6 +972,26 @@
 
             _logger.Info($"Portal refused character={player.Identity.Instance} door={trigger.DynelInstance}");
             return false;
+        }
+
+        // A city entrance can have several quest-only proxy lines before the
+        // organization line. Baking just the first proxy discards the other routes.
+        static void EnterCityDoor(PlayfieldType playfield, Player player, ZoneTriggerVolume trigger,
+            List<ItemSpell> actions)
+        {
+            foreach (var action in actions)
+            {
+                if (!(action.Is(AORebirth.Enums.FunctionType.InstancedPlayerCity)
+                      || action.Is(AORebirth.Enums.FunctionType.TeleportProxy2)
+                      || action.Is(AORebirth.Enums.FunctionType.Text))
+                    || !ItemUseFunctions.MeetsCityDoorRequirements(player, action))
+                    continue;
+
+                ItemUseFunctions.TryExecute(0, player, player, action,
+                    playfield.GetRequiredService<IInventoryRepository>(), playfield.GetRequiredService<IItemBuilder>(),
+                    new SpellCriteria { SourceDoorInstance = trigger.DynelInstance, CheckActiveQuest = true });
+                return;
+            }
         }
 
         static bool IsTeleport(Inventory.ItemSpell spell)
@@ -1402,6 +1437,9 @@
                 StaticDynel? placed = playfield.GetService<DynelRegistry>() is { } registry
                     && registry.TryGet(pad.DynelIdentity, out var entry) && entry is StaticDynel current
                     && current.Template.Id == events.Id && ReferenceEquals(current.Playfield, playfield) ? current : null;
+                if (events.ReplacesNanoOnEntry && (placed == null || player.IsDead
+                    || !events.MeetsRecipientRequirements(player, player)))
+                    return;
                 if (!events.MeetsVicinityRequirements(player, placed))
                     return;
             }
@@ -1522,7 +1560,8 @@
             foreach (EventType eventType in new[] { EventType.OnTargetInVicinity, EventType.OnEnter })
             {
                 if (!events.SpellList.TryGetValue(eventType, out List<ItemSpell>? rows)
-                    || (eventType == EventType.OnEnter && (!rows.Exists(DynelEventSpells.IsAreaTrigger) || rows.Exists(IsTeleport)))
+                    || (eventType == EventType.OnEnter && ((!events.ReplacesNanoOnEntry
+                        && !rows.Exists(DynelEventSpells.IsAreaTrigger)) || rows.Exists(IsTeleport)))
                     || _triggers.HasStaticEvent(identity, eventType))
                     continue;
                 AddVicinityPad(identity, events.Id, events, x, y, z, placedMesh: 0, placedScale: 0, eventType: eventType);
@@ -1792,7 +1831,12 @@
             for (int i = 0; i < dynels.Dynels.Count; i++)
             {
                 PlayfieldDynel d = dynels.Dynels[i];
-                if (!PortalDoorLandingResolver.TryReadPortal(d, out PortalDestination portal))
+                var walkIn = DynelEventSpells.ReadWalkIn(d);
+                // City lines can stand alone or follow a conditional quest proxy. Resolve
+                // their own landing before checking the ordered actions at crossing time.
+                var city = walkIn?.Find(s => s.Is(AORebirth.Enums.FunctionType.InstancedPlayerCity));
+                if (!(city != null && ItemUseFunctions.TryCityLine(city, out PortalDestination portal))
+                    && !PortalDoorLandingResolver.TryReadPortal(d, out portal))
                     continue;
 
                 // A LineTeleport with no playfield of its own lands back in this one.
@@ -1828,7 +1872,7 @@
                         DestIndex = portal.DestinationIndex,
                         RecordsReturn = portal.RecordsReturn,
                         Landing = portal.Landing,
-                        WalkIn = DynelEventSpells.ReadWalkIn(d)
+                        WalkIn = walkIn
                     };
                 ApplyClientSphere(door, d, x, y, z,
                     d.IdentityType == (int)IdentityType.Door ? DoorRotation(d) : null);

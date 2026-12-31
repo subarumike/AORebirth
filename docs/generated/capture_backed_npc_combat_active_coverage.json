@@ -40582,58 +40582,103 @@
   "contentInputs": [
     {
       "hashNormalization": "utf8-sig-text-lf",
-      "path": "AORebirth/GameData/PlayfieldContent/127/Npcs.json",
-      "sha256": "b77403d1784f13363eb45cb6026df5a94f872f22f50aa982dbda1fd37f4f1dd1"
-    },
-    {
-      "hashNormalization": "utf8-sig-text-lf",
-      "path": "AORebirth/GameData/PlayfieldContent/4676/Npcs.json",
-      "sha256": "aa8aeab963325555854c0b0ed67355bdb848848814f0aae0319eec6a91192955"
-    },
-    {
-      "hashNormalization": "utf8-sig-text-lf",
-      "path": "AORebirth/GameData/PlayfieldContent/4677/Npcs.json",
-      "sha256": "a753629226c489877f6faab37cd0573ef89d755bd3747617a1c673496a195ea7"
-    },
-    {
-      "hashNormalization": "utf8-sig-text-lf",
-      "path": "AORebirth/GameData/PlayfieldContent/6553/Npcs.json",
-      "sha256": "ada84c16a5cc448008ffb0dfc436d8fb9d09af5aabb038f57fd3b6fd444307f1"
-    },
-    {
-      "hashNormalization": "utf8-sig-text-lf",
-      "path": "AORebirth/GameData/PlayfieldContent/7010/Npcs.json",
-      "sha256": "b5de70ca37732306810ee98e8ac58841640910c184d8f130b4c19a17e10f78d8"
-    },
-    {
-      "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/GameData/NpcTemplateCatalog.cs",
-      "sha256": "f0816d73c37e0c1659595cbd18ca9aa59665f74b85b45d9c1089756d97806a06"
+      "sha256": "0da12a80c4fbcb22b8d703fbaf7e85246d677d35d0298b66c687e66fddf92af2"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/GameData/PlayfieldNpcContentCatalog.cs",
-      "sha256": "7bf3440a631c476a71e5eea0f148bbd3a3b63480fba38e5c42b668188eff3707"
+      "sha256": "ac47fd8a32ae027db0cd81ff9220b47533f25a22244e8772cf94f40d1769fcb0"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/Mobs/WorldNpcFactory.cs",
-      "sha256": "e8624aef336af8c76b92501f32fa4fb6599c5a04d1db71380795273aca7d52c1"
+      "sha256": "1e6b4804f93fe10d61887adfa9a3a8c92732548d4c93626e147f2f30a8717d37"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/HashSpawnSystem.cs",
-      "sha256": "4482d11b93888ae975ee399c6304a589e05eb7768cec3c1b2dd3f96e58ce0e4c"
+      "sha256": "26136a60f433c8d332a290311ee4c882e24ec00af45e8c10bbb0a7b05682858b"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/SpawnContentValidation.cs",
-      "sha256": "c559b8419017b9d702b3fc58b49caa45894f323132c559043e26a17c28d71a06"
+      "sha256": "d430a098d2f29526b26eff22849410af292651766625d7fb45da346a4d2b59f1"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/SpawnService.cs",
-      "sha256": "4bcf42ba0b16dc6a07354de7fa455e75d50f6151ab574f16089d2ee06f8df3e4"
+      "sha256": "381f4df1714309a2b30b0f0879db91117f7555db764e56d4e23c917cc25162d1"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/120/Npcs.json",
+      "sha256": "629233585c1f415227e6c79eb74cba08fe117c84c4f667a028da2d8a83bec5a9"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/127/Npcs.json",
+      "sha256": "104e6859387057c39e580d44be88b61a6b94776841c03637cdbff2c743776fce"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/4337/Npcs.json",
+      "sha256": "e11372d25ba55aaf02d2d698d7b02476549c63d164386451a50c2656c811ac7e"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/4605/Npcs.json",
+      "sha256": "c941cc588949bcdd299d191056efeaccbc226b093deec0e19afc0373bf6af49a"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/4676/Npcs.json",
+      "sha256": "ec65b08b9e5f225e46c7940bd6ebcb96ac15bed289fc4652cd4e0b37b362fb11"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/4677/Npcs.json",
+      "sha256": "8716ebcc7e7362b0917dd9a724106b11aac532a7e8a9491c27d8f2fc1c3057e2"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/6015/Npcs.json",
+      "sha256": "901a4e5dcbeb78c3e52f02828fbe0bcdd6feb096213f0fbf5a12d2fd7bc32009"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/6017/Npcs.json",
+      "sha256": "f5d115839e286cc074c805e74a5176ff0a9131f2f514e2aadc3f6abe9e0ed8bf"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/6061/Npcs.json",
+      "sha256": "f4da934497d2280b84f2e194ee338c4c49d78609e6a921bc4a0c1413b28f0272"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/620/Npcs.json",
+      "sha256": "3fe00d7afe1aa2322b539d57d8361f24c3d4c59dd8f939fdb293f2b32fd5defd"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/6553/Npcs.json",
+      "sha256": "3c4c542f465f4f6a58c489205113420cb2d8e6c06e3a9f16bc96753b6e231a34"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/665/Npcs.json",
+      "sha256": "20e705358d0525009efd4f8400f3d0eab6feb24725a3f30836875ba746bf28f8"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/7010/Npcs.json",
+      "sha256": "b5de70ca37732306810ee98e8ac58841640910c184d8f130b4c19a17e10f78d8"
+    },
+    {
+      "hashNormalization": "utf8-sig-text-lf",
+      "path": "GameData/PlayfieldContent/8020/Npcs.json",
+      "sha256": "bd335a02ddf37fc0dc1c31f9e1e3648dd490953605717d8c975f0fb95f07e2e5"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
@@ -41087,41 +41132,95 @@
     ]
   },
   "currentNewEngineContent": {
-    "authoredNpcDefinitionCount": 22,
+    "authoredNpcDefinitionCount": 27,
     "authoredPlayfields": [
+      120,
       127,
+      620,
+      665,
+      4337,
+      4605,
       4676,
       4677,
+      6015,
+      6017,
+      6061,
       6553,
-      7010
+      7010,
+      8020
     ],
-    "authoredStandaloneShopDefinitionCount": 3,
+    "authoredStandaloneShopDefinitionCount": 10,
     "historicalRosterIsCurrentPopulation": false,
     "inputs": [
       {
         "hashNormalization": "utf8-sig-text-lf",
-        "path": "AORebirth/GameData/PlayfieldContent/127/Npcs.json",
-        "sha256": "b77403d1784f13363eb45cb6026df5a94f872f22f50aa982dbda1fd37f4f1dd1"
+        "path": "GameData/PlayfieldContent/120/Npcs.json",
+        "sha256": "629233585c1f415227e6c79eb74cba08fe117c84c4f667a028da2d8a83bec5a9"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
-        "path": "AORebirth/GameData/PlayfieldContent/4676/Npcs.json",
-        "sha256": "aa8aeab963325555854c0b0ed67355bdb848848814f0aae0319eec6a91192955"
+        "path": "GameData/PlayfieldContent/127/Npcs.json",
+        "sha256": "104e6859387057c39e580d44be88b61a6b94776841c03637cdbff2c743776fce"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
-        "path": "AORebirth/GameData/PlayfieldContent/4677/Npcs.json",
-        "sha256": "a753629226c489877f6faab37cd0573ef89d755bd3747617a1c673496a195ea7"
+        "path": "GameData/PlayfieldContent/4337/Npcs.json",
+        "sha256": "e11372d25ba55aaf02d2d698d7b02476549c63d164386451a50c2656c811ac7e"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
-        "path": "AORebirth/GameData/PlayfieldContent/6553/Npcs.json",
-        "sha256": "ada84c16a5cc448008ffb0dfc436d8fb9d09af5aabb038f57fd3b6fd444307f1"
+        "path": "GameData/PlayfieldContent/4605/Npcs.json",
+        "sha256": "c941cc588949bcdd299d191056efeaccbc226b093deec0e19afc0373bf6af49a"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
-        "path": "AORebirth/GameData/PlayfieldContent/7010/Npcs.json",
+        "path": "GameData/PlayfieldContent/4676/Npcs.json",
+        "sha256": "ec65b08b9e5f225e46c7940bd6ebcb96ac15bed289fc4652cd4e0b37b362fb11"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/4677/Npcs.json",
+        "sha256": "8716ebcc7e7362b0917dd9a724106b11aac532a7e8a9491c27d8f2fc1c3057e2"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/6015/Npcs.json",
+        "sha256": "901a4e5dcbeb78c3e52f02828fbe0bcdd6feb096213f0fbf5a12d2fd7bc32009"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/6017/Npcs.json",
+        "sha256": "f5d115839e286cc074c805e74a5176ff0a9131f2f514e2aadc3f6abe9e0ed8bf"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/6061/Npcs.json",
+        "sha256": "f4da934497d2280b84f2e194ee338c4c49d78609e6a921bc4a0c1413b28f0272"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/620/Npcs.json",
+        "sha256": "3fe00d7afe1aa2322b539d57d8361f24c3d4c59dd8f939fdb293f2b32fd5defd"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/6553/Npcs.json",
+        "sha256": "3c4c542f465f4f6a58c489205113420cb2d8e6c06e3a9f16bc96753b6e231a34"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/665/Npcs.json",
+        "sha256": "20e705358d0525009efd4f8400f3d0eab6feb24725a3f30836875ba746bf28f8"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/7010/Npcs.json",
         "sha256": "b5de70ca37732306810ee98e8ac58841640910c184d8f130b4c19a17e10f78d8"
+      },
+      {
+        "hashNormalization": "utf8-sig-text-lf",
+        "path": "GameData/PlayfieldContent/8020/Npcs.json",
+        "sha256": "bd335a02ddf37fc0dc1c31f9e1e3648dd490953605717d8c975f0fb95f07e2e5"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
@@ -226017,32 +226116,32 @@
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/GameData/NpcTemplateCatalog.cs",
-        "sha256": "f0816d73c37e0c1659595cbd18ca9aa59665f74b85b45d9c1089756d97806a06"
+        "sha256": "0da12a80c4fbcb22b8d703fbaf7e85246d677d35d0298b66c687e66fddf92af2"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/GameData/PlayfieldNpcContentCatalog.cs",
-        "sha256": "7bf3440a631c476a71e5eea0f148bbd3a3b63480fba38e5c42b668188eff3707"
+        "sha256": "ac47fd8a32ae027db0cd81ff9220b47533f25a22244e8772cf94f40d1769fcb0"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/Mobs/WorldNpcFactory.cs",
-        "sha256": "e8624aef336af8c76b92501f32fa4fb6599c5a04d1db71380795273aca7d52c1"
+        "sha256": "1e6b4804f93fe10d61887adfa9a3a8c92732548d4c93626e147f2f30a8717d37"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/HashSpawnSystem.cs",
-        "sha256": "4482d11b93888ae975ee399c6304a589e05eb7768cec3c1b2dd3f96e58ce0e4c"
+        "sha256": "26136a60f433c8d332a290311ee4c882e24ec00af45e8c10bbb0a7b05682858b"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/SpawnContentValidation.cs",
-        "sha256": "c559b8419017b9d702b3fc58b49caa45894f323132c559043e26a17c28d71a06"
+        "sha256": "d430a098d2f29526b26eff22849410af292651766625d7fb45da346a4d2b59f1"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/SpawnService.cs",
-        "sha256": "4bcf42ba0b16dc6a07354de7fa455e75d50f6151ab574f16089d2ee06f8df3e4"
+        "sha256": "381f4df1714309a2b30b0f0879db91117f7555db764e56d4e23c917cc25162d1"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",

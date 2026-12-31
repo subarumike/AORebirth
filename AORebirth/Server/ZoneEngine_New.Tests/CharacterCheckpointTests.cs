@@ -220,7 +220,8 @@ public sealed class CharacterCheckpointTests
 
         player.Stats.Set(CharacterStat.XP, 77, StatDetail.Base);
         snapshots.CheckpointIfDue(player, due);
-        characters.WaitForWrite(1);
+        Checkpoint skipped = characters.WaitForWrite(1);
+        Assert.IsTrue(skipped.Stats.Any(s => s.StatId == (int)CharacterStat.XP && s.StatValue == 77));
 
         characters.Online = true;
         snapshots.CheckpointIfDue(player, due + CharacterSnapshotService.CheckpointIntervalMilliseconds);
@@ -282,10 +283,12 @@ public sealed class CharacterCheckpointTests
         {
             lock (_gate)
             {
+                // Capture the outcome before the waiting test can switch the row back online.
+                bool written = Online;
                 _writes.Add(new Checkpoint(characterId, location, stats.ToArray()));
                 Monitor.PulseAll(_gate);
+                return written;
             }
-            return Online;
         }
 
         public Checkpoint WaitForWrite(int count)

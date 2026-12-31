@@ -735,23 +735,25 @@ static partial class ConnectedAcceptanceSmoke
     static Identity ChestCharacter(int owner) => new() { Type = IdentityType.CanbeAffected, Instance = owner };
 
     static ConnectedWireClient EnterChest(DisposableSchemaDatabase fixture, string password, out ZoneLoginMessage ticket,
-        string account = Account, int owner = Owner, bool observeCorpsePrefixes = false)
+        string account = Account, int owner = Owner, bool observeCorpsePrefixes = false, ConnectedFullCharacterRaid? expectedRaid = null,
+        TimeSpan? fullCharacterTimeout = null)
     {
         ticket = Authorize(fixture, password, account, owner);
-        return EnterChestTicket(ticket, fixture.ZonePort, observeCorpsePrefixes);
+        return EnterChestTicket(ticket, fixture.ZonePort, observeCorpsePrefixes, expectedRaid, fullCharacterTimeout);
     }
 
     static ConnectedWireClient EnterChestTicket(DisposableSchemaDatabase fixture, ZoneLoginMessage ticket)
         => EnterChestTicket(ticket, fixture.ZonePort);
 
-    static ConnectedWireClient EnterChestTicket(ZoneLoginMessage ticket, int port, bool observeCorpsePrefixes = false)
+    static ConnectedWireClient EnterChestTicket(ZoneLoginMessage ticket, int port, bool observeCorpsePrefixes = false,
+        ConnectedFullCharacterRaid? expectedRaid = null, TimeSpan? fullCharacterTimeout = null)
     {
-        var client = new ConnectedWireClient(port) { ObserveCorpsePrefixes = observeCorpsePrefixes };
+        var client = new ConnectedWireClient(port) { ObserveCorpsePrefixes = observeCorpsePrefixes, ExpectedFullCharacterRaid = expectedRaid };
         try
         {
             Identity character = ChestCharacter(ticket.CharacterId);
             client.Send(ticket);
-            client.Wait<FullCharacterMessage>(message => message.Identity == character);
+            client.Wait<FullCharacterMessage>(message => message.Identity == character, fullCharacterTimeout);
             client.Wait<SpecialAttackWeaponMessage>(message => message.Identity == character);
             client.Send(new CharInPlayMessage { Identity = character }, ticket.CharacterId);
             client.Wait<CharInPlayMessage>(message => message.Identity == character);

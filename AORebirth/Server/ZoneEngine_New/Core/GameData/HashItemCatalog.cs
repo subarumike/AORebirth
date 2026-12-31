@@ -36,7 +36,8 @@ namespace ZoneEngine_New.Core.GameData
         readonly HashSet<string> _spawnAll;
         readonly Dictionary<string, IReadOnlyList<EquipmentLootMember>> _equipmentLoot = new(StringComparer.Ordinal);
         readonly Dictionary<string, Dictionary<string, int>> _spawnWeights = new(StringComparer.Ordinal);
-        readonly Random _random;
+        readonly Random? _categoryRandom;
+        readonly Dictionary<string, int> _unresolvedChildren = new(StringComparer.Ordinal);
         Dictionary<string, HashInstance> _equipmentOnly = new(StringComparer.Ordinal);
         readonly Dictionary<string, string> _invalidRows = new(StringComparer.Ordinal);
 
@@ -54,7 +55,7 @@ namespace ZoneEngine_New.Core.GameData
             _instances = instances;
             _assignedHashes = BuildAssignedHashes(instances);
             _spawnAll = spawnAll ?? new HashSet<string>(StringComparer.Ordinal);
-            _random = random ?? Random.Shared;
+            _categoryRandom = random;
         }
 
         public int CategoryCount => _categories.Count;
@@ -139,6 +140,21 @@ namespace ZoneEngine_New.Core.GameData
                     || (row.Children is not { Length: > 0 } && (row.Templates is not { Length: > 0 } || row.SpawnAll))
                     || (row.Templates is { } templateIds && Array.Exists(templateIds, id => id <= 0)))
                     catalog._invalidRows[hash] = JsonSerializer.Serialize(row, JsonOptions);
+
+                // An incomplete uniform pool must not transfer the missing outcomes' weight to
+                // other items. Keep their source names in the authored row, never as item hashes.
+                if (row?.UnresolvedChildren is { } gaps)
+                {
+                    if (string.IsNullOrWhiteSpace(hash) || row.SpawnAll || row.EquipmentLootOnly
+                        || row.EquipmentLoot != null || row.SpawnWeights != null || row.Templates is { Length: > 0 }
+                        || row.Children is not { Length: > 0 } known || known.Any(child => string.IsNullOrWhiteSpace(child) || !instances.ContainsKey(child))
+                        || known.Distinct(StringComparer.Ordinal).Count() != known.Length
+                        || gaps.Length == 0 || gaps.Any(string.IsNullOrWhiteSpace)
+                        || gaps.Distinct(StringComparer.Ordinal).Count() != gaps.Length
+                        || gaps.Intersect(known, StringComparer.Ordinal).Any())
+                        throw new FormatException("Invalid incomplete item category: " + hash);
+                    catalog._unresolvedChildren.Add(hash, gaps.Length);
+                }
 
                 if (row?.SpawnWeights is { } weights)
                 {
@@ -335,9 +351,10 @@ namespace ZoneEngine_New.Core.GameData
                 if (!seen.Add(current))
                     return false;
 
-                current = children[_random.Next(children.Length)];
-                if (string.IsNullOrEmpty(current))
+                string? selected = PickChild(current, children, null, _categoryRandom ?? Random.Shared);
+                if (string.IsNullOrEmpty(selected))
                     return false;
+                current = selected;
             }
 
             return _instances.TryGetValue(current, out instance!);
@@ -364,7 +381,10 @@ namespace ZoneEngine_New.Core.GameData
         public void CollectSpawns(string hash, List<HashInstance> into, Func<string, string, bool>? canPick, Random? random = null)
         {
             ArgumentNullException.ThrowIfNull(into);
-            CollectSpawns(hash, into, new HashSet<string>(StringComparer.Ordinal), canPick, random ?? _random);
+            // A dedicated category draw stays independent of corpse acceptance and quality rolls.
+            // Without one, a seeded caller controls the entire roll, including nested category picks.
+            Random draw = _categoryRandom ?? random ?? Random.Shared;
+            CollectSpawns(hash, into, new HashSet<string>(StringComparer.Ordinal), canPick, draw);
         }
 
         /// <summary>
@@ -451,10 +471,14 @@ namespace ZoneEngine_New.Core.GameData
             }
         }
 
-        static string? PickChild(string parent, string[] children, Func<string, string, bool>? canPick, Random random)
+        string? PickChild(string parent, string[] children, Func<string, string, bool>? canPick, Random random)
         {
+            int unavailable = _unresolvedChildren.GetValueOrDefault(parent);
             if (canPick == null)
-                return children[random.Next(children.Length)];
+            {
+                int index = random.Next(children.Length + unavailable);
+                return index < children.Length ? children[index] : null;
+            }
 
             int eligible = 0;
             for (int i = 0; i < children.Length; i++)
@@ -466,7 +490,9 @@ namespace ZoneEngine_New.Core.GameData
             if (eligible == 0)
                 return null;
 
-            int pick = random.Next(eligible);
+            int pick = random.Next(eligible + unavailable);
+            if (pick >= eligible)
+                return null;
             for (int i = 0; i < children.Length; i++)
             {
                 if (string.IsNullOrEmpty(children[i]) || !canPick(parent, children[i]))
@@ -609,6 +635,8 @@ namespace ZoneEngine_New.Core.GameData
         sealed class HashItemRow
         {
             public string[]? Children { get; set; }
+
+            public string[]? UnresolvedChildren { get; set; }
 
             public int[]? Templates { get; set; }
 

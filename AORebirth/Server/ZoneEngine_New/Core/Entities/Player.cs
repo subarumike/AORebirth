@@ -1977,6 +1977,8 @@ namespace ZoneEngine_New.Core.Entities
             _respawnPending = true;
             _respawnRemainingSeconds = RespawnGracePeriodMilliseconds / 1000.0;
             _diedAtUtc = DateTime.UtcNow;
+            if (OwnedPets.Count != 0)
+                Playfield?.GetService<Pets.PetService>()?.OnOwnerDied(this);
         }
 
         public override void Revive()
@@ -2583,7 +2585,13 @@ namespace ZoneEngine_New.Core.Entities
                 {
                     // A move already on its way (a zone crossing as the character died) carries them; the respawn stands down.
                     if (!Session.IsTransferring)
-                        Session.TransferToPlayfield(destination, landing);
+                    {
+                        if (Session is ZoneSession zone && destination.MetaData?.WorldCoordinates != null)
+                            zone.TransferToPlayfield(destination, destination.SnapFeetToFloor(landing), Rotation,
+                                null, arrival: PortalArrival.At(landing));
+                        else
+                            Session.TransferToPlayfield(destination, landing);
+                    }
                 }
 
                 return;
@@ -2593,51 +2601,69 @@ namespace ZoneEngine_New.Core.Entities
             // admission is held until the arrival has run, so it cannot retire with the character in transit.
             Vector3 origin = new Vector3(Position.x, Position.y, Position.z);
             Quaternion originHeading = new Quaternion(Rotation.x, Rotation.y, Rotation.z, Rotation.w);
-            playfield.LeaveTransferredPlayer(this);
-            bool arrivalQueued;
+            // Keep the departing private world alive through a possible rollback. Releasing the last
+            // admission after a successful arrival also retires the vacated group's ownership.
+            var sourceAdmission = playfield.UsesPrivateProxy ? playfield.TryAcquireAdmission() : null;
             try
             {
-                arrivalQueued = destination.Dispatch(() =>
+                playfield.LeaveTransferredPlayer(this);
+                if (destination.Dispatch(() =>
                 {
                     using (destinationAdmission)
-                        ArriveAfterSessionlessRespawn(playfield, destination, landing, origin, originHeading);
-                });
+                        ArriveAfterSessionlessRespawn(playfield, destination, landing, origin, originHeading, sourceAdmission);
+                }))
+                    return;
             }
             catch
             {
+                sourceAdmission?.Dispose();
                 destinationAdmission.Dispose();
                 throw;
             }
 
-            if (!arrivalQueued)
-            {
-                destinationAdmission.Dispose();
+            destinationAdmission.Dispose();
+            using (sourceAdmission)
                 ReturnAfterSessionlessRespawn(playfield, origin, originHeading);
-            }
         }
 
         /// <summary>Destination tick: the link-dead character arrives where it respawned, or goes back where it died.</summary>
-        void ArriveAfterSessionlessRespawn(Playfield source, Playfield destination, Vector3 landing, Vector3 origin, Quaternion originHeading)
+        void ArriveAfterSessionlessRespawn(Playfield source, Playfield destination, Vector3 landing, Vector3 origin,
+            Quaternion originHeading, PlayfieldAdmission? sourceAdmission)
         {
-            if (Playfield != null)
-                return;
-
-            if (!destination.IsDisposed && destination.IsAuthoritativePlayer(this))
+            bool returning = false;
+            try
             {
-                try
-                {
-                    destination.ArriveTransferredPlayer(this, landing);
+                if (Playfield != null)
                     return;
-                }
-                catch (Exception exception)
-                {
-                    destination.RemovePartialTransferArrival(this);
-                    destination.ReportTransferFailure(this, exception);
-                }
-            }
 
-            if (!source.Dispatch(() => ReturnAfterSessionlessRespawn(source, origin, originHeading)))
-                source.ReportTransferFailure(this, new InvalidOperationException("Respawn source no longer accepts the returning character."));
+                if (!destination.IsDisposed && destination.IsAuthoritativePlayer(this))
+                {
+                    try
+                    {
+                        destination.ArriveTransferredPlayer(this, destination.MetaData?.WorldCoordinates != null
+                            ? destination.SnapFeetToFloor(landing) : landing);
+                        return;
+                    }
+                    catch (Exception exception)
+                    {
+                        destination.RemovePartialTransferArrival(this);
+                        destination.ReportTransferFailure(this, exception);
+                    }
+                }
+
+                returning = source.Dispatch(() =>
+                {
+                    using (sourceAdmission)
+                        ReturnAfterSessionlessRespawn(source, origin, originHeading);
+                });
+                if (!returning)
+                    source.ReportTransferFailure(this, new InvalidOperationException("Respawn source no longer accepts the returning character."));
+            }
+            finally
+            {
+                if (!returning)
+                    sourceAdmission?.Dispose();
+            }
         }
 
         /// <summary>Source tick: puts a link-dead character whose respawn could not arrive back where it died, alive.</summary>
@@ -3719,6 +3745,7 @@ namespace ZoneEngine_New.Core.Entities
             if (organization is not null)
             {
                 info.OrganizationId = organization.Id;
+                info.CityPlayfieldId = organization.CityId;
                 info.OrganizationRank = Playfield?.GetService<IGameData>()?.GoverningForms.GetRankName(
                     organization.GovernmentForm, Stats.GetOrZero(CharacterStat.ClanLevel, StatDetail.Base)) ?? string.Empty;
             }

@@ -79,6 +79,17 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
         }
 
         [TestMethod]
+        public void IncompleteNestedRepositoryDoesNotResolveToOuterCheckout()
+        {
+            string outer = this.CreateRepository("outer", false);
+            string inner = Path.Combine(outer, "partial");
+            Directory.CreateDirectory(inner);
+            File.WriteAllText(Path.Combine(inner, ".git"), "gitdir: ../elsewhere");
+            InvalidOperationException failure = AssertInvalid(() => TestRepositoryRootResolver.Resolve(inner));
+            StringAssert.Contains(failure.Message, inner);
+        }
+
+        [TestMethod]
         public void InvalidExplicitOverrideFailsWithoutFilesystemFallback()
         {
             string repositoryRoot = this.CreateRepository("valid parent", false);

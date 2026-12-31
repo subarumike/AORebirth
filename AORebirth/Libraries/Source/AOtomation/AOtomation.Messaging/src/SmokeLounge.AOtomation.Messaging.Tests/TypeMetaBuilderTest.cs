@@ -255,7 +255,7 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
                                                    {
                                                        Value1 =
                                                            CharacterStat
-                                                           .BackMesh, 
+                                                           .CombatRange,
                                                        Value2 = 3
                                                    }, 
                                                new GameTuple<CharacterStat, uint>

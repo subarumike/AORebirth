@@ -21,7 +21,7 @@ namespace ZoneEngine_New.Core.Data
             return row == null
                 ? null
                 : new OrganizationRecord(row.Id, row.Creation, row.Name, row.LeaderId, row.LeaderName,
-                    row.GovernmentForm, row.Description, row.Objective, row.History, row.Tax, row.Bank);
+                    row.GovernmentForm, row.Description, row.Objective, row.History, row.Tax, row.Bank, row.CityId);
         }
 
         public bool IsNameTaken(string name, int exceptOrganizationId)

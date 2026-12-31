@@ -8,6 +8,7 @@ namespace ZoneEngine_New.Tests
     using System.Runtime.CompilerServices;
     using System.Text.Json;
 
+    using Microsoft.Extensions.DependencyInjection;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
@@ -18,6 +19,7 @@ namespace ZoneEngine_New.Tests
     using ZoneEngine_New.Core.Characters;
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Entities;
+    using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Playfield;
     using ZoneEngine_New.Core.Network;
 
@@ -33,13 +35,14 @@ namespace ZoneEngine_New.Tests
             Assert.IsFalse(validation.IsValid);
             Assert.IsTrue(validation.Errors.Contains("missing-stat:0:Flags"));
             Assert.IsTrue(((CharacterFlags)(int)CharacterStat.Unset).HasFlag(CharacterFlags.Tower));
-            Assert.AreEqual(-981, 19 - 1000);
-            // Exact saved staging rows: pre-hydration-553981c8-stats.sql (23 rows).
-            // Raw historical builder output is evidence; it must never cross publication.
+            // The incomplete 23-row snapshot retains the negative delta before the wire clamp.
             var malformed = PlayerFrom(IncompleteReportedHydration());
             var scfu = malformed.BuildSpawnMessage();
             Assert.AreEqual((CharacterFlags)(int)CharacterStat.Unset, scfu.CharacterFlags);
-            Assert.AreEqual(-981, scfu.HealthDamage);
+            Assert.AreEqual(1000, malformed.Stats.GetOrZero(CharacterStat.Health));
+            Assert.AreEqual(-981, malformed.Stats.GetOrZero(CharacterStat.MaxHealth) - malformed.Stats.GetOrZero(CharacterStat.Health));
+            Assert.AreEqual(19, scfu.Health);
+            Assert.AreEqual(0, scfu.HealthDamage);
             Assert.ThrowsException<InvalidOperationException>(() =>
                 PlayerSpawnPayloadValidator.RequireValidMessages(scfu, malformed.BuildFullCharacterMessage(), isGm: false));
         }
@@ -137,7 +140,11 @@ namespace ZoneEngine_New.Tests
                 row => (CharacterStat)row.StatId, row => row.StatValue);
             values[CharacterStat.GmLevel] = 1;
             values[CharacterStat.Level] = 300;
-            Assert.IsTrue(CharacterHydrationValidator.Validate(Result(values)).IsValid);
+            var ordinary = CharacterHydrationValidator.Validate(Result(values));
+            Assert.IsFalse(ordinary.IsValid);
+            Assert.IsTrue(ordinary.Errors.Contains("stat-out-of-range:54:Level"));
+            values[CharacterStat.GmLevel] = 0;
+            Assert.IsTrue(CharacterHydrationValidator.Validate(Result(values, accountGmLevel: 1)).IsValid);
             Assert.IsFalse(CharacterHydrationValidator.Validate(With(ValidHydration(), CharacterStat.Level, 300)).IsValid);
         }
 
@@ -215,9 +222,12 @@ namespace ZoneEngine_New.Tests
         {
             Player player = PlayerFrom(With(With(ValidHydration(), CharacterStat.MaxHealth, 100000), CharacterStat.Health, 50000));
             var spawn = player.BuildSpawnMessage();
-            Assert.AreEqual(65535, spawn.Health);
-            Assert.AreEqual(32768, spawn.HealthDamage);
-            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, player.BuildFullCharacterMessage(), isGm: false);
+            var full = player.BuildFullCharacterMessage();
+            Assert.AreEqual(100000, spawn.Health);
+            Assert.AreEqual(50000, spawn.HealthDamage);
+            Assert.AreEqual(100000u, RequiredFullStat(full, CharacterStat.MaxHealth));
+            Assert.AreEqual(50000u, RequiredFullStat(full, CharacterStat.Health));
+            PlayerSpawnPayloadValidator.RequireValidMessages(spawn, full, isGm: false);
         }
 
         [TestMethod]
@@ -302,6 +312,13 @@ namespace ZoneEngine_New.Tests
                 ? 100
                 : (int)Math.Clamp((long)rawNano * 100 / rawMaxNano, 0, 100);
             Player player = PlayerFrom(hydration);
+            // A zero-health rebase interrupts timed actions, including pending inventory moves.
+            using var inventory = new InventoryActionTests.World();
+            using var services = new ServiceCollection()
+                .AddSingleton(new InventoryMoveService(new StubLogger(), inventory.Flush, inventory.Actions))
+                .BuildServiceProvider();
+            typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(player.Playfield, services);
             player.Rebase();
             int maxHealth = player.Stats.GetOrZero(CharacterStat.MaxHealth);
             int maxNano = player.Stats.GetOrZero(CharacterStat.MaxNanoEnergy);
@@ -390,12 +407,12 @@ namespace ZoneEngine_New.Tests
             return Result(values);
         }
 
-        private static CharacterHydrationResult Result(Dictionary<CharacterStat, int> values)
+        private static CharacterHydrationResult Result(Dictionary<CharacterStat, int> values, int accountGmLevel = 0)
             => new()
             {
                 Character = new CharacterRecord
                 {
-                    Id = 9950, Name = "StagingFixture", Playfield = 4582,
+                    Id = 9950, Name = "StagingFixture", Playfield = 4582, GmLevel = accountGmLevel,
                     X = 100, Y = 0, Z = 100, HeadingW = 1,
                 },
                 Stats = values.Select(pair => new StatRecord { StatId = (int)pair.Key, StatValue = pair.Value }).ToArray(),

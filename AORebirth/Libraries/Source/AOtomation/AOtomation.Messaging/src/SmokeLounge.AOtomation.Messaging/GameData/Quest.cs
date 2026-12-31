@@ -140,11 +140,9 @@ namespace SmokeLounge.AOtomation.Messaging.GameData
         public Identity[] FactionInfos { get; set; }
 
         /// <summary>
-        /// Not part of Quest_t: the byte after the quest list (QuestFullUpdateIIR_t +0x28, Gamecode.dll FUN_100acd41),
-        /// so it only lines up for a one-quest update. Non-zero makes the client print Feedback_YouGotANewMission and
-        /// refresh the journal (FUN_10056abb); retail sends 1 on assignment and 0 when re-sending on zone entry.
+        /// Existing single-entry journal definitions carry their announcement here.
+        /// The wire field belongs to the enclosing QuestFullUpdateMessage.
         /// </summary>
-        [AoMember(43)]
         public byte Unknown28 { get; set; }
     }
 }

@@ -34,10 +34,17 @@ namespace ZoneEngine_New.Core.Entities
         internal string? UseQuestHash { get; set; }
         internal Func<WorldItem, Player, bool>? EncounterUse { get; set; }
 
+        internal TimeSpan? ExitLifetime { get; init; }
+
         protected override bool OnUse(Player player)
-            => EncounterUse != null ? EncounterUse(this, player)
+        {
+            if (ExitLifetime.HasValue && Playfield?.GetRequiredService<Playfield.SpawnService>()
+                    .CanUseInstanceExit(this, player) != true)
+                return false;
+            return EncounterUse != null ? EncounterUse(this, player)
                 : UseQuestHash is not { } quest ? base.OnUse(player)
                 : Playfield?.GetService<Quests.QuestService>()?.TryCollectInspectionItem(player, this, quest) == true;
+        }
 
         public override Func<ItemRequirement, bool?> UseResolver(Player player)
         {
@@ -85,7 +92,7 @@ namespace ZoneEngine_New.Core.Entities
         {
             ArgumentNullException.ThrowIfNull(player);
             CanFlags can = Template.Stats.TryGetValue(CharacterStat.Can, out int value) ? (CanFlags)(uint)value : 0;
-            return EncounterUse == null && (can & CanFlags.Carry) != 0 && (Owner.Instance == 0 || Owner == player.Identity);
+            return !ExitLifetime.HasValue && EncounterUse == null && (can & CanFlags.Carry) != 0 && (Owner.Instance == 0 || Owner == player.Identity);
         }
 
         /// <summary>
@@ -102,6 +109,19 @@ namespace ZoneEngine_New.Core.Entities
 
         protected override GameTuple<CharacterStat, uint>[] BuildStats()
         {
+            if (ExitLifetime is { } lifetime)
+                return
+                [
+                    Stat(CharacterStat.StaticInstance, LowId),
+                    Stat(CharacterStat.ACGItemLevel, Quality),
+                    Stat(CharacterStat.ACGItemTemplateID, LowId),
+                    Stat(CharacterStat.ACGItemTemplateID2, HighId),
+                    Stat(CharacterStat.MultipleCount, StackCount),
+                    Stat(CharacterStat.TimeExist, checked((int)(lifetime.Ticks / TimeSpan.TicksPerMillisecond / 10))),
+                    Stat(CharacterStat.AnimPlay, 2),
+                    Stat(CharacterStat.AnimPos, 0)
+                ];
+
             int flags = Template.Stats.TryGetValue(CharacterStat.Flags, out int templateFlags) ? templateFlags : 0;
             return
             [

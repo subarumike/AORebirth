@@ -6,6 +6,9 @@ namespace ZoneEngine_New.Core.Quests
     using System.Text.Json.Serialization;
     using ZoneEngine_New.Core.GameData;
 
+    /// <summary>LinkHash is the quest chain identifier, distinct from both quest and reward hashes.</summary>
+    public sealed record UntimedQuestJournal(string LinkHash, bool UsesRecipient = false, bool MarkerInField17 = false);
+
     /// <summary>
     /// One quest in GameData/Quests.json format. Template quests come from that file; generated quests
     /// use the same shape and are stored with the player.
@@ -61,6 +64,10 @@ namespace ZoneEngine_New.Core.Quests
         public int? IconId { get; set; }
 
         public int QasInstance { get; set; }
+
+        /// <summary>Opt into the untimed QAS journal layout independently from assignment and rewards.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public UntimedQuestJournal? UntimedJournal { get; set; }
 
         /// <summary>"Solo" or "Team".</summary>
         public string Scope { get; set; } = "Solo";

@@ -385,6 +385,8 @@ namespace AORebirth.Database.Domain.Missions
         {
             if (characterId <= 0) throw new ArgumentOutOfRangeException(nameof(characterId));
             if (connection == null) throw new ArgumentNullException(nameof(connection));
+            if (transaction != null && !ReferenceEquals(transaction.Connection, connection))
+                throw new ArgumentException("The transaction must belong to the supplied connection.", nameof(transaction));
             const string Sql =
                 "INSERT INTO missionflags "
                 + "(CharacterId, QuestId, FlagKey, `Value`, CreatedAtUtcTicks, UpdatedAtUtcTicks, Version) "

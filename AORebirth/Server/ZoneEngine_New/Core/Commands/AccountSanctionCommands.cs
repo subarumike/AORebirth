@@ -6,6 +6,9 @@ namespace ZoneEngine_New.Core.Commands
     using System.Linq;
     using System.Threading.Tasks;
 
+    using AORebirth.Interfaces.Persistence.Accounts;
+    using AORebirth.Interfaces.Persistence.Characters;
+
     using SmokeLounge.AOtomation.Messaging.GameData;
 
     using ZoneEngine_New.Core.Accounts;

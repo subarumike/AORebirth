@@ -25,6 +25,7 @@ public sealed class PlayfieldNpcContentCatalog
     /// <summary>Authored quest prop instance to exact native terminal instance in this playfield.</summary>
     public Dictionary<int, int> NativeQuestProps { get; set; } = new();
     public HashSpawnDeathSpawnDefinition[] DeathSpawns { get; set; } = [];
+    public SpawnNanoBinding[] SpawnNanos { get; set; } = [];
     public EquipmentDeathActionDefinition[] EquipmentDeathActions { get; set; } = [];
     public QuestEncounterDefinition[] QuestEncounters { get; set; } = [];
     public SelectedSummonSite[] SelectedSummons { get; set; } = [];
@@ -134,12 +135,23 @@ public sealed class PlayfieldNpcContentCatalog
                 || string.IsNullOrWhiteSpace(deathSpawn.Provenance))
                 throw new InvalidDataException($"Invalid or duplicate death spawn binding in playfield {PlayfieldId}.");
         }
+        var holders = new HashSet<string>(StringComparer.Ordinal);
+        if (SpawnNanos == null || SpawnNanos.Any(row => row == null || row.Level <= 0
+            || row.HolderId < 0 || row.RefreshId < 0 || (row.HolderId == 0 && row.RefreshId == 0)
+            || string.IsNullOrWhiteSpace(row.SourceHash) || row.SourceHash.Length > 8
+            || !row.SourceHash.All(char.IsAsciiLetterOrDigit) || !holders.Add(row.SourceHash)
+            || string.IsNullOrWhiteSpace(row.Provenance)))
+            throw new InvalidDataException($"Invalid or duplicate spawn nano in playfield {PlayfieldId}.");
+
         var deathActionSources = new HashSet<string>(StringComparer.Ordinal);
         foreach (EquipmentDeathActionDefinition action in EquipmentDeathActions)
         {
             if (action == null || string.IsNullOrWhiteSpace(action.SourceHash)
                 || action.SourceHash.Length > 8 || !action.SourceHash.All(char.IsAsciiLetterOrDigit)
+                || SpawnNanos.Any(row => row.SourceHash == action.SourceHash && row.HolderId != 0)
                 || !deathActionSources.Add(action.SourceHash)
+                || (action.PrivateSequence != null && (action.PrivateInstanceExit || action.ChancePercent != 100
+                    || !action.PrivateSequence.IsValid(action.SourceHash)))
                 || action.TerminationItemIds is not { Length: 2 }
                 || action.TerminationItemIds[0] <= 0 || action.TerminationItemIds[1] <= 0
                 || action.ChancePercent is < 1 or > 100 || string.IsNullOrWhiteSpace(action.Provenance))
@@ -169,6 +181,9 @@ public sealed class PlayfieldNpcContentCatalog
             || (row.ServiceNanoId == 0 && (row.CrystalNanoId.HasValue || row.MinimumRecipientLevel.HasValue))).Any();
 }
 
+public sealed record SpawnNanoBinding(string SourceHash, int Level, string Provenance,
+    int HolderId = 0, int RefreshId = 0);
+
 /// <summary>One placed target and its combat landing for native selected-object summon programs.</summary>
 public sealed record SelectedSummonSite
 {
@@ -186,8 +201,43 @@ public sealed record EquipmentDeathActionDefinition
     public required string SourceHash { get; init; }
     public required int[] TerminationItemIds { get; init; }
     public required int ChancePercent { get; init; }
+    public bool PrivateInstanceExit { get; init; }
+    public PrivateDeathSequence? PrivateSequence { get; init; }
     public required string Provenance { get; init; }
 }
+
+/// <summary>One-shot instance program. Timing, levels and absolute placements come from the original wearable.</summary>
+public sealed record PrivateDeathSequence
+{
+    public string? SuccessorHash { get; init; }
+    public required int[] PlayerNanoIds { get; init; }
+    public int? HeldRewardNanoId { get; init; }
+    public int? AdditionalFieldProgramId { get; init; }
+    public string? NativeDeviceHash { get; init; }
+    public string? ExitDeviceHash { get; init; }
+    public CompanionSpawn[] Companions { get; init; } = [];
+
+    internal bool IsValid(string source)
+    {
+        static bool Hash(string? value) => value is { Length: > 0 and <= 8 } && value.All(char.IsAsciiLetterOrDigit);
+        if (PlayerNanoIds is not { Length: > 0 } || PlayerNanoIds.Any(id => id <= 0)
+            || PlayerNanoIds.Distinct().Count() != PlayerNanoIds.Length
+            || HeldRewardNanoId is <= 0 || (HeldRewardNanoId is int held && PlayerNanoIds.Contains(held))
+            || AdditionalFieldProgramId is <= 0 || Companions == null
+            || (NativeDeviceHash != null || ExitDeviceHash != null)
+                && (!Hash(NativeDeviceHash) || !Hash(ExitDeviceHash) || SuccessorHash == null))
+            return false;
+        if (SuccessorHash == null)
+            return Companions.Length == 0;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal) { source };
+        return Hash(SuccessorHash) && seen.Add(SuccessorHash)
+            && Companions.All(row => row != null && Hash(row.Hash) && seen.Add(row.Hash) && row.Level > 0
+                && row.Position is { Length: 3 } && row.Position.All(float.IsFinite));
+    }
+}
+
+public sealed record CompanionSpawn(string Hash, int Level, float[] Position);
 
 /// <summary>One authored successor for a specific world spawn point and its equipped termination effect.</summary>
 public sealed record HashSpawnDeathSpawnDefinition

@@ -47,9 +47,12 @@ public sealed class QuestDungeonDestinationTests
     static readonly Lazy<GameDataStore> RuntimeData = new(() =>
     {
         string? root = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
-        Assert.IsFalse(string.IsNullOrWhiteSpace(root), "Set AO_REBIRTH_GAMEDATA_PATH to existing runtime GameData for the real procedural dungeon tests.");
+        // The isolated successor gate removes inherited AO settings. Use this
+        // build's canonical content just as the destination catalog above does.
+        root ??= Path.Combine(RepositoryRoot(), GameDataPaths.RootFolderName);
+        Assert.IsTrue(Directory.Exists(root), $"Real procedural dungeon tests require runtime GameData at {root}.");
         var logger = new StubLogger();
-        try { return new GameDataStore(logger, null, root!); }
+        try { return new GameDataStore(logger, null, root); }
         catch (Exception) when (logger.LastError != null)
         {
             throw new InvalidOperationException("Runtime catalog failed to load. " + logger.LastError.GetBaseException().Message, logger.LastError);
@@ -1106,7 +1109,8 @@ public sealed class QuestDungeonDestinationTests
             IInventoryRepository? inventory = null, IItemInstanceIdAllocator? ids = null, int playerId = 77,
             bool enableMissionPopulationPersistence = false, GeneratedMissionOffer? rolledOffer = null,
             DungeonLayoutGenerator? layouts = null, DungeonColdPathPerformanceTests.Measurement? performance = null,
-            IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false, ICharacterQuestStore? questStore = null)
+            IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false,
+            ICharacterQuestStore? questStore = null, QuestCatalog? questCatalog = null)
         {
             if (teamTest)
             {
@@ -1153,7 +1157,7 @@ public sealed class QuestDungeonDestinationTests
             _flush = new InventoryFlushService(lazyManager, Persistence, _logger);
             _actions = new InventoryActionService(Persistence, _flush, _ids, _logger);
             _questStore = questStore ?? Store;
-            _quests = new QuestService(new QuestCatalog(RuntimeData.Value, _logger), questStore ?? Store, _items, _flush, _logger,
+            _quests = new QuestService(questCatalog ?? new QuestCatalog(RuntimeData.Value, _logger), _questStore, _items, _flush, _logger,
                 now ?? (() => DateTime.UtcNow), completionDao, snapshots);
             Layouts = layouts ?? new DungeonLayoutGenerator(RuntimeData.Value, _logger, requireRetainedContent: false);
             Assert.IsTrue(Layouts.IsAvailable, "Existing runtime GameData must contain the configured procedural styles. Root=" + RuntimeData.Value.RootPath + "; " + _logger.Errors);

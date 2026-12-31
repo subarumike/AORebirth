@@ -1,8 +1,10 @@
 namespace ZoneEngine_New.Core.Inventory;
 
+using System;
 using AORebirth.Enums;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Playfield;
 
 // Gamecode +65d8. Keep recovered numeric slots typed without changing the
@@ -40,6 +42,21 @@ internal static class RequirementPredicates
     internal static bool CanTeleport(Player actor)
         => !actor.IsDead && actor.Playfield != null && !actor.ZoneReconnectPending
             && actor.ClientInPlay;
+
+    internal static bool? ResolveActiveQuest(Character actor, ItemRequirement requirement)
+    {
+        if ((Operator)requirement.Operator != Operator.HasActiveQuest)
+            return actor.ResolveRequirement(requirement);
+        if (actor is not Player player || player.QuestLog is not { } journal)
+            return null;
+        int hash = requirement.Value;
+        foreach (var quest in journal.Quests.Values)
+            if (quest.IsActive && quest.QuestId.Length == 4
+                && PerkActionCatalog.PackHash(quest.QuestId) == hash
+                && (quest.ExpiresAtUtc is not DateTime expires || expires > DateTime.UtcNow))
+                return true;
+        return false;
+    }
 
     internal static bool? EvaluateFormula(Operator op, int id, bool learned, IItemTemplateCatalog? templates)
     {

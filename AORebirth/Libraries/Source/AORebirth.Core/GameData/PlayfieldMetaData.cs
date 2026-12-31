@@ -4,7 +4,9 @@ namespace AORebirth.Core.GameData
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+#if NETCOREAPP3_0_OR_GREATER
     using System.Text.Json.Serialization;
+#endif
 
     /// <summary>
     /// Contract for GameData\Playfields\{id}\metadata.json, written by the RDB tilemap
@@ -93,12 +95,26 @@ namespace AORebirth.Core.GameData
 
         public int Unknown4 { get; set; }
 
+#if NETCOREAPP3_0_OR_GREATER
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+#endif
         public RaidInstancePolicy RaidInstance { get; set; }
 
         /// <summary>Disallow active player casts without interrupting running buffs or NPC programs.</summary>
+#if NETCOREAPP3_0_OR_GREATER
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+#endif
         public bool BlockPlayerNanoCasts { get; set; }
+
+#if NETCOREAPP3_0_OR_GREATER
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+#endif
+        public Dictionary<int, float> DestinationLineClearances { get; set; }
+
+#if NETCOREAPP3_0_OR_GREATER
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+#endif
+        public int[] WorldCoordinates { get; set; }
 
         /// <summary>
         /// Checks the invariants the zone runtime depends on. Does not require chunk grid
@@ -156,7 +172,19 @@ namespace AORebirth.Core.GameData
                 return false;
             }
 
-            if (RaidInstance != null && !RaidInstance.IsValid(PlayfieldId))
+            if (WorldCoordinates != null && (WorldCoordinates.Length != 2
+                    || WorldCoordinates.Any(coordinate => coordinate < -1))
+                || DestinationLineClearances != null && DestinationLineClearances.Any(entry =>
+                    entry.Key < 1 || entry.Key > byte.MaxValue || entry.Value < 0
+                    || float.IsNaN(entry.Value) || float.IsInfinity(entry.Value)))
+            {
+                error = "Invalid playfield world coordinates or destination line clearance.";
+                return false;
+            }
+
+            if (RaidInstance != null && (!RaidInstance.IsValid(PlayfieldId)
+                || RaidInstance.EntryLine > 0 && (DestinationLineClearances == null
+                    || !DestinationLineClearances.ContainsKey(RaidInstance.EntryLine))))
             {
                 error = "Raid instance entry, return or progression policy is invalid.";
                 return false;
@@ -214,6 +242,9 @@ namespace AORebirth.Core.GameData
     {
         /// <summary>Use a single ordinary team as the owner, with no personal raid locks.</summary>
         public bool TeamOnly { get; set; }
+        // Line-addressed private instances use the gateway conditions and the current roster.
+        public int EntryLine { get; set; }
+        public int GeneratorInstance { get; set; }
         /// <summary>Use the character as owner. The linked mission controls every admission.</summary>
         public bool SoloOnly { get; set; }
         /// <summary>A team member must hold one of these assignments to open a fresh instance.</summary>
@@ -234,6 +265,11 @@ namespace AORebirth.Core.GameData
                 || ReturnPosition == null || ReturnPosition.Length != 3 || ReturnPosition.Any(value => float.IsNaN(value) || float.IsInfinity(value))
                 || Progression == null || EntryQuests == null)
                 return false;
+
+            if (EntryLine != 0 || GeneratorInstance != 0)
+                return EntryLine > 0 && EntryLine <= byte.MaxValue && GeneratorInstance > 0
+                    && !SoloOnly && !ParentPlayfield.HasValue && EntryQuests.Length == 0 && Progression.Count == 0
+                    && EntryPlayfields.Contains(ReturnPlayfield);
 
             if (SoloOnly)
                 return !TeamOnly && !ParentPlayfield.HasValue && Progression.Count == 0 && EntryQuests.Length == 0;

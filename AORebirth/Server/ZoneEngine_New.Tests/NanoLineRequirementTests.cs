@@ -50,7 +50,8 @@ public sealed class NanoLineRequirementTests
                 }
         }
 
-        Assert.AreEqual(131807, Catalog.Templates.Count);
+        // Include the build and restriction nanos bound by PetShellProgram.
+        Assert.AreEqual(131809, Catalog.Templates.Count);
         CollectionAssert.AreEqual(new[] { 175, 257 }, actions);
         CollectionAssert.AreEqual(new[] { 398, 31 }, effects);
         Assert.AreEqual(560, rows.Select(r => r.Owner).Distinct().Count());
@@ -97,7 +98,7 @@ public sealed class NanoLineRequirementTests
             Assert.AreEqual(1, player.DrainExpiredBuffs(Deadline).Count);
         }
 
-        Assert.AreEqual((10965, 8211, 30446), (templates, restored, primary));
+        Assert.AreEqual((10967, 8213, 30446), (templates, restored, primary));
         Assert.AreEqual((42, 344, 288, 1494), (sources.Count, exposed.Count, owners.Count, extra));
         Assert.AreEqual((0, 0), (wrongLive, wrongFrozen),
             $"Live and projected disagreements across {restored} running templates x {rows.Count} leaves, {primary} primary matches");

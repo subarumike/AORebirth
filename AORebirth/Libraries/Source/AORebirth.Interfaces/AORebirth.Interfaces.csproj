@@ -62,11 +62,13 @@
     <Compile Include="IUploadedNanos.cs" />
     <Compile Include="IVector3.cs" />
     <Compile Include="Persistence\Accounts\IAccountDao.cs" />
+    <Compile Include="Persistence\Accounts\AccountSanction.cs" />
     <Compile Include="Persistence\Characters\ICharacterDao.cs" />
     <Compile Include="Persistence\Characters\ICharacterPersistenceDao.cs" />
     <Compile Include="Persistence\Characters\CharacterPersistenceData.cs" />
     <Compile Include="Persistence\Characters\DailyLoginPersistenceData.cs" />
     <Compile Include="Persistence\Characters\CharacterDirectoryData.cs" />
+    <Compile Include="Persistence\Characters\AccountCharacter.cs" />
     <Compile Include="Persistence\Characters\PersistedOrgVoteData.cs" />
     <Compile Include="Persistence\Characters\StaleOnlineCharacterData.cs" />
     <Compile Include="Persistence\Characters\StaleOnlineRecoveryData.cs" />

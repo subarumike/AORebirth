@@ -48,10 +48,19 @@ namespace ZoneEngine_New.Core.Inventory
             ShopInventory = other.ShopInventory;
             CanCancel = other.CanCancel;
             ExcludedNanoStackingLine = other.ExcludedNanoStackingLine;
+            ReplacesNanoOnEntry = other.ReplacesNanoOnEntry;
+            SpawnAura = other.SpawnAura;
+            CheckAreaRecipient = other.CheckAreaRecipient;
             IsNcuExemptServiceNano = other.IsNcuExemptServiceNano;
         }
 
         public int Id { get; init; }
+
+
+        internal bool ReplacesNanoOnEntry { get; set; }
+        internal NpcSpawnAura? SpawnAura { get; set; }
+        internal bool CheckAreaRecipient { get; set; }
+
 
         internal ItemUsePolicy UsePolicy { get; set; }
 
@@ -643,11 +652,14 @@ namespace ZoneEngine_New.Core.Inventory
         internal static RequirementContext EffectContext(Character initial, Character? source, Character target,
             SpellCriteria? criteria, IReadOnlyList<ItemRequirement> rows)
         {
-            static RequirementSubject Actor(Character actor) => new(stat => actor.Stats.Get(stat), actor.ResolveRequirement,
+            Func<ItemRequirement, bool?> Resolver(Character actor) => criteria?.CheckActiveQuest == true
+                ? requirement => RequirementPredicates.ResolveActiveQuest(actor, requirement)
+                : actor.ResolveRequirement;
+            RequirementSubject Actor(Character actor) => new(stat => actor.Stats.Get(stat), Resolver(actor),
                 stat => actor.Stats.Get(stat, StatDetail.Base));
             RequirementSubject? origin = source == null ? null : Actor(source);
             var self = criteria == null ? Actor(initial) : new RequirementSubject(
-                stat => criteria.Resolve(stat, id => initial.Stats.Get(id)), initial.ResolveRequirement,
+                stat => criteria.Resolve(stat, id => initial.Stats.Get(id)), Resolver(initial),
                 stat => initial.Stats.Get(stat, StatDetail.Base));
             return new(self, origin, Actor(target), origin, SecondarySubject(initial, rows),
                 ActiveSlot: criteria?.Subject == null ? null : criteria.SubjectSlot, LiteralVisualProfession: true);

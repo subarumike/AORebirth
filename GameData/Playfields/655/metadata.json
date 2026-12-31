@@ -328,5 +328,14 @@
   "unknownV9D": 0,
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
-  "unknown4": 0
+  "unknown4": 0,
+  "destinationLineClearances": {
+    "15": 1.5,
+    "16": 1.5,
+    "17": 1.5
+  },
+  "worldCoordinates": [
+    37182,
+    31311
+  ]
 }

@@ -1,7 +1,6 @@
 namespace ZoneEngine_New.Tests
 {
     using System;
-    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
@@ -262,8 +261,7 @@ namespace ZoneEngine_New.Tests
                     .BuildServiceProvider();
                 typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .SetValue(Playfield, _services);
-                typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(Playfield, new ConcurrentDictionary<Character, byte>());
+                TestWorld.InitializePlayfieldState(Playfield);
                 Caster = new Player(new Identity { Type = IdentityType.CanbeAffected, Instance = 1 }, new StubLogger(), items)
                 {
                     Playfield = Playfield,

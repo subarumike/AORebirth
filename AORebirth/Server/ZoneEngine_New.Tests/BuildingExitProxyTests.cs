@@ -13,7 +13,6 @@ namespace ZoneEngine_New.Tests
     public sealed class BuildingExitProxyTests
     {
         [TestMethod]
-        [DataRow(954)]
         [DataRow(1186)]
         [DataRow(2064)]
         public void Pf800_building_destinations_bake_a_return_exit(int buildingPlayfieldId)
@@ -63,7 +62,46 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void Pf2064_return_exit_matches_the_legacy_statel_collision_envelope()
+        public void Pf954_training_exit_returns_through_the_recorded_neutral_backyard_door()
+        {
+            var data = new GameDataStore(new StubLogger());
+            DestinationsCatalog.Instance.ConfigureRoot(data.RootPath);
+            Assert.IsTrue(PlayfieldManager.RequiresWorldSimulation(data, 954));
+
+            var sourceDoor = data.GetPlayfieldGeometry(955).Dynels!.Dynels.Single(d =>
+                PortalDoorLandingResolver.TryReadPortal(d, out PortalDestination destination)
+                && destination.PlayfieldId == 954
+                && destination.RecordsReturn);
+            Assert.AreEqual(unchecked((int)0xE71003BB), sourceDoor.IdentityInstance);
+            Assert.IsTrue(PortalDoorLandingResolver.TryReadPortal(sourceDoor, out PortalDestination portal));
+            var interiorDoor = data.GetPlayfieldGeometry(954).Dynels!.Dynels.Single(d =>
+                d.IdentityType == (int)SmokeLounge.AOtomation.Messaging.GameData.IdentityType.Door
+                && PortalDoorLandingResolver.ReadExitSlot(d) == 1);
+            Assert.AreEqual(portal.DoorInstance, interiorDoor.IdentityInstance);
+            Assert.AreEqual(unchecked((int)0xC00003BA), interiorDoor.IdentityInstance);
+
+            using PlayfieldWorldSimulation world = PlayfieldWorldSimulation.Create(
+                954,
+                data.GetPlayfieldGeometry(954),
+                data.GetPlayfieldMetaData(954),
+                DestinationsCatalog.Instance,
+                data,
+                new StubLogger());
+
+            var p = interiorDoor.Position;
+            Assert.IsTrue(world.TryResolveZoneCrossing(
+                p.X, p.Z + 3f,
+                new AORebirth.Core.Vector.Vector3(p.X, p.Y, p.Z),
+                new HashSet<int>(),
+                new ProxyReturn { PlayfieldId = 955, DoorInstance = sourceDoor.IdentityInstance },
+                out ZoneCrossing crossing));
+            Assert.AreEqual(ZoneTriggerKind.ExitDoor, crossing.Trigger.Kind);
+            Assert.AreEqual(interiorDoor.IdentityInstance, crossing.Trigger.DynelInstance);
+            Assert.AreEqual(955, crossing.DestPlayfieldId);
+        }
+
+        [TestMethod]
+        public void Pf2064_return_exit_requires_door_contact_and_rejects_a_pass_above_it()
         {
             var data = new GameDataStore(new StubLogger());
             DestinationsCatalog.Instance.ConfigureRoot(data.RootPath);
@@ -72,8 +110,13 @@ namespace ZoneEngine_New.Tests
                 && destination.PlayfieldId == 2064
                 && destination.RecordsReturn);
             PortalDoorLandingResolver.TryReadPortal(sourceDoor, out PortalDestination portal);
-            var interiorDoor = data.GetPlayfieldGeometry(2064).Dynels!.Dynels.First(d =>
-                d.IdentityInstance == portal.DoorInstance
+            Assert.AreEqual(unchecked((int)0xC0000810), portal.DoorInstance);
+            // The proxy names the door between rooms. The entrance is the door opening onto no room.
+            int entrance = DungeonExitDoors.LandingDoor(portal.DoorInstance, data.GetDungeonExitDoors(2064));
+            Assert.AreNotEqual(portal.DoorInstance, entrance);
+            Assert.AreEqual(unchecked((int)0xC0010810), entrance);
+            var interiorDoor = data.GetPlayfieldGeometry(2064).Dynels!.Dynels.Single(d =>
+                d.IdentityInstance == entrance
                 && d.IdentityType == (int)SmokeLounge.AOtomation.Messaging.GameData.IdentityType.Door);
 
             using PlayfieldWorldSimulation world = PlayfieldWorldSimulation.Create(
@@ -84,7 +127,7 @@ namespace ZoneEngine_New.Tests
                 data,
                 new StubLogger());
 
-            Assert.IsTrue(world.TryResolveZoneCrossing(
+            Assert.IsFalse(world.TryResolveZoneCrossing(
                 interiorDoor.Position.X + 1.5f,
                 interiorDoor.Position.Z + 3f,
                 new AORebirth.Core.Vector.Vector3(
@@ -93,7 +136,17 @@ namespace ZoneEngine_New.Tests
                     interiorDoor.Position.Z),
                 new HashSet<int>(),
                 new ProxyReturn { PlayfieldId = 800, DoorInstance = sourceDoor.IdentityInstance },
+                out _), "A pass above the door must not cause a floor change.");
+
+            var p = interiorDoor.Position;
+            Assert.IsTrue(world.TryResolveZoneCrossing(
+                p.X, p.Z + 3f,
+                new AORebirth.Core.Vector.Vector3(p.X, p.Y, p.Z),
+                new HashSet<int>(),
+                new ProxyReturn { PlayfieldId = 800, DoorInstance = sourceDoor.IdentityInstance },
                 out ZoneCrossing crossing));
+            Assert.AreEqual(ZoneTriggerKind.ExitProxy, crossing.Trigger.Kind);
+            Assert.AreEqual(interiorDoor.IdentityInstance, crossing.Trigger.DynelInstance);
             Assert.AreEqual(800, crossing.DestPlayfieldId);
         }
     }

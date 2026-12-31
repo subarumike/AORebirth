@@ -638,6 +638,7 @@ namespace ZoneEngine_New.Core.Pets
                 Vector3 at = _playfield.SnapNpcSpawn(PetFormation.PointFor(owner, owner.OwnedPets.FormationIndex(pet)));
                 spawn.ArriveFromTransfer(pet, at, owner.Rotation);
                 MatchOwnerRunSpeed(pet, owner);
+                Answer(owner, pet, PetReplyCatalog.Summoned, specificOnly: true);
                 _logger.Info(string.Format(CultureInfo.InvariantCulture,
                     "Pet id={0} hash={1} arrives with owner={2} mode={3}",
                     pet.Identity.Instance, controller.Hash, owner.Identity.Instance, controller.Mode));
@@ -683,6 +684,13 @@ namespace ZoneEngine_New.Core.Pets
 
                 new PetRejoinOwnerNode(brain).Evaluate(0);
             }
+        }
+
+        public void OnOwnerDied(Player owner)
+        {
+            foreach (NpcCharacter pet in owner.OwnedPets.All)
+                if (!pet.IsDead && pet.Pet?.Owner == owner && ReferenceEquals(pet.Playfield, _playfield))
+                    Answer(owner, pet, PetReplyCatalog.OwnerDied);
         }
 
         /// <summary>
@@ -885,8 +893,28 @@ namespace ZoneEngine_New.Core.Pets
         /// &lt;line&gt;" to the owner from the chat server, as live sends it. Nothing when the command has no lines or the
         /// chat server cannot be reached.
         /// </summary>
-        void Answer(Player owner, NpcCharacter pet, string key)
+        void Answer(Player owner, NpcCharacter pet, string key, bool specificOnly = false)
         {
+            try
+            {
+                PublishAnswer(owner, pet, key, specificOnly);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException
+                or System.IO.InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException)
+            {
+                // A failed chat publication must not interrupt a death or a pet transfer.
+                _logger.Warn($"Pet reply failed pet={pet.Identity.Instance} key={key}: {ex.Message}");
+            }
+        }
+
+        void PublishAnswer(Player owner, NpcCharacter pet, string key, bool specificOnly)
+        {
+            var catalog = PetReplyCatalog.For(_playfield.GetRequiredService<IGameData>().RootPath);
+            string hash = pet.Pet?.Hash ?? string.Empty;
+            string? line = specificOnly ? catalog.Pick(hash + "." + key) : catalog.Pick(hash, key);
+            if (line == null)
+                return;
+
             // The same answer again within a second (the follow button clicked repeatedly) is not repeated.
             long now = Environment.TickCount64;
             if (pet.Pet is PetController controller)
@@ -897,9 +925,6 @@ namespace ZoneEngine_New.Core.Pets
                 controller.LastAnswer = (key, now);
             }
 
-            string? line = PetReplyCatalog.For(_playfield.GetRequiredService<IGameData>().RootPath).Pick(key);
-            if (line == null)
-                return;
             string text = string.Format(CultureInfo.InvariantCulture, "{0}'s pet, {1}: {2}", owner.Name, pet.Name, line);
             _playfield.GetService<Chat.VicinityChatRelay>()?.Announce(text, [owner.Identity.Instance],
                 Chat.VicinityChatRelay.PetAnswerBlob);

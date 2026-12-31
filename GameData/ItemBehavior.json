@@ -59,6 +59,21 @@
       "Text": "You have {minutes} minutes (or until you leave the playfield) to swap implants."
     }
   ],
+  "ContactReplacements": [
+    { "SourceId": 281112, "RunningId": 281109, "ResultId": 281111 },
+    { "SourceId": 281113, "RunningId": 281108, "ResultId": 281110 }
+  ],
+  "TargetSummonNanos": [281073, 281090],
+  "NpcDeathSummons": [
+    { "HolderId": 302845, "SuccessorCastId": 302842 },
+    { "HolderId": 302836, "DeviceId": 302834 },
+    { "HolderId": 302884, "DeviceId": 302883 },
+    { "HolderId": 302827, "DeviceId": 302830 },
+    { "HolderId": 302828, "DeviceId": 302831 }
+  ],
+  "NpcSpawnAuras": [
+    { "SourceId": 281331, "ControllerId": 281332, "PulseId": 281333 }
+  ],
   "ContactSamples": [
     {
       "Playfield": 6123,

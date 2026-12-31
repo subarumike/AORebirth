@@ -67,8 +67,8 @@ and not dumped. Cleanup is verified and reports
 `ACCOUNT_DAO_DISPOSABLE_CLEANUP=PASS`; a cleanup failure fails the run and needs
 review, never a broad Docker prune.
 
-Only the unchanged canonical `login.sql` and `characters.sql` definitions are
-loaded into the empty fixture. No source schema, migration, application table or
+The ordinary fixture loads the unchanged canonical `login.sql`, `characters.sql`,
+`stats.sql` and `org_online_meta.sql` for account queries and logout. No source schema, migration, application table or
 production row is changed. Fixture DML, including the deliberately unscoped
 legacy SetGM characterization, is confined to those owned disposable tables.
 
@@ -86,7 +86,7 @@ the case name or sanitized exception type/MySQL number, never raw credentials.
 
 | Category | Evidence |
 | --- | --- |
-| contract | Exact eight-method API; neutral DTO shapes; no GM/logoff/identity API; lazy factory; null command/factory; no invented DTO defaults. |
+| contract | The fifteen-method account API includes seven sanction and lookup operations. Checks cover neutral DTOs, factory initialization, missing inputs and online status. |
 | reads | Empty/single account reads, count and existence; actual legacy zero/one parity; null/empty/case/space names; all data/auth fields; raw signed integers; DATETIME kind; detached results. |
 | create | Caller fields, zero/empty values, unchanged existing hash compatibility, local clock, actual legacy writer parity, quote/backslash/semicolon and parameter-like usernames, duplicate/not-null/length failures, date boundaries. |
 | resolution | Missing character versus missing/empty owner versus orphan account versus found account; actual legacy read parity; preserved owner/account spelling; real NOT NULL constraint; two reads on one connection without a transaction. |

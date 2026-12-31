@@ -32,15 +32,36 @@ public sealed class EffectCoverageAuditTests
     {
         var templates = Catalog.Templates;
         var rows = templates.SelectMany(template => template.SpellList.Values).SelectMany(effects => effects).ToArray();
-        Assert.AreEqual(131807, templates.Count);
-        Assert.AreEqual(10965, templates.Count(item => item.IsNanoProgram));
+        // The production reader binds two additional Widowmaker nanos from the pet shell and its donors.
+        var build = Catalog.Require(276069);
+        var restriction = Catalog.Require(276070);
+        Assert.IsTrue(build.IsNanoProgram && restriction.IsNanoProgram);
+        var end = build.SpellList.Single();
+        Assert.AreEqual(EventType.OnTerminate, end.Key);
+        Assert.AreEqual(2, end.Value.Count);
+        Assert.IsTrue(end.Value[0].Is(FunctionType.SummonPet));
+        Assert.IsTrue(end.Value[1].Is(FunctionType.SpawnItem));
+        var start = restriction.SpellList.Single();
+        Assert.AreEqual(EventType.OnUse, start.Key);
+        Assert.IsTrue(start.Value.Single().Is(FunctionType.RestrictAction));
+
+        // Keep the original catalog counts independent of the two bound programs.
+        var original = templates.Where(item => item.Id is not (276069 or 276070)).ToArray();
+        var imported = original.SelectMany(item => item.SpellList.Values).SelectMany(effects => effects).ToArray();
+        Assert.AreEqual(131807, original.Length);
+        Assert.AreEqual(10965, original.Count(item => item.IsNanoProgram));
         // Bugfix 016 removed the final Nano Programming lock from five crystals.
-        Assert.AreEqual(425863, rows.Length);
+        Assert.AreEqual(425863, imported.Length);
+        Assert.AreEqual(425853, imported.Count(spell => spell.Metadata35 == 9));
+        Assert.AreEqual(10, imported.Count(spell => spell.Metadata35 != 9));
+        Assert.AreEqual(131809, templates.Count);
+        Assert.AreEqual(10967, templates.Count(item => item.IsNanoProgram));
+        Assert.AreEqual(425866, rows.Length);
         Assert.AreEqual(124, rows.Select(spell => spell.FunctionType).Distinct().Count());
-        Assert.AreEqual(425853, rows.Count(spell => spell.Metadata35 == 9));
+        Assert.AreEqual(425856, rows.Count(spell => spell.Metadata35 == 9));
         Assert.AreEqual(10, rows.Count(spell => spell.Metadata35 != 9));
         TestContext.WriteLine("EFFECT_GAMEDATA_ROOT " + GameDataPaths.ResolveRuntimeRoot());
-        TestContext.WriteLine("EFFECT_WITNESS reader templates=131807 spells=425863 opcodes=124 uncommon-target-list=10");
+        TestContext.WriteLine($"EFFECT_WITNESS reader templates={templates.Count} spells={rows.Length} opcodes=124 uncommon-target-list=10");
     }
 
     [TestMethod]

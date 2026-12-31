@@ -33,5 +33,8 @@
   "reservedV9": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "unknown3": 0,
   "unknown4": 0,
-  "blockPlayerNanoCasts": true
+  "blockPlayerNanoCasts": true,
+  "destinationLineClearances": {
+    "38": 1.5
+  }
 }

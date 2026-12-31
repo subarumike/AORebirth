@@ -273,7 +273,7 @@ namespace AORebirth.Tools.MissionDaoValidation
                 this.owner.BeforeExecute?.Invoke(this.CommandText);
                 if (this.owner.FailurePoint == "fee-ledger" && this.CommandText.StartsWith("INSERT INTO missionrewardledger",
                     StringComparison.Ordinal)) throw this.owner.OperationFailure;
-                if (this.owner.FailurePoint == "quest-completion" && this.CommandText.StartsWith("UPDATE characterquests SET State=2",
+                if (this.owner.FailurePoint == "quest-completion" && this.CommandText.StartsWith("UPDATE characterquests SET State=@Completed,Progress=RequiredCount",
                     StringComparison.Ordinal)) throw this.owner.OperationFailure;
                 if (this.owner.FailurePoint == "team-retirement" && this.CommandText.StartsWith("DELETE FROM questdungeonkeys",
                     StringComparison.Ordinal)) throw this.owner.OperationFailure;

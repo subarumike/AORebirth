@@ -2133,6 +2133,68 @@
     }
   },
   "Journals": {
+    "QAS:104867": {
+      "DeletePackets": [
+        "QuestDelete"
+      ],
+      "DurationSeconds": 0,
+      "Preview": {
+        "Hash": "6FBN",
+        "ItemId": 285612,
+        "Quality": 1
+      },
+      "Display": {
+        "Name": "You've found a special DOJA-Chip",
+        "Description": "You've found a special DOJA-Chip<BR>You have found a piece of  hardware used by JOBE field scientists to tag and track creatures in the Shadowlands. You'll be rewarded for returning the chip to the woman whose signature is imprinted on the chip, \"Scarlett Dalquist\".",
+        "QasInstance": 104867,
+        "UntimedJournal": {
+          "LinkHash": "IHVD",
+          "UsesRecipient": true
+        },
+        "Action": "ReturnToQuestGiver",
+        "Objective": {},
+        "Waypoint": {
+          "Playfield": 4001,
+          "Position": [
+            933,
+            0,
+            908
+          ]
+        }
+      }
+    },
+    "QAS:105269": {
+      "DeletePackets": [
+        "QuestDelete"
+      ],
+      "DurationSeconds": 0,
+      "Preview": {
+        "Hash": "6X6L",
+        "ItemId": 301647,
+        "Quality": 1
+      },
+      "Display": {
+        "Name": "The Purification Ritual - Medium",
+        "Description": "The Purification Ritual - Medium<br><br>The Retainer of Ergo has requested that you investigate a Xan temple that has been recently been opened, presumably due to recent seismic activity. Search inside and deal with any unwelcome guests.",
+        "QasInstance": 105269,
+        "UntimedJournal": {
+          "LinkHash": "ULNC",
+          "UsesRecipient": false
+        },
+        "Action": "KillOne",
+        "Objective": {
+          "Npc": "EQ03"
+        },
+        "Waypoint": {
+          "Playfield": 4605,
+          "Position": [
+            2725,
+            0,
+            3336
+          ]
+        }
+      }
+    },
     "Mission:555BE9F8": {
       "DeletePackets": ["QuestDelete"],
       "DurationSeconds": 172800,
@@ -2745,6 +2807,14 @@
     ]
   },
   "MissionDefinitions": [
+    {
+      "QuestId": "QAS:104867",
+      "IsResolved": false
+    },
+    {
+      "QuestId": "QAS:105269",
+      "IsResolved": false
+    },
     {
       "QuestId": "Mission:6A505001",
       "InitialStepId": "upload_spirit_siphon",

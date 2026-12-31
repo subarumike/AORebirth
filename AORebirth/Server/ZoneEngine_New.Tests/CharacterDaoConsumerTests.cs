@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using AORebirth.Database.Dao;
+using AORebirth.Interfaces.Persistence.Accounts;
 using AORebirth.Interfaces.Persistence.Characters;
 using AORebirth.World.Contracts;
 using AORebirth.World.Contracts.V1;
@@ -105,6 +106,14 @@ public sealed class CharacterDaoConsumerTests
         return new ZoneLoginMessage { CharacterId = 101, Cookie1 = ticket.Cookie1, Cookie2 = ticket.Cookie2 };
     }
 
+    internal static Task WithClaimedWorld(Action<WorldLink, int> action)
+        => WithIsolatedWorld(async (world, link, gate, _) =>
+        {
+            var message = Issue(world);
+            Assert.IsTrue((await gate.ClaimAsync(message)).Accepted);
+            action(link, message.CharacterId);
+        });
+
     private static async Task WithIsolatedWorld(Func<WorldState, WorldLink, ZoneAdmissionGate, DirectoryFake, Task> action)
     {
         var options = new WorldOptions
@@ -180,10 +189,18 @@ public sealed class CharacterDaoConsumerTests
         }
     }
 
-    private sealed class NoSanctions : IAccountSanctionRepository
+    private sealed class NoSanctions : IAccountDao
     {
+        public GameAccountAuthenticationData LoadForAuthentication(string username) => throw new NotSupportedException();
+        public GameAccountData LoadByUsername(string username) => throw new NotSupportedException();
+        public GameAccountLookupResult LoadByCharacterId(int characterId) => throw new NotSupportedException();
+        public long CountRegisteredAccounts() => throw new NotSupportedException();
+        public bool UsernameExists(string username) => throw new NotSupportedException();
+        public int CreateGameAccount(NewGameAccountData account) => throw new NotSupportedException();
+        public int ChangePassword(string username, string passwordHash) => throw new NotSupportedException();
+        public int SetExpansions(string username, int expansions) => throw new NotSupportedException();
         public IReadOnlyList<AccountBlock> Blocked(IReadOnlyCollection<string> accounts) => [];
-        public AccountDetails? Details(string account) => throw new NotSupportedException();
+        public AccountDetails? Details(string account, int characterType, int levelStatId, int professionStatId) => throw new NotSupportedException();
         public AccountSanction? Issue(string account, long? seconds, string issuedBy, string reason) => throw new NotSupportedException();
         public SanctionLift Lift(string account, string liftedBy, string reason) => throw new NotSupportedException();
         public IReadOnlyList<AccountSanction> History(string account, int limit) => throw new NotSupportedException();

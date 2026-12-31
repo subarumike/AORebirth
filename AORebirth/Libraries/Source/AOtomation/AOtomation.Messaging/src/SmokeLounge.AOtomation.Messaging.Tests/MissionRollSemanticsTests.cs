@@ -4,6 +4,7 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
+    using System.Linq;
     using System.Web.Script.Serialization;
 
     using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -505,12 +506,21 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
         }
 
         [TestMethod]
-        public void LevelFourNeutralIccRollStaysInTheTerminalPlayfield()
+        public void LevelFourNeutralIccRollUsesExactTerminalQualityPool()
         {
+            var request = Request(1, 0, 0, 0, 0, 0, 0);
+            var catalog = MissionDestinationCatalog.Load(GameDataPaths.ResolveRuntimeRoot());
+            // ICC is the origin. Its level-four, first-detent roll uses the observed QL 2 destinations.
+            Assert.AreEqual(2, MissionLevelRuntime.GetMissionQuality(4, request.LevelSlider));
+            Assert.IsTrue(catalog.TryGetDestinations(655, 2, out var pool, out bool fallback));
+            Assert.IsFalse(fallback);
+            Assert.AreEqual(73, pool.Count);
+            Assert.AreEqual(70, pool.Count(entry => entry.PlayfieldId == 695));
+            Assert.AreEqual(3, pool.Count(entry => entry.PlayfieldId == 687));
             int nextIdentity = 1000;
             QuestAlternativeMessage generated =
                 GeneratedMissionRollService.Generate(
-                    Request(1, 0, 0, 0, 0, 0, 0),
+                    request,
                     new Identity
                     {
                         Type = IdentityType.CanbeAffected,
@@ -525,15 +535,25 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
                     12345,
                     0x24681357,
                     () => ++nextIdentity,
-                    MissionDestinationCatalog.Load(GameDataPaths.ResolveRuntimeRoot()), 1, 15, out _);
+                    catalog, 1, 15, out var selected);
 
             Assert.AreEqual(5, generated.QuestInfos.Length);
-            foreach (QuestInfo offer in generated.QuestInfos)
+            Assert.AreEqual(5, selected.Count);
+            Assert.AreEqual(request.MissionTerminalIdentity, generated.MissionTerminalIdentity);
+            for (int index = 0; index < selected.Count; index++)
             {
-                Assert.AreEqual(
-                    655,
-                    offer.QuestActions[0].Playfield.Instance,
-                    "A neutral ICC roll must prefer proven same-playfield markers.");
+                var placement = pool.Single(entry => entry.Identity.Equals(selected[index]));
+                Assert.IsTrue(catalog.TryGetWorldPosition(placement.Identity, out var world));
+                var offer = generated.QuestInfos[index];
+                Assert.AreEqual(2, offer.Quality);
+                var action = offer.QuestActions.Single();
+                Assert.AreEqual(placement.PlayfieldId, action.Playfield.Instance);
+                Assert.AreEqual(world.PlayfieldIdentityType, unchecked((uint)action.Playfield.Type));
+                Assert.AreEqual(placement.LocalXBits, BitConverter.SingleToUInt32Bits(action.X));
+                Assert.AreEqual(placement.LocalYBits, BitConverter.SingleToUInt32Bits(action.Y));
+                Assert.AreEqual(placement.LocalZBits, BitConverter.SingleToUInt32Bits(action.Z));
+                Assert.AreEqual(world.WorldOffsetX, action.Unknown18);
+                Assert.AreEqual(world.WorldOffsetZ, action.Unknown19);
             }
         }
 

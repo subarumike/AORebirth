@@ -52,6 +52,7 @@ namespace ZoneEngine_New.Core.Playfield
         private readonly InventoryFlushService _flush;
         private readonly TradeService _trades;
         private readonly CharacterSnapshotService _snapshot;
+        private readonly byte[] _cityHouses;
 
         public SpawnService(
             IServiceProvider services,
@@ -93,6 +94,7 @@ namespace ZoneEngine_New.Core.Playfield
             _snapshot = snapshot;
             _deathEventClock = deathEventClock ?? TimeProvider.System;
             _deathEventRandom = deathEventRandom ?? Random.Shared;
+            _cityHouses = CityHouseSnapshot.Load(playfield);
         }
 
         /// <summary>Spawns one randomly resolved NPC from a mob template hash and registers it on this playfield.</summary>
@@ -179,7 +181,8 @@ namespace ZoneEngine_New.Core.Playfield
             bool attachDefaultBrain = true,
             Identity? fixedIdentity = null,
             string? spawnPointKey = null,
-            IReadOnlyDictionary<int, Buff?>? heldWearRestrictions = null)
+            IReadOnlyDictionary<int, Buff?>? heldWearRestrictions = null,
+            bool atCorpse = false)
         {
             ArgumentNullException.ThrowIfNull(template);
             ArgumentNullException.ThrowIfNull(position);
@@ -196,7 +199,10 @@ namespace ZoneEngine_New.Core.Playfield
             if (fixedIdentity != null && _registry.TryGet(identity, out _))
                 throw new InvalidOperationException("The accepted NPC identity is already registered.");
             Metrics.TickStallWatch.Stage("spawn.snap", identity.Instance);
-            Vector3 at = _playfield.SnapNpcSpawn(position);
+            Vector3 at = atCorpse ? new Vector3(position.x, position.y, position.z) : _playfield.SnapNpcSpawn(position);
+            if (!atCorpse && spawnSource == SpawnSource.DeathEvent && _playfield.UsesPrivateProxy
+                && _playfield.TrySnapFeetToFloor(at, out var surface))
+                at = Playfield.InstanceStandingPosition(surface);
             Metrics.TickStallWatch.Stage("spawn.build", identity.Instance);
             NpcCharacter npc = new NpcCharacter(identity, _items)
             {
@@ -278,6 +284,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             // Anything the first spawn packet has to carry (a pet's PetMaster) goes on before it is registered.
             configure?.Invoke(npc);
+            BindSpawnNanos(npc);
 
             // NpcScripts: the most specific binding for this spawn point / hash, if any.
             if (spawnSource != SpawnSource.Summoned)
@@ -433,7 +440,8 @@ namespace ZoneEngine_New.Core.Playfield
                     Position = position,
                     Rotation = heading ?? new Quaternion(),
                     SpawnSource = spawnSource,
-                    ExpiresAtUtc = lifetime is TimeSpan life ? WorldItemUtcNow + life : null
+                    ExpiresAtUtc = lifetime is TimeSpan life ? WorldItemUtcNow + life : null,
+                    ExitLifetime = spawnSource == SpawnSource.DeathEvent ? lifetime : null
                 };
             }
 
@@ -529,7 +537,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             foreach (KeyValuePair<int, int> entry in textures)
             {
-                if (entry.Value <= 0)
+                if (entry.Value < 0 || (entry.Value == 0 && !template.PreserveEmptyTextureSlots))
                     continue;
 
                 npc.SetSpawnTexture(entry.Key, entry.Value);
@@ -827,7 +835,25 @@ namespace ZoneEngine_New.Core.Playfield
             return childExpiry < parentExpiry ? childExpiry : parentExpiry;
         }
 
+        internal bool CanUseInstanceExit(WorldItem item, Player player)
+        {
+            if (_playfield.IsDisposed || !IsLive(item) || !IsLive(player) || item.IsExpired(WorldItemUtcNow)
+                || player.IsDead || player.IsPersistenceQuarantined || player.Session is not { IsTransferring: false } session
+                || !ReferenceEquals(session.Player, player))
+                return false;
+
+            // A raid resident can lose membership while the exit is still in the world.
+            // Only the original admitted occupant may use it, subject to the device's own requirements.
+            if (_playfield.UsesPrivateProxy && _playfield.MetaData?.RaidInstance is { TeamOnly: false, SoloOnly: false })
+                return !session.IsClosed && _registry.TryGet(player.Identity, out var resident) && ReferenceEquals(resident, player)
+                    && _registry.TryGet(item.Identity, out var device) && ReferenceEquals(device, item)
+                    && _playfieldManager.CanUseRaidExit(_playfield, player) && item.CanBeginUse(player);
+
+            return _playfieldManager.CanReconnectToRaid(_playfield, player) && item.CanBeginUse(player);
+        }
+
         /// <summary>Still on this playfield: an earlier pass this tick may have despawned it (Playfield is then null).</summary>
+
         bool IsLive(Dynel dynel) => ReferenceEquals(dynel.Playfield, _playfield);
 
         /// <summary>Temporary world items (player drops) leave once their lifetime is up.</summary>
@@ -907,6 +933,8 @@ namespace ZoneEngine_New.Core.Playfield
 
             // Validate before constructing a player, acquiring Online ownership or touching inventory.
             CharacterHydrationValidator.RequireValid(hydration);
+            if (!_playfield.AllowsCityAdmission(hydration.Organization))
+                throw new InvalidOperationException("Character does not belong to this city.");
 
             CharacterRecord character = hydration.Character;
             int characterId = character.Id;
@@ -935,10 +963,10 @@ namespace ZoneEngine_New.Core.Playfield
                         "Character {0} held {1} credits, above the {2} cap; reduced to the cap", characterId, savedCash,
                         Characters.CashLimit.Max));
                 }
-                if (_playfield is QuestDungeonPlayfield)
+                if (_playfield is QuestDungeonPlayfield || _playfield.City != null)
                 {
-                    // A fresh motor starts airborne. Even with no input its first physics step can
-                    // slide down the generated entrance floor into the walk-out volume.
+                    // A fresh motor starts airborne. Its first physics step can slide an idle
+                    // player down a city landing or into a generated dungeon's walk-out volume.
                     if (_playfield.TrySnapFeetToFloor(player.Position, out Vector3 floor))
                         player.Motor.PlaceOnGround(floor);
                 }
@@ -1150,6 +1178,13 @@ namespace ZoneEngine_New.Core.Playfield
                 return;
             }
 
+            // Membership can end between the initial reconnect check and the owning tick.
+            if (!_playfield.AllowsCityAdmission(player.Organization))
+            {
+                session.Close();
+                return;
+            }
+
             if (!_playfieldManager.CanReconnectToRaid(_playfield, player))
             {
                 // Save normally, then have fresh login apply the raid's authored exit if access is gone.
@@ -1347,7 +1382,7 @@ namespace ZoneEngine_New.Core.Playfield
                 {
                     Identity = playfieldIdentity,
                     Unknown = 0,
-                    Payload = []
+                    Payload = _cityHouses
                 });
             session.Send(player.BuildSpecialAttackWeaponMessage());
         }
@@ -1357,7 +1392,12 @@ namespace ZoneEngine_New.Core.Playfield
             DateTime now = DateTime.UtcNow;
             foreach (Player player in _registry.PlayerEntities())
             {
-                if (player.SaveState.ProgressionPending || !player.HasLinkDeadExpired(now))
+                // A retained member without an organization cannot rebind in a private city.
+                // Retire through normal logout so a fresh admission can resolve the exit.
+                bool lostCity = _playfield.City != null && player.Organization == null
+                    && player.ConnectionPhase == PlayerConnectionPhase.LinkDead && player.LinkDeadUntilUtc.HasValue
+                    && player.Session == null && !player.ZoneReconnectPending;
+                if (player.SaveState.ProgressionPending || (!lostCity && !player.HasLinkDeadExpired(now)))
                     continue;
 
                 DespawnPlayer(player);
@@ -1555,8 +1595,10 @@ namespace ZoneEngine_New.Core.Playfield
 
             player.Motor.ResetForPlayfieldTransfer(position);
             // A route already placed on the destination floor must stay grounded while the client rebinds.
-            if (_playfield.TrySnapFeetToFloor(position, out Vector3 floor) && floor.yf == position.yf)
-                player.Motor.PlaceOnGround(floor);
+            if (_playfield.TrySnapFeetToFloor(position, out Vector3 floor)
+                && (floor.yf == position.yf || ((_playfield.UsesPrivateProxy || _playfield.MetaData?.WorldCoordinates != null)
+                    && Playfield.InstanceStandingPosition(floor).yf == position.yf)))
+                player.Motor.PlaceOnGround(position);
             player.ZoneReconnectPending = true;
             player.Inventory.ResetBackpackClientState();
             player.Playfield = _playfield;
@@ -1605,6 +1647,10 @@ namespace ZoneEngine_New.Core.Playfield
                 throw new InvalidOperationException("NPC is not on this playfield.");
 
             npc.SetFightingTarget(Identity.None);
+            // These casts belong to the original site. A transfer must release both the
+            // pending first tick and the old field's reference without activating either.
+            npc.PendingSpawnCast = null;
+            NanoRuntime.ReleaseDeathEffect(npc, combatDeath: false);
             npc.InterruptTimedActions(TimedActionInterrupt.LeavePlayfield);
             _playfield.GetRequiredService<PlayfieldLocality>().UnregisterDynel(npc);
             _registry.Unregister(npc.Identity);
@@ -1678,7 +1724,8 @@ namespace ZoneEngine_New.Core.Playfield
             npc.InterruptTimedActions(TimedActionInterrupt.LeavePlayfield);
             Identity identity = npc.Identity;
             _playfield.GetRequiredService<PlayfieldLocality>().UnregisterDynel(npc);
-            _registry.Unregister(identity);
+            // A delayed death can finish after another actor has taken this identity.
+            _registry.UnregisterExact(npc);
             npc.Playfield = null;
             Modules.ModuleHooks.NpcDespawned(_playfield, npc);
 

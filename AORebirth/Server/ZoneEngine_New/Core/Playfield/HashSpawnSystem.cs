@@ -1637,6 +1637,10 @@ namespace ZoneEngine_New.Core.Playfield
                 return;
             }
 
+            // A completed private encounter keeps its exit and successor until instance cleanup.
+            // Only retire the placement whose death actually committed that pair.
+            if (_spawnService.HasCompletedExit(point.HashText))
+                point.Retired = true;
             MarkMemberDead(point, instance, name);
             if (point.SleepDeferred)
                 CompleteDeferredSleep(point);

@@ -14,6 +14,8 @@ namespace ZoneEngine_New.Core.Helpers
     /// </summary>
     internal static class ClientFeedback
     {
+        internal const int TeamPrivatePlayfield = 16638438;
+
         public const int CategoryId = 110;
 
         /// <summary>"You're unable to perform this action; please check the requirements of the item." Key name unknown.</summary>

@@ -155,6 +155,7 @@ namespace ZoneEngine_New.Tests
                 .SetValue(playfield, new Identity { Type = IdentityType.Playfield2, Instance = 800 });
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(playfield, services);
+            TestWorld.InitializePlayfieldState(playfield);
             return playfield;
         }
 

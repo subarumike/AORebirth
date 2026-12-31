@@ -245,6 +245,9 @@ namespace ZoneEngine_New.Core.Nanos
         /// <summary>Per-character NCU entry id the client uses to address this buff.</summary>
         public int NanoInstance { get; }
 
+        // A self-applied, validated death program holds its native NCU duration until corpse swap.
+        internal Action<NpcCharacter>? DeathEffect { get; set; }
+
         public DateTime ExpiresAtUtc { get; private set; }
 
         /// <summary>
@@ -558,11 +561,13 @@ namespace ZoneEngine_New.Core.Nanos
 
         static int ClampedDuration(NanoSpell spell) => Math.Clamp(spell.DurationCentiseconds, 1, MaxDurationCentiseconds);
 
-        public bool IsExpired(DateTime nowUtc) => nowUtc >= ExpiresAtUtc;
+        public bool IsExpired(DateTime nowUtc) => DeathEffect == null && nowUtc >= ExpiresAtUtc;
 
         /// <summary>Remaining lifetime in centiseconds, floored at 0.</summary>
         public int RemainingCentiseconds(DateTime nowUtc)
         {
+            if (DeathEffect != null)
+                return ClampedDuration(this);
             double remaining = (ExpiresAtUtc - nowUtc).TotalMilliseconds / 10.0;
             if (remaining <= 0)
                 return 0;
