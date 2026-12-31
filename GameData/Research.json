@@ -7951,6 +7951,7 @@
       "Hostile Takeover"
     ]
   },
+  "CompleteAllGlobalResearch": true,
   "GlobalResearch": [
     {
       "Name": "Personal Mechanized Vehicle",

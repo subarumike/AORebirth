@@ -35,9 +35,14 @@ public sealed class AttunementUpgradeTests
         s.Player.Stats.Set(CharacterStat.Level, level);
         if (perk != 0)
         {
-            s.Use(source);
-            Assert.AreSame(source, s.Main.Content[64]);
-            s.Player.LoadTrainedPerks([perk]);
+            // The native grant still requires this specific rank. An ordinary player meets it
+            // through the global policy without training or persisting a character perk.
+            Assert.IsFalse(s.Player.TrainedPerks.Contains(perk));
+            Assert.IsFalse(source.Definition.MeetsActionRequirements(stat => s.Player.Stats.Get(stat),
+                ActionType.ToUse, row => row.Operator == (int)Operator.HasPerk && row.Value == perk
+                    ? false : s.Player.ResolveRequirement(row)));
+            Assert.IsTrue(source.Definition.MeetsActionRequirements(stat => s.Player.Stats.Get(stat),
+                ActionType.ToUse, s.Player.ResolveRequirement));
         }
         s.Player.Stats.Set(CharacterStat.Level, level - 1);
         s.Use(source);

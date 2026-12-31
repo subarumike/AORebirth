@@ -391,7 +391,7 @@ public sealed class HealthArrivalSynchronizationTests
     static int ExpectedBaseHealth(Player player) => MaxHealthCalculator.Compute(1, 1, 1, 1,
         player.Stats.GetOrZero(CharacterStat.BodyDevelopment));
 
-    sealed class ArrivalWorld : IDisposable
+    internal sealed class ArrivalWorld : IDisposable
     {
         readonly Lock _tick = new();
         readonly ServiceProvider _services;

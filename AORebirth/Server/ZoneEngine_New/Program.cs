@@ -550,6 +550,7 @@ namespace ZoneEngine_New
             AddMessageHandler<TextMessageHandler>(services);
             AddMessageHandler<SkillMessageHandler>(services);
             AddMessageHandler<SetStatMessageHandler>(services);
+            AddMessageHandler<ResearchRequestMessageHandler>(services);
             services.AddSingleton<IMessageRouter, MessageRouter>();
             services.AddSingleton<ZoneMessageDispatcher>();
             services.AddSingleton<ZoneNetworkHost>();
