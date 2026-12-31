@@ -38,6 +38,27 @@ using DaoState = AORebirth.Interfaces.Persistence.Missions.MissionLifecycleState
 public sealed class AuthoredQuestTests
 {
     [TestMethod]
+    public void DojaTurnInReplaysOnlyTheActiveJournalBeforeExchange()
+    {
+        using var w = new World(7010);
+        var chip = w.Add(284954);
+        w.Player.Stats.Set(CharacterStat.Level, 10);
+        Assert.IsTrue(w.Service.TryUseItem(w.Player, Slot, chip));
+        var accepted = w.Session.Messages.OfType<QuestFullUpdateMessage>().Single().Quests.Single();
+        for (int arrival = 0; arrival < 3; arrival++)
+        {
+            w.Session.Messages.Clear();
+            ZoneEngine_New.Core.Quests.QuestJournalPublication.PrepareForReload(w.Player, w.Session);
+            w.Service.Restore(w.Player);
+            var replay = w.Session.Messages.OfType<QuestFullUpdateMessage>().Single().Quests.Single();
+            Assert.AreEqual(accepted.QuestId, replay.QuestId);
+            Assert.AreSame(chip, w.Player.Inventory.Inventory.Content[64]);
+            Assert.AreEqual(DaoState.Active, w.Dao.GetMission(new(111, DojaChipInteractionRules.QuestTurnIn)).State);
+            Assert.AreEqual(0, w.Dao.Rewards.Count);
+        }
+    }
+
+    [TestMethod]
     public void PackagedAcceptedAuthoredCatalogPreservesExactObjectives()
     {
         var catalog = LoadCatalog();

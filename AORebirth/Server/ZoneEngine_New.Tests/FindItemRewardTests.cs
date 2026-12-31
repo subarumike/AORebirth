@@ -38,6 +38,54 @@ public sealed class FindItemRewardTests
     const int RewardTemplate = 987654;
 
     [TestMethod]
+    public void FindItemZoningReplaysTheSameObjectiveOncePerArrival()
+    {
+        using var run = new Run();
+        var f = run.Fixture;
+        var original = f.Session.Sent.OfType<QuestFullUpdateMessage>().Single().Quests.Single();
+        for (int arrival = 0; arrival < 3; arrival++)
+        {
+            f.Session.Sent.Clear();
+            QuestJournalPublication.PrepareForReload(f.Player, f.Session);
+            f.Quests.Restore(f.Player);
+            var replay = f.Session.Sent.OfType<QuestFullUpdateMessage>().Single().Quests.Single();
+            Assert.AreEqual(original.QuestId, replay.QuestId);
+            Assert.AreEqual(original.QuestActions.Single().Action, replay.QuestActions.Single().Action);
+            Assert.AreEqual((byte)0, replay.Unknown28);
+            Assert.IsTrue(run.Quest.IsActive);
+        }
+        f.Session.Sent.Clear();
+        Assert.IsTrue(run.Objective.TryPickup(f.Player));
+        Assert.IsFalse(run.Objective.TryPickup(f.Player));
+        var ack = f.Session.Sent.OfType<ContainerAddItemMessage>().Single(m => m.SourceContainer == run.Objective.Identity);
+        Assert.AreEqual(Identity.None, ack.Target);
+        Assert.AreEqual(0, ack.TargetPlacement);
+        Assert.IsFalse(f.Session.Sent.OfType<SimpleItemFullUpdateMessage>().Any(m => m.Identity == run.Objective.Identity),
+            "The inventory-parent update belongs to zone initialization, not the pickup epoch.");
+        Assert.AreEqual(1, f.Player.Inventory.EnumerateHeldItems().Count(i => i.Identity == run.Objective.Identity));
+
+        f.Quests.RetryPendingRewards(f.Player, force: true);
+        Assert.AreEqual(QuestState.Completed, run.Quest.State);
+        f.Player.Playfield = run.Exterior;
+        f.Player.QuestLog = null;
+        f.Session.Sent.Clear();
+        f.Service.SendCarriedObjectives(f.Player);
+        var owned = f.Session.Sent.OfType<SimpleItemFullUpdateMessage>().Single(m => m.Identity == run.Objective.Identity);
+        var slot = f.Player.Inventory.Inventory.Content.Single(p => p.Value.Identity == run.Objective.Identity);
+        Assert.AreEqual(f.Player.Identity, owned.Owner);
+        Assert.AreEqual(run.Exterior.ClientPlayfieldId, owned.Playfield);
+        Assert.AreEqual(1, (int)owned.Unknown2);
+        Assert.AreEqual(slot.Key, (int)owned.Unknown3);
+        Assert.AreEqual(string.Empty, owned.Name);
+        Assert.AreEqual(0x80000003U, owned.Stats.Single(s => s.Value1 == CharacterStat.Flags).Value2);
+        Assert.AreEqual(1U, owned.Stats.Single(s => s.Value1 == CharacterStat.QuestInstance).Value2);
+        Assert.IsFalse(owned.Stats.Any(s => s.Value1 == CharacterStat.Scale));
+        Assert.AreEqual(1, run.Dao.Completed);
+        Assert.IsFalse(f.Session.Sent.OfType<ContainerAddItemMessage>().Any());
+        f.AssertNoErrors();
+    }
+
+    [TestMethod]
     public void AcceptedObjectiveJournalPickupAndIndependentRewardKeepExactIdentity()
     {
         using var run = new Run();

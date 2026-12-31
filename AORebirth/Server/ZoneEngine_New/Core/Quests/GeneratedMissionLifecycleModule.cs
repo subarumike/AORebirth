@@ -23,6 +23,7 @@ public interface IGeneratedMissionLifecycleModule
     /// <summary>Null leaves login to ordinary playfield admission. A result without a world reports a mission with no safe exit.</summary>
     (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(
         int characterId, int storedPlayfield, Vector3? savedPosition = null);
+    void SendCarriedObjectives(Player player);
     void Restore(Player player);
 }
 
@@ -70,6 +71,19 @@ internal sealed class GeneratedMissionLifecycleModule(
         catch (PlayfieldHostedElsewhereException)
         {
             throw new LoginRelocationException(offer.DestinationPlayfield, landing);
+        }
+    }
+
+    public void SendCarriedObjectives(Player player)
+    {
+        try
+        {
+            dungeons.SendCarriedObjectives(player);
+        }
+        catch (Exception error)
+        {
+            logger.Error(error, string.Format(CultureInfo.InvariantCulture,
+                "Mission inventory restore failed character={0}; continuing with world entry", player.Identity.Instance));
         }
     }
 

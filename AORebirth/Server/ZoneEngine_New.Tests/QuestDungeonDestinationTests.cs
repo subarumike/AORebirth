@@ -971,13 +971,8 @@ public sealed class QuestDungeonDestinationTests
         Assert.AreEqual(0, ack.TargetPlacement);
         Assert.AreEqual(0, f.Session.Sent.OfType<DespawnMessage>().Count(message => message.Identity == binding.Identity));
         Assert.AreEqual(1, observerSession.Sent.OfType<DespawnMessage>().Count(message => message.Identity == binding.Identity));
-        SimpleItemFullUpdateMessage owned = f.Session.Sent.OfType<SimpleItemFullUpdateMessage>().Single(message => message.Identity == binding.Identity);
-        int slot = f.Player.Inventory.Inventory.Content.Single(pair => pair.Value.Identity == binding.Identity).Key;
-        Assert.AreEqual(f.Player.Identity, owned.Owner);
-        Assert.AreEqual(1, (int)owned.Unknown2);
-        Assert.AreEqual(slot, (int)owned.Unknown3);
-        Assert.AreEqual(0x80000003U, owned.Stats.Single(row => row.Value1 == CharacterStat.Flags).Value2);
-        Assert.IsTrue(f.Session.Sent.IndexOf(ack) < f.Session.Sent.IndexOf(owned));
+        Assert.IsFalse(f.Session.Sent.OfType<SimpleItemFullUpdateMessage>().Any(message => message.Identity == binding.Identity));
+        Assert.AreEqual(1, f.Player.Inventory.Inventory.Content.Values.Count(item => item.Identity == binding.Identity));
         Assert.AreEqual(0, f.Session.Sent.OfType<TemplateActionMessage>().Count());
 
         static DynelRegistry worldRegistry(MissionObjectiveItem item) => item.Playfield!.GetRequiredService<DynelRegistry>();
