@@ -135,8 +135,10 @@ public sealed class MissionChestProtocolTests
         CollectionAssert.AreEqual(acknowledgement, Serialize(added));
     }
 
-    [TestMethod]
-    public void OrdinaryRetailChestUsePublishesContentsBeforeSuccessAndCloseBeforeSuccess()
+    [DataTestMethod]
+    [DataRow(21)]
+    [DataRow(20)]
+    public void OrdinaryRetailChestUsePublishesContentsBeforeSuccessAndCloseBeforeSuccess(int capacity)
     {
         // Same official CSV: ordinary Use 913 -> contents 914 -> success 915.
         // Close 1447 -> close action 1449 -> success 1450 is a different chest; only identities are retargeted.
@@ -161,12 +163,17 @@ public sealed class MissionChestProtocolTests
         typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(world.Player.Playfield, services);
         world.Player.Inventory.SeedClientContainerHandle(contents.SlotnumberInMainInventory);
-        var chest = new Chest(request.Target[0])
-        {
-            SpawnDefinition = CreateCapturedChest().SpawnDefinition,
-            Playfield = world.Player.Playfield,
-            Position = world.Player.Position
-        };
+        // Exercise the exact captured chest and the current default, which has one fewer slot.
+        Assert.AreEqual(21, contents.NumberOfSlots);
+        Assert.AreEqual(20, Chest.LootCapacity);
+        var chest = capacity == contents.NumberOfSlots
+            ? new Chest(request.Target[0], lootCapacity: contents.NumberOfSlots)
+            : new Chest(request.Target[0]);
+        Assert.AreEqual(capacity, chest.Loot.Capacity);
+        contents.NumberOfSlots = capacity;
+        chest.SpawnDefinition = CreateCapturedChest().SpawnDefinition;
+        chest.Playfield = world.Player.Playfield;
+        chest.Position = world.Player.Position;
         InventoryEntry entry = contents.Entries.Single();
         Assert.IsTrue(chest.Loot.Add(entry.Slotnumber, TestWorld.CreateItem(entry.LowId, entry.HighId,
             entry.Quality, (ItemFlags)entry.UnknownFlags, instanceId: 901, stackCount: entry.Unknown1)));
