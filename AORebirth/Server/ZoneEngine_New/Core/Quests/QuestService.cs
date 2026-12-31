@@ -221,16 +221,27 @@ namespace ZoneEngine_New.Core.Quests
         public void Restore(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
-            RetryPendingRewards(player, force: true);
-            var log = GetLog(player);
-            RestoreInstanceSteps(player, log);
-            // Delivery is durable before the next assignment. Repair only the missing half of a
-            // one-shot or explicitly recoverable edge on reconnect, never replace an existing run or repay its parent.
-            foreach (var parent in log.Quests.Values.Where(q => q.Source == QuestSource.Template
-                && q.State == QuestState.Completed && (q.Template.Once || q.Template.RecoverNextStep)
-                && q.Template.NextStep != null).ToArray())
-                if (!log.Quests.ContainsKey(parent.Template.NextStep!))
-                    TryAssignTemplate(player, parent.Template.NextStep!, out _);
+            var log = player.QuestLog ??= Load(player);
+            // Reward retry and interrupted handoffs can assign a successor here. Let the
+            // final replay send it once, as the client appends even an identical quest id.
+            log.RestoringJournal = true;
+            try
+            {
+                RetryPendingRewards(player, force: true);
+                ExpireDue(player, log);
+                RestoreInstanceSteps(player, log);
+                // Delivery is durable before the next assignment. Repair only the missing half of a
+                // one-shot or explicitly recoverable edge on reconnect, never replace an existing run or repay its parent.
+                foreach (var parent in log.Quests.Values.Where(q => q.Source == QuestSource.Template
+                    && q.State == QuestState.Completed && (q.Template.Once || q.Template.RecoverNextStep)
+                    && q.Template.NextStep != null).ToArray())
+                    if (!log.Quests.ContainsKey(parent.Template.NextStep!))
+                        TryAssignTemplate(player, parent.Template.NextStep!, out _);
+            }
+            finally
+            {
+                log.RestoringJournal = false;
+            }
 
             foreach (PlayerQuest quest in log.Quests.Values)
             {
@@ -622,7 +633,7 @@ namespace ZoneEngine_New.Core.Quests
             log.Quests[questId] = quest;
             Save(player, quest);
             // The announce flag makes the client print "You got a new mission" itself.
-            if (announce)
+            if (announce && !log.RestoringJournal)
                 QuestJournal.Send(player, quest, announce: true);
             GrantStartItems(player, quest);
             return quest;
