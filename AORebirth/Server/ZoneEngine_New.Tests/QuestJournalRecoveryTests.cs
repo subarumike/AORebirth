@@ -24,13 +24,14 @@ public sealed partial class AretePhaseThreeTests
             {
                 SpawnHash = "ZIXI", Playfield = first.Player.Playfield, Position = first.Player.Position
             };
-            store.InterruptNextAssignment = true;
+            var parent = quests.GetLog(first.Player).Quests["VXZ0"];
             quests.OnNpcKilled(spider, [first.Player]);
-            Assert.IsFalse(store.Dao.TemplateRows.ContainsKey("0A9M"));
+            store.VerifyCommittedSuccessor(first.Player, parent, "0A9M", lost: false);
         }
         for (int login = 0; login < 2; login++)
         {
-            store = store.Restart();
+            store = login == 0 ? store.RestartWithHistoricalGap("0A9M") : store.Restart();
+            if (login == 0) Assert.IsFalse(store.Dao.TemplateRows.ContainsKey("0A9M"));
             using var restored = new Journey(store, ids);
             restored.Active("0A9M");
             var session = (RecordingZoneSession)restored.Player.Session!;

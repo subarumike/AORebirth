@@ -533,8 +533,10 @@ public sealed partial class QuestService
                         + " tokenKills=" + tokenReward.Killed + "/" + tokenReward.Total));
                 if (successor != null)
                 {
-                    successorLog!.Quests[successor.QuestId] = successor;
-                    QuestJournal.Send(player, successor, announce: true);
+                    var log = successorLog!;
+                    log.Quests[successor.QuestId] = successor;
+                    if (!log.RestoringJournal)
+                        QuestJournal.Send(player, successor, announce: true);
                     foreach (string name in skippedStartUnique)
                         ClientFeedback.SendFormatted(player, ClientFeedback.AlreadyHaveUniqueItem, name);
                 }

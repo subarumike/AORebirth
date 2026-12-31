@@ -22,6 +22,7 @@ using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Knubot;
 using ZoneEngine_New.Core.MessageHandlers;
@@ -460,6 +461,29 @@ public sealed partial class AretePhaseThreeTests
                 Target = id == null ? [target.Identity] : selected || inventoryOnly ? [Slot(id.Value)] : [Slot(id.Value), target.Identity]
             }, Player.Session!);
             flush.HardFlush(Player);
+        }
+
+        internal void CombineStarterUpgrade(int tool, int component)
+        {
+            const CharacterStat skill = CharacterStat.ComputerLiteracy;
+            const int required = 20;
+            int bonus = Player.Stats.GetOrZero(skill, StatDetail.Bonus);
+            var main = Player.Inventory.Inventory.Content;
+            var source = main[Slot(tool).Instance];
+            var target = main[Slot(component).Instance];
+            int start = Session.Sent.Count;
+            Player.Stats.Set(skill, required - 1 - bonus, StatDetail.Base, dirty: true);
+            Assert.AreEqual(required - 1, Player.Stats.GetOrZero(skill));
+            Combine(tool, component);
+            var refusal = Session.Sent.Skip(start).OfType<FormatFeedbackMessage>().Single();
+            Assert.AreEqual(ClientFeedback.FormatText(ClientFeedback.CombineNeedsSkill,
+                source.Definition.Name, target.Definition.Name, required, skill.ToString()), refusal.FormattedMessage);
+            Assert.AreSame(source, main[Slot(tool).Instance]);
+            Assert.AreSame(target, main[Slot(component).Instance]);
+
+            Player.Stats.Set(skill, required - bonus, StatDetail.Base, dirty: true);
+            Assert.AreEqual(required, Player.Stats.GetOrZero(skill));
+            Combine(tool, component);
         }
 
         internal void Combine(int tool, int component)
@@ -964,7 +988,7 @@ public sealed partial class AretePhaseThreeTests
         Assert.AreEqual(1, db.Inventory().Count(row => row.LowId == powerSupply && row.Quality == 1));
 
         Assert.AreEqual(1, j.Held(factory));
-        j.Combine(factory, powerSupply);
+        j.CombineStarterUpgrade(factory, powerSupply);
         Assert.AreEqual(0, j.Held(factory));
         Assert.AreEqual(0, j.Held(powerSupply));
         Assert.AreEqual(1, j.Held(adaptedPowerSupply));

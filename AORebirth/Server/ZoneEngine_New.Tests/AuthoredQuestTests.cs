@@ -965,7 +965,13 @@ public sealed class AuthoredQuestTests
         Assert.IsFalse(store.TemplateAssignments.ContainsKey((w.Player.Identity.Instance, "FPIA")));
         w.Player.QuestLog = null;
         w.Player.Inventory.Inventory.Remove(w.Player.Inventory.Inventory.Offset);
+        int resumeFrom = w.Session.Messages.Count;
         journal.Restore(w.Player);
+        var recovered = w.Session.Messages.Skip(resumeFrom).OfType<QuestFullUpdateMessage>()
+            .SelectMany(packet => packet.Quests)
+            .Where(entry => entry.QuestId.Instance == QuestJournal.JournalInstance("FPIA")).ToArray();
+        Assert.AreEqual(1, recovered.Length, "Pending reward delivery and journal replay must publish the successor once.");
+        Assert.AreEqual((byte)0, recovered.Single().Unknown28);
         Assert.AreEqual(QuestState.Completed, Get("R0A7").State, w.Logger.LastError);
         Assert.AreEqual(cash + 400_000, w.Player.Stats.GetOrZero(CharacterStat.Cash));
         Assert.HasCount(1, w.Player.Inventory.Inventory.Content.Values.Where(item => item.LowId == 260523 && item.Quality == 1));

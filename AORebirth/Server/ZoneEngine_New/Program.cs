@@ -363,12 +363,9 @@ namespace ZoneEngine_New
                 () => provider.GetRequiredService<ZoneEngine_New.Core.GameData.GameDataReloadRegistry>(),
                 () => provider.GetRequiredService<ZoneEngine_New.Core.Accounts.AccountSanctionService>(),
                 () => provider.GetRequiredService<ZoneEngine_New.Core.Lifecycle.ShutdownScheduler>()));
-            services.AddSingleton<AORebirth.Interfaces.Persistence.Accounts.IAccountSanctionRepository>(_ =>
-                new AORebirth.Database.Domain.Accounts.MySqlAccountSanctionRepository(
-                    () => new MySqlConnection(MySqlConnectionSettings.GetRequiredConnectionString()),
-                    (int)SmokeLounge.AOtomation.Messaging.GameData.IdentityType.CanbeAffected,
-                    (int)SmokeLounge.AOtomation.Messaging.GameData.CharacterStat.Level,
-                    (int)SmokeLounge.AOtomation.Messaging.GameData.CharacterStat.Profession));
+            services.AddSingleton<AORebirth.Interfaces.Persistence.Accounts.IAccountDao>(_ =>
+                new AORebirth.Database.Domain.Accounts.MySqlAccountDao(
+                    () => new MySqlConnection(MySqlConnectionSettings.GetRequiredConnectionString())));
             services.AddSingleton<ZoneEngine_New.Core.Accounts.AccountSanctionService>();
             services.AddSingleton<ZoneEngine_New.Core.Characters.StuckService>();
             services.AddSingleton<HashItemMinter>();

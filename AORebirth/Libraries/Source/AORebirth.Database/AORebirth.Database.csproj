@@ -111,7 +111,7 @@
     <Compile Include="Dao\CharacterPlayedBornDao.cs" />
     <Compile Include="DatabaseDaoFactory.cs" />
     <Compile Include="Domain\Accounts\MySqlAccountDao.cs" />
-    <Compile Include="Domain\Accounts\MySqlAccountSanctionRepository.cs" />
+    <Compile Include="Domain\Accounts\MySqlAccountDao.Legacy.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterDao.cs" />
     <Compile Include="Domain\Quests\MySqlCharacterQuestDao.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.cs" />

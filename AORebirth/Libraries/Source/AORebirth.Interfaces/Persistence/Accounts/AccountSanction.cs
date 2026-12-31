@@ -97,31 +97,4 @@ namespace AORebirth.Interfaces.Persistence.Accounts
         public int Flags { get; }
         public IReadOnlyList<AccountCharacter> Characters { get; }
     }
-
-    public interface IAccountSanctionRepository
-    {
-        /// <summary>The account and its characters, or null when no account has that name.</summary>
-        AccountDetails? Details(string account);
-
-        /// <summary>
-        /// Records a sanction for <paramref name="account"/>: a suspension of <paramref name="seconds"/>, or a permanent ban
-        /// when null. Null when no account has that name.
-        /// </summary>
-        AccountSanction? Issue(string account, long? seconds, string issuedBy, string reason);
-
-        /// <summary>Lifts every active sanction of the account and clears a legacy Flags ban (the old account.ban).</summary>
-        SanctionLift Lift(string account, string liftedBy, string reason);
-
-        /// <summary>The account's sanctions, newest first, at most <paramref name="limit"/>; empty when it has none or does not exist.</summary>
-        IReadOnlyList<AccountSanction> History(string account, int limit);
-
-        /// <summary>Which of <paramref name="accounts"/> may not log in now.</summary>
-        IReadOnlyList<AccountBlock> Blocked(IReadOnlyCollection<string> accounts);
-
-        /// <summary>The account login name exactly as stored, or null when none matches (names compare ignoring case).</summary>
-        string? FindAccount(string account);
-
-        /// <summary>The account that owns the character named <paramref name="characterName"/>, or null.</summary>
-        string? FindAccountOfCharacter(string characterName);
-    }
 }

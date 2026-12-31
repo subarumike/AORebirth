@@ -64,7 +64,7 @@ requires two complete runs of the identical candidate and successful owned clean
 | uncertain | Failure before durable commit versus injected lost acknowledgement after a real MySQL commit, on all three writes; fresh-read/recovery reconciliation. |
 | concurrency | Actual MySQL lock waits, captured and scanned-but-unselected writers, rollback lock release, two simultaneous recoveries, concurrent online/offline writes. |
 | synthetic-defensive | Explicit invalid-reader/invalid-schema observations that the canonical schema cannot physically represent. |
-| legacy-offline | All unchanged stale-online 11, login handoff 13, and hydration source-contract 5 cases, with all database acquisition forbidden. |
+| legacy-offline | 11 stale-online, 13 login handoff, four hydration and one transfer contract case, with all database acquisition forbidden. |
 
 The canonical schema permits duplicate display names and empty name/account strings;
 it rejects duplicate primary IDs and null display/account names. Nullable `Online`
@@ -94,8 +94,8 @@ also lock nonmatching scanned rows; the test does not invent a matching-row-only
 guarantee. Synchronization and completion waits are bounded.
 
 The unchanged Stage8 stale and handoff test classes are linked without their original
-Program, which would initialize ZoneEngine. The five unchanged hydration methods run
-through a narrow test-only throwing assertion/attribute shim, not a full MSTest runner.
+Program, which would initialize ZoneEngine. Four hydration checks use a test-only assertion shim.
+The transfer check exercises the handoff lifecycle and verifies the current login path.
 These 29 cases are source-only compatibility evidence, not full engine or gameplay
 acceptance. Factory acquisition is forbidden and counted even if an old test catches
 the failure. No legacy source file is rewritten or copied into an alternative DAO.

@@ -62,7 +62,7 @@
     <Compile Include="IUploadedNanos.cs" />
     <Compile Include="IVector3.cs" />
     <Compile Include="Persistence\Accounts\IAccountDao.cs" />
-    <Compile Include="Persistence\Accounts\IAccountSanctionRepository.cs" />
+    <Compile Include="Persistence\Accounts\AccountSanction.cs" />
     <Compile Include="Persistence\Characters\ICharacterDao.cs" />
     <Compile Include="Persistence\Characters\ICharacterPersistenceDao.cs" />
     <Compile Include="Persistence\Characters\CharacterPersistenceData.cs" />

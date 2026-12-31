@@ -181,10 +181,18 @@ public sealed class CharacterDaoConsumerTests
         }
     }
 
-    private sealed class NoSanctions : IAccountSanctionRepository
+    private sealed class NoSanctions : IAccountDao
     {
+        public GameAccountAuthenticationData LoadForAuthentication(string username) => throw new NotSupportedException();
+        public GameAccountData LoadByUsername(string username) => throw new NotSupportedException();
+        public GameAccountLookupResult LoadByCharacterId(int characterId) => throw new NotSupportedException();
+        public long CountRegisteredAccounts() => throw new NotSupportedException();
+        public bool UsernameExists(string username) => throw new NotSupportedException();
+        public int CreateGameAccount(NewGameAccountData account) => throw new NotSupportedException();
+        public int ChangePassword(string username, string passwordHash) => throw new NotSupportedException();
+        public int SetExpansions(string username, int expansions) => throw new NotSupportedException();
         public IReadOnlyList<AccountBlock> Blocked(IReadOnlyCollection<string> accounts) => [];
-        public AccountDetails? Details(string account) => throw new NotSupportedException();
+        public AccountDetails? Details(string account, int characterType, int levelStatId, int professionStatId) => throw new NotSupportedException();
         public AccountSanction? Issue(string account, long? seconds, string issuedBy, string reason) => throw new NotSupportedException();
         public SanctionLift Lift(string account, string liftedBy, string reason) => throw new NotSupportedException();
         public IReadOnlyList<AccountSanction> History(string account, int limit) => throw new NotSupportedException();

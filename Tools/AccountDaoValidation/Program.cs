@@ -129,7 +129,8 @@ namespace AORebirth.Tools.AccountDaoValidation
         private static void ContractChecks()
         {
             string[] methods = typeof(IAccountDao).GetMethods().Select(x => x.Name).OrderBy(x => x).ToArray();
-            Require(methods.SequenceEqual(new[] { "ChangePassword", "CountRegisteredAccounts", "CreateGameAccount",
+            Require(methods.SequenceEqual(new[] { "Blocked", "ChangePassword", "CountRegisteredAccounts", "CreateGameAccount",
+                "Details", "FindAccount", "FindAccountOfCharacter", "History", "Issue", "Lift",
                 "LoadByCharacterId", "LoadByUsername", "LoadForAuthentication", "SetExpansions", "UsernameExists" }),
                 "exact-account-surface-no-gm-logoff-or-identity-workflow");
             Require(typeof(GameAccountData).IsSealed && typeof(GameAccountData).GetProperties().Length == 12,
@@ -330,8 +331,7 @@ namespace AORebirth.Tools.AccountDaoValidation
                     new { type, level, profession, otherType = (int)IdentityType.WeaponInstance });
             }
 
-            var repository = new MySqlAccountSanctionRepository(() => new MySqlConnection(application), type, level, profession);
-            var details = repository.Details(name);
+            var details = accounts.Details(name, type, level, profession);
             Require(details != null && details.Account == name && details.Characters.Count == 3,
                 "details-only-lists-owned-characters");
             var offline = details.Characters[0];

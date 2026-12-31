@@ -116,6 +116,16 @@
     <Compile Include="MissionOfferCatalogTests.cs" />
     <Compile Include="../../../Tests/Fixtures/Gameplay/Missions/MissionRollCaptureLibrary.cs" Link="Fixtures/MissionRollCaptureLibrary.cs" />
     <Compile Include="QuestDungeonDestinationTests.cs" />
+    <!-- Shared dungeon state, inventory and mission reward fixtures used by the successor tests. -->
+    <Compile Include="MissionContentSnapshotTests.cs" />
+    <Compile Include="MissionDungeonPerformanceTests.cs" />
+    <Compile Include="MissionChestObjectiveIntegrationTests.cs" />
+    <Compile Include="MissionChestPopulationTests.cs" />
+    <Compile Include="MissionChestProtocolTests.cs" />
+    <Compile Include="MissionChestPlacementTests.cs" />
+    <Compile Include="AuthoredMissionTestDao.cs" />
+    <Compile Include="InventoryActionTests.cs" />
+    <Compile Include="RequirementMaskTests.cs" />
     <Compile Include="FindItemRewardTests.cs" />
     <Compile Include="ProceduralDungeonFoundationTests.cs" />
     <Compile Include="HistoricalMissionV1Replay.cs" />

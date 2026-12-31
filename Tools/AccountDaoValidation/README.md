@@ -86,7 +86,7 @@ the case name or sanitized exception type/MySQL number, never raw credentials.
 
 | Category | Evidence |
 | --- | --- |
-| contract | Exact eight-method API; neutral DTO shapes; no GM/logoff/identity API; lazy factory; null command/factory; no invented DTO defaults. |
+| contract | The fifteen-method account API includes seven sanction and lookup operations. Checks cover neutral DTOs, factory initialization, missing inputs and online status. |
 | reads | Empty/single account reads, count and existence; actual legacy zero/one parity; null/empty/case/space names; all data/auth fields; raw signed integers; DATETIME kind; detached results. |
 | create | Caller fields, zero/empty values, unchanged existing hash compatibility, local clock, actual legacy writer parity, quote/backslash/semicolon and parameter-like usernames, duplicate/not-null/length failures, date boundaries. |
 | resolution | Missing character versus missing/empty owner versus orphan account versus found account; actual legacy read parity; preserved owner/account spelling; real NOT NULL constraint; two reads on one connection without a transaction. |
