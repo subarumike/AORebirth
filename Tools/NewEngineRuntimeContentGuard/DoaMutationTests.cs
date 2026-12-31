@@ -204,6 +204,19 @@ internal static class DoaMutationTests
         Block("class AddedDbContext : DbContext {}", "DOA_COMPETING_PERSISTENCE");
         Require(!Rules("interface IMissionTerminalModule { void Roll(); }").Any());
 
+        const string account = DoaModuleBoundary.AccountContract;
+        const string owner = "namespace AORebirth.Interfaces.Persistence.Accounts { public interface IAccountDao { void Save(); } }";
+        Require(!DoaRules.SourceIssues(account, Parse(owner)).Any());
+        foreach (string alternative in new[] { owner.Replace("IAccountDao", "IAccountSanctionDao"),
+                     owner.Replace("Accounts", "Other"), owner.Replace("interface", "abstract class"),
+                     owner.Replace("IAccountDao", "IAccountDao<T>") })
+            Require(DoaRules.SourceIssues(account, Parse(alternative))
+                .Any(issue => issue.Rule == "DOA_COMPETING_PERSISTENCE"));
+        Require(DoaRules.SourceIssues(account.Replace("IAccountDao.cs", "Second.cs"), Parse(owner))
+            .Any(issue => issue.Rule == "DOA_COMPETING_PERSISTENCE"));
+        Require(DoaRules.SourceIssues(account, Parse("using MySqlConnector; " + owner))
+            .Any(issue => issue.Rule == "DOA_DIRECT_DATABASE_ACCESS"));
+
         const string world = DoaModuleBoundary.WorldSpawnLifecycleContract;
         Require(!DoaRules.SourceIssues(world, Parse("interface IWorldSpawnLifecycleDao { void Load(); }")).Any());
         Require(DoaRules.SourceIssues(world, Parse("interface IAlternateWorldSpawnDao { void Save(); }"))

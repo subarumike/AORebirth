@@ -1584,6 +1584,28 @@ namespace AOSharpCaptureAnalyzer
             oversized[55] = 31;
             var truncated = (byte[])prefix.Clone();
             truncated[55] = 1;
+            string folder = Path.Combine(Path.GetTempPath(), "follow-projection-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string opcode = ((int)SmokeLounge.AOtomation.Messaging.Messages.N3MessageType.FollowTarget).ToString(CultureInfo.InvariantCulture);
+                File.WriteAllLines(Path.Combine(folder, "raw-packets.csv"), new[]
+                {
+                    "Direction,Sequence,N3TypeValue,RawHex",
+                    "IN,1," + opcode + "," + RawScfuFormatting.ToHex(truncated),
+                    "IN,2," + opcode + "," + RawScfuFormatting.ToHex(prefix)
+                });
+                TypedPacketProjection.Run(folder);
+                string[] lines = File.ReadAllLines(Path.Combine(folder, "typed-packets.csv"));
+                Assert(lines.Length == 3 && lines[1].Contains("decode_error") && lines[1].Contains("offset 55")
+                    && lines[2].Contains("FollowTargetMessage") && lines[2].Contains("fully_consumed"),
+                    "FollowTarget records the malformed count offset and resumes at the next packet");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+
             var wrongType = (byte[])prefix.Clone();
             wrongType[29] = 1;
             var nonFinite = (byte[])prefix.Clone();

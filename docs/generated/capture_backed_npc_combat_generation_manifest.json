@@ -59,12 +59,12 @@
     "semanticDefinitions": 309,
     "unresolvedProfiles": 1499
   },
-  "generationIdentity": "756a8e39454b8d26a730d4f06e01fdf77a1202ead816d1df821eabda9b75452e",
+  "generationIdentity": "bfd6810eaf71c237a2c3f1dfd3351b4f7b59ce56181409dbd1b79af55c57afa8",
   "generators": {
     "activeCoverage": {
-      "byteLength": 20185,
+      "byteLength": 20526,
       "path": "tools-temp/AOSharpCaptureAnalyzer/generate_capture_backed_npc_active_coverage.py",
-      "sha256": "cb654293168697343d7266b48333461977e8c631a714972bcc9c8e8b97a1d61c"
+      "sha256": "11f9e18be254cc9ddd192e2dcbf4e0eedda04cf8b65462ebb3dd78f794180b5e"
     },
     "attackRangeAudit": {
       "byteLength": 49287,

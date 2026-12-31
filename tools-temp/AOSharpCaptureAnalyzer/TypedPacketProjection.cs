@@ -137,7 +137,8 @@ namespace AOSharpCaptureAnalyzer
                             detail += " at stream position " + cursor.Value;
                         }
                         else if (row.N3Type == RawSimpleCharFullUpdateDecoder.SimpleCharFullUpdateType
-                            || row.N3Type == (int)N3MessageType.GfxTrigger)
+                            || row.N3Type == (int)N3MessageType.GfxTrigger
+                            || (type == nameof(FollowTargetMessage) && exception is InvalidDataException))
                         {
                             detail += " " + exception.Message;
                         }

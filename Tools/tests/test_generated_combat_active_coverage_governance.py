@@ -78,6 +78,11 @@ class GeneratedCombatActiveCoverageGovernanceTests(unittest.TestCase):
                 self.assertEqual([120], result["authoredPlayfields"])
                 self.assertEqual(0, result["authoredNpcDefinitionCount"])
                 self.assertEqual(1, len(result["inputs"]))
+                for fields in ({"npcs": None}, {"NPCs": [{"Key": "actor"}]}, {"Npcs": [], "npcs": []}):
+                    with self.subTest(fields=fields):
+                        path.write_text(json.dumps({**document, **fields}), encoding="utf-8")
+                        with self.assertRaisesRegex(self.generator.CoverageError, "spell Npcs exactly"):
+                            self.generator.editable_content_inventory(root)
                 for invalid in (None, {}, "not an array"):
                     path.write_text(json.dumps(dict(document, Npcs=invalid)), encoding="utf-8")
                     with self.assertRaisesRegex(self.generator.CoverageError, "Npcs must be an array"):
