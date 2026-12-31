@@ -23,7 +23,8 @@ static class CharacterCreationSmoke
         FixtureSql.Execute(connection, "DROP TABLE characters; DROP TABLE stats");
         string tables = Path.Combine(RepositoryRoot(),
             "AORebirth", "Libraries", "Source", "AORebirth.Database", "SqlTables");
-        foreach (string name in new[] { "characters", "stats", "login", "missionstates", "missionobjectiveprogress",
+        // The organization vote migration has a foreign key to the baseline organizations table.
+        foreach (string name in new[] { "characters", "stats", "login", "organizations", "missionstates", "missionobjectiveprogress",
             "missionflags", "missionobjectiveobservations", "missionaccountflags" })
             FixtureSql.Execute(connection, File.ReadAllText(Path.Combine(tables, name + ".sql")));
         FixtureSql.Execute(connection,

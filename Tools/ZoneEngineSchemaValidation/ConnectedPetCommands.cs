@@ -32,6 +32,10 @@ static partial class ConnectedAcceptanceSmoke
         Require(endpoint.Server == "127.0.0.1" && endpoint.Database == DisposableSchemaDatabase.DatabaseName
             && endpoint.Port == new MySqlConnectionStringBuilder(fixture.ConnectionString).Port, "pet-disposable-only");
         fixture.ConfigureOwnedWorld(multiplayer: true);
+        // ChatEngine formats its configured welcome message after sending the character name.
+        var chatConfig = System.Xml.Linq.XDocument.Load(fixture.ConfigPath);
+        chatConfig.Root!.SetElementValue("Motd", "Disposable chat acceptance {0}");
+        chatConfig.Save(fixture.ConfigPath);
         EnsureChestFixtureTable(connection, "charactersperks", wholeFile: true);
         foreach (string table in new[] { "organizations", "vendors", "vendortemplate", "shopinventorytemplates" })
             EnsureChestFixtureTable(connection, table);

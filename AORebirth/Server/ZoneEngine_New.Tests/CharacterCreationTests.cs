@@ -141,7 +141,7 @@ public sealed class CharacterCreationTests
     [DataRow("0", "0")]
     [DataRow("127", "1")]
     [DataRow("2047", "511")]
-    public void ConsoleAccountCreationAlwaysGrantsAllExpansionsAndPreservesOtherFields(string expansions, string gm)
+    public void ConsoleAccountCreationGrantsAllExpansionsAndFourteenSlotsAndPreservesOtherFields(string expansions, string gm)
     {
         string[] arguments = { "adduser", "ConsoleFixture", "Console-Password-123!", "8", expansions, gm,
             "console@example.test", "First", "Last" };
@@ -151,7 +151,8 @@ public sealed class CharacterCreationTests
 
         Assert.AreEqual((int)Expansions.All, account.Expansions);
         Assert.AreEqual(arguments[1], account.Username);
-        Assert.AreEqual(8, account.AllowedCharacters);
+        // The legacy slot argument (8 above) cannot reduce the new account entitlement.
+        Assert.AreEqual(14, account.AllowedCharacters);
         Assert.AreEqual(arguments[6], account.Email);
         Assert.AreEqual(arguments[7], account.FirstName);
         Assert.AreEqual(arguments[8], account.LastName);

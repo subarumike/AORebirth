@@ -50,6 +50,7 @@ static partial class ConnectedAcceptanceSmoke
         var former = Actor(32636, cityB);
         var residents = new[] { first, second, member };
         var actors = new[] { first, second, member, stale };
+        var saved = new Dictionary<int, FixturePosition>();
         int Org(PortalActor actor) => actor == first || actor == member ? orgA : orgB;
         foreach (var actor in actors.Append(former))
         {
@@ -139,6 +140,14 @@ static partial class ConnectedAcceptanceSmoke
             {
                 Require(FixtureSql.Scalar(connection, $"SELECT COUNT(*) FROM characters WHERE Id={former.Id} AND Playfield={cityB} AND Online=0") == 1,
                     "cities-former-member-saved-inside");
+                foreach (var resident in residents.Append(traveler))
+                {
+                    int city = resident == traveler ? cityB : resident.Playfield;
+                    var location = ReadPortalPosition(connection, resident.Id, city)
+                        ?? throw new FixtureFailure("cities-missing-saved-resident");
+                    saved.Add(resident.Id, location);
+                    Console.WriteLine($"CITY_SAVED={resident.Id} PF={city} XYZ={location.X:R},{location.Y:R},{location.Z:R}");
+                }
                 Require(persistence.LoadOrganizationId(former.Id) == orgB, "cities-former-membership");
                 persistence.ClearOrganizationMembership(former.Id);
                 Require(persistence.LoadOrganizationId(former.Id) == 0, "cities-former-removed");
@@ -263,8 +272,13 @@ static partial class ConnectedAcceptanceSmoke
                 && BinaryPrimitives.ReadInt32BigEndian(generator) == (int)IdentityType.PrivatePlayfieldGenerator
                 && BinaryPrimitives.ReadInt32BigEndian(generator.AsSpan(16)) == 3, "cities-generated-instance");
             var houses = client.Received.OfType<PlayfieldAllCitiesMessage>().Single();
-            Require(houses.Identity == field.Identity && houses.Payload is not { Length: > 0 }
-                && self.PlayfieldId == actor.Playfield && Near(self.Coordinates, actor.Source, 0.1f), "cities-empty-roster");
+            Console.WriteLine($"CITY_ROSTER={actor.Id} PF={houses.Identity.Type}/{houses.Identity.Instance} BYTES={houses.Payload?.Length ?? 0} XYZ={self.Coordinates.X:R},{self.Coordinates.Y:R},{self.Coordinates.Z:R}");
+            Require(houses.Identity == field.Identity, "cities-roster-identity");
+            Require(houses.Payload is not { Length: > 0 }, "cities-empty-roster");
+            Require(self.PlayfieldId == actor.Playfield, "cities-self-playfield");
+            Require(Near(self.Coordinates, actor.Source, 0.1f), "cities-self-location");
+            if (saved.TryGetValue(actor.Id, out var previous))
+                Require(Near(self.Coordinates, previous, 0.1f), "cities-restored-location");
             client.Send(new LookAtMessage { Identity = actor.Character, Target = actor.Character, ReturnInfo = 0 }, actor.Id);
             var info = client.Wait<InfoPacketMessage>(m => m.Identity == actor.Character, trace: false);
             Require(info.Type == InfoPacketType.CharacterOrg && info.Info is CharacterInfoPacket org
