@@ -41,11 +41,21 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
                 ? Path.GetDirectoryName(normalizedStart)
                 : normalizedStart;
             var current = new DirectoryInfo(startingDirectory);
+            string temporaryRoot = Normalize(Path.GetTempPath());
             while (current != null)
             {
                 if (IsRepositoryRoot(current.FullName))
                 {
                     return Normalize(current.FullName);
+                }
+
+                // A monitored run may put TEMP inside another valid checkout.
+                // Neither temporary fixtures nor nested repositories inherit its sentinels.
+                string marker = Path.Combine(current.FullName, ".git");
+                if (string.Equals(current.FullName, temporaryRoot, StringComparison.OrdinalIgnoreCase)
+                    || Directory.Exists(marker) || File.Exists(marker))
+                {
+                    break;
                 }
 
                 current = current.Parent;

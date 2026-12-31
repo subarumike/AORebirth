@@ -15,6 +15,7 @@ namespace ZoneEngine_New.Tests
     using ZoneEngine_New.Core.Inventory;
     using ZoneEngine_New.Core.Pets;
     using ZoneEngine_New.Core.Playfield;
+    using ZoneEngine_New.Core.Playfield.Locality;
     using ZoneEngine_New.Core.WorldSimulation;
 
     using Vector3 = AORebirth.Core.Vector.Vector3;
@@ -80,6 +81,7 @@ namespace ZoneEngine_New.Tests
         public void ProximityAggroAddsOneHateWhenBreedHostilityIsPositive()
         {
             NpcCharacter npc = CreateNpc();
+            npc.Stats.Set(CharacterStat.Side, (int)Side.Monster);
             npc.Stats.Set(CharacterStat.BreedHostility, 1);
             npc.Position = new Vector3(0, 0, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
@@ -87,6 +89,10 @@ namespace ZoneEngine_New.Tests
             Player player = TestWorld.CreatePlayer(11);
             player.Stats.Set(CharacterStat.XPKillRange, 4);
             player.Position = new Vector3(5, 0, 0);
+            using ServiceProvider services = CombatServices();
+            Place(Playfield(services), services, npc, player);
+            player.MarkClientInPlay(System.DateTime.UtcNow);
+            Assert.IsTrue(npc.HasLineOfSightTo(player));
 
             brain.TryProximityAggro(player);
 
@@ -99,12 +105,19 @@ namespace ZoneEngine_New.Tests
             NpcCharacter npc = CreateNpc();
             npc.Position = new Vector3(0, 0, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
+            npc.Stats.Set(CharacterStat.Side, (int)Side.Monster);
             Player near = TestWorld.CreatePlayer(12);
             near.Stats.Set(CharacterStat.XPKillRange, 4);
             near.Position = new Vector3(4, 0, 0);
             Player far = TestWorld.CreatePlayer(13);
             far.Stats.Set(CharacterStat.XPKillRange, 4);
             far.Position = new Vector3(NpcAiRules.ProximityAggroRange + 5f, 0, 0);
+            using ServiceProvider services = CombatServices();
+            Place(Playfield(services), services, npc, near, far);
+            near.MarkClientInPlay(System.DateTime.UtcNow);
+            far.MarkClientInPlay(System.DateTime.UtcNow);
+            Assert.IsTrue(npc.HasLineOfSightTo(near));
+            Assert.IsTrue(npc.HasLineOfSightTo(far));
 
             brain.TryProximityAggro(near);
             Assert.IsTrue(brain.Hate.IsEmpty);
@@ -167,7 +180,7 @@ namespace ZoneEngine_New.Tests
             brain.AddThreat(new Identity { Type = IdentityType.CanbeAffected, Instance = 4242 }, 10f);
             Assert.IsTrue(brain.ShouldLeash());
 
-            brain.Tick(0.1);
+            brain.Tick(NpcAiRules.BrainThinkSeconds);
 
             Assert.IsTrue(brain.Hate.IsEmpty);
             Assert.IsFalse(brain.IsBusy);
@@ -188,7 +201,7 @@ namespace ZoneEngine_New.Tests
             brain.AddThreat(new Identity { Type = IdentityType.CanbeAffected, Instance = 4243 }, 10f);
             Assert.IsTrue(brain.ShouldLeash());
 
-            brain.Tick(0.1);
+            brain.Tick(NpcAiRules.BrainThinkSeconds);
 
             Assert.IsTrue(brain.Hate.IsEmpty);
             Assert.AreEqual(100, npc.Stats.GetOrZero(CharacterStat.Health));
@@ -200,8 +213,8 @@ namespace ZoneEngine_New.Tests
         public void ResetWithHomeWalksThenHeals()
         {
             NpcCharacter npc = CreateNpc();
-            Vector3 home = new(0, 0, 0);
-            npc.Position = new Vector3(10, 0, 0);
+            Vector3 home = new(0, 1, 0);
+            npc.Position = new Vector3(10, 1, 0);
             npc.Stats.Set(CharacterStat.MaxHealth, 100);
             npc.Stats.Set(CharacterStat.Health, 20);
             NpcBrain brain = NpcBrain.Create(npc, home);
@@ -210,14 +223,14 @@ namespace ZoneEngine_New.Tests
             Assert.IsTrue(brain.ShouldLeash());
 
             // The leash commits at once: hate gone and HP restored before the walk home starts.
-            brain.Tick(0.1);
+            brain.Tick(NpcAiRules.BrainThinkSeconds);
             Assert.IsTrue(brain.IsEvading);
             Assert.IsTrue(brain.Hate.IsEmpty);
             Assert.IsTrue(npc.Motor.HasPath);
             Assert.AreEqual(100, npc.Stats.GetOrZero(CharacterStat.Health));
 
             npc.Position = home;
-            brain.Tick(0.1);
+            brain.Tick(NpcAiRules.BrainThinkSeconds);
 
             Assert.IsTrue(brain.Hate.IsEmpty);
             Assert.AreEqual(100, npc.Stats.GetOrZero(CharacterStat.Health));
@@ -286,8 +299,6 @@ namespace ZoneEngine_New.Tests
         {
             using ServiceProvider services = CombatServices();
             Playfield playfield = Playfield(services);
-            typeof(Playfield).GetField("<FightModes>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(playfield, DistrictFightModes.None);
             Player owner = TestWorld.CreatePlayer(41);
             NpcCharacter pet = CreateNpc();
             pet.Position = new Vector3(0, 0, 0);
@@ -325,10 +336,10 @@ namespace ZoneEngine_New.Tests
             using ServiceProvider services = CombatServices();
             Playfield playfield = Playfield(services);
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             npc.SetWeapon(WeaponSlot.MainHand, new CharacterWeapon());
             Player player = TestWorld.CreatePlayer(41);
-            player.Position = new Vector3(15, 0, 0);
+            player.Position = new Vector3(15, 1, 0);
             Place(playfield, services, npc, player);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             brain.AddThreat(player.Identity, 5f);
@@ -350,21 +361,21 @@ namespace ZoneEngine_New.Tests
             using ServiceProvider services = CombatServices();
             Playfield playfield = Playfield(services);
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             Player first = TestWorld.CreatePlayer(42);
-            first.Position = new Vector3(12, 0, 0);
+            first.Position = new Vector3(12, 1, 0);
             Player second = TestWorld.CreatePlayer(43);
-            second.Position = new Vector3(14, 0, 0);
+            second.Position = new Vector3(14, 1, 0);
             Place(playfield, services, npc, first, second);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             brain.AddThreat(first.Identity, 5f);
 
-            npc.Tick(0.1);
+            npc.Tick(NpcAiRules.BrainThinkSeconds);
             Assert.AreEqual(first.Identity, npc.FightingTarget);
             Assert.IsFalse(brain.IsInAttackRange(first));
 
             brain.AddThreat(second.Identity, 20f);
-            npc.Tick(0.1);
+            npc.Tick(NpcAiRules.BrainThinkSeconds);
 
             Assert.AreEqual(second.Identity, npc.FightingTarget);
             Assert.IsFalse(brain.IsInAttackRange(second));
@@ -373,12 +384,14 @@ namespace ZoneEngine_New.Tests
         [TestMethod]
         public void HasUnfinishedPathIsTrueWhileLastWaypointIsAway()
         {
+            // CharMovement.SetFollowPath treats the zero vector as the end of the coordinate list.
+            // Use a level plane at Y=1 for these routes so their first point is a real coordinate.
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
-            npc.Motor.SetPath(new[] { new Vector3(0, 0, 0), new Vector3(10, 0, 0) });
+            npc.Motor.SetPath(new[] { new Vector3(0, 1, 0), new Vector3(10, 1, 0) });
             Player player = TestWorld.CreatePlayer(34);
-            player.Position = new Vector3(10, 0, 0);
+            player.Position = new Vector3(10, 1, 0);
 
             Assert.IsTrue(npc.Motor.HasPath);
             Assert.IsTrue(brain.HasUnfinishedPath());
@@ -390,9 +403,9 @@ namespace ZoneEngine_New.Tests
         public void HasUnfinishedPathIsFalseAtFinalPoint()
         {
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(10, 0, 0);
+            npc.Position = new Vector3(10, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
-            npc.Motor.SetPath(new[] { new Vector3(0, 0, 0), new Vector3(10, 0, 0) });
+            npc.Motor.SetPath(new[] { new Vector3(0, 1, 0), new Vector3(10, 1, 0) });
 
             Assert.IsFalse(brain.HasUnfinishedPath());
         }
@@ -551,15 +564,15 @@ namespace ZoneEngine_New.Tests
         public void PathToPlansALookaheadSegmentAndIgnoresRetargetsBeforeTheReplanPoint()
         {
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             double lookahead = npc.Motor.Vehicle.MaxVel * NpcFollowTarget.PathLookaheadSeconds;
 
-            brain.PathTo(new Vector3(20, 0, 0));
+            brain.PathTo(new Vector3(20, 1, 0));
             Assert.IsTrue(npc.Motor.HasPath);
             Assert.AreEqual(lookahead, SegmentEnd(npc).X, 1e-3);
 
-            brain.PathTo(new Vector3(0, 0, 20));
+            brain.PathTo(new Vector3(0, 1, 20));
             Assert.AreEqual(lookahead, SegmentEnd(npc).X, 1e-3);
             Assert.AreEqual(0, SegmentEnd(npc).Z, 1e-3);
         }
@@ -568,16 +581,19 @@ namespace ZoneEngine_New.Tests
         public void PathToReplacesTheSegmentBeforeItsEndOnceTheReplanIntervalIsTravelled()
         {
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             double lookahead = npc.Motor.Vehicle.MaxVel * NpcFollowTarget.PathLookaheadSeconds;
 
-            brain.PathTo(new Vector3(20, 0, 0));
-            for (int i = 0; i < 22; i++)
+            brain.PathTo(new Vector3(20, 1, 0));
+            // Replanning is distance-based. Elapsed time includes acceleration from rest.
+            double replanDistance = npc.Motor.Vehicle.MaxVel * NpcFollowTarget.PathReplanSeconds;
+            for (int i = 0; i < 40 && npc.Position.x < replanDistance; i++)
                 npc.Motor.Tick(0.05);
+            Assert.IsTrue(npc.Position.x >= replanDistance && npc.Position.x < lookahead);
             Assert.IsTrue(npc.Motor.HasPath);
 
-            brain.PathTo(new Vector3(20, 0, 0));
+            brain.PathTo(new Vector3(20, 1, 0));
 
             Assert.IsTrue(npc.Motor.HasPath);
             Assert.AreEqual(npc.Position.x + lookahead, SegmentEnd(npc).X, 1e-3);
@@ -588,15 +604,15 @@ namespace ZoneEngine_New.Tests
         public void PathToPlansTheNextSegmentWhenThePathHasEnded()
         {
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             double lookahead = npc.Motor.Vehicle.MaxVel * NpcFollowTarget.PathLookaheadSeconds;
 
-            brain.PathTo(new Vector3(20, 0, 0));
-            npc.Position = new Vector3(lookahead, 0, 0);
+            brain.PathTo(new Vector3(20, 1, 0));
+            npc.Position = new Vector3(lookahead, 1, 0);
             npc.Motor.ClearPath();
 
-            brain.PathTo(new Vector3(20, 0, 0));
+            brain.PathTo(new Vector3(20, 1, 0));
             Assert.IsTrue(npc.Motor.HasPath);
             Assert.AreEqual(lookahead * 2, SegmentEnd(npc).X, 1e-3);
         }
@@ -605,14 +621,14 @@ namespace ZoneEngine_New.Tests
         public void PathToWarpsOneReplanIntervalAlongThePathWhenStuck()
         {
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             double replan = npc.Motor.Vehicle.MaxVel * NpcFollowTarget.PathReplanSeconds;
             double lookahead = npc.Motor.Vehicle.MaxVel * NpcFollowTarget.PathLookaheadSeconds;
 
-            brain.PathTo(new Vector3(20, 0, 0));
+            brain.PathTo(new Vector3(20, 1, 0));
             brain.ProgressSinceUtc = System.DateTime.UtcNow.AddSeconds(-(NpcFollowTarget.PathStuckWarpSeconds + 1));
-            brain.PathTo(new Vector3(20, 0, 0));
+            brain.PathTo(new Vector3(20, 1, 0));
 
             Assert.AreEqual(replan, npc.Position.x, 1e-3);
             Assert.IsTrue(npc.Motor.HasPath);
@@ -623,13 +639,13 @@ namespace ZoneEngine_New.Tests
         public void PathToLeavesASlowNpcAloneBeforeTheStuckLimit()
         {
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
             double lookahead = npc.Motor.Vehicle.MaxVel * NpcFollowTarget.PathLookaheadSeconds;
 
-            brain.PathTo(new Vector3(20, 0, 0));
+            brain.PathTo(new Vector3(20, 1, 0));
             brain.ProgressSinceUtc = System.DateTime.UtcNow.AddSeconds(-(NpcFollowTarget.PathStuckWarpSeconds - 1));
-            brain.PathTo(new Vector3(20, 0, 0));
+            brain.PathTo(new Vector3(20, 1, 0));
 
             Assert.AreEqual(0, npc.Position.x, 1e-3);
             Assert.AreEqual(lookahead, SegmentEnd(npc).X, 1e-3);
@@ -639,10 +655,10 @@ namespace ZoneEngine_New.Tests
         public void PathToEvadesHomeAfterStuckWarpsMakeNoProgress()
         {
             NpcCharacter npc = CreateNpc();
-            var home = new Vector3(0, 0, 0);
+            var home = new Vector3(0, 1, 0);
             npc.Position = home;
             NpcBrain brain = NpcBrain.Create(npc, home);
-            var target = new Vector3(20, 0, 0);
+            var target = new Vector3(20, 1, 0);
 
             brain.PathTo(target);
             for (int warp = 0; warp < NpcAiRules.MaxStuckWarps; warp++)
@@ -674,8 +690,8 @@ namespace ZoneEngine_New.Tests
         public void EvadingNpcIgnoresThreatAndDamageUntilItIsHome()
         {
             NpcCharacter npc = CreateNpc();
-            Vector3 home = new(0, 0, 0);
-            npc.Position = new Vector3(10, 0, 0);
+            Vector3 home = new(0, 1, 0);
+            npc.Position = new Vector3(10, 1, 0);
             npc.Stats.Set(CharacterStat.MaxHealth, 100);
             npc.Stats.Set(CharacterStat.Health, 100);
             NpcBrain brain = NpcBrain.Create(npc, home);
@@ -688,13 +704,13 @@ namespace ZoneEngine_New.Tests
             // Hits on the way home: no threat, no HP loss, and the leash does not flip back to combat.
             brain.AddThreat(attacker, 50f);
             Assert.IsFalse(npc.ApplyDamage(npc, 40, HitType.Normal));
-            brain.Tick(0.1);
+            brain.Tick(NpcAiRules.BrainThinkSeconds);
             Assert.IsTrue(brain.Hate.IsEmpty);
             Assert.AreEqual(100, npc.Stats.GetOrZero(CharacterStat.Health));
             Assert.IsTrue(brain.ShouldLeash());
 
             npc.Position = home;
-            brain.Tick(0.1);
+            brain.Tick(NpcAiRules.BrainThinkSeconds);
             Assert.IsFalse(brain.IsEvading);
             Assert.IsFalse(brain.ShouldLeash());
 
@@ -730,8 +746,8 @@ namespace ZoneEngine_New.Tests
         public void ReturnHomeSnapsWhenTheWalkHomeKeepsGettingStuck()
         {
             NpcCharacter npc = CreateNpc();
-            var home = new Vector3(0, 0, 0);
-            npc.Position = new Vector3(30, 0, 0);
+            var home = new Vector3(0, 1, 0);
+            npc.Position = new Vector3(30, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, home);
 
             Assert.IsTrue(brain.ReturnHome());
@@ -753,9 +769,9 @@ namespace ZoneEngine_New.Tests
         public void RealProgressClearsTheStuckWarpCount()
         {
             NpcCharacter npc = CreateNpc();
-            npc.Position = new Vector3(0, 0, 0);
+            npc.Position = new Vector3(0, 1, 0);
             NpcBrain brain = NpcBrain.Create(npc, npc.Position);
-            var target = new Vector3(40, 0, 0);
+            var target = new Vector3(40, 1, 0);
 
             brain.PathTo(target);
             for (int warp = 0; warp < NpcAiRules.MaxStuckWarps; warp++)
@@ -764,7 +780,7 @@ namespace ZoneEngine_New.Tests
                 brain.PathTo(target);
             }
 
-            npc.Position = new Vector3(npc.Position.x + NpcFollowTarget.PathStuckProgressMeters + 0.5, 0, 0);
+            npc.Position = new Vector3(npc.Position.x + NpcFollowTarget.PathStuckProgressMeters + 0.5, 1, 0);
             brain.PathTo(target);
             brain.ProgressSinceUtc = System.DateTime.UtcNow.AddSeconds(-(NpcFollowTarget.PathStuckWarpSeconds + 1));
             brain.PathTo(target);
@@ -775,20 +791,25 @@ namespace ZoneEngine_New.Tests
         static SmokeLounge.AOtomation.Messaging.GameData.Vector3 SegmentEnd(NpcCharacter npc)
         {
             SmokeLounge.AOtomation.Messaging.GameData.Vector3[] remaining = npc.Motor.CopyRemainingWaypoints();
+            Assert.IsTrue(remaining.Length > 0, "Expected the follower to retain at least one waypoint.");
             return remaining[remaining.Length - 1];
         }
 
         static NpcCharacter CreateNpc()
         {
-            return new NpcCharacter(
+            var npc = new NpcCharacter(
                 new Identity { Type = IdentityType.CanbeAffected, Instance = 1001 },
                 new StubItemBuilder());
+            // Match WorldNpcFactory. The movement package needs the body's CanMove feature.
+            npc.Motor.RefreshFromStats();
+            return npc;
         }
 
         static ServiceProvider CombatServices()
             => new ServiceCollection()
                 .AddSingleton(new DynelRegistry())
                 .AddSingleton(new WorldSimulationAccess())
+                .AddSingleton(new PlayfieldLocality(800, metaData: null))
                 .BuildServiceProvider();
 
         static void Place(Playfield playfield, ServiceProvider services, params Character[] characters)
@@ -808,6 +829,7 @@ namespace ZoneEngine_New.Tests
                 .SetValue(playfield, new Identity { Type = IdentityType.Playfield2, Instance = 800 });
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(playfield, services);
+            TestWorld.InitializePlayfieldState(playfield);
             return playfield;
         }
     }

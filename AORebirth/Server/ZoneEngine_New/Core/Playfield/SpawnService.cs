@@ -1701,7 +1701,8 @@ namespace ZoneEngine_New.Core.Playfield
             npc.InterruptTimedActions(TimedActionInterrupt.LeavePlayfield);
             Identity identity = npc.Identity;
             _playfield.GetRequiredService<PlayfieldLocality>().UnregisterDynel(npc);
-            _registry.Unregister(identity);
+            // A delayed death can finish after another actor has taken this identity.
+            _registry.UnregisterExact(npc);
             npc.Playfield = null;
             Modules.ModuleHooks.NpcDespawned(_playfield, npc);
 

@@ -209,7 +209,7 @@ public sealed class CharacterCreationTests
     {
         var character = Character(breed);
         AssertRejectedBeforeConnection(() => character.CreateNewChar(false, NewCharacterStats.Load(DefaultFile),
-            Account(), Package(), RefuseConnection));
+            Account(), Package(), new CharacterDao(RefuseConnection)));
     }
 
     [DataTestMethod]
@@ -218,7 +218,7 @@ public sealed class CharacterCreationTests
     public void MissingAccountIsRejectedBeforeOpeningAConnection(bool emptyAccount)
     {
         AssertRejectedBeforeConnection(() => Character(1).CreateNewChar(false, NewCharacterStats.Load(DefaultFile),
-            emptyAccount ? new DBLoginData() : null!, Package(), RefuseConnection));
+            emptyAccount ? new DBLoginData() : null!, Package(), new CharacterDao(RefuseConnection)));
     }
 
     static CharacterName Character(int breed) => new CharacterName

@@ -302,6 +302,8 @@ public sealed class MerlinArmorLootTests
 
     sealed class FirstLootTicket : Random
     {
+        // Chance uses Next(denominator), while the independent QL roll uses two bounds.
+        public override int Next(int maxValue) => 0;
         public override int Next(int minValue, int maxValue) => minValue;
     }
 

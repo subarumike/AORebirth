@@ -67,8 +67,8 @@ and not dumped. Cleanup is verified and reports
 `ACCOUNT_DAO_DISPOSABLE_CLEANUP=PASS`; a cleanup failure fails the run and needs
 review, never a broad Docker prune.
 
-Only the unchanged canonical `login.sql` and `characters.sql` definitions are
-loaded into the empty fixture. No source schema, migration, application table or
+The ordinary fixture loads the unchanged canonical `login.sql`, `characters.sql`,
+`stats.sql` and `org_online_meta.sql` for account queries and logout. No source schema, migration, application table or
 production row is changed. Fixture DML, including the deliberately unscoped
 legacy SetGM characterization, is confined to those owned disposable tables.
 

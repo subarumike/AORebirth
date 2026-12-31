@@ -32,8 +32,8 @@ strings, and Docker stderr are never printed. Startup is bounded to 120 seconds;
 individual Docker subprocesses are bounded to 60 seconds. Failures print sanitized
 case/type/error-number diagnostics, not SQL parameter or credential values.
 
-Only the unchanged authoritative `AORebirth.Database/SqlTables/characters.sql` is
-imported. Test rows are inserted/reset only in that owned fixture. There is no
+The fixture loads the canonical `characters.sql`, `stats.sql` and `org_online_meta.sql`
+from `AORebirth.Database/SqlTables` for character and online status updates. Test rows are inserted/reset only in that owned fixture. There is no
 application schema change and no migration. Cleanup verifies the per-run ownership
 label before deleting its own container, volume, and bridge, then removes its own
 temporary credential file. `CHARACTER_DAO_DISPOSABLE_CLEANUP=PASS` is required in

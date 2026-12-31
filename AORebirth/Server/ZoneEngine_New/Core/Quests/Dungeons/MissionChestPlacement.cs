@@ -191,8 +191,12 @@ public static class MissionChestPlacement
         var searchDetails = diagnostics == null ? null : new List<MissionChestSearchPass>();
         MissionChestPlacementDiagnostics? primaryDiagnostics = diagnostics == null ? null
             : new() { CaptureRouteWitnesses = diagnostics.CaptureRouteWitnesses, CaptureFailureDetails = diagnostics.CaptureFailureDetails };
+        // With a single eligible room the only safe pose may need a different offset on
+        // the same wall. Preserve its weighted retries. With alternatives, diversify
+        // the last zero-only search across sections missed by the first three passes.
+        var sampled = eligible.Count > 1 ? new HashSet<WallSection>() : null;
         var primary = new PlacementRun(dungeon, layout, simulation, districts, exclusions, policy.Placement,
-            chest, player, random, eligible, primaryDiagnostics, coverSections: false).Select(wanted);
+            chest, player, random, eligible, primaryDiagnostics, coverSections: false, sampled: sampled).Select(wanted);
         if (primaryDiagnostics != null)
         {
             searchDetails!.Add(new MissionChestSearchPass(1, false, primary.Count, primaryDiagnostics));
@@ -209,7 +213,7 @@ public static class MissionChestPlacement
             MissionChestPlacementDiagnostics? fallbackDiagnostics = diagnostics == null ? null
                 : new() { CaptureRouteWitnesses = diagnostics.CaptureRouteWitnesses, CaptureFailureDetails = diagnostics.CaptureFailureDetails };
             var fallback = new PlacementRun(dungeon, layout, simulation, districts, exclusions, policy.Placement,
-                chest, player, random, eligible, fallbackDiagnostics, coverSections: true).Select(wanted);
+                chest, player, random, eligible, fallbackDiagnostics, coverSections: true, sampled: sampled).Select(wanted);
             fallbackCount = fallback.Count;
             if (fallbackDiagnostics != null)
             {
@@ -228,7 +232,7 @@ public static class MissionChestPlacement
             MissionChestPlacementDiagnostics? recoveryDiagnostics = diagnostics == null ? null
                 : new() { CaptureRouteWitnesses = diagnostics.CaptureRouteWitnesses, CaptureFailureDetails = diagnostics.CaptureFailureDetails };
             var recovery = new PlacementRun(dungeon, layout, simulation, districts, exclusions, policy.Placement,
-                chest, player, random, eligible, recoveryDiagnostics, coverSections: false).Select(wanted);
+                chest, player, random, eligible, recoveryDiagnostics, coverSections: false, sampled: sampled).Select(wanted);
             recoveryPrimaryCount = recovery.Count;
             if (recoveryDiagnostics != null)
             {
@@ -239,7 +243,8 @@ public static class MissionChestPlacement
                 recoveryDiagnostics = diagnostics == null ? null
                     : new() { CaptureRouteWitnesses = diagnostics.CaptureRouteWitnesses, CaptureFailureDetails = diagnostics.CaptureFailureDetails };
                 recovery = new PlacementRun(dungeon, layout, simulation, districts, exclusions, policy.Placement,
-                    chest, player, random, eligible, recoveryDiagnostics, coverSections: true).Select(wanted);
+                    chest, player, random, eligible, recoveryDiagnostics, coverSections: true,
+                        sampled: sampled, preferUntried: true).Select(wanted);
                 recoveryFallbackCount = recovery.Count;
                 if (recoveryDiagnostics != null)
                 {
@@ -368,6 +373,8 @@ public static class MissionChestPlacement
         }
     }
 
+    readonly record struct WallSection(int Room, Vector3 A, Vector3 B, Vector3 C);
+
     sealed class PlacementRun
     {
         readonly DungeonWorldLayout _dungeon;
@@ -382,6 +389,8 @@ public static class MissionChestPlacement
         readonly HashSet<int> _eligible;
         readonly MissionChestPlacementDiagnostics? _diagnostics;
         readonly bool _coverSections;
+        readonly HashSet<WallSection>? _sampled;
+        readonly bool _preferUntried;
         readonly List<Node> _nodes = [];
         readonly Dictionary<int, List<int>> _rooms = new();
         readonly Dictionary<int, List<(int Node, bool Transition)>> _links = new();
@@ -403,12 +412,15 @@ public static class MissionChestPlacement
         internal PlacementRun(DungeonWorldLayout dungeon, DungeonLayout layout, PlayfieldWorldSimulation world,
             PlayfieldDistrictsData? districts, IReadOnlyList<Vector3> exclusions, MissionChestPlacementPolicy policy,
             CollisionSphereData chest, CollisionSphereData player, Random random, HashSet<int> eligible,
-            MissionChestPlacementDiagnostics? diagnostics, bool coverSections)
+            MissionChestPlacementDiagnostics? diagnostics, bool coverSections,
+            HashSet<WallSection>? sampled = null, bool preferUntried = false)
         {
             _dungeon = dungeon; _layout = layout; _world = world; _districts = districts; _exclusions = exclusions;
             _policy = policy; _chest = chest; _player = player; _random = random;
             _eligible = eligible; _diagnostics = diagnostics;
             _coverSections = coverSections;
+            _sampled = sampled;
+            _preferUntried = preferUntried;
             _geometry = GeometryIndex.GetValue(dungeon, static bound => new Lazy<PlacementGeometry>(() => new PlacementGeometry(bound))).Value;
         }
 
@@ -954,6 +966,9 @@ public static class MissionChestPlacement
                     CandidateReject(room, "no-wall-at-reference-height", reference);
                     continue;
                 }
+                WallSection Section(Wall wall) => new(room, wall.TriangleA, wall.TriangleB, wall.TriangleC);
+                if (_preferUntried && _sampled != null)
+                    walls = walls.OrderBy(wall => _sampled.Contains(Section(wall))).ToArray();
                 float wallLength = walls.Sum(wall => Vector3.Distance(wall.A, wall.B));
                 var tried = _diagnostics == null ? null : new HashSet<Wall>();
                 int added = 0;
@@ -972,6 +987,8 @@ public static class MissionChestPlacement
                             break;
                         }
                     }
+                    if (!_preferUntried)
+                        _sampled?.Add(Section(wall));
                     if (_diagnostics != null)
                     {
                         tried!.Add(wall);
@@ -1596,20 +1613,43 @@ public static class MissionChestPlacement
 
         bool BlockedSegment(Vector3 from, Vector3 to)
         {
+            float height = _chest.Radius * 2 + _policy.MaxWalkStep;
+            float clearance = _chest.Radius + _player.Radius + _policy.CollisionPadding;
             foreach (Vector3 chest in _selected)
             {
-                if (MathF.Abs(chest.Y - from.Y) > _chest.Radius * 2 + _policy.MaxWalkStep
-                    && MathF.Abs(chest.Y - to.Y) > _chest.Radius * 2 + _policy.MaxWalkStep)
+                if (!CrossesFootprint(from, to, chest))
                     continue;
-                var a = new Vector2(from.X, from.Z);
-                var b = new Vector2(to.X, to.Z);
+                if (MathF.Abs(chest.Y - from.Y) <= height || MathF.Abs(chest.Y - to.Y) <= height)
+                    return true;
+
+                // A cave floor can crest at a chest between two lower endpoints. Sample only
+                // intersecting links and keep this check out of the static walkability cache.
+                if (!TryGetWalkSampleCount(Vector3.Distance(from, to), _policy.WalkSampleSpacing, out int steps))
+                    return true;
+                Vector3 previous = from;
+                for (int step = 1; step <= steps; step++)
+                {
+                    Vector3 expected = Vector3.Lerp(from, to, step / (float)steps);
+                    expected.Y = previous.Y;
+                    if (!Project(expected, out Vector3 current))
+                        return true;
+                    if ((MathF.Abs(chest.Y - previous.Y) <= height || MathF.Abs(chest.Y - current.Y) <= height)
+                        && CrossesFootprint(previous, current, chest))
+                        return true;
+                    previous = current;
+                }
+            }
+            return false;
+
+            bool CrossesFootprint(Vector3 first, Vector3 last, Vector3 chest)
+            {
+                var a = new Vector2(first.X, first.Z);
+                var b = new Vector2(last.X, last.Z);
                 var c = new Vector2(chest.X, chest.Z);
                 Vector2 segment = b - a;
                 float factor = segment.LengthSquared() > 0 ? Math.Clamp(Vector2.Dot(c - a, segment) / segment.LengthSquared(), 0, 1) : 0;
-                if (Vector2.Distance(c, a + segment * factor) < _chest.Radius + _player.Radius + _policy.CollisionPadding)
-                    return true;
+                return Vector2.Distance(c, a + segment * factor) < clearance;
             }
-            return false;
         }
 
         bool Near(Vector3 first, Vector3 second, float distance)

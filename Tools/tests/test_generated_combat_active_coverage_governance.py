@@ -58,11 +58,30 @@ class GeneratedCombatActiveCoverageGovernanceTests(unittest.TestCase):
         npc_count = 0
         for path in sorted((REPO_ROOT / "GameData/PlayfieldContent").glob("*/Npcs.json")):
             document = json.loads(path.read_text())
-            npc_count += len(document["Npcs"])
+            npc_count += len(document.get("Npcs", []))
+            self.assertIn(document["PlayfieldId"], current["authoredPlayfields"])
+            self.assertIn(path.relative_to(REPO_ROOT).as_posix(), {row["path"] for row in current["inputs"]})
         self.assertEqual(npc_count, current["authoredNpcDefinitionCount"])
         self.assertFalse(current["runtimeActivationPermissionFromEvidence"])
         self.assertFalse(current["historicalRosterIsCurrentPopulation"])
         self.assertFalse(current["privateHashCatalogPopulationEvaluated"])
+
+    def test_action_only_document_does_not_hide_invalid_explicit_npc_arrays(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / self.generator.EDITABLE_PLAYFIELD_CONTENT_ROOT / "120/Npcs.json"
+            path.parent.mkdir(parents=True)
+            document = {"SchemaVersion": 1, "PlayfieldId": 120, "EquipmentDeathActions": []}
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with mock.patch.object(self.generator, "EDITABLE_SUPPORTING_CONTENT", ()):
+                result = self.generator.editable_content_inventory(root)
+                self.assertEqual([120], result["authoredPlayfields"])
+                self.assertEqual(0, result["authoredNpcDefinitionCount"])
+                self.assertEqual(1, len(result["inputs"]))
+                for invalid in (None, {}, "not an array"):
+                    path.write_text(json.dumps(dict(document, Npcs=invalid)), encoding="utf-8")
+                    with self.assertRaisesRegex(self.generator.CoverageError, "Npcs must be an array"):
+                        self.generator.editable_content_inventory(root)
 
     def test_external_staging_output_path_does_not_require_worktree_containment(self):
         output = REPO_ROOT.parent / ".git/worktrees/linked/staging/capture_backed_npc_combat_active_coverage.json"

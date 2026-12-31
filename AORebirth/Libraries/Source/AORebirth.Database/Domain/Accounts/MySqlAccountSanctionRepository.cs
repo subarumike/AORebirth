@@ -1,85 +1,16 @@
-namespace ZoneEngine_New.Core.Accounts
+#nullable enable
+
+namespace AORebirth.Database.Domain.Accounts
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
 
+    using AORebirth.Interfaces.Persistence.Accounts;
+    using AORebirth.Interfaces.Persistence.Characters;
+
     using Dapper;
-
     using MySqlConnector;
-
-    using ZoneEngine_New.Core.Data;
-
-    /// <summary>
-    /// One account_sanctions row. <see cref="EndsAtUtc"/> null is a permanent ban, otherwise a suspension. It blocks
-    /// login while <see cref="LiftedAtUtc"/> is null and it has not ended.
-    /// </summary>
-    public sealed record AccountSanction(
-        long Id,
-        string Account,
-        DateTime IssuedAtUtc,
-        DateTime? EndsAtUtc,
-        string IssuedBy,
-        string Reason,
-        DateTime? LiftedAtUtc,
-        string? LiftedBy,
-        string? LiftReason)
-    {
-        public bool Permanent => EndsAtUtc == null;
-
-        public bool IsActive(DateTime nowUtc) => LiftedAtUtc == null && (EndsAtUtc == null || EndsAtUtc > nowUtc);
-    }
-
-    /// <summary>
-    /// An account that may not log in: <see cref="EndsAtUtc"/> is when its last active suspension ends, or null when it
-    /// is banned (a permanent sanction, or a nonzero legacy login.Flags).
-    /// </summary>
-    public readonly record struct AccountBlock(string Account, DateTime? EndsAtUtc);
-
-    /// <summary>What a lift found: whether the account exists, the sanctions lifted, and whether a legacy Flags ban was cleared.</summary>
-    public readonly record struct SanctionLift(bool AccountFound, int Lifted, bool LegacyFlagsCleared);
-
-    /// <summary>One character on an account, for <c>.account info</c>. Level and profession are 0 when not stored.</summary>
-    public sealed record AccountCharacter(int Id, string Name, int Level, int Profession, int PlayfieldId, bool Online);
-
-    /// <summary>A login account, for <c>.account info</c>.</summary>
-    public sealed record AccountDetails(
-        int Id,
-        string Account,
-        DateTime Created,
-        string Email,
-        int GmLevel,
-        int Expansions,
-        int AllowedCharacters,
-        int Flags,
-        IReadOnlyList<AccountCharacter> Characters);
-
-    public interface IAccountSanctionRepository
-    {
-        /// <summary>The account and its characters, or null when no account has that name.</summary>
-        AccountDetails? Details(string account);
-
-        /// <summary>
-        /// Records a sanction for <paramref name="account"/>: a suspension of <paramref name="seconds"/>, or a permanent ban
-        /// when null. Null when no account has that name.
-        /// </summary>
-        AccountSanction? Issue(string account, long? seconds, string issuedBy, string reason);
-
-        /// <summary>Lifts every active sanction of the account and clears a legacy Flags ban (the old account.ban).</summary>
-        SanctionLift Lift(string account, string liftedBy, string reason);
-
-        /// <summary>The account's sanctions, newest first, at most <paramref name="limit"/>; empty when it has none or does not exist.</summary>
-        IReadOnlyList<AccountSanction> History(string account, int limit);
-
-        /// <summary>Which of <paramref name="accounts"/> may not log in now.</summary>
-        IReadOnlyList<AccountBlock> Blocked(IReadOnlyCollection<string> accounts);
-
-        /// <summary>The account login name exactly as stored, or null when none matches (names compare ignoring case).</summary>
-        string? FindAccount(string account);
-
-        /// <summary>The account that owns the character named <paramref name="characterName"/>, or null.</summary>
-        string? FindAccountOfCharacter(string characterName);
-    }
 
     public sealed class MySqlAccountSanctionRepository : IAccountSanctionRepository
     {
@@ -95,9 +26,23 @@ namespace ZoneEngine_New.Core.Accounts
             "SELECT s.SanctionId AS Id, l.Username AS Account, s.IssuedAtUtc, s.EndsAtUtc, s.IssuedBy, s.Reason, "
             + "s.LiftedAtUtc, s.LiftedBy, s.LiftReason FROM account_sanctions s INNER JOIN login l ON l.Id=s.AccountId ";
 
-        static MySqlConnection Open()
+        private readonly Func<MySqlConnection> connectionFactory;
+        private readonly int characterType;
+        private readonly int levelStatId;
+        private readonly int professionStatId;
+
+        public MySqlAccountSanctionRepository(
+            Func<MySqlConnection> connectionFactory, int characterType, int levelStatId, int professionStatId)
         {
-            var connection = new MySqlConnection(MySqlConnectionSettings.GetRequiredConnectionString());
+            this.connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+            this.characterType = characterType;
+            this.levelStatId = levelStatId;
+            this.professionStatId = professionStatId;
+        }
+
+        private MySqlConnection Open()
+        {
+            var connection = connectionFactory();
             try
             {
                 connection.Open();
@@ -121,16 +66,16 @@ namespace ZoneEngine_New.Core.Accounts
             if (rows == 0)
                 return null;
 
-            long id = connection.ExecuteScalar<long>("SELECT LAST_INSERT_ID()");
-            return Map(connection.QuerySingle<Row>(SelectSanction + "WHERE s.SanctionId=@Id", new { Id = id }));
+            long id = connection.Query<long>("SELECT LAST_INSERT_ID()").Single();
+            return Map(connection.Query<Row>(SelectSanction + "WHERE s.SanctionId=@Id", new { Id = id }).Single());
         }
 
         public SanctionLift Lift(string account, string liftedBy, string reason)
         {
             using MySqlConnection connection = Open();
             using MySqlTransaction transaction = connection.BeginTransaction();
-            int? accountId = connection.QuerySingleOrDefault<int?>(
-                "SELECT Id FROM login WHERE Username=@Account LIMIT 1 FOR UPDATE", new { Account = account }, transaction);
+            int? accountId = connection.Query<int?>(
+                "SELECT Id FROM login WHERE Username=@Account LIMIT 1 FOR UPDATE", new { Account = account }, transaction).SingleOrDefault();
             if (accountId == null)
             {
                 transaction.Commit();
@@ -154,7 +99,7 @@ namespace ZoneEngine_New.Core.Accounts
             using MySqlConnection connection = Open();
             return connection.Query<Row>(
                     SelectSanction + "WHERE l.Username=@Account ORDER BY s.SanctionId DESC LIMIT @Limit",
-                    new { Account = account, Limit = Math.Clamp(limit, 1, 500) })
+                    new { Account = account, Limit = Math.Max(1, Math.Min(500, limit)) })
                 .Select(Map)
                 .ToArray();
         }
@@ -173,22 +118,22 @@ namespace ZoneEngine_New.Core.Accounts
                     + "HAVING l.Flags<>0 OR COUNT(s.SanctionId) > 0",
                     new { Accounts = accounts.ToArray() })
                 .Select(row => new AccountBlock(row.Account,
-                    row.Flags != 0 || row.Permanent > 0 || row.EndsAtUtc == null ? null : Utc(row.EndsAtUtc.Value)))
+                    row.Flags != 0 || row.Permanent > 0 || row.EndsAtUtc == null ? (DateTime?)null : Utc(row.EndsAtUtc.Value)))
                 .ToArray();
         }
 
         public AccountDetails? Details(string account)
         {
             using MySqlConnection connection = Open();
-            LoginRow? login = connection.QuerySingleOrDefault<LoginRow>(
+            LoginRow? login = connection.Query<LoginRow>(
                 "SELECT Id, Username, CreationDate, Email, GM, Expansions, AllowedCharacters, Flags FROM login WHERE Username=@Account LIMIT 1",
-                new { Account = account });
+                new { Account = account }).SingleOrDefault();
             if (login == null)
                 return null;
 
             // A character's stats are keyed by its CanbeAffected identity.
-            AccountCharacter[] characters = connection.Query<CharacterRow>(
-                    "SELECT c.Id, c.Name, c.playfield AS PlayfieldId, CAST(COALESCE(c.Online, 0) AS SIGNED) AS Online, "
+            AccountCharacter[] characters = connection.Query<AccountCharacter>(
+                    "SELECT c.Id, c.Name, c.playfield AS PlayfieldId, CAST(COALESCE(c.Online, 0) AS SIGNED) AS OnlineState, "
                     + "COALESCE(lv.StatValue, 0) AS Level, COALESCE(pr.StatValue, 0) AS Profession FROM characters c "
                     + "LEFT JOIN stats lv ON lv.Type=@Type AND lv.Instance=c.Id AND lv.StatId=@LevelStat "
                     + "LEFT JOIN stats pr ON pr.Type=@Type AND pr.Instance=c.Id AND pr.StatId=@ProfessionStat "
@@ -196,11 +141,10 @@ namespace ZoneEngine_New.Core.Accounts
                     new
                     {
                         Account = login.Username,
-                        Type = (int)SmokeLounge.AOtomation.Messaging.GameData.IdentityType.CanbeAffected,
-                        LevelStat = (int)SmokeLounge.AOtomation.Messaging.GameData.CharacterStat.Level,
-                        ProfessionStat = (int)SmokeLounge.AOtomation.Messaging.GameData.CharacterStat.Profession
+                        Type = characterType,
+                        LevelStat = levelStatId,
+                        ProfessionStat = professionStatId
                     })
-                .Select(row => new AccountCharacter(row.Id, row.Name, row.Level, row.Profession, row.PlayfieldId, row.Online != 0))
                 .ToArray();
             return new AccountDetails(login.Id, login.Username, login.CreationDate, login.Email, login.GM, login.Expansions,
                 login.AllowedCharacters, login.Flags, characters);
@@ -209,28 +153,28 @@ namespace ZoneEngine_New.Core.Accounts
         public string? FindAccount(string account)
         {
             using MySqlConnection connection = Open();
-            return connection.QuerySingleOrDefault<string?>(
-                "SELECT Username FROM login WHERE Username=@Account LIMIT 1", new { Account = account });
+            return connection.Query<string?>(
+                "SELECT Username FROM login WHERE Username=@Account LIMIT 1", new { Account = account }).SingleOrDefault();
         }
 
         public string? FindAccountOfCharacter(string characterName)
         {
             using MySqlConnection connection = Open();
-            return connection.QuerySingleOrDefault<string?>(
-                "SELECT Username FROM characters WHERE Name=@Name LIMIT 1", new { Name = characterName });
+            return connection.Query<string?>(
+                "SELECT Username FROM characters WHERE Name=@Name LIMIT 1", new { Name = characterName }).SingleOrDefault();
         }
 
         static string Cap(string? text, int length)
         {
             string value = (text ?? string.Empty).Trim();
-            return value.Length <= length ? value : value[..length];
+            return value.Length <= length ? value : value.Substring(0, length);
         }
 
         static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
-        static DateTime? Utc(DateTime? value) => value == null ? null : Utc(value.Value);
+        static DateTime? Utc(DateTime? value) => value == null ? (DateTime?)null : Utc(value.Value);
 
-        static AccountSanction Map(Row row) => new(row.Id, row.Account, Utc(row.IssuedAtUtc), Utc(row.EndsAtUtc), row.IssuedBy,
+        static AccountSanction Map(Row row) => new AccountSanction(row.Id, row.Account, Utc(row.IssuedAtUtc), Utc(row.EndsAtUtc), row.IssuedBy,
             row.Reason, Utc(row.LiftedAtUtc), row.LiftedBy, row.LiftReason);
 
         sealed class Row
@@ -271,21 +215,6 @@ namespace ZoneEngine_New.Core.Accounts
             public int AllowedCharacters { get; set; }
 
             public int Flags { get; set; }
-        }
-
-        sealed class CharacterRow
-        {
-            public int Id { get; set; }
-
-            public string Name { get; set; } = string.Empty;
-
-            public int PlayfieldId { get; set; }
-
-            public long Online { get; set; }
-
-            public int Level { get; set; }
-
-            public int Profession { get; set; }
         }
 
         sealed class BlockRow

@@ -14,6 +14,16 @@ public sealed partial class AretePhaseThreeTests
     [DataRow(1)]
     [DataRow(2)]
     public void FixxRequiresThreeSeparateZixKillsThenDebriefsOnce(int interruptAfter)
+        => VerifyFixx(interruptAfter, historicalGapAfter: -1);
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(2)]
+    public void FixxRecoversHistoricalMissingAssignmentAfterEachKill(int step)
+        => VerifyFixx(interruptAfter: -1, historicalGapAfter: step);
+
+    static void VerifyFixx(int interruptAfter, int historicalGapAfter)
     {
         var store = new Storage();
         var ids = new RkDynaPrivateLootIntegrationTests.CountingIds();
@@ -32,12 +42,12 @@ public sealed partial class AretePhaseThreeTests
             {
                 SpawnHash = "ZIXI", Playfield = player.Playfield, Position = player.Position
             };
-            store.InterruptNextAssignment = interruptAfter == step;
+            bool lost = interruptAfter == step;
+            if (lost) store.LoseSuccessorAcknowledgment(chain[step], chain[step + 1]);
             quests.OnNpcKilled(spider, [player]);
             if (step < 3)
             {
-                Assert.AreEqual(QuestState.Completed, quest.State);
-                Assert.AreEqual(interruptAfter != step, store.Dao.TemplateRows.ContainsKey(chain[step + 1]));
+                store.VerifyCommittedSuccessor(player, quest, chain[step + 1], lost);
             }
             else
             {
@@ -46,7 +56,7 @@ public sealed partial class AretePhaseThreeTests
                 Assert.IsFalse(quests.TryComplete(player, "P8S1", out _));
                 Assert.AreEqual(2, journey.Held(248360));
             }
-            store = store.Restart();
+            store = historicalGapAfter == step ? store.RestartWithHistoricalGap(chain[step + 1]) : store.Restart();
         }
     }
 }

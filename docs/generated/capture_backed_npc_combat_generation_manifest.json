@@ -19,10 +19,10 @@
       "sha256": "9fedd1559f84527e8e3702404463b99e2d0fb42583c32d8b5f794a0faa1f2bb8"
     },
     {
-      "byteLength": 11362368,
+      "byteLength": 11366076,
       "path": "docs/generated/capture_backed_npc_combat_active_coverage.json",
       "role": "activeCoverage",
-      "sha256": "e80895c0d94df2f8169ae03b0af7ba6bf29f274e72fb7749b9e91fb59b8d07d9"
+      "sha256": "923ec68f0f7b76c20ee387a9eb5502d7f9507de9ef41dd8f138c558ab6c3c13e"
     },
     {
       "byteLength": 9000177,
@@ -59,12 +59,12 @@
     "semanticDefinitions": 309,
     "unresolvedProfiles": 1499
   },
-  "generationIdentity": "be1043a50c4b96d0779550c2b663baafa25aaca6d894b7cc076ffa0a71891e2e",
+  "generationIdentity": "a2d6271dd53c1fc593af1e730a4442113b13a589bb1124c6aef363726be5d378",
   "generators": {
     "activeCoverage": {
-      "byteLength": 20020,
+      "byteLength": 20185,
       "path": "tools-temp/AOSharpCaptureAnalyzer/generate_capture_backed_npc_active_coverage.py",
-      "sha256": "e96d4b0431fc29ae687da3c1368ce10c486b14c9f287964b34de4279ac0d816d"
+      "sha256": "cb654293168697343d7266b48333461977e8c631a714972bcc9c8e8b97a1d61c"
     },
     "attackRangeAudit": {
       "byteLength": 49287,
@@ -82,9 +82,9 @@
       "sha256": "27fabbe630bf32fb856b0b0d02e380cb2b5438b7ecd4ad3e62deb9a47766c9e5"
     },
     "coordinator": {
-      "byteLength": 251136,
+      "byteLength": 251126,
       "path": "Tools/generated_combat_pipeline.py",
-      "sha256": "af293b03eef5ef653563f77b3eacf30a020d5b7044e79284fea7ef4a2c6de230"
+      "sha256": "62f8550cc261913fbdf2189da49a238e3e6fb01f16eca804f636c6c408a4f5de"
     },
     "formulaDataset": {
       "byteLength": 194985,
@@ -92,9 +92,9 @@
       "sha256": "6496b131e3f1d9fbddea349e64e8c4616a5f6940348c09841ce04c3b6f9bab45"
     },
     "itemTemplateProjection": {
-      "byteLength": 10073,
+      "byteLength": 15208,
       "path": "tools-temp/AOSharpCaptureAnalyzer/ItemTemplateProjection.cs",
-      "sha256": "ac0373c1b604d6f32d2f8216833a73de5f7037734ef435e765b48186c19a6cf2"
+      "sha256": "502102248ef12ce4d041a405143b38660fd67cf7bc4eb55eeb4f464110d562ed"
     },
     "primary": {
       "byteLength": 370730,
@@ -102,9 +102,9 @@
       "sha256": "1584dfca0e8f2aeb70059adaca7eb319b097474467a7e72611f1c27f4528ade6"
     },
     "scfuAnalyzer": {
-      "byteLength": 3600,
+      "byteLength": 4077,
       "path": "tools-temp/AOSharpCaptureAnalyzer/AOSharpCaptureAnalyzer.csproj",
-      "sha256": "ea253d1d2610708705afde412942e2421e7f609ff6d5cfa80203c0e1ee6a97e1"
+      "sha256": "7ec78017f9adaee7dffff2dfb27954e987665d15630c4041d9b4aa86cb12c36d"
     },
     "secondaryEvidenceAudit": {
       "byteLength": 54571,

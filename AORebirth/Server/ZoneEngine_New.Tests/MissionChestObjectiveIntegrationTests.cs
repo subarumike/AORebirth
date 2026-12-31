@@ -883,13 +883,25 @@ public sealed class MissionChestObjectiveIntegrationTests
 internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletionTransaction, ICharacterQuestObjectiveCollectionTransaction
 {
     public CharacterQuestCompletionSnapshotData ReadCharacterQuest(string questId)
+        => CloneCharacterQuest(FindQuest(questId))!;
+
+    // A successor probe is a nullable lookup. It must not replace the transaction's predecessor.
+    CharacterQuestCompletionSnapshotData? FindQuest(string questId)
     {
-        if (ReadTemplateQuest != null)
-            CharacterQuest = ReadTemplateQuest(CharacterId, questId);
-        else if (TemplateRows.TryGetValue(questId, out var row))
-            CharacterQuest = row;
-        return CharacterQuest?.QuestId == questId ? CloneCharacterQuest(CharacterQuest)!
-            : throw new InvalidOperationException("No exact quest state for " + questId);
+        if (_assignedSuccessor?.QuestId == questId) return _assignedSuccessor;
+        if (TemplateStore != null)
+        {
+            if (CharacterQuest?.QuestId == questId) return CharacterQuest;
+            if (!TemplateStore.TemplateAssignments!.TryGetValue((CharacterId, questId), out var row)) return null;
+            return new()
+            {
+                CharacterId = row.CharacterId, QuestId = row.QuestId, Source = row.Source, State = row.State,
+                Progress = row.Progress, RequiredCount = row.RequiredCount, AssignedAtUtcTicks = row.AssignedAtUtcTicks,
+                UpdatedAtUtcTicks = row.UpdatedAtUtcTicks
+            };
+        }
+        var current = TemplateRows.GetValueOrDefault(questId) ?? CharacterQuest;
+        return current?.CharacterId == CharacterId && current.QuestId == questId ? current : null;
     }
 
     public CharacterQuestCompletionResult TryEarnCharacterQuest(CharacterQuestEarnRequest request)
@@ -927,9 +939,11 @@ internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletion
 
     CharacterQuestCompletionSnapshotData RequireObjectiveRequest(CharacterQuestEarnRequest request)
     {
-        if (TemplateRows.TryGetValue(request.QuestId, out var template))
+        if (TemplateStore != null || TemplateRows.ContainsKey(request.QuestId))
         {
-            if (template.CharacterId != CharacterId || template.Source != (int)QuestSource.Template
+            var template = FindQuest(request.QuestId);
+            if (template == null || template.CharacterId != CharacterId || template.QuestId != request.QuestId
+                || template.Source != (int)QuestSource.Template
                 || template.State != (int)QuestState.Active || template.AssignedAtUtcTicks != request.AssignedAtUtcTicks
                 || request.ExpectedDefinitionJson != null || request.ExpectedAcgBuildingGeneratorJson != null)
                 throw new InvalidOperationException("Stale template objective.");
@@ -951,16 +965,36 @@ internal sealed partial class AuthoredMissionTestDao : ICharacterQuestCompletion
 
     public CharacterQuestCompletionResult TryCompleteCharacterQuest(CharacterQuestCompletionRequest request)
     {
-        var row = ReadCharacterQuest(request.QuestId);
+        var row = CharacterQuest = FindQuest(request.QuestId)
+            ?? throw new InvalidOperationException("No exact quest state for " + request.QuestId);
+        Assert.AreEqual(CharacterId, row.CharacterId);
+        Assert.AreEqual(request.QuestId, row.QuestId);
         Assert.AreEqual(row.AssignedAtUtcTicks, request.AssignedAtUtcTicks);
         Assert.AreEqual(row.DefinitionJson, request.ExpectedDefinitionJson);
         Assert.AreEqual(row.AcgBuildingGeneratorJson, request.ExpectedAcgBuildingGeneratorJson);
-        var stage = Rewards.Values.Single(reward => reward.CharacterId == CharacterId && reward.QuestId == row.QuestId);
+        var stage = Rewards[new MissionRewardKeyData(new MissionKeyData(CharacterId, row.QuestId),
+            "completion:" + row.AssignedAtUtcTicks.ToString(CultureInfo.InvariantCulture))];
         if (stage.Status == MissionRewardStatus.Applied)
             return ObjectiveResult(CharacterQuestCompletionStatus.AlreadyApplied);
 
         Assert.AreEqual(MissionRewardStatus.Pending, stage.Status);
+        Assert.AreEqual((int)QuestState.Active, row.State);
         Assert.AreEqual(row.RequiredCount, row.Progress);
+        if (request.Successor is { } successor)
+        {
+            Assert.IsFalse(string.Equals(successor.QuestId, row.QuestId, StringComparison.OrdinalIgnoreCase));
+            Assert.IsTrue(successor.Progress >= 0 && successor.Progress < successor.RequiredCount);
+            Assert.IsTrue(request.NowUtcTicks >= row.AssignedAtUtcTicks);
+            if (!CharacterQuestSuccessorRequest.CanAssign(ReadCharacterQuest(successor.QuestId), row.AssignedAtUtcTicks))
+                return ObjectiveResult(CharacterQuestCompletionStatus.Rejected);
+            _assignedSuccessor = new()
+            {
+                CharacterId = CharacterId, QuestId = successor.QuestId, Source = (int)QuestSource.Template,
+                State = (int)QuestState.Active, Progress = successor.Progress, RequiredCount = successor.RequiredCount,
+                AssignedAtUtcTicks = request.NowUtcTicks, UpdatedAtUtcTicks = request.NowUtcTicks
+            };
+            if (TemplateStore == null) TemplateRows[successor.QuestId] = _assignedSuccessor;
+        }
         foreach (var expected in request.ExpectedStatValues)
         {
             Assert.AreEqual(expected.Value, Stats.GetValueOrDefault(expected.StatId));

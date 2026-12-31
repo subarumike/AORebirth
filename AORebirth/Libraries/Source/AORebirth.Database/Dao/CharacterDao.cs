@@ -47,7 +47,7 @@ namespace AORebirth.Database.Dao
     /// <summary>
     /// Character Data Access Object
     /// </summary>
-    public class CharacterDao : Dao<DBCharacter, CharacterDao>
+    public partial class CharacterDao : Dao<DBCharacter, CharacterDao>
     {
         /// <summary>
         /// </summary>

@@ -120,7 +120,11 @@ namespace ZoneEngine_New.Tests
             Assert.AreEqual(11, first.Item!.LowId);
             Assert.AreEqual(12, second.Item!.LowId);
             Assert.AreSame(npc.VisualRightHand, first.VisualHand);
-            Assert.AreSame(npc.VisualRightHand, second.VisualHand);
+            // The visible weapon supplies range only for the first swing. Additional
+            // monster attacks retain their own weapon, tag and range.
+            Assert.AreSame(npc.VisualRightHand, first.RangeSource);
+            Assert.IsNull(second.VisualHand);
+            Assert.AreSame(second.Item, second.RangeSource);
             Assert.AreEqual(25.0, first.GetAttackRange());
             Assert.AreEqual(0, first.WireSlot);
             Assert.AreEqual(1, second.WireSlot);

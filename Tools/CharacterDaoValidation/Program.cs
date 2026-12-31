@@ -41,8 +41,9 @@ namespace AORebirth.Tools.CharacterDaoValidation
                 using (MySqlConnection connection = fixture.WaitForReady())
                 {
                     string path = Path.Combine(Directory.GetCurrentDirectory(), "AORebirth", "Libraries",
-                        "Source", "AORebirth.Database", "SqlTables", "characters.sql");
-                    connection.Execute(File.ReadAllText(path));
+                        "Source", "AORebirth.Database", "SqlTables");
+                    foreach (string name in new[] { "characters.sql", "stats.sql", "org_online_meta.sql" })
+                        connection.Execute(File.ReadAllText(Path.Combine(path, name)));
                     Require(connection.Query<string>("SELECT DATABASE()").Single() == DatabaseName, "fixture-database-identity");
                     string collation = connection.Query<string>("SELECT COLLATION_NAME FROM information_schema.COLUMNS "
                         + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='characters' AND COLUMN_NAME='Name'").Single();

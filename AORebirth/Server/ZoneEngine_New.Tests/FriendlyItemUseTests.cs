@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -104,7 +103,6 @@ public sealed class FriendlyItemUseTests
     }
 
     [TestMethod]
-    [DataRow("missing")]
     [DataRow("dead")]
     [DataRow("other-playfield")]
     [DataRow("disconnected")]
@@ -308,29 +306,35 @@ public sealed class FriendlyItemUseTests
     }
 
     [TestMethod]
-    public void FriendlyOnlyTemplateDoesNotInventSelfPermission()
+    [DataRow("none", CanFlags.ApplyOnFriendly)]
+    [DataRow("object", FriendlyAndSelf)]
+    [DataRow("missing", FriendlyAndSelf)]
+    public void FriendlyUseWithoutAResolvableCharacterUsesTheUser(string selection, CanFlags can)
     {
         using var h = new Harness();
-        Item stim = h.Stim(can: CanFlags.ApplyOnFriendly);
+        Player? missing = null;
+        if (selection == "object")
+            h.User.SetTarget(h.WorldObject().Identity);
+        if (selection == "missing")
+        {
+            missing = h.OtherPlayer(222);
+            h.User.SetTarget(missing.Identity);
+            h.MakeInvalid(missing, selection);
+        }
 
-        Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.User, Slot(64), stim));
-        AssertVitals(h.User, 50, 40);
-        Assert.AreEqual(3, stim.StackCount);
-    }
-
-    [TestMethod]
-    public void SelectedWorldObjectDoesNotRedirectFriendlyStimToUser()
-    {
-        using var h = new Harness();
-        StaticDynel selected = h.WorldObject();
-        h.User.SetTarget(selected.Identity);
-        Item stim = h.Stim();
-
-        Assert.AreEqual(ItemUseStart.Rejected, h.Uses.TryBegin(h.User, Slot(64), stim));
-
-        AssertVitals(h.User, 50, 40);
-        Assert.AreEqual(3, stim.StackCount);
-        Assert.IsFalse(h.User.SkillLocks.IsLocked((int)CharacterStat.FirstAid, DateTime.UtcNow));
+        // An absent character at selection differs from losing an accepted patient during the delay.
+        Item stim = h.Stim(can: can);
+        Assert.AreEqual(ItemUseStart.Executed, h.Uses.TryBegin(h.User, Slot(64), stim));
+        AssertVitals(h.User, 50 + HealthRestored, 40 + NanoRestored);
+        Assert.AreEqual(2, stim.StackCount);
+        Assert.IsFalse(stim.Locked);
+        Assert.IsTrue(h.User.SkillLocks.IsLocked((int)CharacterStat.FirstAid, DateTime.UtcNow));
+        AssertUseAnnouncement(h, stim, h.User);
+        if (missing != null)
+        {
+            AssertVitals(missing, 50, 40);
+            Assert.IsFalse(missing.SkillLocks.IsLocked((int)CharacterStat.FirstAid, DateTime.UtcNow));
+        }
     }
 
     [TestMethod]
@@ -616,10 +620,7 @@ public sealed class FriendlyItemUseTests
                 .AddSingleton(moves).AddSingleton(Uses).BuildServiceProvider();
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(User.Playfield, _services);
-            typeof(Playfield).GetField("_lifecycleSync", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(User.Playfield, new System.Threading.Lock());
-            typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(User.Playfield, new ConcurrentDictionary<Character, byte>());
+            TestWorld.InitializePlayfieldState(User.Playfield!);
             _registry.Register(User);
             User.Position = new Vector3(0, 0, 0);
             SetVitals(User);

@@ -164,6 +164,7 @@ public sealed class AcceptedSubwayShopRuntimeTests
                 .AddSingleton<IGameData>(data)
                 .AddSingleton(new WorldSimulationAccess())
                 .AddSingleton(actions).AddSingleton(new InventoryMoveService(new StubLogger(), _flush, actions))
+                .AddSingleton(new ZoneEngine_New.Core.Pets.PetService(playfield, data, new StubLogger()))
                 .AddSingleton<SpawnService>(services => new SpawnService(services, Registry, new StubLogger(), playfield,
                     manager, data, items, minter, _flush, Trade,
                     new CharacterSnapshotService(Snapshots, Snapshots, new StubLogger())))
@@ -174,18 +175,27 @@ public sealed class AcceptedSubwayShopRuntimeTests
             Registry.Register(Player); // Match the real session's live playfield ownership.
             beforeActivate?.Invoke(Registry, playfield, catalog);
             Activation.Activate();
-            // Standalone tests have no hash-spawn system. Supply their positioning actor explicitly.
-            if (playfieldId == 6553)
+            int merchantId = playfieldId == 6553 ? CapturedAreteMarcoSpidaVendorContentProvider.SourceNpcInstance : 0x79135F51;
+            // The production activation pass places standalone machines only. Place the captured actor once.
+            var merchantDefinition = SocialNpcFixture.Definitions.Single(entry => entry.Binding.PlayfieldId == playfieldId
+                && entry.Content.InstanceId == merchantId);
+            Merchant = merchantDefinition.Create(items);
+            Merchant.Playfield = playfield;
+            bool attached = NpcContentFixtures.Attach(Merchant, items, catalog, out string failure);
+            if (merchantDefinition.Content.Vendor!.TemplateId == missingTemplate)
             {
-                Merchant = AreteVendorFixture.Definitions.Single(n => n.Content.InstanceId ==
-                    CapturedAreteMarcoSpidaVendorContentProvider.SourceNpcInstance).Create(items);
-                Merchant.Playfield = playfield;
-                Player.Position = Merchant.Position;
-                return;
+                Assert.IsFalse(attached);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(failure));
             }
-            int merchantId = 0x79135F51;
+            else
+            {
+                Assert.IsTrue(attached, failure);
+            }
+            Assert.IsTrue(Registry.TryRegister(Merchant));
+            Activation.Bind(Merchant, merchantDefinition.Binding);
+            locality.RegisterDynel(Merchant);
             Assert.IsTrue(Registry.TryGet(new() { Type = IdentityType.CanbeAffected, Instance = merchantId }, out var actor));
-            Merchant = (NpcCharacter)actor;
+            Assert.AreSame(Merchant, actor);
             Player.Position = new AORebirth.Core.Vector.Vector3(Merchant.Position.x, Merchant.Position.y, Merchant.Position.z);
             if (Merchant.Shop != null)
             { Merchant.Shop.Stats.Set(CharacterStat.SellModifier, 100); Merchant.Shop.Stats.Set(CharacterStat.BuyModifier, 50); }

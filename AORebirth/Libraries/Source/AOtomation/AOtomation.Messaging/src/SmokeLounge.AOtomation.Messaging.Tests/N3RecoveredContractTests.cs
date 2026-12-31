@@ -87,7 +87,12 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
                         Source = new Identity { Type = IdentityType.Inventory, Instance = 0x40 }
                     },
                 29);
-            AssertSerializedSize(new ClientGetItemMessage { Identity1 = item }, 12);
+            var pickup = new ClientGetItemMessage { Identity = identity, Unknown = 0, Identity1 = item };
+            AssertSerializedSize(pickup, 21);
+            var decoded = (ClientGetItemMessage)Deserialize<ClientGetItemMessage>(Serialize(pickup));
+            Assert.AreEqual(identity, decoded.Identity);
+            Assert.AreEqual((byte)0, decoded.Unknown);
+            Assert.AreEqual(item, decoded.Identity1);
 
             AssertSerializedSize(new StartLogoutMessage { Identity = identity }, 12);
             AssertSerializedSize(new StopLogoutMessage { Identity = identity }, 12);

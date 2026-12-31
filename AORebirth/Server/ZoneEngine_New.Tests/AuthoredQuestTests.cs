@@ -834,6 +834,7 @@ public sealed class AuthoredQuestTests
         var minter = new HashItemMinter(data, catalog, items);
         var quests = new QuestCatalog(data, w.Logger, minter);
         var store = new QuestDungeonDestinationTests.QuestStore { TemplateAssignments = [] };
+        w.Dao.TemplateStore = store;
         var snapshotStore = new PlayfieldTransferTests.SnapshotStore();
         using var snapshot = new CharacterSnapshotService(snapshotStore, snapshotStore, w.Logger);
         var rewards = new QuestRewardTable(data, minter, w.Logger);
@@ -896,11 +897,9 @@ public sealed class AuthoredQuestTests
                 journal.OnNpcKilled(target, [w.Player]);
             Assert.AreEqual(objective.Kills - 1, Get(objective.Quest).Progress);
             Assert.IsFalse(Has(objective.Reward));
-            SelectDurableRun(objective.Quest);
             journal.OnNpcKilled(target, [w.Player]);
             Assert.AreEqual(QuestState.Completed, Get(objective.Quest).State, w.Logger.LastError);
             Assert.IsTrue(Has(objective.Reward));
-            MirrorDurableRow(objective.Quest);
         }
 
         w.Player.QuestLog = null;
@@ -916,10 +915,10 @@ public sealed class AuthoredQuestTests
         Choose(npc, "Hand in the four samples.");
         foreach (var objective in objectives)
             Offer(objective.Reward);
-        SelectDurableRun(turnIn);
         w.Dao.Failure = new InvalidOperationException("Fixture rejects the whole hand-in transaction.");
         Finish();
         w.Dao.Failure = null;
+        Assert.IsFalse(store.TemplateAssignments.ContainsKey((w.Player.Identity.Instance, "4D58")));
         Assert.IsTrue(objectives.All(obj => Has(obj.Reward)));
         Assert.IsTrue(Get(turnIn).IsActive);
         Assert.IsFalse(w.Dao.Rewards.Values.Any(value => value.QuestId == turnIn));
@@ -936,7 +935,6 @@ public sealed class AuthoredQuestTests
         Finish();
         Assert.HasCount(1, w.Dao.Rewards.Values.Where(value => value.QuestId == turnIn));
 
-        SelectDurableRun("4D58");
         // This exchange fixture has no private playfield. The encounter acceptance test reaches this handoff through dialogue.
         Assert.IsTrue(journal.TryComplete(w.Player, "4D58", out _));
         Assert.AreEqual(QuestState.Completed, Get("4D58").State, w.Logger.LastError);
@@ -949,7 +947,6 @@ public sealed class AuthoredQuestTests
         Choose(npc, "Hand in the bomb components.");
         foreach (int component in new[] { 260525, 260526, 260527 })
             Offer(component);
-        SelectDurableRun("R0A7");
         foreach (var page in new[] { w.Player.Inventory.Inventory, w.Player.Inventory.Overflow })
             for (int slot = page.Offset; slot < page.Offset + page.Capacity; slot++)
                 Assert.IsTrue(page.Add(slot, TestWorld.CreateItem()));
@@ -965,7 +962,7 @@ public sealed class AuthoredQuestTests
         Finish();
         Assert.HasCount(1, w.Dao.Rewards.Values.Where(value => value.QuestId == "R0A7"));
 
-        MirrorDurableRow("R0A7");
+        Assert.IsFalse(store.TemplateAssignments.ContainsKey((w.Player.Identity.Instance, "FPIA")));
         w.Player.QuestLog = null;
         w.Player.Inventory.Inventory.Remove(w.Player.Inventory.Inventory.Offset);
         journal.Restore(w.Player);
@@ -973,29 +970,13 @@ public sealed class AuthoredQuestTests
         Assert.AreEqual(cash + 400_000, w.Player.Stats.GetOrZero(CharacterStat.Cash));
         Assert.HasCount(1, w.Player.Inventory.Inventory.Content.Values.Where(item => item.LowId == 260523 && item.Quality == 1));
         Assert.IsTrue(Get("FPIA").IsActive);
+        Assert.AreEqual((int)QuestState.Active, store.TemplateAssignments[(w.Player.Identity.Instance, "FPIA")].State);
 
         PlayerQuest Get(string hash) => journal.GetLog(w.Player).Quests[hash];
         bool Has(int id) => w.Player.Inventory.Inventory.Content.Values.Any(item => item.LowId == id);
         void TeamAction(Player actor, Player target, CharacterActionType action) =>
             Assert.IsTrue(w.Teams.TryHandle(actor, new CharacterActionMessage
             { Identity = actor.Identity, Action = action, Target = target.Identity, Parameter2 = 1 }));
-        void SelectDurableRun(string hash)
-        {
-            var row = store.TemplateAssignments![(w.Player.Identity.Instance, hash)];
-            w.Dao.CharacterQuest = new CharacterQuestCompletionSnapshotData
-            {
-                CharacterId = row.CharacterId, QuestId = hash, Source = row.Source, State = row.State,
-                AssignedAtUtcTicks = row.AssignedAtUtcTicks, UpdatedAtUtcTicks = row.UpdatedAtUtcTicks,
-                RequiredCount = row.RequiredCount, Progress = row.Progress
-            };
-        }
-        void MirrorDurableRow(string hash)
-        {
-            var stored = store.TemplateAssignments![(w.Player.Identity.Instance, hash)];
-            stored.Progress = w.Dao.CharacterQuest!.Progress;
-            stored.State = w.Dao.CharacterQuest.State;
-            stored.UpdatedAtUtcTicks = w.Dao.CharacterQuest.UpdatedAtUtcTicks;
-        }
         void Tick()
         {
             for (int i = 0; i < 12; i++)
@@ -1129,7 +1110,8 @@ public sealed class AuthoredQuestTests
         readonly InventoryFlushService _flush;
         internal InventoryFlushService Flush => _flush;
         readonly ServiceProvider _services;
-        internal World(int playfield = 6553, InteractionContent? content = null, bool allowOfferParking = false)
+        internal World(int playfield = 6553, InteractionContent? content = null, bool allowOfferParking = false,
+            IGameData? gameData = null)
         {
             Catalog = content == null ? LoadCatalog() : new(content);
             Player.Session = Session; Session.BindPlayer(Player);
@@ -1142,7 +1124,7 @@ public sealed class AuthoredQuestTests
             typeof(Playfield).GetField("_tickSync", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Player.Playfield, new Lock());
             typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Player.Playfield,
                 new System.Collections.Concurrent.ConcurrentDictionary<Character, byte>());
-            _services = new ServiceCollection().AddSingleton<IGameData>(_ => RuntimeData.Value).AddSingleton(locality).AddSingleton(Registry).AddSingleton(Npcs).AddSingleton(Teams).BuildServiceProvider();
+            _services = new ServiceCollection().AddSingleton<IGameData>(_ => gameData ?? RuntimeData.Value).AddSingleton(locality).AddSingleton(Registry).AddSingleton(Npcs).AddSingleton(Teams).BuildServiceProvider();
             typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Player.Playfield, _services);
             Registry.Register(Player);
             var manager = (PlayfieldManager)RuntimeHelpers.GetUninitializedObject(typeof(PlayfieldManager));

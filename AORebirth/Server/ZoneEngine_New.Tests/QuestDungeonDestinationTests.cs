@@ -1106,7 +1106,8 @@ public sealed class QuestDungeonDestinationTests
             IInventoryRepository? inventory = null, IItemInstanceIdAllocator? ids = null, int playerId = 77,
             bool enableMissionPopulationPersistence = false, GeneratedMissionOffer? rolledOffer = null,
             DungeonLayoutGenerator? layouts = null, DungeonColdPathPerformanceTests.Measurement? performance = null,
-            IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false, ICharacterQuestStore? questStore = null)
+            IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false,
+            ICharacterQuestStore? questStore = null, QuestCatalog? questCatalog = null)
         {
             if (teamTest)
             {
@@ -1153,7 +1154,7 @@ public sealed class QuestDungeonDestinationTests
             _flush = new InventoryFlushService(lazyManager, Persistence, _logger);
             _actions = new InventoryActionService(Persistence, _flush, _ids, _logger);
             _questStore = questStore ?? Store;
-            _quests = new QuestService(new QuestCatalog(RuntimeData.Value, _logger), questStore ?? Store, _items, _flush, _logger,
+            _quests = new QuestService(questCatalog ?? new QuestCatalog(RuntimeData.Value, _logger), _questStore, _items, _flush, _logger,
                 now ?? (() => DateTime.UtcNow), completionDao, snapshots);
             Layouts = layouts ?? new DungeonLayoutGenerator(RuntimeData.Value, _logger, requireRetainedContent: false);
             Assert.IsTrue(Layouts.IsAvailable, "Existing runtime GameData must contain the configured procedural styles. Root=" + RuntimeData.Value.RootPath + "; " + _logger.Errors);

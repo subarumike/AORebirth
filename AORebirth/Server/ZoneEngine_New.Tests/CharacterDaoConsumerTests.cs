@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using AORebirth.Database.Dao;
+using AORebirth.Interfaces.Persistence.Accounts;
 using AORebirth.Interfaces.Persistence.Characters;
 using AORebirth.World.Contracts;
 using AORebirth.World.Contracts.V1;

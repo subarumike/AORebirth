@@ -617,10 +617,9 @@ namespace ZoneEngine_New.Core.Quests
             Complete(player, quest);
         }
 
-        PlayerQuest Assign(Player player, QuestLog log, string questId, QuestSource source, QuestTemplate template,
-            DateTime? expiresAtUtc, string? acgJson, DateTime? accepted = null, bool announce = true)
+        static PlayerQuest NewAssignment(QuestLog log, string questId, QuestSource source, QuestTemplate template,
+            DateTime assignedAtUtc, DateTime? expiresAtUtc = null, string? acgJson = null)
         {
-            DateTime assignedAtUtc = accepted ?? _now();
             var quest = new PlayerQuest
             {
                 QuestId = questId,
@@ -636,6 +635,14 @@ namespace ZoneEngine_New.Core.Quests
 
             if (source == QuestSource.Template)
                 CarryRoomSelection(log, quest);
+            return quest;
+        }
+
+        PlayerQuest Assign(Player player, QuestLog log, string questId, QuestSource source, QuestTemplate template,
+            DateTime? expiresAtUtc, string? acgJson, DateTime? accepted = null, bool announce = true)
+        {
+            DateTime assignedAtUtc = accepted ?? _now();
+            var quest = NewAssignment(log, questId, source, template, assignedAtUtc, expiresAtUtc, acgJson);
             log.Quests[questId] = quest;
             Save(player, quest);
             // The announce flag makes the client print "You got a new mission" itself.
@@ -652,8 +659,22 @@ namespace ZoneEngine_New.Core.Quests
         /// </summary>
         void GrantStartItems(Player player, PlayerQuest quest)
         {
+            foreach (Item item in MintStartItems(player, quest))
+            {
+                if (UniqueItems.WouldDuplicate(player, item, out string uniqueName))
+                {
+                    ClientFeedback.SendFormatted(player, ClientFeedback.AlreadyHaveUniqueItem, uniqueName);
+                    continue;
+                }
+
+                Knubot.KnubotItems.Give(player, item, _flush);
+            }
+        }
+
+        IEnumerable<Item> MintStartItems(Player player, PlayerQuest quest)
+        {
             if (quest.Template.StartItems is not { Count: > 0 } startItems)
-                return;
+                yield break;
 
             foreach (QuestRewardItem definition in startItems)
             {
@@ -665,14 +686,8 @@ namespace ZoneEngine_New.Core.Quests
                     continue;
                 }
 
-                Item item = _items.CreateWithNewInstance(definition.Id, definition.HighId ?? definition.Id, definition.Quality, ItemSource.Quest);
-                if (UniqueItems.WouldDuplicate(player, item, out string uniqueName))
-                {
-                    ClientFeedback.SendFormatted(player, ClientFeedback.AlreadyHaveUniqueItem, uniqueName);
-                    continue;
-                }
-
-                Knubot.KnubotItems.Give(player, item, _flush);
+                yield return _items.CreateWithNewInstance(definition.Id, definition.HighId ?? definition.Id,
+                    definition.Quality, ItemSource.Quest);
             }
         }
 

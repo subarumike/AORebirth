@@ -15,10 +15,12 @@ using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Mobs;
 using ZoneEngine_New.Core.Nanos;
+using ZoneEngine_New.Core.Network;
 
 public sealed partial class SpawnService
 {
-    private sealed record DeathFieldEffect(NanoSpell Spell, Player[] Participants) : EquipmentDeathEvent;
+    private sealed record DeathFieldEffect(NanoSpell Spell, (Player Player, IZoneSession? Session)[] Participants,
+        bool Delayed) : EquipmentDeathEvent;
 
     private bool TryPublishInstanceExit(NpcCharacter source, List<ItemSpell> spells)
     {
@@ -50,7 +52,8 @@ public sealed partial class SpawnService
         }
 
         var participants = _registry.PlayerEntities().Where(player => !player.IsDead
-            && ReferenceEquals(player.Playfield, _playfield)).ToArray();
+            && ReferenceEquals(player.Playfield, _playfield))
+            .Select(player => (player, player.Session)).ToArray();
         var pending = new List<(EquipmentDeathEvent Event, DateTime Due)>();
         var expected = policy.PlayerNanoIds.ToHashSet();
         int? held = policy.HeldRewardNanoId;
@@ -79,7 +82,7 @@ public sealed partial class SpawnService
                 }
                 if (!expected.Remove(id) || !child.IsBuff)
                     return false;
-                pending.Add((new DeathFieldEffect(child, participants), due));
+                pending.Add((new DeathFieldEffect(child, participants, row.TickInterval != 0), due));
             }
             else if (row.Is(FunctionType.SpawnMonster2))
             {
@@ -174,8 +177,11 @@ public sealed partial class SpawnService
     {
         // These are recipient self-casts, including their normal requirements and stacking.
         // Disconnect, zoning or replacement of an identity invalidates a pending recipient.
-        foreach (Player player in effect.Participants)
+        foreach (var (player, session) in effect.Participants)
         {
+            // A reconnect may reuse the registered Player. A delayed cast belongs to the original session only.
+            if (effect.Delayed && (session == null || session.IsClosed || !ReferenceEquals(player.Session, session)))
+                continue;
             if (player.IsDead || !ReferenceEquals(player.Playfield, _playfield)
                 || !_registry.TryGet(player.Identity, out var current) || !ReferenceEquals(current, player))
                 continue;

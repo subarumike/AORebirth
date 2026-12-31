@@ -24,8 +24,12 @@ public sealed class AcceptedSubwayMerchantTests
             Assert.AreEqual("SimpleChar:" + expected.SourceNpcInstance.ToString("X8"), definition.Binding.ContentNpcIdentity);
             Assert.AreEqual(expected.SourceNpcInstance, npc.Identity.Instance);
             Assert.AreEqual(expected.HasCapturedStock, definition.Binding.HasVendor);
-            Assert.IsTrue(definition.Binding.SourceIdentity.Contains(expected.Evidence, StringComparison.Ordinal));
-            Assert.IsTrue(definition.Binding.SourceIdentity.Contains(expected.SourceVendorInstance.ToString("X8"), StringComparison.Ordinal));
+            // The public catalog stores the capture ID as a tagged value.
+            var provenance = definition.Binding.SourceIdentity.Split(';');
+            var capture = provenance.Single(value => value.StartsWith("capture:", StringComparison.Ordinal));
+            Assert.AreEqual(expected.Evidence, "AOSharpLiveCapture/" + capture["capture:".Length..]);
+            CollectionAssert.Contains(provenance, "sourceVendor:" + expected.SourceVendorInstance.ToString("X8"));
+            CollectionAssert.Contains(provenance, "vendorTemplate:" + expected.VendorTemplateId);
             Assert.AreEqual(expected.X, npc.Position.xf); Assert.AreEqual(expected.Y, npc.Position.yf); Assert.AreEqual(expected.Z, npc.Position.zf);
             var wire = npc.BuildSpawnMessage();
             Assert.AreEqual(expected.DisplayName, wire.Name);

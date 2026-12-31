@@ -7,6 +7,8 @@ namespace ZoneEngine_New.Core.Accounts
     using System.Threading;
     using System.Threading.Tasks;
 
+    using AORebirth.Interfaces.Persistence.Accounts;
+
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 
     using ZoneEngine_New.Core.Entities;

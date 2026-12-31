@@ -10,6 +10,7 @@ using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.NpcScripts;
 
 public sealed partial class DeathTriggeredEncounterTests
@@ -204,6 +205,37 @@ public sealed partial class DeathTriggeredEncounterTests
         AssertElderEffects(raid.World.FirstSession, raid.World.First, 1, 1, 0);
         AssertElderEffects(oldSession, departed, 0, 0, 0);
         AssertElderEffects((RecordingZoneSession)replacement.Session!, replacement, 0, 0, 0);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ElderHallPendingFieldsDoNotFollowALinkDeadPlayerIntoANewSession(bool reconnect)
+    {
+        using var raid = new Encounter(6015, RaidPlayfieldIds.Create(6015, 0));
+        var player = raid.World.Second;
+        var original = raid.World.SecondSession;
+        raid.Kill(raid.Spawn("XRSI"));
+        raid.Advance(TimeSpan.FromMilliseconds(99), deathOnly: true);
+        player.EnterLinkDead(TimeSpan.FromMinutes(1));
+        original.UnbindPlayer();
+        RecordingZoneSession? replacement = null;
+        if (reconnect)
+        {
+            replacement = new RecordingZoneSession { State = SessionState.InPlay };
+            player.EnterOnline(replacement);
+        }
+
+        Assert.IsTrue(raid.World.Registry.TryGet(player.Identity, out var registered));
+        Assert.AreSame(player, registered);
+        Assert.AreSame(replacement, player.Session);
+        raid.Advance(TimeSpan.FromMilliseconds(3901), deathOnly: true);
+        AssertElderEffects(raid.World.FirstSession, raid.World.First, 1, 1, 0);
+        AssertElderEffects(original, player, 0, 0, 0);
+        if (replacement != null)
+            AssertElderEffects(replacement, player, 0, 0, 0);
+        raid.Advance(TimeSpan.FromSeconds(1), deathOnly: true);
+        Assert.HasCount(1, raid.Children("XABO"));
     }
 
     [TestMethod]

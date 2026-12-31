@@ -3,6 +3,7 @@ namespace ZoneEngine_New.Core.Quests;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -400,11 +401,8 @@ public sealed partial class QuestService
                 if (skippedUnique.Count > 0)
                     _logger.Info("Quest reward unique items already held, left out char=" + player.Identity.Instance
                         + " quest=" + quest.QuestId + " items=" + string.Join(", ", skippedUnique));
-                if (!InventoryGrantPlan.TryCreate(player, items, out var grant, allowOverflow: true))
-                {
-                    NotifyPending(player, quest);
-                    return;
-                }
+                QuestTemplate? successorTemplate = ResolveSuccessor(quest, rewardTemplate.NextStep);
+                QuestLog? successorLog = successorTemplate == null ? null : GetLog(player);
                 var xp = DirectXpRewardPlan.CreateQuestRewardWithVirtualItems(player, Math.Max(0, reward?.Xp ?? 0),
                     reward?.ProgressionUnit ?? GameData.ProgressionRewardUnit.Experience,
                     reward?.ShadowKnowledgeEligible ?? (quest.Source == QuestSource.Generated ? false : null),
@@ -425,25 +423,63 @@ public sealed partial class QuestService
                     StatIdentityType = (int)player.Identity.Type, StatId = (int)stat,
                     Value = player.Stats.GetOrZero(stat, StatDetail.Base)
                 }).ToArray();
-                var result = _completionDao.Execute(player.Identity.Instance, null!, tx =>
+                PlayerQuest? successor = null;
+                InventoryGrantPlan? grant = null;
+                var skippedStartUnique = new List<string>();
+                var result = _completionDao.Execute<CharacterQuestCompletionResult?>(player.Identity.Instance, null!, tx =>
                 {
-                    var completion = RequireCompletion(tx).TryCompleteCharacterQuest(new()
-                {
-                    QuestId = quest.QuestId, AssignedAtUtcTicks = earned.Quest.AssignedAtUtcTicks,
-                    ExpectedTeamOwner = quest.Template.TeamSelection?.PullerId, ExpectedDefinitionJson = earned.Quest.DefinitionJson,
-                    ExpectedAcgBuildingGeneratorJson = earned.Quest.AcgBuildingGeneratorJson, NowUtcTicks = _now().Ticks,
-                    Grants = grant.Rows.Select(ToMissionItem).ToArray(), ExpectedStatValues = expected,
-                    StatMutations = values.Select(pair => new MissionStatMutationData
+                    var completion = RequireCompletion(tx);
+                    DateTime now = _now();
+                    if (successorTemplate != null && CanAssignSuccessor(successorTemplate,
+                            completion.ReadCharacterQuest(successorTemplate.Hash), earned.Quest.AssignedAtUtcTicks))
                     {
-                        StatIdentityType = (int)player.Identity.Type, StatId = (int)pair.Key,
-                        Kind = MissionStatMutationKind.Set, Value = pair.Value,
-                        MinimumValue = int.MinValue, MaximumValue = int.MaxValue
-                    }).ToArray()
+                        successor = NewAssignment(successorLog!, successorTemplate.Hash, QuestSource.Template, successorTemplate, now);
+                        ValidateSuccessorStartItems(player, successorTemplate);
+                        foreach (Item item in MintStartItems(player, successor))
+                        {
+                            if (UniqueItems.WouldDuplicate(player, item, out string name))
+                            {
+                                skippedStartUnique.Add(name);
+                                continue;
+                            }
+
+                            items.Add(item);
+                            if (UniqueItems.HasRepeatedUnique(items, out name))
+                            {
+                                items.RemoveAt(items.Count - 1);
+                                skippedStartUnique.Add(name);
+                            }
+                        }
+                    }
+
+                    if (!InventoryGrantPlan.TryCreate(player, items, out InventoryGrantPlan planned, allowOverflow: true))
+                        return null;
+                    grant = planned;
+                    var applied = completion.TryCompleteCharacterQuest(new()
+                    {
+                        QuestId = quest.QuestId, AssignedAtUtcTicks = earned.Quest.AssignedAtUtcTicks,
+                        ExpectedTeamOwner = quest.Template.TeamSelection?.PullerId,
+                        ExpectedDefinitionJson = earned.Quest.DefinitionJson,
+                        ExpectedAcgBuildingGeneratorJson = earned.Quest.AcgBuildingGeneratorJson, NowUtcTicks = now.Ticks,
+                        Successor = successor == null ? null : new()
+                            { QuestId = successor.QuestId, Progress = successor.Progress, RequiredCount = successor.RequiredCount },
+                        Grants = planned.Rows.Select(ToMissionItem).ToArray(), ExpectedStatValues = expected,
+                        StatMutations = values.Select(pair => new MissionStatMutationData
+                        {
+                            StatIdentityType = (int)player.Identity.Type, StatId = (int)pair.Key,
+                            Kind = MissionStatMutationKind.Set, Value = pair.Value,
+                            MinimumValue = int.MinValue, MaximumValue = int.MaxValue
+                        }).ToArray()
                     });
-                    if (completion.Status == CharacterQuestCompletionStatus.Applied)
+                    if (applied.Status == CharacterQuestCompletionStatus.Applied)
                         xp.SaveComposite(tx);
-                    return completion;
+                    return applied;
                 });
+                if (result == null)
+                {
+                    NotifyPending(player, quest);
+                    return;
+                }
                 if (result.Status != CharacterQuestCompletionStatus.Applied)
                 {
                     _logger.Warn("Quest reward delivery not applied char=" + player.Identity.Instance
@@ -467,7 +503,7 @@ public sealed partial class QuestService
                 // Local playtest: AddTemplate fills the first free client slot, so publish before key deletion opens a hole.
                 try
                 {
-                    grant.PublishAfterCommit();
+                    grant!.PublishAfterCommit();
                     if (quest.AcceptedTeam != null)
                     {
                         QuestJournal.SendEnded(player, quest, CharacterActionType.MissionAccomplished);
@@ -495,8 +531,13 @@ public sealed partial class QuestService
                 _logger.Info("Quest completed and rewards committed char=" + player.Identity.Instance + " quest=" + quest.QuestId
                     + (tokenReward == null ? string.Empty : " tokenWon=" + tokenReward.Won + " tokenItem=" + tokenReward.ItemId
                         + " tokenKills=" + tokenReward.Killed + "/" + tokenReward.Total));
-                if (!string.IsNullOrEmpty(rewardTemplate.NextStep) && _catalog.TryGet(rewardTemplate.NextStep, out _))
-                    TryAssignTemplate(player, rewardTemplate.NextStep, out _);
+                if (successor != null)
+                {
+                    successorLog!.Quests[successor.QuestId] = successor;
+                    QuestJournal.Send(player, successor, announce: true);
+                    foreach (string name in skippedStartUnique)
+                        ClientFeedback.SendFormatted(player, ClientFeedback.AlreadyHaveUniqueItem, name);
+                }
             }
             catch (Exception exception)
             {
@@ -504,6 +545,47 @@ public sealed partial class QuestService
                 if (quest.IsRewardPending && !player.IsPersistenceQuarantined)
                     NotifyPending(player, quest);
             }
+        }
+    }
+
+    QuestTemplate? ResolveSuccessor(PlayerQuest predecessor, string? nextStep)
+    {
+        if (string.IsNullOrEmpty(nextStep))
+            return null;
+        if (string.Equals(nextStep, predecessor.QuestId, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Quest {predecessor.QuestId} has an invalid successor '{nextStep}'. Completion remains pending.");
+        if (!_catalog.TryGet(nextStep, out QuestTemplate successor))
+        {
+            // The catalog permits ordinary repeatable quests to name an unavailable follow-up.
+            // One-shot, recoverable and instance chains require their target at catalog load.
+            if (predecessor.Template.Once || predecessor.Template.RecoverNextStep || predecessor.Template.Instance != null)
+                throw new InvalidDataException($"Quest {predecessor.QuestId} requires missing successor '{nextStep}'. Completion remains pending.");
+            _logger.Warn($"Quest {predecessor.QuestId} has no definition for optional successor '{nextStep}'. Proceeding with the earned reward only.");
+            return null;
+        }
+        if (successor.RequiredCount <= 0)
+            throw new InvalidDataException($"Quest {predecessor.QuestId} has an invalid successor '{nextStep}'. Completion remains pending.");
+        if (successor.PreviousStep is { } previous && (predecessor.Source != QuestSource.Template || previous != predecessor.QuestId)
+            || IsInstanceFollowUp(successor) && successor.AlternateEntranceCode != predecessor.QuestId)
+            throw new InvalidDataException($"Quest {predecessor.QuestId} does not authorize successor '{nextStep}'. Completion remains pending.");
+        return successor;
+    }
+
+    static bool CanAssignSuccessor(QuestTemplate template, CharacterQuestCompletionSnapshotData? previous, long assigned)
+        => (!template.Once || previous == null) && CharacterQuestSuccessorRequest.CanAssign(previous, assigned);
+
+    static void ValidateSuccessorStartItems(Player player, QuestTemplate successor)
+    {
+        if (successor.StartItems is not { Count: > 0 } startItems)
+            return;
+
+        IItemTemplateCatalog templates = player.Playfield!.GetRequiredService<IItemTemplateCatalog>();
+        foreach (QuestRewardItem definition in startItems)
+        {
+            int highId = definition.HighId ?? definition.Id;
+            if (definition.Id <= 0 || highId <= 0 || definition.Quality <= 0
+                || !templates.TryGet(definition.Id, out _) || !templates.TryGet(highId, out _))
+                throw new InvalidDataException($"Quest {successor.Hash} has an unresolved start item '{definition.Hash ?? definition.Id.ToString(CultureInfo.InvariantCulture)}'. Completion remains pending.");
         }
     }
 

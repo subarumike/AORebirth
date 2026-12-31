@@ -60,6 +60,10 @@
       <Project>{3CEAC898-BFCA-45EA-BF34-C4BBB85D2DA4}</Project>
       <Name>SmokeLounge.AOtomation.Messaging</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\AORebirth\Libraries\Source\AORebirth.Enums\AORebirth.Enums.csproj">
+      <Project>{0C09AF43-3456-4FD6-9041-D9A6D7C3F36C}</Project>
+      <Name>AORebirth.Enums</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\AORebirth\Libraries\Source\AORebirth.Core\AORebirth.Core.csproj">
       <Project>{8aef23b2-9e44-40a1-a74e-cf7348b45b62}</Project>
       <Name>AORebirth.Core</Name>

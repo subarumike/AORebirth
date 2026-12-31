@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading;
+using AORebirth.Database.Domain.Quests;
 using AORebirth.Enums;
 using AORebirth.Interfaces.Persistence.Missions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -15,6 +16,7 @@ using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Knubot;
 using ZoneEngine_New.Core.Missions;
@@ -961,6 +963,260 @@ public sealed class FindItemRewardTests
     }
 
     [TestMethod]
+    [DataRow(0, 0, false)]
+    [DataRow(0, 1, false)]
+    [DataRow(0, 2, true)]
+    [DataRow(0, 3, true)]
+    [DataRow(0, 4, true)]
+    [DataRow(0, 5, true)]
+    [DataRow(0, 6, false)]
+    [DataRow(1, 2, false)]
+    [DataRow(2, 2, false)]
+    public void SuccessorEligibilityPreservesPersistedQuestCodes(int source, int state, bool canAssign)
+    {
+        var olderRow = new CharacterQuestCompletionSnapshotData { Source = source, State = state, AssignedAtUtcTicks = 100 };
+        Assert.AreEqual(canAssign, CharacterQuestSuccessorRequest.CanAssign(olderRow, 101));
+        Assert.IsFalse(CharacterQuestSuccessorRequest.CanAssign(olderRow, 100));
+    }
+
+    [TestMethod]
+    [DataRow(0, false, true, false, true)]
+    [DataRow(0, false, false, true, true)]
+    [DataRow(1, true, false, false, false)]
+    [DataRow(5, false, false, false, false)]
+    [DataRow(5, true, false, false, true)]
+    public void AuthoredChainCommitsEligibleSuccessorAndStartItemTogether(int existingState, bool olderRun,
+        bool loseCommitAcknowledgment, bool fillInventory, bool assignSuccessor)
+    {
+        const string first = "T001", next = "T002";
+        const int startItem = 987653;
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("ao-quest-successor-");
+        string catalogPath = Path.Combine(directory.FullName, QuestCatalog.FileName);
+        try
+        {
+            File.WriteAllText(catalogPath, """
+                [{"Hash":"T001","Name":"First","Action":"TalkTo","NextStep":"T002"},
+                 {"Hash":"T002","Name":"Next","Action":"TalkTo","StartItems":[{"Id":987653,"Quality":1}]}]
+                """);
+            var data = new StubGameData(new HashItemCatalog([], []), rootPath: directory.FullName);
+            var catalog = new QuestCatalog(data, new StubLogger());
+            DateTime now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var dao = new CompletionDao();
+            using var snapshots = new CharacterSnapshotService(dao, dao, new StubLogger());
+            using var f = new Fixture(dao, snapshots: snapshots, now: () => now, questCatalog: catalog,
+                templates: new StubCatalog().Add(startItem, 1));
+            dao.Fixture = f;
+            f.Player.Playfield = f.CreateWorld(25);
+            var assignments = f.Store.TemplateAssignments = [];
+            int character = f.Player.Identity.Instance;
+            Assert.IsTrue(f.Quests.TryAssignTemplate(f.Player, first, out _));
+            long firstAssigned = now.Ticks;
+            long existingAssigned = now.AddMinutes(olderRun ? -1 : 1).Ticks;
+            if (existingState != 0)
+            {
+                f.Store.Save(new CharacterQuestRow
+                {
+                    CharacterId = f.Player.Identity.Instance, QuestId = next, Source = (int)QuestSource.Template,
+                    State = existingState, RequiredCount = 1, AssignedAtUtcTicks = existingAssigned
+                });
+                f.Player.QuestLog = null;
+            }
+            now = now.AddMinutes(2);
+            dao.UnknownCompletionCommit = loseCommitAcknowledgment ? true : null;
+
+            if (fillInventory)
+            {
+                int instance = 700000;
+                foreach (Container page in new[] { f.Player.Inventory.Inventory, f.Player.Inventory.Overflow })
+                    for (int slot = page.FindFreeSlot(); slot >= 0; slot = page.FindFreeSlot())
+                        Assert.IsTrue(page.Add(slot, TestWorld.CreateItem(765432, 765432, instanceId: ++instance, persisted: true)));
+                Assert.IsFalse(f.Quests.TryComplete(f.Player, first, out _));
+                Assert.IsTrue(f.Quests.GetLog(f.Player).Quests[first].IsRewardPending);
+                Assert.AreEqual(0, dao.Completed);
+                Assert.IsFalse(assignments.ContainsKey((character, next)));
+                Assert.AreEqual(0, dao.Grants.Count);
+                Assert.IsNotNull(f.Player.Inventory.Overflow.Remove(f.Player.Inventory.Overflow.Offset));
+            }
+
+            Assert.AreEqual(!loseCommitAcknowledgment, f.Quests.TryComplete(f.Player, first, out _));
+            Assert.AreEqual((int)QuestState.Completed, assignments[(character, first)].State);
+            Assert.AreEqual(firstAssigned, assignments[(character, first)].AssignedAtUtcTicks);
+            Assert.IsTrue(assignments.TryGetValue((character, next), out CharacterQuestRow? successor),
+                "The predecessor completion transaction must leave a durable successor row even if acknowledgment was lost.");
+            Assert.AreEqual(assignSuccessor ? (int)QuestState.Active : existingState, successor.State);
+            Assert.AreEqual(assignSuccessor ? now.Ticks : existingAssigned, successor.AssignedAtUtcTicks);
+            Assert.AreEqual(assignSuccessor ? 1 : 0, dao.Grants.Count(item => item.LowId == startItem));
+
+            if (loseCommitAcknowledgment)
+            {
+                Assert.IsTrue(f.Player.IsPersistenceQuarantined);
+                Assert.IsFalse(f.Player.Inventory.EnumerateHeldItems().Any(item => item.LowId == startItem));
+                var fresh = TestWorld.CreatePlayer(f.Player.Identity.Instance);
+                var session = new QuestDungeonDestinationTests.Session();
+                session.BindPlayer(fresh);
+                fresh.Session = session;
+                fresh.Playfield = f.Player.Playfield;
+                f.Quests.Restore(fresh);
+                Assert.AreEqual(QuestState.Active, fresh.QuestLog!.Quests[next].State);
+            }
+            else if (assignSuccessor)
+            {
+                Assert.IsTrue(f.Player.Inventory.EnumerateHeldItems().Single(item => item.LowId == startItem).IsPersisted);
+                if (fillInventory)
+                    Assert.AreEqual((int)IdentityType.OverflowWindow, dao.Grants.Single().ContainerType);
+                Assert.IsTrue(f.Quests.TryAbandon(f.Player, QuestJournal.JournalInstance(next)));
+                f.Player.QuestLog = null;
+                f.Quests.Restore(f.Player);
+                Assert.AreEqual(QuestState.Abandoned, f.Player.QuestLog!.Quests[next].State);
+            }
+            Assert.AreEqual(1, dao.Completed);
+            Assert.AreEqual(assignSuccessor ? 1 : 0, dao.Grants.Count(item => item.LowId == startItem));
+        }
+        finally
+        {
+            File.Delete(catalogPath);
+            directory.Delete();
+        }
+    }
+
+    [TestMethod]
+    public void MissingOptionalSuccessorPaysParentOnceAcrossRetryAndRestore()
+        => VerifyMissingSuccessor(null);
+
+    [DataTestMethod]
+    [DataRow("Once")]
+    [DataRow("RecoverNextStep")]
+    public void MissingRequiredSuccessorKeepsParentPendingUntilTheBindingReturns(string policy)
+        => VerifyMissingSuccessor(policy);
+
+    static void VerifyMissingSuccessor(string? policy)
+    {
+        var directory = Directory.CreateTempSubdirectory("ao-quest-missing-successor-");
+        string path = Path.Combine(directory.FullName, QuestCatalog.FileName);
+        try
+        {
+            var parent = new QuestTemplate
+            {
+                Hash = "T001", Name = "First", Action = "TalkTo", NextStep = "MISS",
+                Once = policy == "Once", RecoverNextStep = policy == "RecoverNextStep",
+                Reward = new QuestReward { Credits = 37 }
+            };
+            var child = new QuestTemplate
+            {
+                Hash = "MISS", Name = "Next", Action = "TalkTo", Once = parent.Once,
+                PreviousStep = parent.Once ? parent.Hash : null
+            };
+            void Write(params QuestTemplate[] entries) => File.WriteAllText(path, JsonSerializer.Serialize(entries, QuestTemplate.JsonOptions));
+            if (policy == null) Write(parent);
+            else Write(parent, child);
+            var data = new StubGameData(new HashItemCatalog([], []), rootPath: directory.FullName);
+            var catalog = new QuestCatalog(data, new StubLogger());
+            Assert.IsTrue(catalog.TryGet(parent.Hash, out _), "The initial catalog must accept the parent.");
+            Assert.AreEqual(policy != null, catalog.TryGet(child.Hash, out _));
+            var dao = new CompletionDao();
+            using var snapshots = new CharacterSnapshotService(dao, dao, new StubLogger());
+            using var f = new Fixture(dao, snapshots: snapshots, now: () => DateTime.UnixEpoch,
+                questCatalog: catalog, templates: new StubCatalog());
+            dao.Fixture = f;
+            f.Player.Playfield = f.CreateWorld(25);
+            f.Player.Stats.Set(CharacterStat.Cash, 100, StatDetail.Base, dirty: true);
+            var assignments = f.Store.TemplateAssignments = [];
+            int character = f.Player.Identity.Instance;
+            Assert.IsTrue(f.Quests.TryAssignTemplate(f.Player, parent.Hash, out string assigned), assigned);
+            if (policy != null)
+            {
+                Write(parent);
+                Assert.IsFalse(catalog.Reload().Ok, "The catalog must reject an incomplete mandatory chain.");
+                Assert.IsTrue(catalog.TryGet(child.Hash, out _));
+                // A valid replacement catalog can retire the chain while the player retains the old assignment.
+                Write(new QuestTemplate { Hash = "T003", Name = "Unrelated", Action = "TalkTo" });
+                Assert.IsTrue(catalog.Reload().Ok);
+                Assert.IsFalse(catalog.TryGet(child.Hash, out _));
+                Assert.IsFalse(f.Quests.TryComplete(f.Player, parent.Hash, out _));
+                Assert.IsTrue(f.Quests.GetLog(f.Player).Quests[parent.Hash].IsRewardPending);
+                Assert.AreEqual((int)QuestState.Active, assignments[(character, parent.Hash)].State);
+                Assert.AreEqual(0, dao.Completed);
+                Assert.AreEqual(0, dao.Grants.Count);
+                Assert.AreEqual(100, f.Player.Stats.GetOrZero(CharacterStat.Cash));
+                Assert.IsFalse(assignments.ContainsKey((character, child.Hash)));
+                Write(parent, child);
+                Assert.IsTrue(catalog.Reload().Ok);
+                f.Quests.RetryPendingRewards(f.Player, force: true);
+                Assert.AreEqual((int)QuestState.Active, assignments[(character, child.Hash)].State);
+            }
+            else
+            {
+                Assert.IsFalse(catalog.TryGet(child.Hash, out _));
+                Assert.IsTrue(f.Quests.TryComplete(f.Player, parent.Hash, out string result), result);
+            }
+            Assert.AreEqual((int)QuestState.Completed, assignments[(character, parent.Hash)].State);
+            f.Player.QuestLog = null;
+            f.Quests.Restore(f.Player);
+            f.Quests.RetryPendingRewards(f.Player, force: true);
+            Assert.IsFalse(f.Quests.TryComplete(f.Player, parent.Hash, out _));
+            Assert.AreEqual(policy != null, assignments.ContainsKey((character, child.Hash)));
+            Assert.AreEqual(1, dao.Completed);
+            Assert.AreEqual(137, dao.Stats[(int)CharacterStat.Cash]);
+            Assert.AreEqual(137, f.Player.Stats.GetOrZero(CharacterStat.Cash));
+        }
+        finally
+        {
+            File.Delete(path);
+            directory.Delete();
+        }
+    }
+
+    [DataTestMethod]
+    [DataRow("T001", 987653, 987653)]
+    [DataRow("T002", 987654, 987654)]
+    [DataRow("T002", 987653, 987654)]
+    public void AuthoredChainKeepsCompletionPendingWhenSuccessorReferencesAreInvalid(string nextStep, int lowId, int highId)
+    {
+        var directory = Directory.CreateTempSubdirectory("ao-quest-invalid-successor-");
+        string catalogPath = Path.Combine(directory.FullName, QuestCatalog.FileName);
+        try
+        {
+            File.WriteAllText(catalogPath, $$"""
+                [{"Hash":"T001","Name":"First","Action":"TalkTo","NextStep":"{{nextStep}}"},
+                 {"Hash":"T002","Name":"Next","Action":"TalkTo","StartItems":[{"Id":{{lowId}},"HighId":{{highId}},"Quality":1}]}]
+                """);
+            var data = new StubGameData(new HashItemCatalog([], []), rootPath: directory.FullName);
+            var catalog = new QuestCatalog(data, new StubLogger());
+            var templates = new StubCatalog().Add(987653, 1);
+            var dao = new CompletionDao();
+            using var snapshots = new CharacterSnapshotService(dao, dao, new StubLogger());
+            using var f = new Fixture(dao, snapshots: snapshots, now: () => DateTime.UnixEpoch, questCatalog: catalog,
+                templates: templates);
+            dao.Fixture = f;
+            f.Player.Playfield = f.CreateWorld(25);
+            var assignments = f.Store.TemplateAssignments = [];
+            int character = f.Player.Identity.Instance;
+            Assert.IsTrue(f.Quests.TryAssignTemplate(f.Player, "T001", out _));
+
+            Assert.IsFalse(f.Quests.TryComplete(f.Player, "T001", out _));
+            Assert.IsTrue(f.Quests.GetLog(f.Player).Quests["T001"].IsRewardPending);
+            Assert.AreEqual((int)QuestState.Active, assignments[(character, "T001")].State);
+            Assert.AreEqual(0, dao.Completed);
+            Assert.AreEqual(0, dao.Grants.Count);
+            Assert.IsFalse(assignments.ContainsKey((character, "T002")));
+
+            if (nextStep == "T002")
+            {
+                templates.Add(987654, 1);
+                f.Quests.RetryPendingRewards(f.Player, force: true);
+                Assert.AreEqual(1, dao.Completed);
+                Assert.AreEqual(1, dao.Grants.Count);
+                Assert.AreEqual((int)QuestState.Active, assignments[(character, "T002")].State);
+            }
+        }
+        finally
+        {
+            File.Delete(catalogPath);
+            directory.Delete();
+        }
+    }
+
+    [TestMethod]
     [DataRow(2, false)]
     [DataRow(25, false)]
     [DataRow(25, true)]
@@ -1145,9 +1401,15 @@ public sealed class FindItemRewardTests
             Assert.IsTrue(Monitor.IsEntered(Fixture.Player.PersistenceGate));
             return operation(this);
         }
+        CharacterQuestRow? FindQuest(string questId)
+            => Fixture.Store.TemplateAssignments?.GetValueOrDefault((CharacterId, questId))
+                ?? (Fixture.Store.Character?.QuestId == questId ? Fixture.Store.Character : null);
+
         public CharacterQuestCompletionSnapshotData ReadCharacterQuest(string questId)
         {
-            var row = Fixture.Store.Character!;
+            var row = FindQuest(questId);
+            if (row == null)
+                return null!;
             var generated = row.Source == (int)QuestSource.Generated ? Fixture.Store.Generated : null;
             Assert.AreEqual(row.QuestId, questId);
             return new()
@@ -1161,23 +1423,24 @@ public sealed class FindItemRewardTests
         }
         public CharacterQuestCompletionResult TryEarnCharacterQuest(CharacterQuestEarnRequest request)
         {
-            var row = Fixture.Store.Character!;
+            var row = FindQuest(request.QuestId)!;
             // A follow-up step in the same chain has its own completion state.
-            if (row.State == (int)QuestState.Completed) return Result(CharacterQuestCompletionStatus.AlreadyApplied);
+            if (row.State == (int)QuestState.Completed) return Result(row.QuestId, CharacterQuestCompletionStatus.AlreadyApplied);
             if (row.State != (int)QuestState.Active || (row.Source == (int)QuestSource.Generated
                 && row.Progress < row.RequiredCount && Fixture.Store.Generated!.ExpiresAtUtcTicks <= request.NowUtcTicks))
-                return Result(CharacterQuestCompletionStatus.Rejected);
-            if (row.Progress >= row.RequiredCount) return Result(CharacterQuestCompletionStatus.AlreadyEarned);
+                return Result(row.QuestId, CharacterQuestCompletionStatus.Rejected);
+            if (row.Progress >= row.RequiredCount) return Result(row.QuestId, CharacterQuestCompletionStatus.AlreadyEarned);
             BeforeEarn?.Invoke();
             Grants.AddRange(request.Grants);
             row.Progress = row.RequiredCount;
-            return Result(CharacterQuestCompletionStatus.Earned);
+            return Result(row.QuestId, CharacterQuestCompletionStatus.Earned);
         }
         public CharacterQuestCompletionResult TryCompleteCharacterQuest(CharacterQuestCompletionRequest request)
         {
-            if (Fixture.Store.Character!.State == (int)QuestState.Completed) return Result(CharacterQuestCompletionStatus.AlreadyApplied);
+            var row = FindQuest(request.QuestId)!;
+            if (row.State == (int)QuestState.Completed) return Result(row.QuestId, CharacterQuestCompletionStatus.AlreadyApplied);
             if (UnknownCompletionCommit == false) throw new MissionCommitOutcomeUnknownException(new Exception("Injected before commit."));
-            Assert.AreEqual(Fixture.Store.Character!.RequiredCount, Fixture.Store.Character.Progress);
+            Assert.AreEqual(row.RequiredCount, row.Progress);
             foreach (var expected in request.ExpectedStatValues)
                 Assert.AreEqual(expected.Value, (long)Stats.GetValueOrDefault(expected.StatId), "Durable baseline must match the live reward plan.");
             foreach (var mutation in request.StatMutations)
@@ -1189,15 +1452,26 @@ public sealed class FindItemRewardTests
             }
             Grants.AddRange(request.Grants);
             foreach (var mutation in request.StatMutations) Stats[mutation.StatId] = checked((int)mutation.Value);
-            Fixture.Store.Character.State = (int)QuestState.Completed;
+            row.State = (int)QuestState.Completed;
+            if (request.Successor is { } successor)
+            {
+                Assert.IsTrue(CharacterQuestSuccessorRequest.CanAssign(ReadCharacterQuest(successor.QuestId), request.AssignedAtUtcTicks));
+                Fixture.Store.TemplateAssignments ??= new() { [(CharacterId, row.QuestId)] = row };
+                Fixture.Store.Save(new CharacterQuestRow
+                {
+                    CharacterId = CharacterId, QuestId = successor.QuestId, Source = (int)QuestSource.Template,
+                    State = (int)QuestState.Active, Progress = successor.Progress, RequiredCount = successor.RequiredCount,
+                    AssignedAtUtcTicks = request.NowUtcTicks, UpdatedAtUtcTicks = request.NowUtcTicks
+                });
+            }
             Completed++;
             if (UnknownCompletionCommit == true) throw new MissionCommitOutcomeUnknownException(new Exception("Injected after commit."));
             return new() { Status = CharacterQuestCompletionStatus.Applied,
                 Quest = ReadCharacterQuest(request.QuestId), StatValues = request.StatMutations.Select(m => new MissionStatValueData
                     { StatIdentityType = m.StatIdentityType, StatId = m.StatId, Value = m.Value }).ToArray() };
         }
-        CharacterQuestCompletionResult Result(CharacterQuestCompletionStatus status) => new()
-            { Status = status, Quest = ReadCharacterQuest(Fixture.Store.Character!.QuestId) };
+        CharacterQuestCompletionResult Result(string questId, CharacterQuestCompletionStatus status) => new()
+            { Status = status, Quest = ReadCharacterQuest(questId) };
         public bool SaveOnlineCheckpoint(int characterId, CharacterRecord? location, IReadOnlyList<StatRecord> stats)
         {
             Assert.AreEqual(CharacterId, characterId);

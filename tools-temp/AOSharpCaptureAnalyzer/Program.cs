@@ -1167,6 +1167,7 @@ namespace AOSharpCaptureAnalyzer
         {
             try
             {
+                ItemTemplateProjection.CheckArchivedOperator();
                 byte[] abmouthPacket = FromHex(AbmouthPacketHex);
                 RawSimpleCharFullUpdate abmouth = RawSimpleCharFullUpdateDecoder.DecodePacket(abmouthPacket);
                 AssertEqual(224, abmouthPacket.Length, "Abmouth packet length");

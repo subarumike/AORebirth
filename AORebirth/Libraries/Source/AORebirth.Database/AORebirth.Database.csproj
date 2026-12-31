@@ -111,6 +111,7 @@
     <Compile Include="Dao\CharacterPlayedBornDao.cs" />
     <Compile Include="DatabaseDaoFactory.cs" />
     <Compile Include="Domain\Accounts\MySqlAccountDao.cs" />
+    <Compile Include="Domain\Accounts\MySqlAccountSanctionRepository.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterDao.cs" />
     <Compile Include="Domain\Quests\MySqlCharacterQuestDao.cs" />
     <Compile Include="Domain\Characters\MySqlCharacterPersistenceDao.cs" />
@@ -132,6 +133,7 @@
     <Compile Include="Dao\CharacterOnlineOwnershipGuard.cs" />
     <Compile Include="Dao\ZoneHandoffStore.cs" />
     <Compile Include="Dao\CharacterDao.cs" />
+    <Compile Include="Dao\CharacterDao.Creation.cs" />
     <Compile Include="Dao\NewCharacterStartAreaSelectionDao.cs" />
     <Compile Include="Dao\Dao.cs" />
     <Compile Include="Dao\DaoSingleton.cs" />

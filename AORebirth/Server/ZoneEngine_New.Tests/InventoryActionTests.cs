@@ -291,7 +291,11 @@ namespace ZoneEngine_New.Tests
         {
             using var w = new World(); Item original = w.Add(11, 10);
             w.Add(12, 4, 65);
-            var request = new CharacterActionMessage { Identity = w.Player.Identity, Action = CharacterActionType.DeleteItem, Target = Slot(), Parameter1 = 123, Parameter2 = 4 };
+            var request = new CharacterActionMessage
+            {
+                Identity = w.Player.Identity, Action = CharacterActionType.DeleteItem, Target = Slot(),
+                Parameter1 = original.LowId, Parameter2 = original.HighId
+            };
             w.Persistence.BeforeCommit = _ =>
             {
                 Assert.AreSame(original, w.Player.Inventory.Inventory.Content[64]);
@@ -308,6 +312,27 @@ namespace ZoneEngine_New.Tests
             w.Actions.Handle(w.Player, request);
             Assert.AreEqual(1, w.Persistence.Calls);
             Assert.AreEqual(1, w.Session.Messages.Count);
+        }
+
+        [TestMethod]
+        [DataRow(123, 4)]
+        [DataRow(1000, 4)]
+        [DataRow(123, 1000)]
+        public void DeleteRejectsMismatchedTemplateBeforeCommitOrAcknowledgement(int first, int second)
+        {
+            using var w = new World();
+            Item original = w.Add(11, 10, lowId: 1000);
+            var stored = w.Persistence.Rows[11];
+            w.Actions.Handle(w.Player, new CharacterActionMessage
+            {
+                Identity = w.Player.Identity, Action = CharacterActionType.DeleteItem, Target = Slot(),
+                Parameter1 = first, Parameter2 = second
+            });
+
+            Assert.AreSame(original, w.Player.Inventory.Inventory.Content[64]);
+            Assert.AreSame(stored, w.Persistence.Rows[11]);
+            Assert.AreEqual(0, w.Persistence.Calls);
+            Assert.AreEqual(0, w.Session.Messages.Count);
         }
 
         [TestMethod]
@@ -483,8 +508,14 @@ namespace ZoneEngine_New.Tests
             };
             Assert.IsFalse(item.Definition.ExecuteOnUseSpells(w.Player, new RejectingInventory(), new StubItemBuilder()));
             Assert.AreEqual(0, w.Session.Messages.Count);
-            Assert.IsTrue(ItemTemplate.EvaluateRequirement(100, new ItemRequirement { Operator = int.MaxValue, Value = 1 }));
-            Assert.IsTrue(ItemTemplate.EvaluateRequirement(528961, new ItemRequirement { StatNumber = 0, Operator = (int)Operator.And, Value = 0 }));
+        }
+
+        [TestMethod]
+        public void UnsupportedOperatorAndStandaloneLogicalLinkFailClosedButEmptyBitMaskMatches()
+        {
+            Assert.IsFalse(ItemTemplate.EvaluateRequirement(100, new ItemRequirement { Operator = int.MaxValue, Value = 1 }));
+            Assert.IsFalse(ItemTemplate.EvaluateRequirement(528961, new ItemRequirement { StatNumber = 0, Operator = (int)Operator.And, Value = 0 }));
+            Assert.IsTrue(ItemTemplate.EvaluateRequirement(528961, new ItemRequirement { StatNumber = 0, Operator = (int)Operator.BitAnd, Value = 0 }));
         }
 
         [TestMethod]

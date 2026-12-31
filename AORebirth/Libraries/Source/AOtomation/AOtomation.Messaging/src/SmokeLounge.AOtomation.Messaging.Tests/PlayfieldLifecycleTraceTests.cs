@@ -1163,10 +1163,14 @@ namespace SmokeLounge.AOtomation.Messaging.Tests
                 providerText.Contains("122002"),
                 "CapturedSubwayContentProvider must bind content to resource/playfield 127, not capture object Playfield2:122002.");
             Assert.IsTrue(
-                scfuMessageText.Contains("public byte[] ExtendedTextureOverrideData { get; set; }")
+                scfuMessageText.Contains("public TextureOverride[] TextureOverrides { get; set; }")
                 && scfuSerializerText.Contains("SimpleCharFullUpdateFlags.HasExtendedTextures")
-                && scfuSerializerText.Contains("streamWriter.WriteBytes(scfu.ExtendedTextureOverrideData);"),
-                "SimpleCharFullUpdate must be able to emit captured extended texture override data.");
+                && scfuSerializerText.Contains("streamWriter.WriteInt32((scfu.TextureOverrides.Length + 1) * 0x3F1);")
+                && scfuSerializerText.Contains("streamWriter.WriteString(textureOverride.Material ?? string.Empty, TextureOverride.MaterialNameLength);")
+                && scfuSerializerText.Contains("streamWriter.WriteInt32(textureOverride.Texture);")
+                && scfuSerializerText.Contains("streamWriter.WriteInt32(textureOverride.Unknown1);")
+                && scfuSerializerText.Contains("streamWriter.WriteInt32(textureOverride.Unknown2);"),
+                "SimpleCharFullUpdate must emit the counted material, texture and both auxiliary fields of each override.");
             string thiefFactory = ExtractMethodBlock(
                 providerText,
                 "private static CapturedSubwaySpawnDefinition Thief");

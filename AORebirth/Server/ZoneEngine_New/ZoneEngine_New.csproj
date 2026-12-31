@@ -67,6 +67,9 @@
     <Compile Include="../../Libraries/Source/AORebirth.Database/Dao/CharacterOnlineOwnershipGuard.cs" Link="Shared/CharacterOnlineOwnershipGuard.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Stats/SpecialStats/XPTable.cs" Link="SharedGameplay/Progression/XPTable.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Missions/MySqlMissionDao.cs" Link="SharedGameplay/Missions/MySqlMissionDao.cs" />
+    <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Accounts/MySqlAccountSanctionRepository.cs" Link="Shared/Accounts/MySqlAccountSanctionRepository.cs" />
+    <Compile Include="../../Libraries/Source/AORebirth.Interfaces/Persistence/Accounts/IAccountSanctionRepository.cs" Link="Shared/Accounts/IAccountSanctionRepository.cs" />
+    <Compile Include="../../Libraries/Source/AORebirth.Interfaces/Persistence/Characters/AccountCharacter.cs" Link="Shared/Characters/AccountCharacter.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Characters/MySqlCharacterDao.cs" Link="Shared/Characters/MySqlCharacterDao.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Shops/MySqlShopDao.cs" Link="Shared/Shops/MySqlShopDao.cs" />
     <Compile Include="../../Libraries/Source/AORebirth.Database/Domain/Characters/MySqlCharacterPersistenceDao.cs" Link="Shared/Characters/MySqlCharacterPersistenceDao.cs" />

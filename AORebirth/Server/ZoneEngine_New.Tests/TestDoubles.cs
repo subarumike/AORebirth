@@ -1,7 +1,10 @@
 namespace ZoneEngine_New.Tests
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Reflection;
+    using System.Threading;
     using System.IO;
 
     using AORebirth.Core.GameData;
@@ -241,6 +244,15 @@ namespace ZoneEngine_New.Tests
 
     internal static class TestWorld
     {
+        // Uninitialized playfields bypass the constructor and its field initializers.
+        internal static void InitializePlayfieldState(Playfield field)
+        {
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(Playfield).GetField("_lifecycleSync", fields)!.SetValue(field, new Lock());
+            typeof(Playfield).GetField("_pendingStatRebases", fields)!.SetValue(field, new ConcurrentDictionary<Character, byte>());
+            typeof(Playfield).GetField("<FightModes>k__BackingField", fields)!.SetValue(field, DistrictFightModes.None);
+        }
+
         /// <summary>A hydrated, playfield-less player. Enough for inventory and trade-offer rules.</summary>
         public static Player CreatePlayer(int instance, string firstName = "Test")
         {

@@ -15,6 +15,8 @@ namespace AORebirth.Tools.AccountDaoValidation
     using AORebirth.Interfaces.Persistence.Accounts;
     using Dapper;
     using MySqlConnector;
+    using CharacterStat = SmokeLounge.AOtomation.Messaging.GameData.CharacterStat;
+    using IdentityType = SmokeLounge.AOtomation.Messaging.GameData.IdentityType;
 
     internal static partial class Program
     {
@@ -45,6 +47,11 @@ namespace AORebirth.Tools.AccountDaoValidation
                         "Source", "AORebirth.Database", "SqlTables");
                     foreach (string name in new[] { "login.sql", "characters.sql" })
                         connection.Execute(File.ReadAllText(Path.Combine(directory, name)));
+                    if (!expansionsOnly)
+                    {
+                        foreach (string name in new[] { "stats.sql", "org_online_meta.sql" })
+                            connection.Execute(File.ReadAllText(Path.Combine(directory, name)));
+                    }
                     string collation = connection.Query<string>("SELECT COLLATION_NAME FROM information_schema.COLUMNS "
                         + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='login' AND COLUMN_NAME='Username'").Single();
                     Console.WriteLine("ACCOUNT_DAO_FIXTURE_USERNAME_COLLATION=" + collation);
@@ -85,6 +92,8 @@ namespace AORebirth.Tools.AccountDaoValidation
                     SyntheticChecks();
                     category = "consumer-adapter";
                     ConsumerAdapterChecks();
+                    category = "sanction-account-details";
+                    SanctionAccountDetailsChecks(dao);
                     Console.WriteLine("ACCOUNT_DAO_TEST_MODE=ISOLATED_PRODUCTION_AND_COMPATIBILITY_ADAPTER_SOURCES");
                     Console.WriteLine("ACCOUNT_DAO_CHECKS=" + checks.ToString(CultureInfo.InvariantCulture));
                     Console.WriteLine("ACCOUNT_DAO_MYSQL_INTEGRATION=PASS");
@@ -299,6 +308,41 @@ namespace AORebirth.Tools.AccountDaoValidation
             GameAccountLookupResult observedResult = new MySqlAccountDao(() => observed).LoadByCharacterId(101);
             Require(observedResult.Status == GameAccountLookupStatus.Found && observed.CommandCount == 2
                 && observed.BeginCount == 0 && observed.Disposed, "two-reads-one-owned-connection-no-transaction");
+        }
+
+        private static void SanctionAccountDetailsChecks(IAccountDao accounts)
+        {
+            const string name = "ProjectionFixture";
+            const int type = (int)IdentityType.CanbeAffected;
+            const int level = (int)CharacterStat.Level;
+            const int profession = (int)CharacterStat.Profession;
+            Require(accounts.CreateGameAccount(NewAccount(name)) == 1, "projection-account-created");
+            using (MySqlConnection connection = Open(rootConnection))
+            {
+                connection.Execute("INSERT INTO characters (Id,Username,Name,FirstName,LastName,playfield,X,Y,Z,"
+                    + "HeadingX,HeadingY,HeadingZ,HeadingW,Online) VALUES "
+                    + "(9901,@name,'Bravo','','',6015,0,0,0,0,0,0,1,1),"
+                    + "(9902,@name,'Alpha','','',6017,0,0,0,0,0,0,1,0),"
+                    + "(9903,@name,'Charlie','','',6061,0,0,0,0,0,0,1,NULL)", new { name });
+                connection.Execute("INSERT INTO stats (Instance,Type,StatId,StatValue) VALUES "
+                    + "(9901,@type,@level,220),(9901,@type,@profession,4),"
+                    + "(9902,@otherType,@level,99),(9902,@otherType,@profession,7)",
+                    new { type, level, profession, otherType = (int)IdentityType.WeaponInstance });
+            }
+
+            var repository = new MySqlAccountSanctionRepository(() => new MySqlConnection(application), type, level, profession);
+            var details = repository.Details(name);
+            Require(details != null && details.Account == name && details.Characters.Count == 3,
+                "details-only-lists-owned-characters");
+            var offline = details.Characters[0];
+            var online = details.Characters[1];
+            var missing = details.Characters[2];
+            Require(online.Id == 9901 && online.Name == "Bravo" && online.Online && online.PlayfieldId == 6015
+                && online.Level == 220 && online.Profession == 4, "details-maps-online-and-owned-stats");
+            Require(offline.Id == 9902 && offline.Name == "Alpha" && !offline.Online && offline.PlayfieldId == 6017
+                && offline.Level == 0 && offline.Profession == 0, "details-offline-ignores-other-identity-stats");
+            Require(missing.Id == 9903 && missing.Name == "Charlie" && !missing.Online
+                && missing.Level == 0 && missing.Profession == 0, "details-null-online-and-missing-stats");
         }
 
         private static void MutationChecks(string connectionString, bool affected)
