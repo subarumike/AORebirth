@@ -221,7 +221,7 @@ namespace ZoneEngine_New.Core.Quests
         public void Restore(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
-            var log = player.QuestLog ??= Load(player);
+            var log = LoadForRestore(player);
             // Reward retry and interrupted handoffs can assign a successor here. Let the
             // final replay send it once, as the client appends even an identical quest id.
             log.RestoringJournal = true;
@@ -702,6 +702,9 @@ namespace ZoneEngine_New.Core.Quests
         /// The player's rows, with template quests read from Quests.json and generated quests (definition,
         /// expiry, ACG data) from generatedquests.
         /// </summary>
+        // Snapshot publication must not expire quests or retry rewards before InPlay.
+        internal QuestLog LoadForRestore(Player player) => player.QuestLog ??= Load(player);
+
         QuestLog Load(Player player)
         {
             int characterId = player.Identity.Instance;

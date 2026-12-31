@@ -59,12 +59,17 @@ public sealed class MissionObjectiveItem : WorldItem
                 {
                     Identity = player.Identity, SourceContainer = Identity, Target = Identity.None, TargetPlacement = 0
                 });
-                var ownedUpdate = (SimpleItemFullUpdateMessage)BuildSpawnMessage();
-                ownedUpdate.Identitytype = (int)player.Identity.Type;
-                ownedUpdate.Instance = player.Identity.Instance;
-                ownedUpdate.Unknown2 = 1;
-                ownedUpdate.Unknown3 = checked((byte)owned.Key);
-                player.Session.Send(ownedUpdate);
+                // Find Item receives only the acknowledgment here. The client receives the
+                // parent and actual slot in the next world-entry snapshot, before FullCharacter.
+                if ((MissionRollType)Binding.MissionType == MissionRollType.FindItemReturn)
+                {
+                    var ownedUpdate = (SimpleItemFullUpdateMessage)BuildSpawnMessage();
+                    ownedUpdate.Identitytype = (int)player.Identity.Type;
+                    ownedUpdate.Instance = player.Identity.Instance;
+                    ownedUpdate.Unknown2 = 1;
+                    ownedUpdate.Unknown3 = checked((byte)owned.Key);
+                    player.Session.Send(ownedUpdate);
+                }
                 var locality = dungeon.GetRequiredService<PlayfieldLocality>();
                 locality.UnregisterDynel(this, transferredTo: player);
                 registry.UnregisterExact(this);

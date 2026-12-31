@@ -92,6 +92,7 @@ public sealed class MissionModuleDispatchTests
         public (Playfield? Playfield, Vector3? Position, IDisposable? Admission)? ResolveLogin(
             int characterId, int storedPlayfield, Vector3? savedPosition = null)
             => throw new NotSupportedException();
+        public void SendCarriedObjectives(Player player) => throw new NotSupportedException();
         public void Restore(Player player) => throw new NotSupportedException();
     }
 }

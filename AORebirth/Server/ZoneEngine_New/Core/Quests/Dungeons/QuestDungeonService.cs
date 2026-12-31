@@ -1495,32 +1495,72 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
         static void SendNamedMissionItem(Player player, Item key, string name, int placement, Identity? owner = null)
         {
-            if (player.Session == null || player.Playfield == null)
+            if (player.Session != null && player.Playfield != null)
+                player.Session.Send(BuildMissionItem(player, key, placement, owner ?? player.Identity, name));
+        }
+
+        // The world pickup and the parented item are in distinct playfield epochs.
+        // Only a carried item matching its saved Find Item binding may use this projection.
+        internal void SendCarriedObjectives(Player player)
+        {
+            if (player.Session == null || player.Playfield == null || !player.Inventory.IsHydrated)
                 return;
 
-            static GameTuple<CharacterStat, uint> Stat(CharacterStat id, uint value) => new() { Value1 = id, Value2 = value };
-            player.Session.Send(new SimpleItemFullUpdateMessage
+            var held = player.Inventory.Inventory.Content
+                .Where(pair => pair.Value.Source == ItemSource.Quest && pair.Value.Identity.Type == IdentityType.Terminal)
+                .ToArray();
+            if (held.Length == 0)
+                return;
+
+            var log = _quests.LoadForRestore(player);
+            foreach (var quest in log.Quests.Values)
             {
-                Identity = key.Identity,
+                if (quest.Source != QuestSource.Generated || !quest.Template.IsFindItem
+                    || !QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
+                    || parameters.ObjectiveItem is not { IsValid: true, IsSourceItem: false } binding
+                    || (MissionRollType)binding.MissionType != MissionRollType.FindItem
+                    || binding.OwnerId != player.Identity.Instance || binding.QuestId != quest.QuestId)
+                    continue;
+
+                foreach (var (slot, item) in held)
+                {
+                    if (item.Identity != binding.Identity || item.InstanceId != binding.Instance
+                        || item.LowId != binding.LowId || item.HighId != binding.HighId || item.Quality != binding.Quality)
+                        continue;
+                    var message = BuildMissionItem(player, item, slot, player.Identity, null, binding.WorldFlags);
+                    if (binding.QuestInstanceStat > 0)
+                        message.Stats = [.. message.Stats, new() { Value1 = CharacterStat.QuestInstance, Value2 = (uint)binding.QuestInstanceStat }];
+                    player.Session.Send(message);
+                    break;
+                }
+            }
+        }
+
+        static SimpleItemFullUpdateMessage BuildMissionItem(Player player, Item item, int placement, Identity owner, string? name, uint? flags = null)
+        {
+            static GameTuple<CharacterStat, uint> Stat(CharacterStat id, uint value) => new() { Value1 = id, Value2 = value };
+            return new SimpleItemFullUpdateMessage
+            {
+                Identity = item.Identity,
                 Unknown = 0,
                 MsgVersion = 0x0B,
-                Identitytype = (int)(owner ?? player.Identity).Type,
-                Instance = (owner ?? player.Identity).Instance,
-                Playfield = player.Playfield.ClientPlayfieldId,
+                Identitytype = (int)owner.Type,
+                Instance = owner.Instance,
+                Playfield = player.Playfield!.ClientPlayfieldId,
                 Unknown1 = new Identity { Type = (IdentityType)0xF424F, Instance = 0 },
-                Unknown2 = 0x71,
+                Unknown2 = name == null ? (byte)1 : (byte)0x71,
                 Unknown3 = (byte)placement,
                 Stats =
                 [
-                    Stat(CharacterStat.Flags, unchecked((uint)key.GetStat(CharacterStat.Flags))),
-                    Stat(CharacterStat.StaticInstance, (uint)key.LowId),
-                    Stat(CharacterStat.ACGItemLevel, (uint)key.Quality),
-                    Stat(CharacterStat.ACGItemTemplateID, (uint)key.LowId),
-                    Stat(CharacterStat.ACGItemTemplateID2, (uint)key.HighId),
-                    Stat(CharacterStat.MultipleCount, (uint)key.StackCount)
+                    Stat(CharacterStat.Flags, flags ?? unchecked((uint)item.GetStat(CharacterStat.Flags))),
+                    Stat(CharacterStat.StaticInstance, (uint)item.LowId),
+                    Stat(CharacterStat.ACGItemLevel, (uint)item.Quality),
+                    Stat(CharacterStat.ACGItemTemplateID, (uint)item.LowId),
+                    Stat(CharacterStat.ACGItemTemplateID2, (uint)item.HighId),
+                    Stat(CharacterStat.MultipleCount, (uint)item.StackCount)
                 ],
-                Name = name + '\0'
-            });
+                Name = name == null ? string.Empty : name + '\0'
+            };
         }
 
         /// <summary>The offer's type, text and reward in Quests.json form; a kill-target mission names its target hash.</summary>
