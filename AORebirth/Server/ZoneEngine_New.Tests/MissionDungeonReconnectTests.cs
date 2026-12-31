@@ -186,7 +186,7 @@ public sealed class MissionDungeonReconnectTests
         };
     }
 
-    sealed class LoginSnapshots : ICharacterRepository, IStatRepository
+    internal sealed class LoginSnapshots : ICharacterRepository, IStatRepository
     {
         public CharacterRecord? GetById(int characterId) => null;
         public void SetOnline(int characterId) { }

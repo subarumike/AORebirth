@@ -134,15 +134,20 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             if (_teamAcceptance != null)
                 _world?.RegisterMissionAcceptance(ReceiveTeamAcceptanceAsync);
 
+            _quests.AllocateDungeon = AllocateAssignedDungeon;
             _quests.QuestEnded += OnQuestEnded;
             _quests.TeamTerminationRequested += OnTeamTerminationRequested;
+            _quests.AssignedObjectiveEarned += OnAssignedObjectiveEarned;
             _sweep = new Timer(_ => Sweep(), null, SweepInterval, SweepInterval);
         }
 
         public void Dispose()
         {
+            if (_quests.AllocateDungeon == AllocateAssignedDungeon)
+                _quests.AllocateDungeon = null;
             _quests.QuestEnded -= OnQuestEnded;
             _quests.TeamTerminationRequested -= OnTeamTerminationRequested;
+            _quests.AssignedObjectiveEarned -= OnAssignedObjectiveEarned;
             _sweep.Dispose();
         }
 
@@ -398,6 +403,9 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     || !TryBeginRequest(player))
                     return false;
 
+                if (_layouts.IsAssignedEntrance(entrance.IdentityInstance))
+                    return TryEnterAssigned(player, session, entrance);
+
                 List<Item> keys = CarriedKeys(player);
                 if (keys.Count == 0)
                     return false;
@@ -562,14 +570,23 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         /// respawn point when the quest is gone.
         /// </summary>
         internal (Playfield Playfield, Vector3? Position, PlayfieldAdmission? Admission) ResolveLogin(
-            int storedPlayfield, Vector3? savedPosition = null)
+            int storedPlayfield, Vector3? savedPosition = null, int characterId = 0)
         {
             PlayfieldManager playfields = _playfields.Value;
             if (!QuestDungeonIds.TryGetQuestId(storedPlayfield, out string questId))
                 throw new ArgumentOutOfRangeException(nameof(storedPlayfield));
 
+            if (ResolveAssignedLogin(characterId, storedPlayfield, savedPosition) is { } assigned)
+                return assigned;
             if (playfields.TryGetQuestDungeon(storedPlayfield, out QuestDungeonPlayfield live))
             {
+                // A first entry may have published an assigned world during the lookup.
+                if (live.Layout.Assignment != null)
+                {
+                    var landing = QuestDungeonPlayfield.AssignedReturn(_gameData, live.Entrance);
+                    var admission = AcquireForLogin(playfields, live.Entrance.PlayfieldId, landing);
+                    return (admission.Playfield, landing, admission);
+                }
                 if (live.HasFrozenTeam && !CanResumeTeamDungeon(questId))
                     return ReturnToEntrance(playfields, live.Entrance);
                 if (live.TokenProgress?.RequiresReconstruction != true)
@@ -768,6 +785,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
         void OnQuestEnded(Player player, PlayerQuest quest)
         {
+            if (quest.Template.TeamSelection?.Dungeon is { } assigned)
+            {
+                RetireDungeon(quest.QuestId, assigned.Playfield, quest.State != QuestState.Completed);
+                return;
+            }
             if (!QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters))
                 return;
 
@@ -789,11 +811,27 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
         bool OnTeamTerminationRequested(Player player, PlayerQuest quest, QuestState state)
         {
-            if (!QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
-                || parameters.TeamRoster?.AcceptingCharacterId != player.Identity.Instance)
+            if (quest.TeamOwner != player.Identity.Instance)
                 return false;
             try
             {
+                if (quest.Template.TeamSelection is { } selected)
+                {
+                    var assigned = _store.LoadGenerated(quest.QuestId);
+                    if (assigned == null || assigned.CreatedAtUtcTicks != quest.AssignedAtUtc.Ticks
+                        || assigned.OwnerId != player.Identity.Instance
+                        || QuestService.Deserialize(assigned.DefinitionJson)?.TeamSelection?.Dungeon != selected.Dungeon)
+                        return false;
+                    if (!EndDungeon(quest.QuestId, null, evict: true, teamState: state,
+                        actingCharacterId: player.Identity.Instance, expectedAssignedAtTicks: quest.AssignedAtUtc.Ticks,
+                        assigned: assigned))
+                        return false;
+                    _quests.ApplyTeamTermination(player, quest.QuestId, state, quest.AssignedAtUtc.Ticks);
+                    return true;
+                }
+                if (!QuestDungeonParameters.TryParse(quest.AcgBuildingGeneratorJson, out var parameters)
+                    || parameters.TeamRoster?.AcceptingCharacterId != player.Identity.Instance)
+                    return false;
                 return EndDungeon(quest.QuestId, parameters, evict: true, teamState: state,
                     actingCharacterId: player.Identity.Instance, expectedAssignedAtTicks: quest.AssignedAtUtc.Ticks);
             }
@@ -814,11 +852,25 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         /// the dungeon released; without it (a completed quest) they stay, nobody can enter any more, and the dungeon is
         /// released once the last of them has left.
         /// </summary>
-        bool EndDungeon(string questId, QuestDungeonParameters parameters, bool evict, int ownerId = 0,
+        bool EndDungeon(string questId, QuestDungeonParameters? parameters, bool evict, int ownerId = 0,
             QuestState teamState = QuestState.Expired, IReadOnlyList<MissionRetiredDungeonItem>? priorTeamRetirement = null,
-            int actingCharacterId = 0, long expectedAssignedAtTicks = 0)
+            int actingCharacterId = 0, long expectedAssignedAtTicks = 0, GeneratedQuestRow? assigned = null)
         {
-            MissionItemObjectiveBinding? artifact = ArtifactOf(parameters, evict);
+            // Physical keys and journal-only assignments share the same retirement transaction.
+            TeamMissionSelection? selection = null;
+            if (assigned != null)
+            {
+                var template = QuestService.Deserialize(assigned.DefinitionJson);
+                var owner = _store.Load(assigned.OwnerId).SingleOrDefault(q => q.QuestId == questId);
+                selection = template?.TeamSelection;
+                if (parameters != null || owner == null || selection == null
+                    || !selection.Matches(template!, assigned, owner, assigned.OwnerId))
+                    return false;
+            }
+            else if (parameters == null)
+                return false;
+
+            MissionItemObjectiveBinding? artifact = parameters == null ? null : ArtifactOf(parameters, evict);
             QuestDungeonKeyItemRow? artifactRow = artifact is { IsValid: true } ? new QuestDungeonKeyItemRow
             {
                 InstanceId = artifact.Instance, ItemType = artifact.IdentityType,
@@ -826,10 +878,20 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 Source = (int)ItemSource.Quest, ContainerInstance = artifact.OwnerId
             } : null;
             IList<RetiredDungeonKey> retired;
-            if (parameters.TeamRoster is { } roster)
+            if (assigned != null || parameters?.TeamRoster != null)
             {
                 retired = _store.EndTeamQuest(questId, (int)teamState, DateTime.UtcNow.Ticks, artifactRow,
-                    actingCharacterId, expectedAssignedAtTicks);
+                    actingCharacterId, expectedAssignedAtTicks, assigned);
+                if (assigned != null)
+                {
+                    var ended = _store.Load(assigned.OwnerId).Single(q => q.QuestId == questId);
+                    if (ended.State != (int)teamState || ended.AssignedAtUtcTicks != assigned.CreatedAtUtcTicks)
+                        return false;
+                    PublishAssignmentEnd(questId, selection!, assigned.CreatedAtUtcTicks, teamState, []);
+                    return true;
+                }
+
+                var roster = parameters!.TeamRoster!;
                 if (!TryReadTeamEnd(questId, roster, out teamState))
                     return false;
                 evict = teamState != QuestState.Completed;
@@ -838,7 +900,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             }
             else
                 retired = _store.EndQuestKeys(questId, artifactRow);
-            EndDungeonInMemory(questId, parameters, evict, retired);
+            EndDungeonInMemory(questId, parameters!, evict, retired);
 
             // Key holders, the dungeon itself and its owner may be on other zone instances.
             if (_commands != null)
@@ -933,6 +995,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 });
 
             GeneratedQuestRow? row = _store.LoadGenerated(questId);
+            if (row?.OwnerType == (int)QuestOwnerType.Team && row.AcgBuildingGeneratorJson == null)
+            {
+                RestoreAssignmentEnd(row);
+                return;
+            }
             if (row != null && QuestDungeonParameters.TryParse(row.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters))
             {
                 if (parameters.TeamRoster is { } roster)
@@ -977,16 +1044,24 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 }
             }
 
-            if (playfields.TryGetQuestDungeon(parameters.DungeonPlayfield, out QuestDungeonPlayfield dungeon))
+            RetireDungeon(questId, parameters.DungeonPlayfield, evict);
+        }
+
+        void RetireDungeon(string questId, int field, bool evict)
+        {
+            var playfields = _playfields.Value;
+            if (playfields.TryGetQuestDungeon(field, out QuestDungeonPlayfield dungeon) && dungeon.QuestId == questId)
             {
                 if (evict)
                 {
                     dungeon.ChestPopulation?.Retire();
-                    var landing = new Vector3(dungeon.Entrance.LocalX, dungeon.Entrance.LocalY, dungeon.Entrance.LocalZ);
+                    var landing = dungeon.Layout.Assignment != null
+                        ? QuestDungeonPlayfield.AssignedReturn(_gameData, dungeon.Entrance)
+                        : new Vector3(dungeon.Entrance.LocalX, dungeon.Entrance.LocalY, dungeon.Entrance.LocalZ);
                     foreach (Player inside in dungeon.GetRequiredService<DynelRegistry>().PlayerEntities().ToArray())
                         dungeon.DispatchPlayerProjection(inside, () =>
                         {
-                            if (inside.Session == null)
+                            if (inside.Session == null || !ReferenceEquals(inside.Playfield, dungeon))
                                 return;
                             // Built (or resolved to another instance) off this tick.
                             playfields.WithPlayfield(dungeon.Entrance.PlayfieldId, inside,
@@ -996,8 +1071,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 }
 
                 // Occupied: the sweep releases it once empty.
-                if (!playfields.TryReleaseQuestDungeon(parameters.DungeonPlayfield, questId))
-                    _pendingRelease[parameters.DungeonPlayfield] = questId;
+                if (!playfields.TryReleaseQuestDungeon(field, questId))
+                    _pendingRelease[field] = questId;
             }
         }
 
@@ -1033,6 +1108,11 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 foreach (string questId in _store.LoadExpiredQuestsWithKeys(now.Ticks, SweepBatch))
                 {
                     GeneratedQuestRow? row = _store.LoadGenerated(questId);
+                    if (row?.OwnerType == (int)QuestOwnerType.Team && row.AcgBuildingGeneratorJson == null)
+                    {
+                        EndDungeon(questId, null, evict: true, assigned: row);
+                        continue;
+                    }
                     if (row != null && QuestDungeonParameters.TryParse(row.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters))
                     {
                         EndDungeon(questId, parameters, evict: true, row.OwnerId);

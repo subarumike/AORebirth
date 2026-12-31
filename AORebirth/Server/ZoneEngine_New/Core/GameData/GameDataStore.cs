@@ -259,6 +259,9 @@ namespace ZoneEngine_New.Core.GameData
         public void CollectHashSpawns(string hash, List<HashInstance> into, Func<string, string, bool> canPick)
             => _hashItems.CollectSpawns(hash, into, canPick);
 
+        public void CollectHashSpawns(string hash, List<HashInstance> into, Func<string, string, bool> canPick, Random random)
+            => _hashItems.CollectSpawns(hash, into, canPick, random);
+
         public bool IsSpawnAllItemHash(string hash)
             => _hashItems.IsSpawnAll(hash);
 

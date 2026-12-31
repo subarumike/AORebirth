@@ -1069,7 +1069,7 @@ namespace ZoneEngine_New.Core.Inventory
                 && BindSpell(owner, owner, row, new SpellCriteria()) == owner
                 && ItemUseFunctions.Set(owner, row);
 
-        Character? BindSpell(Character target, Character? source, ItemSpell spell, SpellCriteria criteria,
+        internal Character? BindSpell(Character target, Character? source, ItemSpell spell, SpellCriteria criteria,
             Predicate<ItemRequirement>? omitRequirement = null)
         {
             Character? recipient = ResolveApplyOn(target, source, spell);

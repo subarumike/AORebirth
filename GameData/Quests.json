@@ -10620,7 +10620,8 @@
     "Flags": "NoXp, NoCash",
     "Hash": "829N",
     "MissionBit": null,
-    "Name": "Take out boss in Alien Mothership",
+    "Name": "Infiltrate the alien ships!",
+    "Description": "Infiltrate the alien ships!<BR><BR>You and your team have been assigned spots in the infiltrating teams the Unicorns send up towards the alien's main ships. <BR><BR>This joint effort is to fight back the increased aggressiveness of the Kyr'Ozch as they continue to attack Rubi-Ka. Enter the Unicorn ship and prepare to be transported up to a suitable entry point of the main ships.",
     "NextStep": null,
     "Objective": {
       "Count": null,

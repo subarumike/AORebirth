@@ -10,6 +10,9 @@ using ZoneEngine_New.Core.Quests.Dungeons;
 
 public sealed partial class QuestService
 {
+    internal MissionTokenProgress AssignedPopulation(string id, long ticks, TeamMissionSelection selection)
+        => new(_completionDao ?? throw new InvalidOperationException("Mission persistence unavailable."), id, ticks, selection);
+
     internal MissionTokenProgress? CreateTokenProgress(int ownerId, string questId, long assignedAtTicks,
         MissionTokenRewardPolicy? policy, AcceptedMissionTeamRoster? team = null)
     {
@@ -36,9 +39,10 @@ public sealed partial class QuestService
 
     static string TokenRewardFlag(long assigned) => "token-reward:" + assigned.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    CharacterQuestCompletionResult EarnWithToken(IMissionDaoTransaction transaction,
+    internal CharacterQuestCompletionResult EarnWithToken(IMissionDaoTransaction transaction,
         ICharacterQuestCompletionTransaction completion, Player player, PlayerQuest quest, CharacterQuestEarnRequest request)
     {
+        request.ExpectedTeamOwner = quest.Template.TeamSelection?.PullerId;
         var result = completion.TryEarnCharacterQuest(request);
         if (result.Status == CharacterQuestCompletionStatus.Earned)
         {
@@ -60,33 +64,47 @@ public sealed partial class QuestService
             throw new InvalidOperationException("An unearned mission already has a frozen token result.");
         var (killed, total) = MissionTokenProgress.ReadEligibleCounts(transaction, quest.QuestId,
             stored.AssignedAtUtcTicks, parameters);
+        transaction.SaveFlag(key, TokenDecision(player, quest.QuestId, stored.AssignedAtUtcTicks, policy, killed, total));
+    }
+
+    internal Func<int, int> TokenDraw { get; set; } = RandomNumberGenerator.GetInt32;
+
+    internal MissionFlagData TokenDecision(Player player, string questId, long assigned,
+        MissionTokenRewardPolicy policy, int killed, int total)
+    {
         if (killed < 0 || total < 0 || killed > total)
             throw new InvalidOperationException("Mission token progress is invalid.");
         int side = player.Stats.GetOrZero(CharacterStat.Side);
         bool sided = policy.SidedItems.TryGetValue(side, out int itemId);
         // Kill ratio is the configured gameplay model, including below the first captured feedback.
         // A single draw is frozen with earning; capacity failures and reconnects cannot reroll it.
-        int roll = sided && total > 0 ? RandomNumberGenerator.GetInt32(total) : -1;
+        int roll = sided && total > 0 ? TokenDraw(total) : -1;
         bool won = roll >= 0 && roll < killed;
         var frozen = new FrozenMissionTokenReward
         {
-            AssignedAtUtcTicks = stored.AssignedAtUtcTicks, Side = side, Killed = killed, Total = total,
+            AssignedAtUtcTicks = assigned, Side = side, Killed = killed, Total = total,
             Roll = roll, Won = won, ItemId = won ? itemId : 0, Quality = won ? policy.ItemQuality : 0
         };
-        transaction.SaveFlag(key, new MissionFlagData
+        return new MissionFlagData
         {
-            CharacterId = player.Identity.Instance, QuestId = quest.QuestId, FlagKey = flagKey,
+            CharacterId = player.Identity.Instance, QuestId = questId, FlagKey = TokenRewardFlag(assigned),
             Value = JsonSerializer.Serialize(frozen), CreatedAtUtcTicks = _now().Ticks, UpdatedAtUtcTicks = _now().Ticks
-        });
+        };
     }
 
     static FrozenMissionTokenReward? ReadTokenReward(IMissionDaoTransaction transaction, Player player,
         PlayerQuest quest, CharacterQuestCompletionSnapshotData stored)
     {
-        if (quest.Source != QuestSource.Generated
-            || !QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var parameters)
-            || parameters.TeamRoster != null || parameters.TokenReward is not { } policy)
+        if (quest.Source != QuestSource.Generated)
             return null;
+        var policy = quest.Template.TeamSelection?.TokenReward;
+        if (policy == null)
+        {
+            if (!QuestDungeonParameters.TryParse(stored.AcgBuildingGeneratorJson, out var parameters)
+                || parameters.TeamRoster != null || parameters.TokenReward == null)
+                return null;
+            policy = parameters.TokenReward;
+        }
         var flag = transaction.GetFlag(new MissionKeyData(player.Identity.Instance, quest.QuestId),
             TokenRewardFlag(stored.AssignedAtUtcTicks));
         var frozen = flag == null ? null : JsonSerializer.Deserialize<FrozenMissionTokenReward>(flag.Value);

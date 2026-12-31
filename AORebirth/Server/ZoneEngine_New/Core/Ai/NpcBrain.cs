@@ -96,6 +96,10 @@ namespace ZoneEngine_New.Core.Ai
         readonly MonsterTimedReinforcement? _reinforcement;
         double _reinforcementElapsed;
         NpcCharacter? _spawnedReinforcement;
+        List<NpcCharacter>? _summons;
+        Random? _waveRandom;
+        internal void TrackSummon(NpcCharacter npc) => (_summons ??= []).Add(npc);
+
 
         /// <summary>A summoned pet's brain: the pet tree instead of the roaming-NPC one, and no home to leash to.</summary>
         NpcBrain(NpcCharacter npc, Pets.PetController pet)
@@ -622,6 +626,11 @@ namespace ZoneEngine_New.Core.Ai
                     TickScriptedMove();
                 return;
             }
+
+            if (Hate.IsEmpty && !_evading && !Npc.IsPacified
+                && Npc.EncounterLeader?.Invoke() is { IsDead: false } leader && ReferenceEquals(leader.Playfield, Npc.Playfield)
+                && leader.TryResolveFightingTarget() is { } opponent && CombatRules.CanAttack(Npc, opponent))
+                AddThreatFrom(opponent, NpcAiRules.ProximityHate);
 
             TickStallWatch.Stage("brain.scan", Npc.Identity.Instance);
             // A pet picks its fights from its owner, never from who happens to walk by.
@@ -1965,14 +1974,44 @@ namespace ZoneEngine_New.Core.Ai
             if (maximum <= 0 || (long)current * 100 >= (long)maximum * timed.HealthBelowPercent)
                 return;
 
+            int level = timed.AtLevel(Npc.Stats.GetOrOne(CharacterStat.Level));
             _reinforcementElapsed += elapsed;
             if (_reinforcementElapsed < timed.DelaySeconds
-                || !field.GetRequiredService<IGameData>().TryResolveMobTemplate(timed.Hash, timed.Level, out var template)
+                || !field.GetRequiredService<IGameData>().TryResolveMobTemplate(timed.Hash, level, out var template)
                 || template.Hash != timed.Hash || !NpcTemplateValidation.CanSpawn(template) || template.Has(NpcFeature.NoCombat))
                 return;
 
             var spawns = field.GetRequiredService<SpawnService>();
-            _spawnedReinforcement = spawns.SpawnMob(template, Npc.Position, Npc.Rotation, timed.Level,
+            if (timed.Wave is { } wave)
+            {
+                _reinforcementElapsed %= timed.DelaySeconds;
+                _summons?.RemoveAll(actor => actor.IsDead || !ReferenceEquals(actor.Playfield, field));
+                var random = _waveRandom ??= new Random(Npc.Identity.Instance);
+                var choices = (SummonOffset[])wave.Positions.Clone();
+                random.Shuffle(choices);
+                var origin = Home ?? Npc.Position;
+                int count = random.Next(1, wave.Maximum + 1);
+                foreach (var point in choices)
+                {
+                    var at = new Vector3(origin.x + point.X, origin.y, origin.z + point.Z);
+                    if (field is QuestDungeonPlayfield ship && !ship.TrySnapFeetToFloor(at, out at))
+                        continue;
+                    var actor = spawns.SpawnMob(template, at, Npc.Rotation, level, SpawnSource.Summoned, timed.Hash,
+                        configure: child =>
+                        {
+                            child.ExpiresAtUtc = DateTime.UtcNow.AddSeconds(wave.LifetimeSeconds);
+                            child.SummonOwner = this;
+                            child.SummonWave = wave;
+                        });
+                    TrackSummon(actor);
+                    actor.Brain?.AddThreatFrom(target, NpcAiRules.ProximityHate);
+                    actor.StartFighting(target.Identity, 0);
+                    if (--count == 0)
+                        break;
+                }
+                return;
+            }
+            _spawnedReinforcement = spawns.SpawnMob(template, Npc.Position, Npc.Rotation, level,
                 SpawnSource.Summoned, timed.Hash);
             _spawnedReinforcement.Brain?.AddThreatFrom(target, NpcAiRules.ProximityHate);
             _spawnedReinforcement.StartFighting(target.Identity, 0);
@@ -1980,6 +2019,14 @@ namespace ZoneEngine_New.Core.Ai
 
         internal void ResetReinforcement()
         {
+            if (_summons != null && Npc.Playfield is { } world)
+            {
+                foreach (var child in _summons)
+                    if (!child.IsDead && ReferenceEquals(child.Playfield, world))
+                        world.GetRequiredService<SpawnService>().DespawnNpc(child);
+                _summons.Clear();
+            }
+
             NpcCharacter? actor = _spawnedReinforcement;
             _reinforcementElapsed = 0;
             _spawnedReinforcement = null;

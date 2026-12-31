@@ -10,6 +10,7 @@ namespace ZoneEngine_New.Core.Inventory
 
     using ZoneEngine_New.Core.Data;
     using ZoneEngine_New.Core.Entities;
+    using ZoneEngine_New.Core.Missions;
     using ZoneEngine_New.Core.Playfield;
     using ZoneEngine_New.Core.Playfield.Locality;
 
@@ -317,6 +318,10 @@ namespace ZoneEngine_New.Core.Inventory
                 }
             }
 
+            if (SpellList.TryGetValue(EventType.OnUse, out var effects) && effects.Exists(IsVictoryPointHit))
+                return (target == null || ReferenceEquals(player, target))
+                    && TryRedeemPoints(player, slotIdentity, effects);
+
             // A confirmed single-use package has no separate DestroyItem row.
             // Commit its one permanent reward and consumed charge as an exchange.
             if (Can(CanFlags.ConfirmUse | CanFlags.Consume)
@@ -375,6 +380,78 @@ namespace ZoneEngine_New.Core.Inventory
                 quality = ql;
             }
             return true;
+        }
+
+        internal static bool IsVictoryPointHit(ItemSpell effect)
+            => effect.Is(FunctionType.Hit) && effect.TryReadInt(0, out int stat) && stat == (int)CharacterStat.VP;
+
+        // Bind the whole program against the pre-use state. Crossing a balance threshold cannot
+        // enable another branch. No messages, item loss or credited stats before the durable write.
+        bool TryRedeemPoints(Player player, Identity slot, List<ItemSpell> effects)
+        {
+            if ((Flags & (int)ItemFlags.Null) != 0
+                || StackCount > (InventoryStacking.IsStackable(this) ? InventoryStacking.MaxStackCount : Definition.MintStackCount)
+                || player.IsDead || player.SaveState.ProgressionPending || player.IsPersistenceQuarantined
+                || !CanBeginUse(player, activeSlot: slot)
+                || player.Playfield?.GetService<InventoryActionService>() is not { } actions)
+                return false;
+
+            var criteria = new SpellCriteria { Subject = this, SubjectSlot = slot };
+            var final = new Dictionary<CharacterStat, int>();
+            var notices = new List<ItemSpell>();
+            bool consume = Can(CanFlags.Consume);
+            foreach (var effect in effects)
+            {
+                Character? recipient = Definition.BindSpell(player, player, effect, criteria);
+                if (recipient == null)
+                    continue;
+                if (!ReferenceEquals(recipient, player) || effect.TickCount != 1)
+                    return false;
+                if (effect.Is(FunctionType.SystemText))
+                {
+                    notices.Add(effect);
+                    continue;
+                }
+                if (effect.Is(FunctionType.DestroyItem))
+                {
+                    if (consume) return false;
+                    consume = true;
+                    continue;
+                }
+                if (!effect.TryReadInt(0, out int key) || !effect.TryReadInt(1, out int amount))
+                    return false;
+                var stat = (CharacterStat)key;
+                if (effect.Is(FunctionType.Set) && stat == CharacterStat.TimeExist)
+                {
+                    final[stat] = amount;
+                    continue;
+                }
+                if ((stat != CharacterStat.VP && key != ProgressionRewardRules.ClanSideTokenStatId
+                        && key != ProgressionRewardRules.OmniSideTokenStatId)
+                    || !effect.Is(FunctionType.Hit) || amount <= 0
+                    || !effect.TryReadInt(2, out int upper) || upper != amount || final.ContainsKey(stat))
+                    return false;
+                int before = player.Stats.GetOrZero(stat, StatDetail.Base);
+                if (before < 0 || amount > int.MaxValue - before)
+                    return false;
+                final[stat] = before + amount;
+            }
+            if (!consume || !final.ContainsKey(CharacterStat.VP))
+                return false;
+
+            var writes = new List<StatRecord>();
+            foreach (var (stat, value) in final)
+                writes.Add(new StatRecord { StatId = (int)stat, StatValue = value });
+            return actions.TryConsumeUsedItem(player, slot, this, () => !player.IsDead && !player.SaveState.ProgressionPending,
+                () =>
+                {
+                    foreach (var (stat, value) in final)
+                        player.Stats.Set(stat, value, StatDetail.Base, dirty: true);
+                    player.FlushDirtyStats();
+                    foreach (var notice in notices)
+                        ItemUseFunctions.SystemText(player, notice);
+                    AnnounceUsed(player, slot, player);
+                }, writes);
         }
 
         /// <summary>

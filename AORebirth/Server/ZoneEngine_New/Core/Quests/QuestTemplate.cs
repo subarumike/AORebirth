@@ -35,6 +35,9 @@ namespace ZoneEngine_New.Core.Quests
         /// </summary>
         public const string EquipAction = "Equip";
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public TeamMissionSelection? TeamSelection { get; set; }
+
         public static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNameCaseInsensitive = true,

@@ -246,12 +246,13 @@ public sealed class MissionTeamAcceptanceIntegrationTests
         Assert.IsFalse(QuestService.IsSupportedTeamRewardRecipient(accepted, 77, current with { TeamId = 76 }));
     }
 
-    private static IReadOnlyList<(Player Player, Session Session)> AttachTeam(Fixture f, int count)
+    internal static IReadOnlyList<(Player Player, Session Session)> AttachTeam(Fixture f, int count, int? leaderId = null)
     {
-        var participants = new List<(Player Player, Session Session)> { (f.Player, f.Session) };
-        for (int index = 1; index < count; index++)
+        var participants = new List<(Player Player, Session Session)>();
+        if (!leaderId.HasValue) participants.Add((f.Player, f.Session));
+        for (int index = participants.Count; index < count; index++)
         {
-            var player = TestWorld.CreatePlayer(f.Player.Identity.Instance + index);
+            var player = TestWorld.CreatePlayer((leaderId ?? f.Player.Identity.Instance) + index);
             var session = new Session();
             session.BindPlayer(player);
             player.Session = session;
@@ -272,16 +273,16 @@ public sealed class MissionTeamAcceptanceIntegrationTests
 
         foreach (var (teammate, _) in participants.Skip(1))
         {
-            Assert.IsTrue(f.Manager.Teams.TryHandle(f.Player, new CharacterActionMessage
+            Assert.IsTrue(f.Manager.Teams.TryHandle(participants[0].Player, new CharacterActionMessage
             {
-                Identity = f.Player.Identity, Action = CharacterActionType.TeamRequestInvite, Target = teammate.Identity
+                Identity = participants[0].Player.Identity, Action = CharacterActionType.TeamRequestInvite, Target = teammate.Identity
             }));
             Assert.IsTrue(f.Manager.Teams.TryHandle(teammate, new CharacterActionMessage
             {
                 Identity = teammate.Identity, Action = CharacterActionType.TeamRequestReply,
-                Target = f.Player.Identity, Parameter2 = 1
+                Target = participants[0].Player.Identity, Parameter2 = 1
             }));
-            Assert.IsTrue(f.Manager.Teams.AreTeammates(f.Player, teammate));
+            Assert.IsTrue(f.Manager.Teams.AreTeammates(participants[0].Player, teammate));
         }
 
         foreach (var (_, session) in participants)

@@ -1,5 +1,5 @@
 {
-  "_comment": "Entrance rooms per ACG style and the door of each that is the dungeon's way in (index into the room's Rooms.json doorConnections). Nothing in the client or style data marks it: the client treats whichever door is left unpaired as the exit, and the entrance room is modelled with a plug filling that doorway, so it must face outside; placed any other way, the plug seals the way into the dungeon. Only rooms listed here are used as generated dungeon entrances. MainHalls: the style's main hall rooms (the *_mh* rooms); the first room past the entrance is always one of them. Source: 'geometry' = the only doorway the room's collision surfaces plug; 'live' = the unpaired door in a captured live layout. Not yet mapped (no single plug and no live layout): 320, 322, 362, 382, 386, 331 tarm_entrance1, and the other 341/351 entrances.",
+  "_comment": "Entrance rooms per ACG style and the door of each that is the dungeon's way in (index into the room's Rooms.json doorConnections). Nothing in the client or style data marks it: the client treats whichever door is left unpaired as the exit, and the entrance room is modelled with a plug filling that doorway, so it must face outside; placed any other way, the plug seals the way into the dungeon. Only rooms listed here are used as generated dungeon entrances. MainHalls: the style's main hall rooms (the *_mh* rooms); the first room past the entrance is always one of them. Source: 'geometry' = the only doorway the room's collision surfaces plug; 'live' = the unpaired door in a captured live layout. Not yet mapped (no single plug and no live layout): 320, 322, 362, 382, 331 tarm_entrance1, and the other 341/351 entrances.",
   "Styles": [
     {
       "Style": 320,
@@ -116,7 +116,11 @@
     },
     {
       "Style": 386,
-      "Entrances": [],
+      "MissionEntrance": 3221229836,
+      "Entrances": [{ "Room": 13, "ExitDoor": 0, "Source": "inferred-ramp" }],
+      "EndBlockers": [8, 9, 10, 11, 12],
+      "DoorTemplate": 253517,
+      "ExitTemplate": 253517,
       "MainHalls": [0, 1, 2, 3, 4, 5, 6, 7]
     }
   ]

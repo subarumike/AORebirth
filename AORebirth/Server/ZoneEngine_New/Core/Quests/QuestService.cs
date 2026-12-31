@@ -94,6 +94,11 @@ namespace ZoneEngine_New.Core.Quests
         /// </summary>
         public event Action<Player, PlayerQuest>? QuestEnded;
         internal event Func<Player, PlayerQuest, QuestState, bool>? TeamTerminationRequested;
+        internal event Action<string, TeamMissionSelection, long, int[]>? AssignedObjectiveEarned;
+
+        internal void PublishAssignedObjective(string questId, TeamMissionSelection selection, long assigned, int[] credited)
+            => AssignedObjectiveEarned?.Invoke(questId, selection, assigned, credited);
+
 
         /// <summary>The player's quests, loaded on first use. Expired quests are closed here.</summary>
         public QuestLog GetLog(Player player)
@@ -116,7 +121,7 @@ namespace ZoneEngine_New.Core.Quests
             ArgumentNullException.ThrowIfNull(quest);
             if (!quest.IsActive || quest.IsRewardPending)
                 return false;
-            if (quest.AcceptedTeam != null)
+            if (quest.TeamOwner.HasValue)
                 return RequestTeamTermination(player, quest, QuestState.Failed);
 
             quest.State = QuestState.Failed;
@@ -149,7 +154,7 @@ namespace ZoneEngine_New.Core.Quests
                     return true;
                 }
 
-                if (quest.AcceptedTeam != null)
+                if (quest.TeamOwner.HasValue)
                 {
                     if (!RequestTeamTermination(player, quest, QuestState.Abandoned))
                         ClientFeedback.Send(player, "This team mission could not be abandoned by this character.");
@@ -194,7 +199,7 @@ namespace ZoneEngine_New.Core.Quests
                 return false;
             }
 
-            if (quest.AcceptedTeam != null)
+            if (quest.TeamOwner.HasValue)
             {
                 bool ended = quest.IsActive && RequestTeamTermination(player, quest, QuestState.Abandoned);
                 result = ended ? "Team mission abandoned." : "The team mission could not be abandoned.";
@@ -278,7 +283,8 @@ namespace ZoneEngine_New.Core.Quests
                 result = "The previous mission has not been completed.";
                 return false;
             }
-            if (log.Quests.TryGetValue(template.Hash, out PlayerQuest? held) && (held.IsActive || template.Once))
+            if ((log.Quests.TryGetValue(template.Hash, out PlayerQuest? held) && (held.IsActive || template.Once))
+                || log.Quests.Values.Any(q => q.IsActive && q.Template.TeamSelection?.Offer.Quest == template.Hash))
             {
                 result = string.Format(CultureInfo.InvariantCulture, "{0} already has quest {1} ({2}).", player.Name, template.Hash, template.Name);
                 return false;
@@ -349,7 +355,7 @@ namespace ZoneEngine_New.Core.Quests
 
             GeneratedQuestRow? row = _store.LoadGenerated(questId);
             QuestTemplate? template = row == null ? null : Deserialize(row.DefinitionJson);
-            if (row == null || template == null)
+            if (row == null || template == null || template.TeamSelection != null)
             {
                 result = "Unknown generated quest: " + questId;
                 return false;
@@ -683,9 +689,9 @@ namespace ZoneEngine_New.Core.Quests
                 if (quest.Template.RetireItemOnExpiry != null && !_missionObjectives.TryRetireExpiredItem(player, quest))
                     continue;
 
-                if (quest.AcceptedTeam != null)
+                if (quest.TeamOwner.HasValue)
                 {
-                    if (quest.AcceptedTeam.AcceptingCharacterId == player.Identity.Instance)
+                    if (quest.TeamOwner == player.Identity.Instance)
                         RequestTeamTermination(player, quest, QuestState.Expired);
                     continue;
                 }
@@ -732,12 +738,17 @@ namespace ZoneEngine_New.Core.Quests
 
                 AcceptedMissionTeamRoster? acceptedTeam =
                     QuestDungeonParameters.TryParse(definition?.AcgBuildingGeneratorJson, out var tuple) ? tuple.TeamRoster : null;
-                if (source == QuestSource.Generated && string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase)
-                    && (acceptedTeam?.Includes(characterId) != true || acceptedTeam.AcceptingCharacterId != definition?.OwnerId))
+                if (template.TeamSelection is { } selection
+                    ? definition == null || !selection.Matches(template, definition, row, characterId)
+                    : source == QuestSource.Generated && string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase)
+                        && (acceptedTeam?.Includes(characterId) != true || acceptedTeam.AcceptingCharacterId != definition?.OwnerId))
                 {
                     _logger.Warn($"Generated team quest {row.QuestId} has no verified assignment for char={characterId}.");
                     continue;
                 }
+
+                if (template.TeamSelection != null && row.State == (int)QuestState.Active && definition != null)
+                    template = RestoreDungeon(template, definition);
 
                 var assignedAtUtc = new DateTime(row.AssignedAtUtcTicks, DateTimeKind.Utc);
                 log.Quests[row.QuestId] = new PlayerQuest
@@ -751,7 +762,9 @@ namespace ZoneEngine_New.Core.Quests
                     LastSavedUtc = new DateTime(row.UpdatedAtUtcTicks, DateTimeKind.Utc),
                     AssignedAtUtc = assignedAtUtc,
                     // A template quest's expiry follows from when it was assigned, so it needs no stored column.
-                    ExpiresAtUtc = definition != null ? new DateTime(definition.ExpiresAtUtcTicks, DateTimeKind.Utc) : template.ExpiresAt(assignedAtUtc),
+                    ExpiresAtUtc = definition == null ? template.ExpiresAt(assignedAtUtc)
+                        : definition.ExpiresAtUtcTicks == 0 && template.TeamSelection != null ? null
+                        : new DateTime(definition.ExpiresAtUtcTicks, DateTimeKind.Utc),
                     AcgBuildingGeneratorJson = definition?.AcgBuildingGeneratorJson,
                     AcceptedTeam = acceptedTeam
                 };
@@ -778,29 +791,33 @@ namespace ZoneEngine_New.Core.Quests
             lock (player.PersistenceGate)
             {
                 return !player.IsPersistenceQuarantined && quest.IsActive && !quest.IsRewardPending
-                    && quest.AcceptedTeam?.AcceptingCharacterId == player.Identity.Instance
+                    && quest.TeamOwner == player.Identity.Instance
                     && TeamTerminationRequested?.Invoke(player, quest, state) == true;
             }
         }
 
-        internal void ApplyTeamTermination(Player player, string questId, QuestState state)
+        internal void ApplyTeamTermination(Player player, string questId, QuestState state, long assigned = 0)
         {
             lock (player.PersistenceGate)
             {
                 if (player.QuestLog?.Quests.TryGetValue(questId, out PlayerQuest? quest) != true
-                    || !quest.IsActive || quest.AcceptedTeam is not { } team || !team.Includes(player.Identity.Instance))
+                    || !quest.IsActive || quest.IsRewardPending
+                    || (assigned > 0
+                        ? quest.AssignedAtUtc.Ticks != assigned
+                            || quest.Template.TeamSelection?.CharacterIds.Contains(player.Identity.Instance) != true
+                        : quest.AcceptedTeam?.Includes(player.Identity.Instance) != true))
                     return;
 
                 quest.State = state;
                 if (state == QuestState.Expired)
                     QuestJournal.SendEnded(player, quest, CharacterActionType.QuestExpired);
-                if (state == QuestState.Completed && team.AcceptingCharacterId != player.Identity.Instance)
+                if (state == QuestState.Completed && quest.AcceptedTeam is { } team && team.AcceptingCharacterId != player.Identity.Instance)
                     ClientFeedback.Send(player, "Team mission complete. Teammate reward delivery is disabled in this test phase.");
                 QuestJournal.Delete(player, quest);
             }
         }
 
-        static QuestTemplate? Deserialize(string? json)
+        internal static QuestTemplate? Deserialize(string? json)
         {
             if (string.IsNullOrEmpty(json))
                 return null;

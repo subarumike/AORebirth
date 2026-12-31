@@ -7,6 +7,9 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Utility.GameData.Missions;
+using ZoneEngine_New.Core.Quests;
+using ZoneEngine_New.Core.Teams;
 
 using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages;
@@ -27,7 +30,8 @@ using Quaternion = AORebirth.Core.Vector.Quaternion;
 /// <see cref="Tick"/> run on the playfield owner; delays are owner-tick deadlines, never sleeps.
 /// One conversation per player. Every step revalidates the session, playfield, NPC and range.
 /// </summary>
-public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices effects, IZoneLogger logger, Func<long>? milliseconds = null)
+public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices effects, IZoneLogger logger, Func<long>? milliseconds = null,
+    IMissionTeamAcceptanceModule? teamAcceptance = null, MissionDestinationCatalog? destinations = null)
 {
     /// <summary>Gap between two KnuBot packets, as in the retail captures.</summary>
     const int PacketPacingMilliseconds = 20;
@@ -74,6 +78,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
         public readonly bool Met = met;
         public readonly Queue<Outgoing> Packets = new();
         public KnubotReply[] Replies = [];
+        public TeamSnapshot? OfferedTeam;
         public long LastSentAt;
         public long LastActivityAt = now;
         public bool Closing;
@@ -133,6 +138,24 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                 return true;
             }
 
+            if (script.Lines.TryGetValue(opener.Say!, out var line)
+                && line.Replies.SelectMany(reply => script.Lines.TryGetValue(reply.Goto, out var next)
+                    ? next.Replies.Append(reply) : new[] { reply }).Where(r => r.TeamMission != null).ToArray()
+                    is { Length: > 0 } offers)
+            {
+                if (teamAcceptance == null || destinations == null
+                    || offers.Any(r => r.TeamMission is { } offer && (offer.Playfield != playfield.ResourceId
+                        || !destinations.TryGetByIdentity((uint)IdentityType.MissionEntrance, offer.EntranceInstance, out var placement)
+                        || placement.PlayfieldId != offer.Playfield)))
+                    return true;
+                if (teamAcceptance.Accept(player, selection =>
+                    {
+                        conversation.OfferedTeam = selection.Team;
+                        return null;
+                    }) != null)
+                    return true;
+            }
+
             if (!_sessions.TryAdd(player.Identity.Instance, conversation))
                 return true;
 
@@ -167,14 +190,29 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                 return true;
 
             KnubotReply reply = conversation.Replies[wireAnswer];
-            conversation.LastActivityAt = _milliseconds();
+            if (reply.TeamMission == null)
+                conversation.LastActivityAt = _milliseconds();
             // State may have changed since the list was sent (trade, another NPC); recheck before acting.
             if (!KnubotCondition.All(reply.If, Context(conversation)))
                 return true;
 
             KnubotReply[] offered = conversation.Replies;
             conversation.Replies = [];
-            if (conversation.Script.IsDeadEnd(reply))
+            if (reply.TeamMission is { } offer)
+            {
+                // The answer is consumed even on rejection. Never let a stale menu
+                // target a replacement NPC, roster, script or expired conversation.
+                bool CurrentOffer() => Valid(conversation)
+                    && _milliseconds() - conversation.LastActivityAt <= IdleMilliseconds
+                    && catalog.TryResolve(conversation.Npc, out var selected) && ReferenceEquals(selected, conversation.Script);
+                bool assigned = false;
+                if (conversation.OfferedTeam is { } team && destinations != null && teamAcceptance != null && CurrentOffer())
+                    assigned = teamAcceptance.Accept(conversation.Player, selection =>
+                        effects.Quests.TryAcceptTeamTemplate(conversation.Player, offer, team, selection, destinations, CurrentOffer)
+                            ? null : "Team mission could not be assigned.") == null;
+                Continue(conversation, assigned ? reply.Goto : KnubotScript.CloseTarget);
+            }
+            else if (conversation.Script.IsDeadEnd(reply))
             {
                 // No content behind this reply yet: say so and put the same choices back.
                 conversation.Packets.Enqueue(Outgoing.Packet(Append(conversation, string.Format(CultureInfo.InvariantCulture,

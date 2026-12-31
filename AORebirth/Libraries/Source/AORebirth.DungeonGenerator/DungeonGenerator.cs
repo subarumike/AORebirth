@@ -40,6 +40,10 @@ namespace AORebirth.DungeonGenerator
 
         /// <summary>Use the style's editable, capture-backed floor platform roles and validate whole-instance reachability.</summary>
         public bool UseFloorTransitions { get; init; }
+
+        /// <summary>Optional grid and growth budget for styles with repeatable hall chains before closure.</summary>
+        public int GridBlocks { get; init; }
+        public IReadOnlyList<int> GrowthRooms { get; init; } = [];
     }
 
     public sealed record DungeonTransitionEndpoint(int RoomIndex, Vector3 Position, int PlatformTemplateId, int ButtonTemplateId);
@@ -158,7 +162,10 @@ namespace AORebirth.DungeonGenerator
                 throw new ArgumentException("Floor transitions require a positive floor separation.", nameof(request));
             int floors = Math.Clamp(request.FloorCount, 1, MaxFloors);
             int floorSize = Math.Clamp(request.FloorSize, MinFloorSize, MaxFloorSize);
-            int grid = GridSize(floorSize);
+            int grid = request.GridBlocks == 0 ? GridSize(floorSize) : request.GridBlocks;
+            if (grid is < 1 or > MaxGridBlocks || request.GrowthRooms.Any(n => n < 1 || n > MaxFloorSize)
+                || request.GrowthRooms.Count > 0 && (!request.UseFloorTransitions || !request.BossFloor))
+                throw new ArgumentException("Invalid grid or floor growth budget.", nameof(request));
             StyleRoomSet style = loadStyle();
             if (request.UseFloorTransitions && floors > 1)
                 style.ValidateTransitionRoles(floors, request.BossFloor);
@@ -168,11 +175,11 @@ namespace AORebirth.DungeonGenerator
             {
                 var random = new Random(unchecked(request.Seed + (attempt * 7919)));
                 var builder = new LayoutBuilder(style, grid, grid, random);
-                if (!builder.TryBuild(floors, floorSize, request.UseFloorTransitions, request.BossFloor))
+                if (!builder.TryBuild(floors, floorSize, request.UseFloorTransitions, request.BossFloor, request.GrowthRooms))
                     continue;
 
                 DungeonValidation validation = DungeonLayoutValidator.Validate(builder.Rooms, grid, grid);
-                if (!validation.IsValid)
+                if (!validation.IsValid || !style.HasPlayableRooms(builder.Rooms))
                     continue;
 
                 best = Complete(request, style, builder, grid, attempt + 1, validation);
@@ -339,7 +346,7 @@ namespace AORebirth.DungeonGenerator
 
             public List<int> FloorDepartures { get; } = [];
 
-            public bool TryBuild(int floors, int floorSize, bool transitions, bool bossFloor)
+            public bool TryBuild(int floors, int floorSize, bool transitions, bool bossFloor, IReadOnlyList<int> growthRooms)
             {
                 for (int floor = 0; floor < floors; floor++)
                 {
@@ -362,6 +369,25 @@ namespace AORebirth.DungeonGenerator
 
                     if (!(floor == 0 ? TryPlaceEntrance() : TryPlaceStart(floor, transitions ? _style.TransitionArrivals : null)))
                         return false;
+                    if (growthRooms.Count > 0)
+                    {
+                        // Some styles grow with chains of main halls, and may even
+                        // leave the entrance directly through a terminal room.
+                        FloorArrivals.Add(first);
+                        var pool = _style.MainHalls.Concat(_style.Hubs).ToArray();
+                        int target = growthRooms[_random.Next(growthRooms.Count)];
+                        while (_rooms.Count - first < target && _open[floor].Count > 0)
+                        {
+                            var slots = _open[floor].Keys.ToList();
+                            Shuffle(slots);
+                            if (!slots.Any(slot => TryFillSlot(floor, slot, pool)))
+                                break;
+                        }
+                        if (!TryPlaceDeparture(floor, first, requireRoom: _rooms.Count == first + 1))
+                            return false;
+                        Cap(floor, _style.Terminators.Where(t => _style.IsEndBlocker(t.RoomId)).ToArray());
+                        continue;
+                    }
                     if (!TryPlaceMainHalls(floor, first, floorSize, transitions, out int hallQuota))
                         return false;
                     FloorArrivals.Add(first);
@@ -489,7 +515,7 @@ namespace AORebirth.DungeonGenerator
                 return false;
             }
 
-            bool TryPlaceDeparture(int floor, int first)
+            bool TryPlaceDeparture(int floor, int first, bool requireRoom = false)
             {
                 int existing = Enumerable.Range(first, _rooms.Count - first)
                     .Where(i => _style.TransitionDepartures.Contains(_rooms[i].Shape))
@@ -503,7 +529,10 @@ namespace AORebirth.DungeonGenerator
                 var slots = _open[floor].Keys.OrderByDescending(slot => _depths[_open[floor][slot].Room]).ToList();
                 foreach (var slot in slots)
                 {
-                    if (TryFillSlot(floor, slot, _style.TransitionDepartures))
+                    // A direct transfer still needs a playable room, not just a sealed doorway.
+                    var candidates = requireRoom ? _style.TransitionDepartures.Where(r => !_style.IsEndBlocker(r.RoomId)).ToArray()
+                        : _style.TransitionDepartures;
+                    if (TryFillSlot(floor, slot, candidates))
                     {
                         FloorDepartures.Add(_rooms.Count - 1);
                         return true;
@@ -548,11 +577,11 @@ namespace AORebirth.DungeonGenerator
                 }
             }
 
-            void Cap(int floor)
+            void Cap(int floor, IReadOnlyList<RoomShape>? caps = null)
             {
                 foreach (var slot in _open[floor].Keys.ToList())
                 {
-                    if (_open[floor].ContainsKey(slot) && !TryFillSlot(floor, slot, _style.Terminators))
+                    if (_open[floor].ContainsKey(slot) && !TryFillSlot(floor, slot, caps ?? _style.Terminators))
                         _open[floor].Remove(slot);
                 }
             }
@@ -674,10 +703,14 @@ namespace AORebirth.DungeonGenerator
     /// <summary>A style playfield's rooms sorted by what the generator uses them for.</summary>
     public sealed class StyleRoomSet
     {
-        StyleRoomSet(int styleId, IReadOnlyList<RoomShape> all, IReadOnlySet<int> mainHalls, DungeonTransitionMap? transitions)
+        StyleRoomSet(int styleId, IReadOnlyList<RoomShape> all, IReadOnlySet<int> mainHalls, DungeonTransitionMap? transitions, IReadOnlySet<int> blockers)
         {
             StyleId = styleId;
             All = all;
+            if (blockers.Any(id => mainHalls.Contains(id) || !all.Any(room => room.RoomId == id
+                    && room.Role is RoomRole.Growth or RoomRole.Terminator)))
+                throw new InvalidDataException("Invalid end blocker for style " + styleId + ".");
+            _blockers = blockers;
             Entrances = all.Where(room => room.Role == RoomRole.Entrance).ToList();
             Starts = all.Where(room => room.Role == RoomRole.Start).ToList();
             Growth = all.Where(room => room.Role == RoomRole.Growth).ToList();
@@ -685,7 +718,7 @@ namespace AORebirth.DungeonGenerator
             MainHalls = all.Where(room => room.Role == RoomRole.Growth && mainHalls.Contains(room.RoomId)).ToList();
 
             // Main halls are placed only by the per-floor quota, never as ordinary growth.
-            Growth = Growth.Where(room => !mainHalls.Contains(room.RoomId)).ToList();
+            Growth = Growth.Where(room => !mainHalls.Contains(room.RoomId) && !blockers.Contains(room.RoomId)).ToList();
 
             // Live single-floor layouts use start rooms as ordinary hubs too.
             Hubs = Growth.Concat(Starts).ToList();
@@ -698,6 +731,19 @@ namespace AORebirth.DungeonGenerator
                 => roles == null ? [] : roles.Select(role => all.SingleOrDefault(room => room.RoomId == role.Room)
                     ?? throw new InvalidDataException("Transition room " + role.Room + " is absent from style " + styleId + ".")).ToList();
         }
+
+        // Multi-socket end pieces cannot serve as growth rooms. Only a single
+        // socket can cap a branch in the existing one-at-a-time cap operation.
+        readonly IReadOnlySet<int> _blockers;
+
+        public StyleRoomSet WithTransitions(DungeonTransitionMap transitions)
+            => new(StyleId, All, MainHalls.Select(r => r.RoomId).ToHashSet(), transitions, _blockers);
+
+        public bool IsEndBlocker(int roomId) => _blockers.Contains(roomId);
+
+        internal bool HasPlayableRooms(IEnumerable<PlacedRoom> rooms) => _blockers.Count == 0
+            || rooms.Any(room => !IsMainHall(room.Shape) && !_blockers.Contains(room.Shape.RoomId)
+                && room.Shape.Role is RoomRole.Growth or RoomRole.Terminator);
 
         public int StyleId { get; }
 
@@ -754,7 +800,7 @@ namespace AORebirth.DungeonGenerator
             var shapes = catalog.Rooms
                 .Select(room => RoomShape.FromTemplate(room, catalog.Dcga, catalog.MapWidth, catalog.MapHeight).WithEntranceMap(map.ExitDoors))
                 .ToList();
-            var set = new StyleRoomSet(styleId, shapes, map.MainHalls, map.Transitions);
+            var set = new StyleRoomSet(styleId, shapes, map.MainHalls, map.Transitions, map.EndBlockers);
             if (set.Entrances.Count == 0 || set.MainHalls.Count == 0 || set.Growth.Count == 0 || set.Terminators.Count == 0)
                 throw new InvalidDataException("Style " + styleId + " has no entrance or main hall (" + DungeonEntranceMap.FileName
                     + "), growth or one-door rooms to build with.");

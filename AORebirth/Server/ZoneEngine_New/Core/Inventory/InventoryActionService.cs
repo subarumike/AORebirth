@@ -311,31 +311,38 @@ namespace ZoneEngine_New.Core.Inventory
             => player.Inventory.Overflow.Content.Count < OverflowGrants.Capacity(player)
                 ? player.Inventory.Overflow.FindFreeSlot() : -1;
 
-        /// <summary>Retires one exact, non-stackable activation item before publishing its prepared world action.</summary>
-        internal bool TryConsumeUsedItem(Player player, Identity slot, Item source, Func<bool> canPublish, Action publish)
+        /// <summary>Consumes the validated source and any prepared currency award in one inventory mutation.</summary>
+        internal bool TryConsumeUsedItem(Player player, Identity slot, Item source, Func<bool> canPublish, Action publish,
+            IReadOnlyList<StatRecord>? award = null)
         {
-            if (slot.Type is not (IdentityType.Inventory or IdentityType.Backpack) || source.StackCount != 1
+            int count = source.StackCount;
+            if (slot.Type is not (IdentityType.Inventory or IdentityType.Backpack) || count <= 0
+                || (count != 1 && award == null)
                 || !TryResolveStackSlot(player, slot, out Container page, out int placement, out Item current)
                 || !ReferenceEquals(current, source))
                 return false;
 
             int instance = source.InstanceId;
             var graveyard = new Identity { Type = IdentityType.None, Instance = player.Identity.Instance };
-            ItemInstanceRecord[] expected = source.IsPersisted ? [source.ToRecord(page.Identity, placement, 1)] : [];
-            return TryCommit(player, [new InventoryRowChange(source, graveyard, instance, 1, Retired: true)],
-                () => IsCurrentStack(player, slot, page, placement, source, instance) && source.StackCount == 1 && canPublish(),
+            ItemInstanceRecord[] expected = source.IsPersisted ? [source.ToRecord(page.Identity, placement, count)] : [];
+            var change = count == 1
+                ? new InventoryRowChange(source, graveyard, instance, 1, Retired: true)
+                : new InventoryRowChange(source, page.Identity, placement, count - 1);
+            return TryCommit(player, [change],
+                () => IsCurrentStack(player, slot, page, placement, source, instance) && source.StackCount == count && canPublish(),
                 () =>
                 {
-                    if (!ReferenceEquals(page.Remove(placement), source))
+                    if (count == 1 && !ReferenceEquals(page.Remove(placement), source))
                         throw new InvalidOperationException("Validated activation item changed.");
-                    source.StackCount = 0;
+                    source.StackCount = count - 1;
                     publish();
-                    player.Session?.Send(new CharacterActionMessage
-                    {
-                        Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = slot
-                    });
+                    if (count == 1)
+                        player.Session?.Send(new CharacterActionMessage
+                        {
+                            Identity = player.Identity, Action = CharacterActionType.DeleteItem, Target = slot
+                        });
                     ModuleHooks.ItemMoved(player, source, ItemPlaces.Of(page), ModuleHooks.Place(ItemPlaceKind.Destroyed), 1);
-                }, expectedSources: expected);
+                }, finalStats: award, expectedSources: expected);
         }
 
         static int FindExchangeRewardSlot(Container main, Container source, int sourceSlot)
@@ -575,9 +582,9 @@ namespace ZoneEngine_New.Core.Inventory
                         });
                         committed = true;
                         pending?.MarkNewlyPersisted();
-                        if (worldCorpseOpen != null && finalStats is { Count: > 0 })
+                        if (finalStats is { Count: > 0 } && (worldCorpseOpen != null || finalStats.Any(s => s.StatId == (int)CharacterStat.VP)))
                         {
-                            // A checkpoint already queued before this atomic cash award cannot overwrite it.
+                            // A checkpoint already queued before this atomic currency award cannot overwrite it.
                             player.SaveState.MarkCommitted(player.SaveState.NextSequence(), finalStats, null);
                             player.SaveState.MarkDirty();
                         }

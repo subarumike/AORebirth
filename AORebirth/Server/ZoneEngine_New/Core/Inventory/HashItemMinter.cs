@@ -337,12 +337,14 @@ namespace ZoneEngine_New.Core.Inventory
 
             // A random category pick only lands on families the window can drop.
             var instances = new List<HashInstance>();
-            // A fixed corpse drop may sit alongside scaling items in the same pool.
-            // Keep the ordinary window for every other child and for non-corpse rolls.
-            _gameData.CollectHashSpawns(hash, instances, (parent, child) =>
-                CanPick(parent, child, min, max) || (corpseRandom != null
-                    && _gameData.TryGetHashInstance(child, out var fixedLeaf)
-                    && fixedLeaf.UseTemplateQualityForCorpse && GetFamilySpan(fixedLeaf).AllTemplatesPresent));
+            // Fixed corpse drops keep their template quality. Preserve the caller's roll for every eligible child.
+            bool Eligible(string parent, string child) => CanPick(parent, child, min, max)
+                || (corpseRandom != null && _gameData.TryGetHashInstance(child, out var fixedLeaf)
+                    && fixedLeaf.UseTemplateQualityForCorpse && GetFamilySpan(fixedLeaf).AllTemplatesPresent);
+            if (corpseRandom == null || ReferenceEquals(corpseRandom, Random.Shared))
+                _gameData.CollectHashSpawns(hash, instances, Eligible);
+            else
+                _gameData.CollectHashSpawns(hash, instances, Eligible, corpseRandom);
             for (int i = 0; i < instances.Count; i++)
             {
                 // A leaf listed directly is not filtered by the pick above.

@@ -48,7 +48,12 @@ public sealed class QuestDungeonDestinationTests
     {
         string? root = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
         Assert.IsFalse(string.IsNullOrWhiteSpace(root), "Set AO_REBIRTH_GAMEDATA_PATH to existing runtime GameData for the real procedural dungeon tests.");
-        return new GameDataStore(new StubLogger(), null, root!);
+        var logger = new StubLogger();
+        try { return new GameDataStore(logger, null, root!); }
+        catch (Exception) when (logger.LastError != null)
+        {
+            throw new InvalidOperationException("Runtime catalog failed to load. " + logger.LastError.GetBaseException().Message, logger.LastError);
+        }
     });
     internal static readonly Lazy<ItemTemplateCatalog> RuntimeItems = new(() => new ItemTemplateCatalog(RuntimeData.Value, new StubLogger()));
     static readonly Lazy<MissionKeyPolicy> KeyPolicy = new(() => MissionKeyPolicy.Load(RuntimeData.Value.RootPath, RuntimeItems.Value));
@@ -1055,8 +1060,11 @@ public sealed class QuestDungeonDestinationTests
         internal readonly Player Player;
         internal readonly Session Session = new();
         internal readonly QuestStore Store = new();
+        readonly ICharacterQuestStore _questStore;
         internal readonly OfferDao Offers = new();
+        internal bool RejectAssignedGeneration;
         internal DungeonLayoutGenerator Layouts { get; private set; }
+        internal readonly TradeService Trades;
         internal readonly PlayfieldManager Manager;
         internal readonly GeneratedMissionOffer Offer;
         internal readonly Persistence Persistence = new();
@@ -1073,6 +1081,7 @@ public sealed class QuestDungeonDestinationTests
         internal Action<DungeonLayoutPlan>? ConfigureTestPlan { get; set; }
         internal Func<MissionChestPolicy?, MissionChestPolicy?>? OverrideChestPolicy { get; set; }
         internal int? TestSeed { get; set; }
+        internal int? EncounterRoll { get; set; }
         internal QuestService Quests => _quests;
         internal QuestService CreateTemplateQuestService(IMissionDao dao, CharacterSnapshotService snapshots)
         {
@@ -1097,7 +1106,7 @@ public sealed class QuestDungeonDestinationTests
             IInventoryRepository? inventory = null, IItemInstanceIdAllocator? ids = null, int playerId = 77,
             bool enableMissionPopulationPersistence = false, GeneratedMissionOffer? rolledOffer = null,
             DungeonLayoutGenerator? layouts = null, DungeonColdPathPerformanceTests.Measurement? performance = null,
-            IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false)
+            IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false, ICharacterQuestStore? questStore = null)
         {
             if (teamTest)
             {
@@ -1143,19 +1152,23 @@ public sealed class QuestDungeonDestinationTests
             var lazyManager = new Lazy<PlayfieldManager>(() => Manager ?? throw new InvalidOperationException("Fixture manager is not initialized."));
             _flush = new InventoryFlushService(lazyManager, Persistence, _logger);
             _actions = new InventoryActionService(Persistence, _flush, _ids, _logger);
-            _quests = new QuestService(new QuestCatalog(RuntimeData.Value, _logger), Store, _items, _flush, _logger,
+            _questStore = questStore ?? Store;
+            _quests = new QuestService(new QuestCatalog(RuntimeData.Value, _logger), questStore ?? Store, _items, _flush, _logger,
                 now ?? (() => DateTime.UtcNow), completionDao, snapshots);
             Layouts = layouts ?? new DungeonLayoutGenerator(RuntimeData.Value, _logger, requireRetainedContent: false);
             Assert.IsTrue(Layouts.IsAvailable, "Existing runtime GameData must contain the configured procedural styles. Root=" + RuntimeData.Value.RootPath + "; " + _logger.Errors);
             var minter = new HashItemMinter(RuntimeData.Value, _templates, _items);
             var authored = new AuthoredQuestService(null!, _flush, _items, _templates, _ids,
                 new AuthoredQuestCatalog(new InteractionContent()), _logger);
+            Trades = new TradeService(_logger, RuntimeData.Value, _templates, minter, _ids, _flush, Persistence);
             Manager = new PlayfieldManager(_logger, new MessageRouter([], _logger), new PlayerHydrator(_items, RuntimeData.Value),
                 RuntimeData.Value, _items, minter, inventory ?? new StubInventoryRepository(), _ids,
                 new InventoryMoveService(_logger, _flush, _actions), _flush,
-                new TradeService(_logger, RuntimeData.Value, _templates, minter, _ids, _flush, Persistence),
+                Trades,
                 snapshots ?? Blank<CharacterSnapshotService>(), new PlayfieldMetricsRegistry(),
                 new TeamService(dispatchOnOwner: teamTest ? (_, action) => action() : null), authored, _templates, new Shops(), _quests,
+                gameplay: teamTest ? ZoneEngine_New.Core.Configuration.GameplaySettings.Load(
+                    Path.Combine(GameData.RootPath, "..", "AORebirth", "Config", "Gameplay.json")) : null,
                 dungeonPopulation: performance, dungeonObjectives: performance, dungeonDoors: dungeonDoors,
                 inventoryActions: _actions);
             SetExteriorIdentity(Entrance.PlayfieldId);
@@ -1305,7 +1318,7 @@ public sealed class QuestDungeonDestinationTests
             Service?.Dispose();
             if (layouts != null)
                 Layouts = layouts;
-            Service = new QuestDungeonService(Store, _quests, Catalog.Value, new TestDungeonGenerator(this), Offers, _items, _ids,
+            Service = new QuestDungeonService(_questStore, _quests, Catalog.Value, new TestDungeonGenerator(this), Offers, _items, _ids,
                 _flush, _actions, new Lazy<PlayfieldManager>(() => Manager), RuntimeData.Value, Keys, _logger,
                 new HashItemMinter(RuntimeData.Value, _templates, _items), objectivePlacement: _performance,
                 teamAcceptance: _teamTick == null ? null
@@ -1318,6 +1331,14 @@ public sealed class QuestDungeonDestinationTests
         sealed class TestDungeonGenerator(Fixture fixture) : IMissionDungeonGenerator
         {
             public bool IsAvailable => fixture.Layouts.IsAvailable;
+            public bool IsAssignedEntrance(uint instance) => fixture.Layouts.IsAssignedEntrance(instance);
+            public TeamMissionOffer? PlanAssignment(TeamMissionOffer offer, int pullerLevel, int roll)
+                => fixture.Layouts.PlanAssignment(offer, pullerLevel, fixture.EncounterRoll ?? roll);
+            public DungeonLayout? GenerateAssigned(TeamMissionOffer offer, int playfield, int seed, int pullerLevel = 0)
+            {
+                var layout = fixture.RejectAssignedGeneration ? null : fixture.Layouts.GenerateAssigned(offer, playfield, seed, pullerLevel);
+                return layout;
+            }
             public DungeonFindItemPolicy? FindItemPolicy => fixture.Layouts.FindItemPolicy;
             public DungeonFindItemPolicy? ReturnItemPolicy => fixture.Layouts.ReturnItemPolicy;
             public DungeonRepairMachinePolicy? RepairMachinePolicy => fixture.Layouts.RepairMachinePolicy;
@@ -1383,11 +1404,13 @@ public sealed class QuestDungeonDestinationTests
         public Player? Player { get; private set; }
         internal readonly List<MessageBody> Sent = [];
         internal Action<MessageBody>? BeforeSend;
+        internal bool RejectTransfer;
         internal readonly List<(Playfield World, Vector3 Position)> Transfers = [];
         public void BindPlayer(Player player) => Player = player;
         public void UnbindPlayer() => Player = null;
         public bool TransferToPlayfield(Playfield destination, Vector3 landing)
         {
+            if (RejectTransfer) return false;
             Transfers.Add((destination, landing));
             return true;
         }
@@ -1403,11 +1426,18 @@ public sealed class QuestDungeonDestinationTests
 
     internal sealed class Persistence : ICharacterCoalesceCommit, IInventoryMutationPersistence, ITradePersistence
     {
+        internal Action<IReadOnlyList<ActiveNanoRecord>>? ActiveNanos;
         internal Action<InventoryMutationBatch>? BeforeMutation;
         internal int MutationCalls;
         public void Persist(IReadOnlyList<ItemInstanceRecord> inserts, IReadOnlyList<ItemLocationUpdate> updates,
             int characterId, IReadOnlyList<int> nanos, IReadOnlyList<ActiveNanoRecord>? activeNanos, IReadOnlyList<SkillLockRecord>? skillLocks)
-            => throw new AssertFailedException("Clean quest grants must not use an independent inventory commit.");
+        {
+            if (ActiveNanos != null && activeNanos != null && inserts.Count == 0 && updates.Count == 0
+                && nanos.Count == 0 && skillLocks == null)
+                ActiveNanos(activeNanos);
+            else
+                throw new AssertFailedException("Clean quest grants must not use an independent inventory commit.");
+        }
         public void Persist(InventoryMutationBatch batch)
         {
             Assert.IsNotNull(BeforeMutation, "Unexpected inventory mutation.");
@@ -1424,6 +1454,13 @@ public sealed class QuestDungeonDestinationTests
 
     internal sealed class QuestStore : ICharacterQuestStore
     {
+        internal int TeamTemplateWrites;
+        public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows, Func<bool> stillEligible)
+        {
+            TeamTemplateWrites++;
+            return false;
+        }
+
         internal GeneratedMissionOffer Offer = null!;
         internal GeneratedQuestRow? Generated;
         internal CharacterQuestRow? Character;

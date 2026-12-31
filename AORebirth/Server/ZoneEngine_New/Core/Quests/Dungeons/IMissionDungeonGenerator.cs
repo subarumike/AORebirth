@@ -5,6 +5,12 @@ public interface IMissionDungeonGenerator
 {
     bool IsAvailable { get; }
 
+    bool IsAssignedEntrance(uint instance) => false;
+
+    TeamMissionOffer? PlanAssignment(TeamMissionOffer offer, int pullerLevel, int roll) => null;
+
+    DungeonLayout? GenerateAssigned(TeamMissionOffer offer, int playfield, int seed, int pullerLevel = 0) => null;
+
     bool ConfigureNewDungeon(QuestDungeonParameters parameters, bool team);
 
     bool TryGenerate(QuestDungeonParameters parameters, out DungeonLayout layout);

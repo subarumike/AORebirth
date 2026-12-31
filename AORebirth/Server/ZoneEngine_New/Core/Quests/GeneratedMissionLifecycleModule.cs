@@ -50,7 +50,7 @@ internal sealed class GeneratedMissionLifecycleModule(
         int characterId, int storedPlayfield, Vector3? savedPosition = null)
     {
         if (QuestDungeonIds.IsDungeonPlayfield(storedPlayfield))
-            return dungeons.ResolveLogin(storedPlayfield, savedPosition);
+            return dungeons.ResolveLogin(storedPlayfield, savedPosition, characterId);
 
         if (storedPlayfield < GeneratedMissionIdentitySpace.MinimumLivePlayfield2
             || storedPlayfield > GeneratedMissionIdentitySpace.MaximumLivePlayfield2)

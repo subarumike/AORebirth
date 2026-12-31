@@ -19,6 +19,7 @@
     <ProjectReference Include="..\WorldEngine\WorldEngine.csproj" />
     <ProjectReference Include="../../Libraries/Source/AORebirth.World.Collision/AORebirth.World.Collision.csproj" />
     <ProjectReference Include="../../../WindowsBuildNet10/Projects/AORebirth.Communication.ZoneNew.WinNet10.csproj" />
+    <Compile Include="../../../Tools/CharacterDaoValidation/DisposableMySql.cs" Link="Fixtures/DisposableMySql.cs" />
     <ProjectReference Include="../../../Tools/DatabaseMigrationTool/DatabaseMigrationTool.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -66,7 +66,7 @@ public sealed class PocketBossLootProductionTests
                     new(placement.Position[0], placement.Position[1], placement.Position[2]),
                     level: level, spawnHash: hash, attachDefaultBrain: false);
                 Assert.AreEqual(level, npc.Stats.GetOrZero(CharacterStat.Level));
-                VerifyCorpsePublication(world, spawns, npc, templateId, quality);
+                VerifyCorpsePublication(world, spawns, npc, templateId, quality, categoryRandom);
             }
         }
         finally
@@ -76,7 +76,7 @@ public sealed class PocketBossLootProductionTests
     }
 
     static void VerifyCorpsePublication(TriggerTestWorld world, SpawnService spawns, NpcCharacter npc,
-        int templateId, int quality)
+        int templateId, int quality, PatternTicket ticket)
     {
         Player winner = world.First;
         winner.Position = npc.Position;
@@ -89,7 +89,7 @@ public sealed class PocketBossLootProductionTests
         Assert.IsTrue(npc.IsDead);
         Assert.IsTrue(npc.PlayersEarnedSpoils());
 
-        Corpse corpse = spawns.SpawnCorpse(npc, new FirstLootTicket());
+        Corpse corpse = spawns.SpawnCorpse(npc, ticket);
         Assert.AreEqual(npc.Identity, corpse.Owner);
         Assert.AreEqual(winner.Identity, corpse.LootWinner);
         Assert.IsTrue(world.Registry.TryGet(corpse.Identity, out Dynel? registered));
@@ -120,17 +120,13 @@ public sealed class PocketBossLootProductionTests
 
     static T Unused<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
 
-    // Category and chance tickets are independent. The first valid QL also tests endpoint clamping.
+    // Explicit corpse RNG handles both the category and chance draws. Only the category
+    // draw selects a fragment. The first valid QL also tests endpoint clamping.
     sealed class PatternTicket(int count) : Random
     {
         public int Index { private get; set; }
 
         public override int Next(int maxValue) => maxValue == count ? Index : 0;
-    }
-
-    sealed class FirstLootTicket : Random
-    {
-        public override int Next(int maxValue) => 0;
         public override int Next(int minValue, int maxValue) => minValue;
     }
 }

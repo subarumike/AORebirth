@@ -38,6 +38,11 @@ internal sealed class MissionDungeonPopulationModule : IMissionDungeonPopulation
         if (roomDistances.Length != dungeon.Placements.Count)
             throw new InvalidDataException("The dungeon population room graph does not match the layout.");
 
+        if (world.Layout.Assignment != null)
+        {
+            RegisterAssigned(world, gameData, roomDistances);
+            return;
+        }
         NpcTemplateCatalog? retainedTemplates = world.Layout.NpcTemplates;
         if (world.Layout.Content != null && retainedTemplates == null)
             throw new InvalidDataException("The accepted dungeon has no retained NPC templates.");
@@ -48,6 +53,54 @@ internal sealed class MissionDungeonPopulationModule : IMissionDungeonPopulation
             SpawnObjectiveNpc(world, objectiveNpc, spawnNpcObjective, gameData, logger, roomDistances);
         }
         AddDistrictSpawns(world, dungeon, districts, objectiveNpc, gameData, logger, roomDistances);
+    }
+
+    // Assigned missions have no conventional terminal roll, objective slot or
+    // minimum per-room population. Only resolved point identities may activate.
+    static void RegisterAssigned(QuestDungeonPlayfield world, IGameData data, int[] distances)
+    {
+        var layout = world.Layout;
+        if (layout.AssignedEnemies.Count == 0)
+            return;
+        var progress = world.TokenProgress ?? throw new InvalidDataException("Missing assigned population census.");
+        var points = layout.SpawnPoints.ToDictionary(p => (p.RoomIndex, p.PointIndex));
+        var spawns = world.GetRequiredService<HashSpawnSystem>();
+        foreach (var actor in layout.AssignedEnemies)
+        {
+            if (!points.Remove((actor.RoomIndex, actor.PointIndex), out var point)
+                || point.Reserved || distances[point.RoomIndex] <= 0 || actor.Level <= 0
+                || string.IsNullOrWhiteSpace(actor.Hash) || layout.DistrictByIndex == null
+                || !layout.DistrictByIndex.TryGetValue(point.District, out var district))
+                throw new InvalidDataException("Duplicate, unbound or reserved mission enemy point.");
+
+            string key = point.Objective ? "objective" : FormattableString.Invariant($"r{point.RoomIndex}p{point.PointIndex}");
+            int seed = unchecked((((layout.Seed * 397) ^ point.RoomIndex) * 397) ^ point.PointIndex);
+            var slot = progress.ResolvePoint(key, actor.Hash, actor.Level, data, layout.NpcTemplates, seed);
+            if (slot == null || slot.Hash != actor.Hash || slot.Level != actor.Level || slot.Templates.Length != 1
+                || slot.Templates[0].Hash != actor.Hash)
+                throw new InvalidDataException("An assigned mission enemy requires one exact NPC leaf.");
+
+            var raw = point.Position;
+            if (!world.TrySnapFeetToFloor(new Vector3(raw.X, raw.Y, raw.Z), out var feet))
+                throw new InvalidDataException("The assigned spawn point has no floor.");
+            if (world.WorldAccess.Instance is not { } simulation || data.PlayerCollisionSphere is not { } sphere
+                || simulation.TrySphereCast(new Vector3(feet.x, feet.y + sphere.Radius * 2, feet.z),
+                    new Vector3(feet.x, feet.y + sphere.Radius * 4, feet.z), sphere.Radius, out _, out _)
+                || layout.Geometry!.Doors.Any(d => System.Numerics.Vector3.Distance(d.Position, raw) <= point.Radius))
+                throw new InvalidDataException("The assigned mission point is obstructed or intersects a doorway.");
+            string? parent = actor.Parent is int source ? FormattableString.Invariant($"r{actor.RoomIndex}p{source}") : null;
+            var ready = progress.RegisterCondition(key, parent, actor);
+            // No scatter. Retain the native point radius as source metadata. Apply
+            // the room rotation to the standard deterministic district heading.
+            if (!spawns.AddPlacedDistrictPoint(slot.Hash, district, feet, radius: 0,
+                useDistrictLevels: false, respawns: actor.Repeat > 0, requestedLevel: slot.Level, frozenTemplates: slot.Templates,
+                onBranchSpawned: (npc, index) => progress.BindActor(key, npc, index, actor.RetireWithObjective),
+                isBranchKilled: index => actor.Repeat == 0 && progress.IsKilled(key, index), initialTransformSeed: seed,
+                useRetainedTemplates: layout.NpcTemplates != null, facingDegrees: point.Rotation * 90,
+                assistanceRadius: actor.AssistanceRadius, activationReady: ready, repeatSeconds: actor.Repeat))
+                throw new InvalidDataException("The assigned enemy point could not be registered.");
+            progress.RegisterPoint(slot);
+        }
     }
 
     /// <summary>

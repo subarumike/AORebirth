@@ -51,7 +51,7 @@ static partial class ConnectedAcceptanceSmoke
         DisposableSchemaDatabase fixture, MySqlConnection connection)
     {
         string scope = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_TEAM_MISSION_SCOPE") ?? "full";
-        Require(scope is "full" or "recovery" or "world-loss", "team-mission-unsupported-validation-scope");
+        Require(scope is "full" or "recovery" or "world-loss" or "assigned", "team-mission-unsupported-validation-scope");
         Console.WriteLine("CONNECTED_TEAM_SCENARIO_SCOPE=" + scope);
         string? configuredGameData = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
         string gameDataRoot = string.IsNullOrWhiteSpace(configuredGameData)
@@ -69,7 +69,8 @@ static partial class ConnectedAcceptanceSmoke
             Environment.SetEnvironmentVariable(GameDataPaths.EnvironmentVariableName, gameDataRoot);
             fixture.ConfigureOwnedWorld(multiplayer: true);
             var gameData = new GameDataStore(new SilentLogger());
-            Identity terminal = SeedTeamPlayers(connection, password, gameData);
+            bool assigned = scope == "assigned";
+            Identity terminal = SeedTeamPlayers(connection, password, gameData, assigned);
             Console.WriteLine($"CONNECTED_TEAM_FIXTURE={fixture.FixtureId} ARTIFACT_DIRECTORY={artifactDirectory}");
             Console.WriteLine($"CONNECTED_TEAM_TEST_TIMEOUTS ENGINE_READY_SECONDS=60 ENGINE_STOP_SECONDS=30 WORLD_STATUS_SECONDS=15 WIRE_WAIT_SECONDS=30 ROUTE_RELEASE_SECONDS={TeamWorldHandoffSeconds + 15}");
             Console.WriteLine($"CONNECTED_TEAM_MYSQL LOOPBACK_PORT={new MySqlConnectionStringBuilder(fixture.ConnectionString).Port} LABEL=zone-schema-disposable");
@@ -83,7 +84,7 @@ static partial class ConnectedAcceptanceSmoke
 
             // Login/World choose the initial shared fixture playfield while only A serves zones.
             Authorize(fixture, password, TeamFixtureAccount(TeamThird), TeamThird);
-            Require(TeamPlayfieldPort(fixture, TeamOriginPlayfield) == zoneA.Port, "team-initial-playfield-owner");
+            Require(TeamPlayfieldPort(fixture, assigned ? AssignedOrigin : TeamOriginPlayfield) == zoneA.Port, "team-initial-playfield-owner");
 
             using var zoneB = new ConnectedEngineProcess(zoneBinary, false, fixture, gameDataRoot, zonePort: fixture.SecondZonePort,
                 instanceName: TeamZoneB, artifactDirectory: artifactDirectory);
@@ -111,7 +112,7 @@ static partial class ConnectedAcceptanceSmoke
                 worldStatusPort = fixture.WorldStatusPort,
                 worldHandoffSeconds = TeamWorldHandoffSeconds,
                 mysqlPort = new MySqlConnectionStringBuilder(fixture.ConnectionString).Port,
-                originPlayfield = TeamOriginPlayfield,
+                originPlayfield = assigned ? AssignedOrigin : TeamOriginPlayfield,
                 remotePlayfield = TeamRemotePlayfield,
                 terminal = new { type = (int)terminal.Type, terminal.Instance }
             }, new JsonSerializerOptions { WriteIndented = true }));
@@ -283,7 +284,9 @@ static partial class ConnectedAcceptanceSmoke
         return (landing, horizontal, triggerRadius);
     }
 
-    static Identity SeedTeamPlayers(MySqlConnection connection, string password, GameDataStore gameData)
+    const int AssignedOrigin = 4364;
+
+    static Identity SeedTeamPlayers(MySqlConnection connection, string password, GameDataStore gameData, bool assigned)
     {
         var terminal = gameData.GetPlayfieldGeometry(TeamOriginPlayfield).Dynels?.Dynels
             .FirstOrDefault(dynel => dynel.IdentityType == MissionTerminal.LiveIdentityType)
@@ -306,7 +309,7 @@ static partial class ConnectedAcceptanceSmoke
 
         foreach (int owner in new[] { TeamLead, TeamPeer, TeamThird, TeamFourth, TeamOutsider })
         {
-            int gm = owner == TeamOutsider ? 0 : 1;
+            int gm = assigned || owner == TeamOutsider ? 0 : 1;
             using var login = new MySqlCommand(
                 "INSERT INTO login (Id,CreationDate,Email,FirstName,LastName,Username,Password,AllowedCharacters,Flags,AccountFlags,Expansions,GM) VALUES (@owner,'2026-10-24','fixture@invalid','','',@account,@hash,6,0,0,2047,@gm)", connection);
             login.Parameters.AddWithValue("@owner", owner);
@@ -323,6 +326,12 @@ static partial class ConnectedAcceptanceSmoke
             int playfield = TeamInitialPlayfield(owner);
             (float X, float Y, float Z) landing = playfield == TeamRemotePlayfield
                 ? TeamRemoteLanding : (terminal.Position.X, terminal.Position.Y, terminal.Position.Z);
+            if (assigned)
+            {
+                var point = gameData.GetPlayfieldSpawns(AssignedOrigin).Spawns!.Single(p => p.HashText == "UIRC");
+                playfield = AssignedOrigin;
+                landing = ((float)point.Position[0], (float)point.Position[1], (float)point.Position[2]);
+            }
             character.Parameters.AddWithValue("@pf", playfield);
             character.Parameters.AddWithValue("@x", landing.X);
             character.Parameters.AddWithValue("@y", landing.Y);
@@ -334,6 +343,8 @@ static partial class ConnectedAcceptanceSmoke
                 FixtureSql.Execute(connection, $"INSERT INTO stats (Type,Instance,StatId,StatValue) VALUES (50000,{owner},{(int)stat.Key},{stat.Value})");
         }
 
+        if (assigned)
+            return default;
         // Put a non-GM roster candidate at capacity for the existing transaction's refusal path.
         const int inventoryOffset = 0x40;
         const int inventorySize = 30;

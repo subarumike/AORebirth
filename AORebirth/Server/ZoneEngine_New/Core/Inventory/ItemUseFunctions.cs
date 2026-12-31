@@ -321,12 +321,16 @@ namespace ZoneEngine_New.Core.Inventory
             int delta = DamageCalculator.RollHit(minHit, maxHit);
 
             if (stat == CharacterStat.Health)
-                return ApplyHealthDelta(target, source, delta, acStat, addDamage, direct: addDamage, origin: origin);
+                return ApplyHealthDelta(target, source, source is NpcCharacter actor ? actor.ScaleFlatHit(delta) : delta,
+                    acStat, addDamage, direct: addDamage, origin: origin);
 
             if (stat == CharacterStat.CurrentNano || stat == CharacterStat.NanoPool)
                 return ApplyNanoDelta(target, delta);
 
-            target.Stats.Set(stat, target.Stats.GetOrZero(stat, StatDetail.Base) + delta, StatDetail.Base, dirty: true);
+            int current = target.Stats.GetOrZero(stat, StatDetail.Base);
+            if (stat == CharacterStat.VP && (current < 0 || (long)current + delta is < 0 or > int.MaxValue))
+                return false;
+            target.Stats.Set(stat, current + delta, StatDetail.Base, dirty: true);
             return true;
         }
 
@@ -417,7 +421,8 @@ namespace ZoneEngine_New.Core.Inventory
                     || !center.HasLineOfSightTo(candidate))
                     continue;
 
-                ApplyHealthDelta(candidate, caster, DamageCalculator.RollHit(minHit, maxHit), acStat, addDamage, direct: addDamage,
+                int hit = DamageCalculator.RollHit(minHit, maxHit);
+                ApplyHealthDelta(candidate, caster, caster is NpcCharacter actor ? actor.ScaleFlatHit(hit) : hit, acStat, addDamage, direct: addDamage,
                     origin: origin);
             }
 
@@ -1516,7 +1521,16 @@ namespace ZoneEngine_New.Core.Inventory
                     target.Rotation,
                     level,
                     SpawnSource.Summoned,
-                    configure: expires is { } until ? npc => npc.ExpiresAtUtc = until : null);
+                    configure: source is NpcCharacter { SummonOwner: { } owner, SummonWave: { } wave }
+                        && wave.ChildHash == hash
+                        ? npc =>
+                        {
+                            owner.TrackSummon(npc);
+                            npc.ExpiresAtUtc = DateTime.UtcNow.AddSeconds(wave.ChildLifetimeSeconds);
+                            npc.SummonHitFactor = wave.ChildHitCurve?.Factor(source.Stats.GetOrOne(CharacterStat.Level));
+                            npc.PendingPulse = wave;
+                        }
+                        : expires is { } until ? npc => npc.ExpiresAtUtc = until : null);
                 return spawned.Count > 0;
             }
             catch (Exception exception) when (exception is KeyNotFoundException

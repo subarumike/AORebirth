@@ -125,6 +125,12 @@ static partial class ConnectedAcceptanceSmoke
         MySqlMissionDao missions = new(() => fixture.Open());
         MySqlCharacterQuestDao quests = new(() => fixture.Open());
         MySqlCharacterPersistenceDao inventory = new(() => fixture.Open());
+        if (scope == "assigned")
+        {
+            ValidateAssignedRestart(fixture, password, restartZone, quests, Record);
+            return;
+        }
+
         TeamMissionClient Authenticate(int id)
         {
             var (ticket, port) = AuthorizeTeam(fixture, password, id);
@@ -367,6 +373,59 @@ static partial class ConnectedAcceptanceSmoke
                 worldOwner = member.Port == fixture.ZonePort ? TeamZoneA : TeamZoneB
             })
         });
+    }
+
+    static void ValidateAssignedRestart(DisposableSchemaDatabase fixture, string password, RestartTeamZone restartZone,
+        MySqlCharacterQuestDao quests, Action<string, object> record)
+    {
+        TeamMissionClient Login(int id)
+        {
+            var (ticket, port) = AuthorizeTeam(fixture, password, id);
+            return new TeamMissionClient(id, ticket, port, AssignedOrigin);
+        }
+        using var lead = Login(TeamLead);
+        using var peer = Login(TeamPeer);
+        FormTeam(lead, peer, fixture);
+        record("assigned-team", new { lead.Port, gm = 0 });
+        var recruiter = lead.Wire.Received.OfType<SimpleCharFullUpdateMessage>().FirstOrDefault(n => n.Name == "Unicorn Recruiter")
+            ?? lead.Wire.Wait<SimpleCharFullUpdateMessage>(n => n.Name == "Unicorn Recruiter");
+        lead.Wire.Send(new KnuBotOpenChatWindowMessage { Identity = lead.Character, Target = recruiter.Identity }, lead.Owner);
+        foreach (int count in new[] { 2, 4 })
+        {
+            lead.Wire.Wait<KnuBotAnswerListMessage>(m => m.Target == recruiter.Identity && m.DialogOptions.Length == count);
+            lead.Wire.Send(new KnuBotAnswerMessage { Identity = lead.Character, Target = recruiter.Identity, Answer = 0 }, lead.Owner);
+        }
+        var journal = lead.Wire.Wait<QuestFullUpdateMessage>(m => m.Quests.Length == 1).Quests.Single().QuestId;
+        bool Same(QuestFullUpdateMessage m) => m.Quests.Any(q => q.QuestId == journal);
+        peer.Wire.Wait<QuestFullUpdateMessage>(Same);
+        var row = quests.LoadGeneratedForCharacter(TeamLead).Single();
+        var selected = JsonSerializer.Deserialize<QuestTemplate>(row.DefinitionJson, QuestTemplate.JsonOptions)?.TeamSelection;
+        Require(selected?.Dungeon != null && selected.CharacterIds.Order().SequenceEqual(new[] { TeamLead, TeamPeer }),
+            "assigned-team-journal-binding");
+        record("assigned-accepted", new { row.QuestId, selected!.Dungeon!.Playfield, selected.Dungeon.Seed });
+        var replacement = restartZone(lead.Port);
+        WaitForTeamWorldStatus(fixture, state => state.GetProperty("leases").EnumerateArray().Any(lease =>
+            lease.GetProperty("character").GetInt32() is TeamLead or TeamPeer)
+            ? null : "released", "assigned-stale-team-lease");
+        foreach (var member in new[] { lead, peer })
+        {
+            member.Dispose();
+            member.SignIn(fixture, password, awaitLoginOnlineClear: false);
+            if (!member.Wire.Received.OfType<QuestFullUpdateMessage>().Any(Same))
+                member.Wire.Wait<QuestFullUpdateMessage>(Same);
+            var restored = quests.LoadGeneratedForCharacter(member.Owner).Single();
+            Require(row.QuestId == restored.QuestId && row.DefinitionJson == restored.DefinitionJson,
+                "assigned-restart-changed-definition");
+        }
+        record("assigned-restart", new { replacement.Id, row.QuestId });
+        lead.Wire.Send(new QuestMessage { Identity = lead.Character, Action = QuestAction.Delete, Mission = journal }, lead.Owner);
+        foreach (var member in new[] { lead, peer })
+        {
+            member.Wire.Wait<QuestMessage>(m => m.Action == QuestAction.Delete && m.Mission == journal);
+            Require(quests.LoadForCharacter(member.Owner).Single(q => q.QuestId == row.QuestId).State == (int)QuestState.Abandoned,
+                "assigned-journal-retirement");
+        }
+        record("assigned-closed", new { row.QuestId });
     }
 
     static void FormTeam(TeamMissionClient lead, TeamMissionClient joining, DisposableSchemaDatabase fixture)

@@ -217,6 +217,7 @@ namespace ZoneEngine_New.Core.Playfield
         internal Action<NpcCharacter, int>? OnBranchSpawned { get; init; }
 
         internal Func<int, bool>? IsBranchKilled { get; init; }
+        internal Func<DateTime, bool>? ActivationReady { get; init; }
 
         /// <summary>Optional mission seed for repeatable radius and heading rolls, independent of surviving branches.</summary>
         internal int? InitialTransformSeed { get; init; }
@@ -811,13 +812,14 @@ namespace ZoneEngine_New.Core.Playfield
         internal bool AddPlacedDistrictPoint(string hash, PlayfieldDistrictEntry district, Vector3 centre, float radius,
             bool useDistrictLevels, bool respawns, int? requestedLevel = null, MobTemplate[]? frozenTemplates = null,
             Action<NpcCharacter, int>? onBranchSpawned = null, Func<int, bool>? isBranchKilled = null,
-            int? initialTransformSeed = null, bool useRetainedTemplates = false)
+            int? initialTransformSeed = null, bool useRetainedTemplates = false, int facingDegrees = 0, int assistanceRadius = 0,
+            Func<DateTime, bool>? activationReady = null, int repeatSeconds = 0)
         {
             ArgumentNullException.ThrowIfNull(district);
             if (requestedLevel is <= 0)
                 throw new ArgumentOutOfRangeException(nameof(requestedLevel));
-            if (frozenTemplates != null && respawns)
-                throw new ArgumentException("Frozen mission branches must be one-shot points.", nameof(respawns));
+            if (frozenTemplates != null && respawns && (repeatSeconds <= 0 || activationReady == null))
+                throw new ArgumentException("Repeating frozen branches require a timed activation condition.", nameof(respawns));
             if (frozenTemplates == null && (onBranchSpawned != null || isBranchKilled != null || useRetainedTemplates))
                 throw new ArgumentException("Mission branch callbacks require frozen templates.", nameof(frozenTemplates));
             if (string.IsNullOrEmpty(hash))
@@ -846,6 +848,7 @@ namespace ZoneEngine_New.Core.Playfield
 
             var entry = new PlayfieldSpawnEntry
             {
+                AssistanceRadius = assistanceRadius,
                 DistrictIndex = district.DistrictIndex,
                 HashText = hash,
                 MinLevel = minLevel,
@@ -858,8 +861,8 @@ namespace ZoneEngine_New.Core.Playfield
             };
             var point = new HashSpawnPoint(
                 hash,
-                [new SpawnSite(centre, 0, DistrictFacingWidthDegrees, radius)],
-                DistrictRespawnSeconds(district),
+                [new SpawnSite(centre, facingDegrees, DistrictFacingWidthDegrees, radius)],
+                repeatSeconds > 0 ? repeatSeconds : DistrictRespawnSeconds(district),
                 district.RespawnChance,
                 minLevel,
                 maxLevel,
@@ -869,6 +872,7 @@ namespace ZoneEngine_New.Core.Playfield
             {
                 RespawnsAfterDeath = respawns,
                 FrozenTemplates = frozenTemplates == null ? null : (MobTemplate[])frozenTemplates.Clone(),
+                ActivationReady = activationReady,
                 OnBranchSpawned = onBranchSpawned,
                 IsBranchKilled = isBranchKilled,
                 InitialTransformSeed = initialTransformSeed
@@ -1110,7 +1114,8 @@ namespace ZoneEngine_New.Core.Playfield
 
         private bool ShouldSpawn(HashSpawnPoint point, DateTime now)
         {
-            if (point.SeasonClosed || point.Retired || point.LifecycleWritePending || point.LifecycleFaulted)
+            if (point.SeasonClosed || point.Retired || point.LifecycleWritePending || point.LifecycleFaulted
+                || point.ActivationReady?.Invoke(now) == false)
                 return false;
 
             RecoverOrphanedSpawn(point);

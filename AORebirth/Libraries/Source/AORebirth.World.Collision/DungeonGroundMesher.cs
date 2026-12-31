@@ -88,7 +88,7 @@ namespace AORebirth.World.Collision
         /// Indoor sample from N3 <c>FUN_10016454</c> / <c>FUN_1001769d</c>.
         /// Coordinates below 1 clamp to tile 0.
         /// </summary>
-        static float SampleHeight(byte[] gnda, int mapWidth, int x, int z, float heightScale)
+        internal static float SampleHeight(byte[] gnda, int mapWidth, int x, int z, float heightScale)
         {
             if (x < 1)
                 x = 0;

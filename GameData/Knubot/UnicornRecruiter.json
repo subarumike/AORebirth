@@ -1,0 +1,37 @@
+{
+  "Npcs": ["UIRC"],
+  "TradeButtonEnabled": false,
+  "Openers": [
+    { "If": ["InTeam"], "Say": "welcome" },
+    { "Say": "refusal" }
+  ],
+  "Lines": {
+    "refusal": { "Text": "Make sure you have a squad and the proper authorization! (You must be in a team and have the Lost Eden expansion to enter the alien missions.)", "ShowGoodbye": false },
+    "welcome": { "Text": ["{emote}The Unicorn soldier turns to you and nods slowly.{/emote}", "Hello."], "Replies": ["visit"] },
+    "easyAccepted": { "Text": ["Good luck. ", " Enter the shuttle through the gates there and you'll be knee-deep in green trouble within minutes. ", "Good luck!"], "ShowGoodbye": true },
+    "mediumAccepted": { "Text": ["Confidence is good.  Take care not to have too much of it.", "Enter the shuttle through the gates there and you'll be knee-deep in green trouble within minutes. ", "Good luck!"], "ShowGoodbye": true },
+    "hardAccepted": { "Text": ["I have something special for you suicidal types.", "{emote}You think you can see the Unicorn grinning in his helmet...but it might have been a trick of the light..{/emote}", "Enter the shuttle through the gates there and you'll be knee-deep in green trouble within minutes. ", "Good luck!", "You are going to need it."], "ShowGoodbye": true },
+    "mission": {
+      "Text": ["And you're sure that's such a good idea?", "{emote}He looks you up and down as if to assess your potential.{/emote}", "Fine, you can go. Most people come down from these operations alive. Perhaps you and your team will be fortunate.", "{emote}He runs a scanner over you and waits for it to sound off a loud beep.{/emote}", "\nWhat kind of assignment is your team up for?"],
+      "Replies": ["easy", "medium", "hard"]
+    }
+  },
+  "Replies": {
+    "visit": { "Text": "I want to visit the alien mothership!", "Goto": "mission" },
+    "easy": {
+      "Text": "Take it easy on us.  We want to come back in one piece.",
+      "TeamMission": { "Quest": "829N", "Difficulty": "Easy", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386 },
+      "Goto": "easyAccepted"
+    },
+    "medium": {
+      "Text": "We can handle our business.",
+      "TeamMission": { "Quest": "829N", "Difficulty": "Medium", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386 },
+      "Goto": "mediumAccepted"
+    },
+    "hard": {
+      "Text": "I want the mission Unicorns are too chicken to take.",
+      "TeamMission": { "Quest": "829N", "Difficulty": "Hard", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386 },
+      "Goto": "hardAccepted"
+    }
+  }
+}
