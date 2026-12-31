@@ -39,8 +39,21 @@ namespace AORebirth.AccountBroker.Service
                 return 2;
             }
 
-            var broker = new AccountBrokerService(() => new MySqlConnection(connectionString));
-            var host = new AccountBrokerHttpHost(prefix, broker);
+            string localRegistrationSetting = Environment.GetEnvironmentVariable("AOREBIRTH_ACCOUNT_BROKER_LOCAL_REGISTRATION");
+            bool localRegistration = string.Equals(localRegistrationSetting, "1", StringComparison.Ordinal);
+            if (!string.IsNullOrEmpty(localRegistrationSetting) && !localRegistration)
+            {
+                Console.Error.WriteLine("Local account registration must be explicitly enabled with value 1.");
+                return 2;
+            }
+            if (localRegistration && !IsLocalRegistrationTarget(prefix, connectionString))
+            {
+                Console.Error.WriteLine("Local account registration requires a loopback listener and a local database connection.");
+                return 2;
+            }
+
+            var broker = new AccountBrokerService(() => new MySqlConnection(connectionString), localRegistration);
+            var host = new AccountBrokerHttpHost(prefix, broker, localRegistration);
             Console.WriteLine("AORebirth Account Broker service listening on " + prefix);
             host.Run();
             return 0;
@@ -65,7 +78,7 @@ namespace AORebirth.AccountBroker.Service
             return null;
         }
 
-        private static bool IsAllowedListenPrefix(string prefix, bool allowPrivateBind)
+        internal static bool IsAllowedListenPrefix(string prefix, bool allowPrivateBind)
         {
             Uri uri;
             if (!Uri.TryCreate(prefix, UriKind.Absolute, out uri))
@@ -98,6 +111,24 @@ namespace AORebirth.AccountBroker.Service
             return allowPrivateBind && IsPrivateIPv4(address);
         }
 
+        internal static bool IsLocalRegistrationTarget(string prefix, string connectionString)
+        {
+            if (!IsAllowedListenPrefix(prefix, false))
+                return false;
+
+            try
+            {
+                string server = new MySqlConnectionStringBuilder(connectionString).Server;
+                IPAddress address;
+                return string.Equals(server, "localhost", StringComparison.OrdinalIgnoreCase)
+                    || IPAddress.TryParse(server, out address) && IPAddress.IsLoopback(address);
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
         private static bool IsPrivateIPv4(IPAddress address)
         {
             byte[] bytes = address.GetAddressBytes();
@@ -117,6 +148,8 @@ namespace AORebirth.AccountBroker.Service
         private const string CsrfCookieName = "aor_csrf";
 
         private readonly AccountBrokerService broker;
+
+        private readonly bool localRegistration;
 
         private readonly CsrfTokenStore csrfTokens = new CsrfTokenStore();
 
@@ -149,8 +182,17 @@ namespace AORebirth.AccountBroker.Service
         private readonly WebSessionStore sessions;
 
         public AccountBrokerHttpHost(string prefix, AccountBrokerService broker)
+            : this(prefix, broker, false)
         {
+        }
+
+        public AccountBrokerHttpHost(string prefix, AccountBrokerService broker, bool localRegistration)
+        {
+            if (localRegistration && !Program.IsAllowedListenPrefix(prefix, false))
+                throw new ArgumentException("Local account registration requires a loopback listener.", "prefix");
+
             this.broker = broker;
+            this.localRegistration = localRegistration;
             this.listener.Prefixes.Add(EnsureTrailingSlash(prefix));
             this.sessions = new WebSessionStore(GetIntEnvironment("AOREBIRTH_ACCOUNT_BROKER_SESSION_MINUTES", 480));
             this.forumSsoSecret = GetSecretEnvironment(
@@ -381,6 +423,16 @@ namespace AORebirth.AccountBroker.Service
 
         private void HandleRegister(HttpListenerContext context, bool api)
         {
+            IPAddress clientAddress;
+            if (this.localRegistration && (context.Request.RemoteEndPoint == null
+                || !IPAddress.IsLoopback(context.Request.RemoteEndPoint.Address)
+                || !IPAddress.TryParse(GetRemoteAddress(context), out clientAddress)
+                || !IPAddress.IsLoopback(clientAddress)))
+            {
+                this.WriteFailure(context, api, 403, "LOCAL_REGISTRATION_ONLY", "Local registration is available only from this computer.");
+                return;
+            }
+
             Dictionary<string, string> form = this.ReadForm(context);
             if (!this.ValidateCsrf(context, form))
             {
@@ -402,7 +454,7 @@ namespace AORebirth.AccountBroker.Service
             string validationError = ValidateRegistrationInput(username, password, email, idempotencyKey);
             if (validationError != null)
             {
-                this.WriteFailure(context, api, 400, validationError, "Registration information is invalid.");
+                this.WriteFailure(context, api, 400, validationError, this.RegistrationMessage(validationError, "Registration information is invalid."));
                 return;
             }
 
@@ -438,13 +490,13 @@ namespace AORebirth.AccountBroker.Service
             catch (AccountBrokerException exception)
             {
                 int status = exception.Code == "USERNAME_EXISTS" || exception.Code == "EMAIL_EXISTS" ? 409 : 400;
-                this.WriteFailure(context, api, status, exception.Code, "Registration could not be completed.");
+                this.WriteFailure(context, api, status, exception.Code, this.RegistrationMessage(exception.Code, "Registration could not be completed."));
             }
             catch (MySqlException exception)
             {
                 if (exception.Number == 1062)
                 {
-                    this.WriteFailure(context, api, 409, "REGISTRATION_CONFLICT", "Registration could not be completed.");
+                    this.WriteFailure(context, api, 409, "REGISTRATION_CONFLICT", this.RegistrationMessage("REGISTRATION_CONFLICT", "Registration could not be completed."));
                     return;
                 }
 
@@ -860,6 +912,9 @@ namespace AORebirth.AccountBroker.Service
 
         private EmailDeliveryResult SendVerificationEmail(string identityPublicId)
         {
+            if (this.localRegistration)
+                return new EmailDeliveryResult { Sent = false, Status = "LOCAL_ACCOUNT" };
+
             if (!this.emailSender.IsConfigured)
             {
                 return new EmailDeliveryResult { Sent = false, Status = "MAIL_NOT_CONFIGURED" };
@@ -999,6 +1054,7 @@ namespace AORebirth.AccountBroker.Service
                 PageHeader("Register")
                 + Alert(error)
                 + "<h1>Create AORebirth Account</h1>"
+                + (this.localRegistration ? "<p>You can use the same email for multiple local accounts.</p>" : string.Empty)
                 + "<form method=\"post\" action=\"/register\">"
                 + Hidden("csrf", csrf)
                 + Hidden("idempotencyKey", idempotencyKey)
@@ -1200,6 +1256,34 @@ namespace AORebirth.AccountBroker.Service
                 {
                     this.WriteLoginPage(context, message);
                 }
+            }
+        }
+
+        private string RegistrationMessage(string code, string fallback)
+        {
+            if (!this.localRegistration)
+                return fallback;
+
+            switch (code)
+            {
+                case "USERNAME_EXISTS":
+                case "GAME_USERNAME_EXISTS":
+                    return "That username is already registered. Choose another username.";
+                case "INVALID_USERNAME":
+                    return "Use 6 to 32 letters and numbers for the username.";
+                case "INVALID_PASSWORD":
+                case "MISSING_PASSWORD":
+                    return "Use a password with 8 to 128 characters.";
+                case "INVALID_EMAIL":
+                    return "Enter a valid email address.";
+                case "MISSING_IDEMPOTENCY_KEY":
+                case "INVALID_IDEMPOTENCY_KEY":
+                case "IDEMPOTENCY_CONFLICT":
+                    return "This registration form is no longer valid. Reload the page and try again.";
+                case "REGISTRATION_CONFLICT":
+                    return "Another registration conflicted with this request. Reload the page and try another username.";
+                default:
+                    return fallback;
             }
         }
 

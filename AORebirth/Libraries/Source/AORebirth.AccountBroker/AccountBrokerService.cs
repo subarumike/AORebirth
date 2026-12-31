@@ -27,7 +27,14 @@ namespace AORebirth.AccountBroker
 
         private readonly Func<IDbConnection> connectionFactory;
 
+        private readonly bool localRegistration;
+
         public AccountBrokerService(Func<IDbConnection> connectionFactory)
+            : this(connectionFactory, false)
+        {
+        }
+
+        public AccountBrokerService(Func<IDbConnection> connectionFactory, bool localRegistration)
         {
             if (connectionFactory == null)
             {
@@ -35,6 +42,7 @@ namespace AORebirth.AccountBroker
             }
 
             this.connectionFactory = connectionFactory;
+            this.localRegistration = localRegistration;
         }
 
         public WebsiteAuthenticationResult AuthenticateWebsiteIdentity(string username, string password)
@@ -692,7 +700,11 @@ namespace AORebirth.AccountBroker
                     throw new AccountBrokerException("USERNAME_EXISTS", "Normalized username already exists.");
                 }
 
-                string normalizedEmail = NormalizeEmail(request.Email);
+                // Local game accounts retain their contact email in login.Email.
+                // Their website identities use the existing email-less identity
+                // representation, preserving the website's unique-email contract.
+                string identityEmail = this.localRegistration ? null : request.Email;
+                string normalizedEmail = NormalizeEmail(identityEmail);
                 if (!string.IsNullOrEmpty(normalizedEmail)
                     && this.GetIdentityIdByNormalizedEmail(connection, transaction, normalizedEmail).HasValue)
                 {
@@ -704,7 +716,7 @@ namespace AORebirth.AccountBroker
                     transaction,
                     request.Username,
                     normalizedUsername,
-                    request.Email,
+                    identityEmail,
                     "Reserved");
 
                 this.InsertProvisioningJob(
@@ -967,7 +979,7 @@ namespace AORebirth.AccountBroker
                     transaction,
                     request.Username,
                     normalizedUsername,
-                    request.Email,
+                    this.localRegistration ? null : request.Email,
                     "Reserved");
             }
 
