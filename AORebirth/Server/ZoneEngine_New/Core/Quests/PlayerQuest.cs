@@ -78,6 +78,8 @@ namespace ZoneEngine_New.Core.Quests
     /// <summary>A player's quests by id, loaded from the database on first use.</summary>
     public sealed class QuestLog
     {
+        internal bool RestoringJournal { get; set; }
+
         public Dictionary<string, PlayerQuest> Quests { get; } = new(StringComparer.Ordinal);
 
         // The native door tests a packed, big-endian quest code. Journal ids are session-independent
