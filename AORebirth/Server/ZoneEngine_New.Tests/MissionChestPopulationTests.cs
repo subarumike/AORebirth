@@ -205,9 +205,16 @@ public sealed class MissionChestPopulationTests
         PlayfieldLocality locality = world.Playfield.GetRequiredService<PlayfieldLocality>();
         foreach (Chest chest in chests)
         {
+            // Each probe is a fresh arrival. A moving observer keeps the previous room in overlapping bounds.
             observer.Player.Position = chest.Position;
             locality.RegisterDynel(observer.Player);
+            Assert.IsNotNull(chest.Cell);
+            Assert.AreSame(chest.Cell, observer.Player.Cell);
+            int firstMessage = observer.Session.Messages.Count;
             locality.ActivatePlayerVisibility(observer.Player);
+            Assert.IsTrue(observer.Session.Messages.Skip(firstMessage).OfType<ChestItemFullUpdateMessage>()
+                .Any(message => message.Identity == chest.Identity), $"Missing chest {chest.Identity} on arrival.");
+            locality.UnregisterDynel(observer.Player);
         }
         return observer.Session.Messages.OfType<ChestItemFullUpdateMessage>().Select(message => message.Identity.Instance).Distinct().Count();
     }
