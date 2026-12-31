@@ -149,7 +149,7 @@ static partial class ConnectedAcceptanceSmoke
                 Action = CharacterActionType.LeaveTeam }, former.Actor.Id);
             leader.Wait<CharacterActionMessage>(m => m.Action == CharacterActionType.TeamMemberLeft
                 && m.Target == former.Actor.Character, PortalPacketDeadline);
-            CheckInterior(former.Wire, former.Actor, atDoor: false);
+            VerifyInterior(former.Wire, former.Actor, atDoor: false);
             SendChestUse(former.Wire, exit.Identity, former.Actor.Id);
             former.Wire = Return(former.Wire, former.Actor, former.Ticket, route.Return!, ejected: false, leftRaid: true);
             CheckElderLock(former.Wire, former.Actor);

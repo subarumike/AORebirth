@@ -413,6 +413,11 @@ static partial class ConnectedAcceptanceSmoke
         void CheckInterior(ConnectedWireClient wire, PortalActor actor, bool atDoor)
         {
             wire.ReceiveWhileMoving();
+            VerifyInterior(wire, actor, atDoor);
+        }
+
+        void VerifyInterior(ConnectedWireClient wire, PortalActor actor, bool atDoor)
+        {
             var self = ReadPortalSelf(wire, actor);
             var field = wire.Received.OfType<PlayfieldAnarchyFMessage>().Last();
             Console.WriteLine($"GATEWAY_ARRIVAL={actor.Id} MODEL={field.PlayfieldId1.Instance} INSTANCE={field.PlayfieldId2.Instance} SELF={self.PlayfieldId} XYZ={self.Coordinates.X:R},{self.Coordinates.Y:R},{self.Coordinates.Z:R}");
