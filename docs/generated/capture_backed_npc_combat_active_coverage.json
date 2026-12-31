@@ -40583,7 +40583,7 @@
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/GameData/NpcTemplateCatalog.cs",
-      "sha256": "4378d83d5206c6bd1d3d5ed881a3ceecdd2116bfd5da9fb56daed83a4e39b195"
+      "sha256": "0da12a80c4fbcb22b8d703fbaf7e85246d677d35d0298b66c687e66fddf92af2"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
@@ -40598,7 +40598,7 @@
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/HashSpawnSystem.cs",
-      "sha256": "9651a8bce7acd4961e683aba191e5ec9795552d5edba768bf417f9dbf9814859"
+      "sha256": "26136a60f433c8d332a290311ee4c882e24ec00af45e8c10bbb0a7b05682858b"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
@@ -40608,7 +40608,7 @@
     {
       "hashNormalization": "utf8-sig-text-lf",
       "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/SpawnService.cs",
-      "sha256": "768f21ba6783d4b2a7af3d562be15c162889789bb7a460575d83c260fdedee67"
+      "sha256": "37ef30c23e359f152e4f1335cda7e5e9472a1f74200ce89de051b77ee1b2957a"
     },
     {
       "hashNormalization": "utf8-sig-text-lf",
@@ -226116,7 +226116,7 @@
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/GameData/NpcTemplateCatalog.cs",
-        "sha256": "4378d83d5206c6bd1d3d5ed881a3ceecdd2116bfd5da9fb56daed83a4e39b195"
+        "sha256": "0da12a80c4fbcb22b8d703fbaf7e85246d677d35d0298b66c687e66fddf92af2"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
@@ -226131,7 +226131,7 @@
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/HashSpawnSystem.cs",
-        "sha256": "9651a8bce7acd4961e683aba191e5ec9795552d5edba768bf417f9dbf9814859"
+        "sha256": "26136a60f433c8d332a290311ee4c882e24ec00af45e8c10bbb0a7b05682858b"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",
@@ -226141,7 +226141,7 @@
       {
         "hashNormalization": "utf8-sig-text-lf",
         "path": "AORebirth/Server/ZoneEngine_New/Core/Playfield/SpawnService.cs",
-        "sha256": "768f21ba6783d4b2a7af3d562be15c162889789bb7a460575d83c260fdedee67"
+        "sha256": "37ef30c23e359f152e4f1335cda7e5e9472a1f74200ce89de051b77ee1b2957a"
       },
       {
         "hashNormalization": "utf8-sig-text-lf",

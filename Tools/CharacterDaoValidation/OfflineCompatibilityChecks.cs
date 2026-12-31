@@ -27,7 +27,7 @@ namespace AORebirth.Tools.CharacterDaoValidation
             {
                 RunOfflineCase(
                     () => StaleOnlineRecoveryTests.Run(repositoryRoot),
-                    "unchanged-stale-online-recovery-11-cases");
+                    "stale-online-recovery-and-migrated-schema-11-cases");
                 RunOfflineCase(
                     LoginHandoffLifecycleTests.Run,
                     "unchanged-login-handoff-lifecycle-13-cases");

@@ -22,7 +22,7 @@
       "byteLength": 11366076,
       "path": "docs/generated/capture_backed_npc_combat_active_coverage.json",
       "role": "activeCoverage",
-      "sha256": "a1da1fcc0e0d6b6db125c684968239c5e5da1330d3962247a37f7722934cb6b2"
+      "sha256": "83a74a36539e945e722488bff06acd4fe3a090d758786a95d22466156bb997b3"
     },
     {
       "byteLength": 9000177,
@@ -59,7 +59,7 @@
     "semanticDefinitions": 309,
     "unresolvedProfiles": 1499
   },
-  "generationIdentity": "bfd6810eaf71c237a2c3f1dfd3351b4f7b59ce56181409dbd1b79af55c57afa8",
+  "generationIdentity": "ab9c3a1971ad0be7c4198a5716acd9d02b343cd6978663cd14d39ec2d96e54be",
   "generators": {
     "activeCoverage": {
       "byteLength": 20526,

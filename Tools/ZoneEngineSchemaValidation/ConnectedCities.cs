@@ -37,7 +37,8 @@ static partial class ConnectedAcceptanceSmoke
         var logger = new SilentLogger();
         var data = new GameDataStore(logger, TeleportDestinationCatalog.Load(gameData, logger));
         var items = new ItemTemplateCatalog(data, logger);
-        var inventory = new MySqlInventoryRepository(logger, new MySqlCharacterPersistenceDao(fixture.Open));
+        var persistence = new MySqlCharacterPersistenceDao(fixture.Open);
+        var inventory = new MySqlInventoryRepository(logger, persistence);
         string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
         string overlay = Path.Combine(fixture.DirectoryPath, "city-admission");
         PortalActor Actor(int id, int city) => new(id, city, new(1160.8f, 7.532607f, 1222f),
@@ -46,10 +47,11 @@ static partial class ConnectedAcceptanceSmoke
         var second = Actor(32631, cityB);
         var member = Actor(32632, cityA);
         var stale = Actor(32633, cityA);
+        var former = Actor(32636, cityB);
         var residents = new[] { first, second, member };
         var actors = new[] { first, second, member, stale };
         int Org(PortalActor actor) => actor == first || actor == member ? orgA : orgB;
-        foreach (var actor in actors)
+        foreach (var actor in actors.Append(former))
         {
             SeedPortalActor(connection, password, actor, inventory, items);
             int rank = actor == first || actor == second ? 0 : 1;
@@ -118,6 +120,14 @@ static partial class ConnectedAcceptanceSmoke
                 Observe(companion, member);
                 Observe(b, second);
                 WalkIntoCity(b, cold);
+                if (!cold)
+                {
+                    using var admitted = EnterPortalActor(fixture, password, out _, former);
+                    Check(admitted, former);
+                    ChestLogout(admitted, connection, former.Id);
+                }
+                else
+                    VerifyRemovedMember();
                 ChestLogout(companion, connection, member.Id);
                 ChestLogout(b, connection, second.Id);
                 ChestLogout(a, connection, first.Id);
@@ -125,12 +135,52 @@ static partial class ConnectedAcceptanceSmoke
             zone.Stop();
             login.Stop();
             world.Stop();
+            if (!cold)
+            {
+                Require(FixtureSql.Scalar(connection, $"SELECT COUNT(*) FROM characters WHERE Id={former.Id} AND Playfield={cityB} AND Online=0") == 1,
+                    "cities-former-member-saved-inside");
+                Require(persistence.LoadOrganizationId(former.Id) == orgB, "cities-former-membership");
+                persistence.ClearOrganizationMembership(former.Id);
+                Require(persistence.LoadOrganizationId(former.Id) == 0, "cities-former-removed");
+            }
+            else
+                Require(FixtureSql.Scalar(connection, $"SELECT COUNT(*) FROM characters WHERE Id={former.Id} AND Playfield=655 AND Online=0 AND ABS(X-3122.5)<0.1 AND ABS(Z-826)<0.1") == 1,
+                    "cities-former-persisted-exit");
             foreach (var actor in actors)
                 Require(FixtureSql.Scalar(connection, $"SELECT COUNT(*) FROM characters WHERE Id={actor.Id} AND Playfield={actor.Playfield} AND Online=0") == 1,
                     "cities-saved-location");
             Console.WriteLine($"CITY_ROUND={cold} MODEL={model} INSTANCES={cityA},{cityB} RESIDENTS=3 STALE=DENIED");
         }
         Console.WriteLine("CONNECTED_CITIES=PASS GM=0 SAVED_CITY=YES ORGS=2 MEMBER=YES ISOLATED=YES COLD=YES SHUTTLE=YES");
+
+        void VerifyRemovedMember()
+        {
+            void Outside(ConnectedWireClient wire)
+            {
+                // PF6010's own walk-out is PF655 line 15, including its configured 1.5 m clearance.
+                var field = wire.Received.OfType<PlayfieldAnarchyFMessage>().Single();
+                var self = ReadPortalSelf(wire, former);
+                Require(field.PlayfieldId1.Type == IdentityType.Playfield1 && field.PlayfieldId1.Instance == 655
+                    && field.PlayfieldId2.Instance == 655 && field.Unknown4 == 0 && self.PlayfieldId == 655
+                    && Near(self.Coordinates, new(3122.5f, 51.45f, 826), 0.1f)
+                    && MathF.Abs(self.Coordinates.Y - 51.45f) < 0.25f
+                    && !wire.Received.OfType<PlayfieldAllCitiesMessage>().Any(m => m.Identity.Instance == cityB)
+                    && !wire.Received.OfType<SimpleCharFullUpdateMessage>().Any(m => m.PlayfieldId == cityB),
+                    "cities-former-exterior");
+            }
+
+            using (var moved = EnterPortalActor(fixture, password, out _, former))
+                Outside(moved);
+            WaitForTeamWorldStatus(fixture, state => state.GetProperty("leases").EnumerateArray().Any(lease =>
+                lease.GetProperty("character").GetInt32() == former.Id && lease.GetProperty("linkDead").GetBoolean()
+                && lease.GetProperty("playfield").GetInt32() == 655)
+                ? "outside" : null, "cities-former-link-dead");
+            var ticket = Authorize(fixture, password, former.Account, former.Id, awaitLoginOnlineClear: false);
+            using var restored = EnterChestTicket(ticket, fixture.ZonePort);
+            Outside(restored);
+            ChestLogout(restored, connection, former.Id);
+            Console.WriteLine($"CITY_MEMBER_REMOVED={former.Id} SAVED={cityB} EXIT=655 LINE=15 RECONNECT=YES");
+        }
 
         void WalkIntoCity(ConnectedWireClient cityResident, bool cold)
         {

@@ -250,6 +250,31 @@ namespace ZoneEngine_New.Core.Playfield
         internal bool AllowsCityAdmission(Data.OrganizationRecord? organization)
             => CityHouseSnapshot.Allows(Identity.Instance, City, organization);
 
+        // A saved city is private. The sole unconditional walk-out, if present, establishes
+        // a public landing without granting any access to the city or guessing a save point.
+        internal bool TryResolveCityExit(out PortalDestination route, out AORebirth.Core.Vector.Vector3 landing)
+        {
+            route = default;
+            landing = default!;
+            if (City == null || Geometry.Dynels?.Dynels is not { } placements)
+                return false;
+
+            var door = placements.SingleOrDefault(d => d.IdentityType == (int)IdentityType.Door);
+            if (door == null || DynelEventSpells.ReadWalkIn(door) is not [var action]
+                || !action.Is(AORebirth.Enums.FunctionType.LineTeleport) || action.Requirements.Count != 0
+                || !PortalDoorLandingResolver.TryReadPortal(door, out route)
+                || route.Kind != PortalLandingKind.DestinationLine || route.DestinationIndex == 0
+                || route.PlayfieldId is <= 0 or > ushort.MaxValue || route.PlayfieldId == ResourceId
+                || route.DestinationKey != ((route.DestinationIndex << 16) | route.PlayfieldId))
+                return false;
+
+            var target = _gameData.GetPlayfieldMetaData(route.PlayfieldId);
+            return target is { RaidInstance: null, DestinationLineClearances: { } lines }
+                && lines.ContainsKey(route.DestinationIndex)
+                && PortalDoorLandingResolver.TryResolveLineLanding(DestinationsCatalog.Instance, route.PlayfieldId,
+                    route.DestinationIndex, out landing, out _, target);
+        }
+
         internal Identity ClientProxy => new()
         {
             Type = UsesPrivateProxy || City != null ? IdentityType.PlayfieldDoor : IdentityType.Playfield1,

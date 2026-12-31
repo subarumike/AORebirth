@@ -777,6 +777,9 @@ namespace ZoneEngine_New.Core.Playfield
                 _raidPlayfields.RecordArrival(instanceId, player.Identity.Instance);
         }
 
+        internal bool CanUseRaidExit(Playfield playfield, Player player)
+            => _raidPlayfields.CanUseRaidExit(playfield.Identity.Instance, playfield.ResourceId, player.Identity.Instance);
+
         internal bool CanReconnectToRaid(Playfield playfield, Player player)
             => !RaidPlayfieldIds.TryGetResource(playfield.Identity.Instance, out int resource)
                 || (_raidPlayfields.CanReenterSavedInstance(playfield.Identity.Instance, player.Identity.Instance,

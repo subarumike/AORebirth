@@ -139,6 +139,25 @@ static partial class ConnectedAcceptanceSmoke
             WalkArete(leader, lead.Id, gateway, PlayerCoordinates(leader, lead.Id),
                 new Vector3(lead.Source.X, lead.Source.Y, lead.Source.Z), 0.25f);
             DeniedApproach(leader, lead, witness.Wire, "locked-raid-member");
+
+            // Retain both ordinary raid exits above. A different admitted occupant leaves
+            // the roster inside, uses the same live device and remains barred at the door.
+            var former = guests[1];
+            WalkArete(former.Wire, former.Actor.Id, mesh, PlayerCoordinates(former.Wire, former.Actor.Id),
+                exit.Coordinate, 1.25f);
+            former.Wire.Send(new CharacterActionMessage { Identity = former.Actor.Character,
+                Action = CharacterActionType.LeaveTeam }, former.Actor.Id);
+            leader.Wait<CharacterActionMessage>(m => m.Action == CharacterActionType.TeamMemberLeft
+                && m.Target == former.Actor.Character, PortalPacketDeadline);
+            CheckInterior(former.Wire, former.Actor, atDoor: false);
+            SendChestUse(former.Wire, exit.Identity, former.Actor.Id);
+            former.Wire = Return(former.Wire, former.Actor, former.Ticket, route.Return!, ejected: false, leftRaid: true);
+            CheckElderLock(former.Wire, former.Actor);
+            WalkArete(former.Wire, former.Actor.Id, gateway, PlayerCoordinates(former.Wire, former.Actor.Id),
+                new Vector3(former.Actor.Source.X, former.Actor.Source.Y, former.Actor.Source.Z), 0.25f);
+            DeniedApproach(former.Wire, former.Actor, witness.Wire, "left-raid-inside");
+            Console.WriteLine($"ELDER_INSIDE_LEAVE={former.Actor.Id} DEVICE={route.Device} REENTRY=BLOCKED");
+
             Console.WriteLine($"ELDER_TERMINAL={route.Device} DERANGED={deranged.Identity.Instance} AWAKENED={awakened.Identity.Instance} EXIT={exit.Identity.Instance} REENTRY=BLOCKED");
             return claim;
         }

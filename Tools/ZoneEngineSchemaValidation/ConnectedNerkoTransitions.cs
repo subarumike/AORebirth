@@ -625,7 +625,7 @@ static partial class ConnectedAcceptanceSmoke
         }
 
         ConnectedWireClient Return(ConnectedWireClient source, PortalActor actor, ZoneLoginMessage auth,
-            Vector3 raw, bool ejected)
+            Vector3 raw, bool ejected, bool leftRaid = false)
         {
             var teleport = source.Wait<N3TeleportMessage>(m => m.Identity == actor.Character, PortalPacketDeadline, trace: false);
             var bytes = teleport.Payload;
@@ -638,7 +638,7 @@ static partial class ConnectedAcceptanceSmoke
                 && Math.Abs(BinaryPrimitives.ReadSingleBigEndian(bytes.AsSpan(4)) - raw.Y) < 0.01f
                 && Math.Abs(BinaryPrimitives.ReadSingleBigEndian(bytes.AsSpan(8)) - raw.Z) < 0.01f,
                 "gateway-return-identity-and-tail");
-            var arrival = Follow(source, auth, raid);
+            var arrival = Follow(source, auth, leftRaid ? null : raid);
             try
             {
                 arrival.ReceiveWhileMoving();

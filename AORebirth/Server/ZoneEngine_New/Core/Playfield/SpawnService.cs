@@ -835,13 +835,24 @@ namespace ZoneEngine_New.Core.Playfield
             return childExpiry < parentExpiry ? childExpiry : parentExpiry;
         }
 
-        /// <summary>Still on this playfield: an earlier pass this tick may have despawned it (Playfield is then null).</summary>
         internal bool CanUseInstanceExit(WorldItem item, Player player)
-            => !_playfield.IsDisposed && IsLive(item) && IsLive(player) && !item.IsExpired(WorldItemUtcNow)
-                && !player.IsDead && !player.IsPersistenceQuarantined && player.Session is { IsTransferring: false }
-                && ReferenceEquals(player.Session.Player, player)
-                && _playfieldManager.CanReconnectToRaid(_playfield, player)
-                && item.CanBeginUse(player);
+        {
+            if (_playfield.IsDisposed || !IsLive(item) || !IsLive(player) || item.IsExpired(WorldItemUtcNow)
+                || player.IsDead || player.IsPersistenceQuarantined || player.Session is not { IsTransferring: false } session
+                || !ReferenceEquals(session.Player, player))
+                return false;
+
+            // A raid resident can lose membership while the exit is still in the world.
+            // Only the original admitted occupant may use it, subject to the device's own requirements.
+            if (_playfield.UsesPrivateProxy && _playfield.MetaData?.RaidInstance is { TeamOnly: false, SoloOnly: false })
+                return !session.IsClosed && _registry.TryGet(player.Identity, out var resident) && ReferenceEquals(resident, player)
+                    && _registry.TryGet(item.Identity, out var device) && ReferenceEquals(device, item)
+                    && _playfieldManager.CanUseRaidExit(_playfield, player) && item.CanBeginUse(player);
+
+            return _playfieldManager.CanReconnectToRaid(_playfield, player) && item.CanBeginUse(player);
+        }
+
+        /// <summary>Still on this playfield: an earlier pass this tick may have despawned it (Playfield is then null).</summary>
 
         bool IsLive(Dynel dynel) => ReferenceEquals(dynel.Playfield, _playfield);
 
@@ -1167,6 +1178,13 @@ namespace ZoneEngine_New.Core.Playfield
                 return;
             }
 
+            // Membership can end between the initial reconnect check and the owning tick.
+            if (!_playfield.AllowsCityAdmission(player.Organization))
+            {
+                session.Close();
+                return;
+            }
+
             if (!_playfieldManager.CanReconnectToRaid(_playfield, player))
             {
                 // Save normally, then have fresh login apply the raid's authored exit if access is gone.
@@ -1374,7 +1392,12 @@ namespace ZoneEngine_New.Core.Playfield
             DateTime now = DateTime.UtcNow;
             foreach (Player player in _registry.PlayerEntities())
             {
-                if (player.SaveState.ProgressionPending || !player.HasLinkDeadExpired(now))
+                // A retained member without an organization cannot rebind in a private city.
+                // Retire through normal logout so a fresh admission can resolve the exit.
+                bool lostCity = _playfield.City != null && player.Organization == null
+                    && player.ConnectionPhase == PlayerConnectionPhase.LinkDead && player.LinkDeadUntilUtc.HasValue
+                    && player.Session == null && !player.ZoneReconnectPending;
+                if (player.SaveState.ProgressionPending || (!lostCity && !player.HasLinkDeadExpired(now)))
                     continue;
 
                 DespawnPlayer(player);

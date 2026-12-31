@@ -2,6 +2,7 @@ namespace ZoneEngine_New.Core.MessageHandlers
 {
     using System;
     using System.Globalization;
+    using System.Linq;
     using System.Threading.Tasks;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
@@ -18,6 +19,7 @@ namespace ZoneEngine_New.Core.MessageHandlers
     using ZoneEngine_New.Core.Network;
     using ZoneEngine_New.Core.Playfield;
     using ZoneEngine_New.Core.Quests;
+    using ZoneEngine_New.Core.WorldSimulation;
 
     public sealed class ZoneLoginHandler
     {
@@ -197,8 +199,32 @@ namespace ZoneEngine_New.Core.MessageHandlers
 
                 if (!playfield.AllowsCityAdmission(hydration.Organization))
                 {
-                    FailLogin(session, characterId, "Character does not belong to this city.");
-                    return;
+                    // Removal deletes both membership rows. A conflicting organization, orphaned
+                    // rank, transfer or invalid city must still fail before any city publication.
+                    if (claim.Kind != ZoneAdmissionKind.Login || hydration.Organization != null
+                        || hydration.Stats.Any(s => s.StatId == (int)CharacterStat.Clan || s.StatId == (int)CharacterStat.ClanLevel)
+                        || hydration.Character.Playfield != playfield.Identity.Instance
+                        || !playfield.TryResolveCityExit(out var route, out var outside))
+                    {
+                        FailLogin(session, characterId, "Character does not belong to this city.");
+                        return;
+                    }
+
+                    // If World hosts the exit elsewhere, the existing relocation handler must
+                    // receive the native line landing rather than the saved city coordinates.
+                    hydration = WithLoginPosition(hydration, route.PlayfieldId, outside);
+                    playfieldAdmission?.Dispose();
+                    playfieldAdmission = null;
+                    var destination = _playfieldManager.AcquirePlayfield(route.PlayfieldId);
+                    playfieldAdmission = destination;
+                    playfield = destination.Playfield;
+                    if (playfield.IsProxyInstance || !playfield.AllowsCityAdmission(null)
+                        || !playfield.TryPlaceOnLine(DestinationsCatalog.Instance, route.DestinationIndex, ref outside))
+                    {
+                        FailLogin(session, characterId, "No safe city exit.");
+                        return;
+                    }
+                    hydration = WithLoginPosition(hydration, route.PlayfieldId, outside);
                 }
 
                 session.SendInitiateCompression();

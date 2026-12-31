@@ -39,7 +39,13 @@ public sealed class NerkoTransitionTests
         Assert.IsTrue(registry.TryEnter(6013, 6013, model, policy, 304, second, out int other));
         Assert.AreNotEqual(instance, other);
         Assert.IsFalse(registry.CanTransfer(other, 6013, 6013, 301, first));
+        Assert.IsFalse(registry.CanUseRaidExit(instance, model, 301), "Exit requires recorded arrival");
         registry.RecordArrival(instance, 301);
+        Assert.AreEqual(raid, registry.CanUseRaidExit(instance, model, 301));
+        Assert.IsFalse(registry.CanUseRaidExit(instance, model, 302));
+        Assert.IsFalse(registry.CanUseRaidExit(other, model, 301));
+        Assert.IsFalse(registry.CanUseRaidExit(instance, 6013, 301));
+        Assert.IsFalse(registry.CanReenterSavedInstance(instance, 301), "An exit never permits reentry without the roster");
         Assert.IsTrue(registry.CanReenterSavedInstance(instance, 301, first));
         Assert.IsFalse(registry.CanReenterSavedInstance(instance, 301, second));
         using var world = Field(model, instance, metadata);
@@ -62,6 +68,7 @@ public sealed class NerkoTransitionTests
         Assert.AreEqual(65536 + model, message.Playfield2.Instance);
         CollectionAssert.AreEqual(new byte[] { 63, 0, 0, 0, 0, 0, 0, 0 }, message.Payload);
         registry.ReleaseVacantTeam(instance);
+        Assert.IsFalse(registry.CanUseRaidExit(instance, model, 301));
         Assert.IsFalse(registry.CanReenterSavedInstance(instance, 301, first));
         Assert.IsFalse(registry.CanTransfer(instance, 6013, 6013, 301, first));
         Assert.IsTrue(registry.TryEnter(6013, 6013, model, policy, 301, first, out int fresh));

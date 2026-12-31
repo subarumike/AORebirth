@@ -132,6 +132,15 @@ internal sealed class RaidPlayfieldRegistry(Func<DateTime> utcNow)
                 instance.AdmittedCharacters.Add(character);
     }
 
+    // Departure by an existing occupant does not authorize a later entry or reconnect.
+    internal bool CanUseRaidExit(int runtimeId, int resource, int character)
+    {
+        lock (_sync)
+            return _instances.TryGetValue(runtimeId, out Instance? instance) && !instance.Vacated
+                && instance.Resource == resource && instance.Policy is { EntryLine: > 0, TeamOnly: false, SoloOnly: false }
+                && instance.AdmittedCharacters.Contains(character);
+    }
+
     internal bool CanReenterSavedInstance(int runtimeId, int character, TeamSnapshot? raid = null)
     {
         lock (_sync)
