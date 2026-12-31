@@ -50,16 +50,16 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void AggDefIsClampedAndDefensiveStanceLengthensTheDelay()
+        public void AggDefUsesEffectiveStatAndDefensiveStanceLengthensTheDelay()
         {
             // 500 - (-100) = 600.
             Assert.AreEqual(600, NanoDelayCalculator.AttackTimeCentiseconds(500, 100, aggDef: -100, nanoInitiative: 0));
 
-            // -250 clamps to -100.
-            Assert.AreEqual(600, NanoDelayCalculator.AttackTimeCentiseconds(500, 100, aggDef: -250, nanoInitiative: 0));
+            // The effective stat includes adjustments beyond the slider range.
+            Assert.AreEqual(750, NanoDelayCalculator.AttackTimeCentiseconds(500, 100, aggDef: -250, nanoInitiative: 0));
 
-            // 150 clamps to 100: 500 - 100 = 400.
-            Assert.AreEqual(400, NanoDelayCalculator.AttackTimeCentiseconds(500, 100, aggDef: 150, nanoInitiative: 0));
+            Assert.AreEqual(350, NanoDelayCalculator.AttackTimeCentiseconds(500, 100, aggDef: 150, nanoInitiative: 0));
+            Assert.AreEqual(400, NanoDelayCalculator.AttackTimeCentiseconds(500, 100, aggDef: 100, nanoInitiative: 0));
         }
 
         [TestMethod]

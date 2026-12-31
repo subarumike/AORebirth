@@ -409,7 +409,8 @@ public sealed class TrainingConformanceGameplayTests
                 foreach (var row in spell.Requirements)
                     Check(row, false, true);
         }
-        Assert.AreEqual(131807, Catalog.Templates.Count);
+        // Include the build and restriction nanos bound by PetShellProgram.
+        Assert.AreEqual(131809, Catalog.Templates.Count);
         Assert.AreEqual((173899, 1710, 136), (priced, nano, events));
         // The old full-value read flips one false and one true per exposed skill row.
         Assert.AreEqual(42, changed);

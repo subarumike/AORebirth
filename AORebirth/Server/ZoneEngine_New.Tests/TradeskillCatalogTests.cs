@@ -282,9 +282,11 @@ public sealed class TradeskillCatalogTests
     }
 
     [TestMethod]
-    [DataRow(80)]
-    [DataRow(121)]
-    public void ReanimatorCloakChecksToolQualityAndBothSkillsBeforeConsumingEachPair(int toolQl)
+    [DataRow(80, false)]
+    [DataRow(80, true)]
+    [DataRow(121, false)]
+    [DataRow(121, true)]
+    public void ReanimatorCloakChecksToolQualityAndBothSkillsBeforeConsumingEachPair(int toolQl, bool reverse)
     {
         using var world = new InventoryActionTests.World();
         var (service, items) = LoadRecipeService(world);
@@ -296,17 +298,22 @@ public sealed class TradeskillCatalogTests
         AddIngredient(world, lowTool, NextInputSlot);
         Container bag = world.Player.Inventory.Inventory;
 
+        // Both steps allow either drag order. The minimum QL always applies to the tool.
+        TradeskillService.CombineOutcome Combine(Identity toolSlot) => reverse
+            ? service.TryCombineDrag(world.Player, InputSlot, toolSlot)
+            : service.TryCombineDrag(world.Player, toolSlot, InputSlot);
+
         world.Player.Stats.Set(CharacterStat.Chemistry, 524);
-        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, Combine(ToolSlot));
         world.Player.Stats.Set(CharacterStat.Chemistry, 525);
-        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, NextInputSlot, InputSlot));
-        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, InputSlot, ToolSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, Combine(NextInputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, ToolSlot, NextInputSlot));
         Assert.AreEqual(0, world.Persistence.Calls);
         Assert.AreSame(heart, bag.Content[InputSlot.Instance]);
         Assert.AreSame(tool, bag.Content[ToolSlot.Instance]);
         Assert.AreSame(lowTool, bag.Content[NextInputSlot.Instance]);
 
-        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, Combine(ToolSlot));
         Assert.AreEqual(1, world.Persistence.Calls);
         Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[heart.InstanceId].ContainerType);
         Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[tool.InstanceId].ContainerType);
@@ -316,12 +323,12 @@ public sealed class TradeskillCatalogTests
         Item cloak = items.CreateWithNewInstance(245170, 245170, 100, ItemSource.Other);
         AddIngredient(world, cloak, InputSlot);
         world.Player.Stats.Set(CharacterStat.ComputerLiteracy, 449);
-        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, Combine(ToolSlot));
         Assert.AreEqual(1, world.Persistence.Calls);
         Assert.AreSame(dye, bag.Content[ToolSlot.Instance]);
         Assert.AreSame(cloak, bag.Content[InputSlot.Instance]);
         world.Player.Stats.Set(CharacterStat.ComputerLiteracy, 450);
-        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, ToolSlot, InputSlot));
+        Assert.AreEqual(TradeskillService.CombineOutcome.Combined, Combine(ToolSlot));
         Assert.AreEqual(2, world.Persistence.Calls);
         Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[dye.InstanceId].ContainerType);
         Assert.AreEqual((int)IdentityType.None, world.Persistence.Rows[cloak.InstanceId].ContainerType);
@@ -450,7 +457,7 @@ public sealed class TradeskillCatalogTests
             Instance = inventory.Content.Single(pair => pair.Value == input).Key
         };
 
-        Item Apply(Item source, Item target, int output, bool keepSource, int expectedQl = 50)
+        Item Apply(Item source, Item target, int output, bool keepSource, int expectedQl = 50, int? high = null)
         {
             int previous = world.Persistence.Calls;
             Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(world.Player, Slot(source), Slot(target)),
@@ -458,17 +465,18 @@ public sealed class TradeskillCatalogTests
             Assert.AreEqual(previous + 1, world.Persistence.Calls);
             Assert.AreEqual(keepSource, inventory.Content.Values.Contains(source));
             Assert.IsFalse(inventory.Content.Values.Contains(target));
-            Item result = inventory.Content.Values.Single(item => item.LowId == output || item.HighId == output);
+            Item result = inventory.Content.Values.Single(item => item.LowId == output && item.HighId == (high ?? output));
             Assert.AreEqual(expectedQl, result.Quality);
             Assert.AreEqual(expectedQl, world.Persistence.Rows[result.InstanceId].Quality);
             return result;
         }
 
         Item rock = Seed(150274, 150273, 50);
-        Item ore = Apply(Seed(150276, 150276, 50), rock, 144768, keepSource: true);
-        Item pure = Apply(Seed(149814, 149814, 50), ore, 144799, keepSource: true);
-        Item program = Apply(Seed(149818, 149818, 50), pure, 144801, keepSource: true);
-        Item crystal = Apply(Seed(149873, 149873, 50), program, 144805, keepSource: false);
+        // At QL 50 the ore uses the 1–100 pair and the PSI crystal uses the 1–50 pair.
+        Item ore = Apply(Seed(150276, 150276, 50), rock, 144770, keepSource: true, high: 144767);
+        Item pure = Apply(Seed(149814, 149814, 50), ore, 144800, keepSource: true, high: 144799);
+        Item program = Apply(Seed(149818, 149818, 50), pure, 144801, keepSource: true, high: 144802);
+        Item crystal = Apply(Seed(149873, 149873, 50), program, 144806, keepSource: false, high: 149827);
         Item algorithm = Apply(Seed(144792, 144791, 13), Seed(144956, 144956, 50), 144829, keepSource: false);
         Item emitter = Apply(Seed(144788, 144812, 25), algorithm, 145083, keepSource: false);
         Assert.AreEqual(TradeskillService.CombineOutcome.NoRecipe, service.TryCombineDrag(world.Player, Slot(crystal), Slot(emitter)));

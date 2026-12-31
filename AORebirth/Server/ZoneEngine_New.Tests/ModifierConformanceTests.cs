@@ -312,8 +312,9 @@ public sealed class ModifierConformanceTests
     {
         var rows = RequirementMaskTests.Catalog.Templates.SelectMany(t => t.SpellList.Values).SelectMany(s => s).ToList();
         // Bugfix 016 retired five crystal skill-lock rows, all with metadata 9.
-        Assert.AreEqual(425863, rows.Count);
-        Assert.AreEqual(425853, rows.Count(r => r.Metadata35 == 9));
+        // The Widowmaker build and restriction programs add three effects with metadata 9.
+        Assert.AreEqual(425866, rows.Count);
+        Assert.AreEqual(425856, rows.Count(r => r.Metadata35 == 9));
         foreach (var row in rows.Where(r => r.FunctionType == 53237))
             Assert.AreEqual(9, row.Copy().Metadata35);
     }

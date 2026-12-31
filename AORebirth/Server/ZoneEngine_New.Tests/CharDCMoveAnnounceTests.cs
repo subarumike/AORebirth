@@ -29,8 +29,15 @@ namespace ZoneEngine_New.Tests
             var observerSession = new RecordingZoneSession { State = SessionState.InPlay };
             mover.EnterOnline(moverSession);
             observer.EnterOnline(observerSession);
+            mover.MarkClientInPlay(System.DateTime.UtcNow);
+            mover.Motor.RefreshFromStats();
+            mover.Motor.PlaceOnGround(new AORebirth.Core.Vector.Vector3(9, 5, 11));
             locality.RegisterDynel(mover);
             locality.RegisterDynel(observer);
+            locality.ActivatePlayerVisibility(mover);
+            locality.ActivatePlayerVisibility(observer);
+            Assert.IsFalse(moverSession.Sent.Exists(body => body is CharDCMoveMessage));
+            Assert.IsFalse(observerSession.Sent.Exists(body => body is CharDCMoveMessage));
 
             var move = new CharDCMoveMessage
             {
@@ -64,7 +71,9 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void ReflectedCharDCMoveForAnotherCharacterIsNotAppliedOrAnnounced()
+        [DataRow(2f, 2f, 4f)]
+        [DataRow(40f, 5f, 40f)]
+        public void ReflectedCharDCMoveForAnotherCharacterIsNotAppliedOrAnnounced(float x, float y, float z)
         {
             var locality = new PlayfieldLocality(954, metaData: null);
             Player mover = TestWorld.CreatePlayer(18, "Mover");
@@ -73,16 +82,22 @@ namespace ZoneEngine_New.Tests
             var observerSession = new RecordingZoneSession { State = SessionState.InPlay };
             mover.EnterOnline(moverSession);
             observer.EnterOnline(observerSession);
+            mover.MarkClientInPlay(System.DateTime.UtcNow);
+            mover.Motor.RefreshFromStats();
+            mover.Motor.PlaceOnGround(new AORebirth.Core.Vector.Vector3(1, 2, 3));
             locality.RegisterDynel(mover);
             locality.RegisterDynel(observer);
-            mover.Position = new AORebirth.Core.Vector.Vector3(1, 2, 3);
+            locality.ActivatePlayerVisibility(mover);
+            locality.ActivatePlayerVisibility(observer);
+            Assert.IsFalse(moverSession.Sent.Exists(body => body is CharDCMoveMessage));
+            Assert.IsFalse(observerSession.Sent.Exists(body => body is CharDCMoveMessage));
 
             var reflected = new CharDCMoveMessage
             {
                 Identity = observer.Identity,
                 MoveType = (byte)MovementAction.ForwardStart,
                 Heading = new MsgQuaternion { X = 0, Y = 0, Z = 0, W = 1 },
-                Coordinates = new MsgVector3 { X = 40, Y = 5, Z = 40 }
+                Coordinates = new MsgVector3 { X = x, Y = y, Z = z }
             };
 
             new CharDCMoveMessageHandler().Handle(reflected, moverSession);
@@ -96,16 +111,19 @@ namespace ZoneEngine_New.Tests
         public void SpawnMovesMatchHeldMovement()
         {
             Player player = TestWorld.CreatePlayer(21, "Walker");
-            player.Position = new AORebirth.Core.Vector.Vector3(4, 5, 6);
+            // CreatePlayer hydrates only inventory. The sit/stand rules need the body's CanMove feature.
+            player.Motor.RefreshFromStats();
+            player.Motor.PlaceOnGround(new AORebirth.Core.Vector.Vector3(4, 5, 6));
             player.Rotation = new AORebirth.Core.Vector.Quaternion(0, 1, 0, 0);
 
             Assert.AreEqual(0, player.Motor.BuildSpawnMoves().Count);
 
-            player.Motor.ApplyAction(MovementAction.SwitchToSit);
+            Assert.IsTrue(player.Motor.ApplyAction(MovementAction.SwitchToSit));
             Assert.AreEqual(0, player.Motor.BuildSpawnMoves().Count);
 
-            player.Motor.ApplyAction(MovementAction.LeaveSit);
-            player.Motor.ApplyAction(MovementAction.StrafeRightStart);
+            Assert.IsTrue(player.Motor.ApplyAction(MovementAction.LeaveSit));
+            Assert.AreEqual(MovementState.Run, player.Motor.State);
+            Assert.IsTrue(player.Motor.ApplyAction(MovementAction.StrafeRightStart));
             List<CharDCMoveMessage> strafing = player.Motor.BuildSpawnMoves();
             Assert.AreEqual(1, strafing.Count);
             Assert.AreEqual((byte)MovementAction.StrafeRightStart, strafing[0].MoveType);

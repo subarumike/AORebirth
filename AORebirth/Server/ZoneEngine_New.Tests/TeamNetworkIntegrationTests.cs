@@ -450,11 +450,16 @@ namespace ZoneEngine_New.Tests
                     player.Stats.Set(CharacterStat.Health, 450);
                     player.Stats.Set(CharacterStat.MaxNanoEnergy, 100);
                     player.Stats.Set(CharacterStat.CurrentNano, 90);
-                    Origin.Locality.ActivatePlayerVisibility(player);
                     WirePeer peer = await Connect(player);
                     Teams.AttachPlayer(player);
                     peers[id - 1] = peer;
                 }
+                // Visibility belongs to the transport bound by ConnectAsync. Prepare each recipient
+                // after the entire roster has its wire session and initialized character stats.
+                foreach (WirePeer peer in peers)
+                    Origin.Locality.ActivatePlayerVisibility(peer.Player);
+                CollectionAssert.AreEquivalent(peers.Skip(1).Select(peer => peer.Player).ToArray(),
+                    Origin.Locality.SnapshotObservers(peers[0].Player));
                 _ = await ReadBatches(peers); // Discard setup visibility frames before exercising team actions.
                 return peers;
             }

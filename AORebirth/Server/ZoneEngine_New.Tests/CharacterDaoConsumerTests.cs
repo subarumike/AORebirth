@@ -106,6 +106,14 @@ public sealed class CharacterDaoConsumerTests
         return new ZoneLoginMessage { CharacterId = 101, Cookie1 = ticket.Cookie1, Cookie2 = ticket.Cookie2 };
     }
 
+    internal static Task WithClaimedWorld(Action<WorldLink, int> action)
+        => WithIsolatedWorld(async (world, link, gate, _) =>
+        {
+            var message = Issue(world);
+            Assert.IsTrue((await gate.ClaimAsync(message)).Accepted);
+            action(link, message.CharacterId);
+        });
+
     private static async Task WithIsolatedWorld(Func<WorldState, WorldLink, ZoneAdmissionGate, DirectoryFake, Task> action)
     {
         var options = new WorldOptions

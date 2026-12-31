@@ -1,7 +1,6 @@
 namespace ZoneEngine_New.Tests
 {
     using System;
-    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
     using System.Reflection;
@@ -197,8 +196,7 @@ namespace ZoneEngine_New.Tests
                     .BuildServiceProvider();
                 typeof(Playfield).GetField("_serviceProvider", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .SetValue(Playfield, _services);
-                typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(Playfield, new ConcurrentDictionary<Character, byte>());
+                TestWorld.InitializePlayfieldState(Playfield);
 
                 Player = TestWorld.CreatePlayer(1);
                 Player.Stats.Set(CharacterStat.MaxNCU, 60);
@@ -237,8 +235,7 @@ namespace ZoneEngine_New.Tests
                 Playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
                 typeof(Playfield).GetField("<Identity>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .SetValue(Playfield, new Identity { Type = IdentityType.Playfield2, Instance = playfieldId });
-                typeof(Playfield).GetField("_pendingStatRebases", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(Playfield, new ConcurrentDictionary<Character, byte>());
+                TestWorld.InitializePlayfieldState(Playfield);
 
                 var locality = new PlayfieldLocality(playfieldId, null);
                 var catalog = new StubCatalog();

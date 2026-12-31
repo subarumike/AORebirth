@@ -102,11 +102,19 @@ public sealed class ActionMetadataTests
         int Notices() => world.Session.Messages.OfType<FormatFeedbackMessage>().Count(m =>
             Encoding.ASCII.GetString(new ZoneMessageCodec().Serialize(m, 0, player.Identity.Instance))
                 .Contains("You did not manage to disarm", StringComparison.Ordinal));
-        player.Stats.Set((CharacterStat)165, 299);
+        player.Stats.Set(CharacterStat.TrapDisarm, 200);
+        player.Stats.Set(CharacterStat.BreakingEntry, 299);
         Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(player, tool, input));
         Assert.AreEqual(0, Notices());
-        player.Stats.Set((CharacterStat)165, 300);
+        player.Stats.Set(CharacterStat.BreakingEntry, 300);
+        player.Stats.Set(CharacterStat.TrapDisarm, 199);
+        Assert.AreEqual(TradeskillService.CombineOutcome.Refused, service.TryCombineDrag(player, tool, input));
+        Assert.AreEqual(0, Notices());
+        Assert.AreEqual(0, world.Persistence.Calls);
+        player.Stats.Set(CharacterStat.TrapDisarm, 200);
+        world.Persistence.BeforeCommit = _ => Assert.AreEqual(0, Notices());
         Assert.AreEqual(TradeskillService.CombineOutcome.Combined, service.TryCombineDrag(player, tool, input));
+        Assert.AreEqual(1, world.Persistence.Calls);
         Assert.AreEqual(1, bag.Content.Values.Count(item => item.LowId == 157341));
         Assert.AreEqual(1, Notices());
         service.TryCombineDrag(player, tool, input);

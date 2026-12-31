@@ -42,7 +42,7 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void PhysicalInitWeaponUsesPlayerUnarmedShape()
+        public void PhysicalInitUsesMeleePresentationButKeepsItsEquippedHand()
         {
             Item fist = Weapon(
                 initiativeType: (int)CharacterStat.PhysicalInit,
@@ -50,7 +50,8 @@ namespace ZoneEngine_New.Tests
 
             Assert.IsTrue(AttackInfoRules.IsUnarmedPresentation(fist));
             Assert.AreEqual(AttackInfoRules.PlayerMeleeAmmoCount, AttackInfoRules.ResolveAmmoCount(fist));
-            Assert.AreEqual(0, AttackInfoRules.ResolveWeaponSlot(WeaponSlot.MainHand, fist));
+            Assert.AreEqual((int)WeaponSlots.Righthand, AttackInfoRules.ResolveWeaponSlot(WeaponSlot.MainHand, fist));
+            Assert.AreEqual((int)WeaponSlots.LeftHand, AttackInfoRules.ResolveWeaponSlot(WeaponSlot.OffHand, fist));
             Assert.AreEqual(0, AttackInfoRules.ResolveWeaponInstance(fist, attackerIsPlayer: true));
         }
 
@@ -69,14 +70,14 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void NpcMonsterWeaponWithoutVisualUsesSlotZeroAndSawTag()
+        public void NpcMonsterWeaponWithoutVisualKeepsWireSlotAndSawTag()
         {
             Item claw = Weapon(
                 initiativeType: (int)CharacterStat.MeleeInit,
                 instanceId: 77);
             var armed = new CharacterWeapon { Item = claw, WireSlot = 3, SawTag = 0x53495731, SawTagName = "SIW1" };
 
-            Assert.AreEqual(0, AttackInfoRules.ResolveWeaponSlot(armed, WeaponSlot.Npc3, claw, attackerIsPlayer: false));
+            Assert.AreEqual(3, AttackInfoRules.ResolveWeaponSlot(armed, WeaponSlot.Npc3, claw, attackerIsPlayer: false));
             Assert.AreEqual(
                 AttackInfoRules.PlayerMeleeAmmoCount,
                 AttackInfoRules.ResolveAmmoCount(armed, claw, attackerIsPlayer: false));
@@ -107,10 +108,13 @@ namespace ZoneEngine_New.Tests
                 (int)WeaponSlots.Righthand,
                 AttackInfoRules.ResolveWeaponSlot(armed, WeaponSlot.Npc0, claw, attackerIsPlayer: false));
             Assert.AreEqual(
-                AttackInfoRules.NpcRangedAmmoCount,
+                AttackInfoRules.NpcHandRangedAmmoCount,
                 AttackInfoRules.ResolveAmmoCount(armed, claw, attackerIsPlayer: false));
             Assert.AreEqual(0, AttackInfoRules.ResolveWeaponInstance(armed, claw, attackerIsPlayer: false));
-            Assert.IsTrue(armed.IsRanged());
+            Assert.AreSame(pistol, armed.DamageTypeItem);
+            Assert.AreSame(claw, armed.DamageItem);
+            Assert.IsFalse(armed.IsRanged(), "A visual override does not replace the underlying melee attack.");
+            Assert.IsTrue(new CharacterWeapon { Item = pistol }.IsRanged());
         }
 
         [TestMethod]
@@ -141,6 +145,7 @@ namespace ZoneEngine_New.Tests
                     Stats = new Dictionary<CharacterStat, int>
                     {
                         [CharacterStat.InitiativeType] = initiativeType,
+                    [CharacterStat.AmmoType] = initiativeType == (int)CharacterStat.RangedInit ? 1 : 0,
                         [CharacterStat.ItemClass] = (int)ItemClass.Weapon
                     }
                 }

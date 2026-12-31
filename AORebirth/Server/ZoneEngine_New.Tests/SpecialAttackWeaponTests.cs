@@ -35,13 +35,15 @@ namespace ZoneEngine_New.Tests
             SpecialAttack[] specials = npc.BuildSpecialAttackWeaponMessage().Specials;
 
             Assert.AreEqual(2, specials.Length);
-            Assert.AreEqual(201059, specials[0].Unknown1);
-            Assert.AreEqual(201060, specials[0].Unknown2);
-            Assert.AreEqual(0x45504148, specials[0].Unknown3);
-            Assert.AreEqual("EPAH", specials[0].Unknown4);
-            Assert.AreEqual(201056, specials[1].Unknown1);
-            Assert.AreEqual(0x415A5553, specials[1].Unknown3);
-            Assert.AreEqual("AZUS", specials[1].Unknown4);
+            // SAW lists the non-hand weapons from highest to lowest wire slot.
+            Assert.AreEqual(201056, specials[0].Unknown1);
+            Assert.AreEqual(201057, specials[0].Unknown2);
+            Assert.AreEqual(0x415A5553, specials[0].Unknown3);
+            Assert.AreEqual("AZUS", specials[0].Unknown4);
+            Assert.AreEqual(201059, specials[1].Unknown1);
+            Assert.AreEqual(201060, specials[1].Unknown2);
+            Assert.AreEqual(0x45504148, specials[1].Unknown3);
+            Assert.AreEqual("EPAH", specials[1].Unknown4);
         }
 
         [TestMethod]

@@ -115,6 +115,7 @@ namespace ZoneEngine_New.Tests
             // A live NPC mid-fight is wherever it walked to, not on its spawn's navmesh snap.
             npc.Position = mobAtLivePosition ? playfield.SnapFeetToFloor(mobAt) : playfield.SnapNpcSpawn(mobAt);
             player.Position = playfield.SnapFeetToFloor(playerAt);
+            npc.Motor.RefreshFromStats();
             if (weaponRange > 0)
             {
                 npc.EquipCombatWeapon(items.Create(9001, 9001, 1, ItemSource.Other));
@@ -277,6 +278,7 @@ namespace ZoneEngine_New.Tests
                 .AddSingleton<IGameData>(data)
                 .AddSingleton(new WorldSimulationAccess { Instance = world })
                 .AddSingleton(new DynelRegistry())
+                .AddSingleton<ReachMaps>()
                 .BuildServiceProvider();
             return new LoadedPlayfield(finder!, world, services, CreatePlayfield(playfieldId, services, finder!));
         }
@@ -299,6 +301,8 @@ namespace ZoneEngine_New.Tests
             var playfield = (Playfield)RuntimeHelpers.GetUninitializedObject(typeof(Playfield));
             Set(playfield, "<Identity>k__BackingField", new Identity { Type = IdentityType.Playfield, Instance = id });
             Set(playfield, "_serviceProvider", services);
+            Set(playfield, "<FightModes>k__BackingField",
+                DistrictFightModes.Load(services.GetRequiredService<IGameData>().RootPath, id, new StubLogger()));
             Set(playfield, "<Pathfinder>k__BackingField", finder);
             return playfield;
         }

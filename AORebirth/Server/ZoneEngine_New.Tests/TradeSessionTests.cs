@@ -185,7 +185,12 @@ namespace ZoneEngine_New.Tests
             session.AddShopPick(11);
             session.AddShopPick(12);
 
-            Assert.IsTrue(session.RemoveShopPick(1));
+            Assert.IsFalse(session.RemoveShopPick(1), "The client identifies a pick by its stock index.");
+            CollectionAssert.AreEqual(new[] { 10, 11, 12 }, new System.Collections.Generic.List<int>(session.ShopPicks));
+            Assert.AreEqual(3, session.AddShopPick(11));
+            Assert.IsTrue(session.RemoveShopPick(11));
+            CollectionAssert.AreEqual(new[] { 10, 11, 12 }, new System.Collections.Generic.List<int>(session.ShopPicks));
+            Assert.IsTrue(session.RemoveShopPick(11));
 
             CollectionAssert.AreEqual(new[] { 10, 12 }, new System.Collections.Generic.List<int>(session.ShopPicks));
         }

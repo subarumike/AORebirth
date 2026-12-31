@@ -71,18 +71,20 @@ namespace ZoneEngine_New.Tests
         }
 
         [TestMethod]
-        public void FailedSpawnClearsOnlineOnlyAfterTheLastZoneOwnerReleases()
+        public Task FailedSpawnClearsOnlineOnlyAfterTheLastZoneOwnerReleases()
         {
-            WithOwnershipDirectory(() =>
+            return CharacterDaoConsumerTests.WithClaimedWorld((link, characterId) =>
             {
                 var characters = new TrackingCharacterRepository();
-                var snapshots = new CharacterSnapshotService(characters, new RejectingStatRepository(), new StubLogger());
-                IDisposable authoritative = snapshots.AcquireOnlineOwnership(106);
-                IDisposable failedSpawn = snapshots.AcquireOnlineOwnership(106);
-                snapshots.AbandonOnlineOwnership(106, failedSpawn);
+                using var snapshots = new CharacterSnapshotService(characters, new RejectingStatRepository(), new StubLogger(), link);
+                IDisposable authoritative = snapshots.AcquireOnlineOwnership(characterId);
+                IDisposable failedSpawn = snapshots.AcquireOnlineOwnership(characterId);
+                snapshots.AbandonOnlineOwnership(characterId, failedSpawn);
+                Assert.IsNotNull(link.TokenOf(characterId));
                 Assert.AreEqual(1, characters.Online);
                 Assert.AreEqual(0, characters.OfflineWrites);
-                snapshots.AbandonOnlineOwnership(106, authoritative);
+                snapshots.AbandonOnlineOwnership(characterId, authoritative);
+                Assert.IsNull(link.TokenOf(characterId));
                 Assert.AreEqual(0, characters.Online);
                 Assert.AreEqual(1, characters.OfflineWrites);
             });
