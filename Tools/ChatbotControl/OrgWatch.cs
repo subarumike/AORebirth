@@ -11,12 +11,14 @@ internal static class OrgWatch
 {
     public static OrgSource? Configure()
     {
-        string? connectionString = Environment.GetEnvironmentVariable("CHATBOT_CONTROL_DB");
-        string? excludedText = Environment.GetEnvironmentVariable("CHATBOT_CONTROL_BOT_IDS");
-        string? intervalText = Environment.GetEnvironmentVariable("CHATBOT_CONTROL_ORG_INTERVAL_SECONDS");
-        if (string.IsNullOrWhiteSpace(connectionString) || string.IsNullOrWhiteSpace(excludedText))
+        string? connectionString = Settings.Get("CHATBOT_CONTROL_DB");
+        string? excludedText = Settings.Get("CHATBOT_CONTROL_BOT_IDS");
+        string? intervalText = Settings.Get("CHATBOT_CONTROL_ORG_INTERVAL_SECONDS");
+        string[] poolBots = $"{Settings.Get("POOL_ORG_BOTS")},{Settings.Get("POOL_RAID_BOTS")}"
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (string.IsNullOrWhiteSpace(connectionString) || (string.IsNullOrWhiteSpace(excludedText) && poolBots.Length == 0))
         {
-            Console.Error.WriteLine("Set CHATBOT_CONTROL_DB and CHATBOT_CONTROL_BOT_IDS; see the chatbot-control documentation.");
+            Console.Error.WriteLine("Set CHATBOT_CONTROL_DB and the pool bots or CHATBOT_CONTROL_BOT_IDS; see env.dist.");
             return null;
         }
 
@@ -47,7 +49,8 @@ internal static class OrgWatch
         }
 
         var excluded = new HashSet<int>();
-        if (!string.Equals(excludedText.Trim(), "none", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(excludedText)
+            && !string.Equals(excludedText.Trim(), "none", StringComparison.OrdinalIgnoreCase))
         {
             foreach (string value in excludedText.Split(','))
             {
@@ -63,6 +66,24 @@ internal static class OrgWatch
         connection.ConnectionTimeout = 5;
         connection.DefaultCommandTimeout = 5;
         var dao = new MySqlCharacterDao(() => new MySqlConnection(connection.ConnectionString));
+        try
+        {
+            foreach (string name in poolBots)
+            {
+                var character = dao.LoadByName(name);
+                if (character == null)
+                {
+                    Console.Error.WriteLine($"Pool bot {name} has no character in the database.");
+                    return null;
+                }
+                excluded.Add(character.CharacterId);
+            }
+        }
+        catch (MySqlException exception)
+        {
+            Console.Error.WriteLine($"Cannot look up the pool bot characters: database error {exception.Number}.");
+            return null;
+        }
         return new OrgSource(dao, excluded, interval);
     }
 

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -20,6 +21,10 @@ internal sealed class BotControl
     private readonly Dictionary<ResourceKey, (DateTimeOffset Since, bool Warned)> uncovered = new();
 
     private readonly object gate = new();
+    // Bots being removed by the supervisor receive no work.
+    private readonly HashSet<string> retired = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<CoveragePool> startingPools = new();
+    private IReadOnlyList<ResourcePresence> unassigned = [];
     private readonly Dictionary<string, (BotAvailability Bot, DateTimeOffset Seen)> bots = new(StringComparer.Ordinal);
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly DateTimeOffset started = DateTimeOffset.UtcNow;
@@ -47,7 +52,7 @@ internal sealed class BotControl
         if (source == null)
             return 2;
 
-        string? token = Environment.GetEnvironmentVariable("CHATBOT_CONTROL_TOKEN");
+        string? token = Settings.Get("CHATBOT_CONTROL_TOKEN");
         if (token == null || token.Length < 16)
         {
             Console.Error.WriteLine("Set CHATBOT_CONTROL_TOKEN to a shared secret of at least 16 characters.");
@@ -55,7 +60,8 @@ internal sealed class BotControl
         }
 
         if (!TryReadNumber("CHATBOT_CONTROL_PORT", 7610, 1, 65535, out int port)
-            || !TryReadNumber("CHATBOT_CONTROL_GRACE_SECONDS", 60, 0, 86400, out int grace))
+            || !TryReadNumber("CHATBOT_CONTROL_GRACE_SECONDS", 60, 0, 86400, out int grace)
+            || !SupervisorConfig.TryRead(out SupervisorConfig? pools))
             return 2;
 
         var control = new BotControl(new CoveragePlanner(TimeSpan.FromSeconds(grace)), token);
@@ -74,23 +80,36 @@ internal sealed class BotControl
         using var stop = new CancellationTokenSource();
         ConsoleCancelEventHandler onCancel = (_, e) => { e.Cancel = true; stop.Cancel(); };
         Console.CancelKeyPress += onCancel;
+        // A service stop must also remove the bots.
+        using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+        {
+            context.Cancel = true;
+            stop.Cancel();
+        });
         Console.WriteLine($"Bot control on http://localhost:{port}/; organizations every {source.IntervalSeconds}s, "
             + $"raids every {RaidInterval.TotalSeconds}s, release grace {grace}s. Press Ctrl+C to stop.");
 
-        Task[] loops =
+        var loops = new List<Task>
         {
             control.PollOrganizations(source, stop.Token),
             control.PollRaids(stop.Token),
             control.Serve(listener, stop.Token)
         };
+        if (pools != null)
+        {
+            loops.Add(new BotSupervisor(pools, control, $"http://localhost:{port}", token).RunAsync(stop.Token));
+            Console.WriteLine($"Supervising BeBot pools in {pools.BeBotPath}.");
+        }
+        else
+        {
+            Console.WriteLine("BEBOT_PATH is not set: bots must be started by hand.");
+        }
         try
         {
             Task first = await Task.WhenAny(loops);
             bool requested = stop.IsCancellationRequested;
             stop.Cancel();
             listener.Stop();
-            if (!requested)
-                await first;
             try
             {
                 await Task.WhenAll(loops);
@@ -98,6 +117,8 @@ internal sealed class BotControl
             catch (OperationCanceledException)
             {
             }
+            if (!requested)
+                await first;
             return requested ? 0 : 1;
         }
         finally
@@ -109,7 +130,7 @@ internal sealed class BotControl
     private static bool TryReadNumber(string name, int fallback, int minimum, int maximum, out int value)
     {
         value = fallback;
-        string? text = Environment.GetEnvironmentVariable(name);
+        string? text = Settings.Get(name);
         if (string.IsNullOrWhiteSpace(text))
             return true;
         if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value)
@@ -271,6 +292,8 @@ internal sealed class BotControl
     {
         lock (this.gate)
         {
+            if (this.retired.Contains(bot.Id))
+                return [];
             if (!this.bots.TryGetValue(bot.Id, out var known))
                 Log($"Bot {bot.Id} registered: pool={bot.Pool} capacity={bot.Capacity}.");
             else if (known.Bot.Pool != bot.Pool)
@@ -298,6 +321,63 @@ internal sealed class BotControl
                 .Where(item => item.BotId == bot.Id && item.State != CoverageState.Releasing)
                 .Select(item => item.Resource.Id)
                 .ToArray();
+        }
+    }
+
+    internal PoolView Observe()
+    {
+        lock (this.gate)
+        {
+            var assignments = this.planner.Snapshot().ToLookup(item => item.BotId);
+            var views = this.bots.Values
+                .Select(value => new BotView(value.Bot.Id, value.Bot.Pool, value.Bot.Capacity,
+                    assignments[value.Bot.Id].Sum(item => item.ReservedLoad), assignments[value.Bot.Id].Count()))
+                .ToArray();
+            return new PoolView(views, this.unassigned);
+        }
+    }
+
+    /// <summary>Removes a bot only while it has no assignment, so none can be given to it while it stops.</summary>
+    internal bool TryRetire(string name)
+    {
+        lock (this.gate)
+        {
+            if (this.planner.Snapshot().Any(item => string.Equals(item.BotId, name, StringComparison.OrdinalIgnoreCase)))
+                return false;
+            this.retired.Add(name);
+            this.Drop(name);
+            return true;
+        }
+    }
+
+    /// <summary>Drops a stopped bot at once instead of waiting for its timeout.</summary>
+    internal void Forget(string name)
+    {
+        lock (this.gate)
+        {
+            this.retired.Remove(name);
+            this.Drop(name);
+        }
+    }
+
+    // Callers hold the gate.
+    private void Drop(string name)
+    {
+        foreach (string id in this.bots.Keys.Where(id => string.Equals(id, name, StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            this.bots.Remove(id);
+            this.planner.RemoveBot(id);
+        }
+    }
+
+    internal void SetStarting(CoveragePool pool, bool starting)
+    {
+        lock (this.gate)
+        {
+            if (starting)
+                this.startingPools.Add(pool);
+            else
+                this.startingPools.Remove(pool);
         }
     }
 
@@ -330,9 +410,13 @@ internal sealed class BotControl
     private void WarnUncovered(List<ResourcePresence> presence, DateTimeOffset now)
     {
         var covered = this.planner.Snapshot().Select(item => item.Resource).ToHashSet();
+        this.unassigned = presence
+            .Where(item => !covered.Contains(item.Resource) && CoveragePlanner.IsEligible(item))
+            .ToArray();
         foreach (var item in presence)
         {
-            if (covered.Contains(item.Resource) || !CoveragePlanner.IsEligible(item))
+            if (covered.Contains(item.Resource) || !CoveragePlanner.IsEligible(item)
+                || this.startingPools.Contains(item.Resource.Pool))
             {
                 this.uncovered.Remove(item.Resource);
                 continue;

@@ -4,7 +4,9 @@ Status: local experimental foundation. `Tools/ChatbotControl` contains an
 in-memory controller integrated with BeBot `AorCoverage` and ChatEngine channel
 operations. The owner reports successful local live tests of organization and
 raid coverage, isolation, capacity, grace, failover, leader transfer and
-controller restart. This is not production acceptance or deployment. Durable
+controller restart. The disposable bot supervisor was added afterwards and has
+only been checked with stand-in PHP processes, not real BeBot bots. This is not
+production acceptance or deployment. Durable
 state, stronger release confirmation and per-resource module state remain open.
 The planned deployment keeps bots and controller on the same host. The supplied
 BotLab engine patch is not applied.
@@ -254,9 +256,11 @@ dotnet run --project Tools\ChatbotControl\ChatbotControl.csproj -- org-watch
 For a remote database, configure verified TLS and restrict network access in
 accordance with the database deployment; do not rely on the local HTTP binding to
 secure the database connection. Connection and command timeouts are five seconds.
-The interval is optional (1 to 86400 seconds, default 60). The bot ID setting is
-required: `none` is an explicit declaration that there are no bots to exclude.
-The operator must provide the complete bot identity set. Reconciliation prints a
+The interval is optional (1 to 86400 seconds, default 60). These settings may
+also come from the `.env` file described below. The bot ID setting is required unless pool bots
+are listed there; `none` is an explicit declaration that there are no bots to
+exclude. The operator must provide the complete bot identity set, including bots
+not managed by the supervisor. Reconciliation prints a
 baseline and subsequent count changes, and discards the baseline on a database
 error. The online flag may be stale during engine recovery and is not proof of a
 human session. The owner confirmed periodic monitoring against the local database;
@@ -332,6 +336,90 @@ controller. These timeouts do not fence a stalled or partitioned session. Strong
 release confirmation and failover fencing need review before production use.
 ChatEngine treats a bot's organization or raid channel data set with mute flags
 as a leave; its matching of both byte orders also needs review for ID collisions.
+
+## Supervisor and disposable pool
+
+Status: implemented, not yet tried with real BeBot bots. The goal is a minimal,
+ready-to-use command support for every organization and raid, with nothing for
+players to install. Bots needing history or fixed access (help bot, permanent
+raidbots) stay outside the pools and are not managed by the controller.
+
+### Processes
+
+Only the controller is a service (one `systemd` unit on Linux, a console process
+for local Windows work). Bots are plain PHP child processes of the controller,
+with no per-bot service, `screen`, cron entry or launch script. The supervisor
+is separate from allocation and optional, so manually started bots can still
+register. Children must not outlive the controller: the `systemd` unit's default
+cgroup kill on Linux, a Job Object on Windows.
+
+### Configuration
+
+Copy the tracked `Tools/ChatbotControl/env.dist` to a gitignored `.env` beside it,
+or beside the built executable. The controller looks in the current directory
+and then the executable's directory, each with its parents. The file holds the
+`CHATBOT_CONTROL_*` settings and the launch settings; real environment variables
+take precedence and `CHATBOT_CONTROL_ENV_FILE` selects another file. An empty
+`BEBOT_PATH` disables the supervisor, leaving bots to be started manually. AOR
+allows several characters of one account to be connected, so each pool needs one
+account and a list of pre-created characters (level 0, no organization). See
+`env.dist` for all keys and defaults. The guild bot flag follows the pool, and
+the guild and raid IDs are always passed as `-1`.
+
+Restrict access to `.env` and never log its secrets. The character IDs of listed
+bots are read through the character DAO and excluded from online counts, so
+every listed character must exist.
+
+### Bot lifecycle
+
+Every pool bot is fully disposable:
+
+1. Provision: run `SQLitExpress.php` with `BEBOT_PROVISION_ONLY=1` to generate
+   the conf files and the SQLite database from the template and
+   `SQLiteCustom.php`. The controller passes its URL, token and the pool's
+   capacity as `BEBOT_COVERAGE_URL`, `BEBOT_COVERAGE_TOKEN` and
+   `BEBOT_COVERAGE_MAX`.
+2. Launch `php -c ./ Main.php <Name>` in the BeBot directory and write its
+   output to `log\pool\<name>.log` (previous run in `.log.old`, truncated beyond
+   5 MB). The bot is ready at its first `/sync`; it is killed if none arrives
+   within `POOL_START_TIMEOUT_SECONDS`.
+3. Supervise: the controller replaces the `StartBot.php` loop. An exited bot may
+   be relaunched after a delay doubling from 5 to 300 seconds. A bot reporting
+   `The bot has been shutdown` stays stopped until the controller restarts.
+4. Stop: the controller kills the process tree. There is no graceful shutdown
+   request; only bots without assignments are stopped for scaling.
+5. Delete that bot's conf files, `Modules.ini` and SQLite database before
+   provisioning and after every stop, including crashes. Only logs are kept.
+
+The first launch waits 10 seconds after startup. Never run two processes for one
+character: stop manually started bots using listed names before enabling the
+supervisor. Existing files of listed bots are deleted; files of other bots are
+not touched.
+
+In-game `!settings` changes are lost, so module selection, access rights and
+settings come from the template database and `SQLiteCustom.php`. Nothing that
+must survive may exist only in a bot database: a running `!loot` list is lost on
+a crash or reassignment, and the raidbot should say so when it joins.
+
+### Scaling
+
+- Keep each pool between its `MIN` and the length of its bot list, starting one
+  bot at a time.
+- Start another bot when load reaches `POOL_SCALE_UP_PERCENT` or a resource is
+  uncovered. Do not start one for an organization larger than a single bot's
+  capacity; it is reported instead.
+- Stop only bots without assignments, after `POOL_IDLE_SECONDS`, without going
+  below `MIN` or leaving the remaining bots at the scale-up load. Assigned
+  resources are not rebalanced.
+
+### BeBot requirements
+
+On `aor-context`, `SQLitExpress.php` skips `StartBot.php` when
+`BEBOT_PROVISION_ONLY` is set and exits nonzero on errors. `SQLiteCustom.php`
+must apply the `BEBOT_COVERAGE_*` variables as shown in the tracked
+`SQLiteCustom.php.dist`; a local copy without that block ignores the
+controller's settings. The account password is still a command-line argument,
+visible in the process list during provisioning.
 
 ## 8. Observability and failure policy
 

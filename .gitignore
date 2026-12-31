@@ -168,3 +168,5 @@ logs/
 /PrivateGameData/
 /GameData.rar
 /AO-Content-Dump-main/
+# Local ChatbotControl settings with secrets; Tools/ChatbotControl/env.dist is the tracked model.
+/Tools/ChatbotControl/.env
