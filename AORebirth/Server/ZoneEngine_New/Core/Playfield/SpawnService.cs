@@ -963,10 +963,10 @@ namespace ZoneEngine_New.Core.Playfield
                         "Character {0} held {1} credits, above the {2} cap; reduced to the cap", characterId, savedCash,
                         Characters.CashLimit.Max));
                 }
-                if (_playfield is QuestDungeonPlayfield)
+                if (_playfield is QuestDungeonPlayfield || _playfield.City != null)
                 {
-                    // A fresh motor starts airborne. Even with no input its first physics step can
-                    // slide down the generated entrance floor into the walk-out volume.
+                    // A fresh motor starts airborne. Its first physics step can slide an idle
+                    // player down a city landing or into a generated dungeon's walk-out volume.
                     if (_playfield.TrySnapFeetToFloor(player.Position, out Vector3 floor))
                         player.Motor.PlaceOnGround(floor);
                 }

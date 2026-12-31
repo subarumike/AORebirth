@@ -147,6 +147,9 @@ static partial class ConnectedAcceptanceSmoke
                         ?? throw new FixtureFailure("cities-missing-saved-resident");
                     saved.Add(resident.Id, location);
                     Console.WriteLine($"CITY_SAVED={resident.Id} PF={city} XYZ={location.X:R},{location.Y:R},{location.Z:R}");
+                    // Nobody moved after arriving on this line. Allow the precision of the stored coordinates.
+                    Require(MathF.Abs(location.X - first.Source.X) < 0.01f
+                        && MathF.Abs(location.Z - first.Source.Z) < 0.01f, "cities-idle-drift");
                 }
                 Require(persistence.LoadOrganizationId(former.Id) == orgB, "cities-former-membership");
                 persistence.ClearOrganizationMembership(former.Id);
