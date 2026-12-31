@@ -246,16 +246,23 @@ namespace AORebirth.Tools.CharacterDaoValidation
             Sql(c=>c.Execute("UPDATE characters SET Online=NULL WHERE Id=103"));
             Require(dao.MarkOffline(103)==1 && dao.LoadById(103).Online==0, "null-to-offline-write");
             Require(dao.LoadById(102).Online==7 && before==UnrelatedSnapshot(), "online-writes-only-target-online-column");
+            SeedOrganization(101,4101);
+            SeedOrganization(102,4102);
             foreach(bool online in new[]{true,false})
             {
+                Sql(c=>c.Execute("DELETE FROM org_online_meta"));
                 var observed=new ObservedConnection(connection);
                 var target=new MySqlCharacterDao(()=>observed);
                 if(online) target.MarkOnline(101); else target.MarkOffline(101);
                 Require(observed.BeginCount==1 && observed.Isolation==IsolationLevel.Unspecified && observed.CommitCount==1
                     && observed.RollbackCount==0, "owned-default-transaction-"+online);
-                Require(observed.Commands.Count==1 && observed.Commands[0].BoundToTransaction
-                    && observed.Commands[0].Parameters.Values.Contains(101), "online-statement-parameterized-id-"+online);
-                Require(observed.Disposed && observed.TransactionDisposed && observed.CommandsDisposed==1,
+                Require(observed.Commands.Count==2 && observed.Commands.All(command=>command.BoundToTransaction
+                        && command.Parameters.TryGetValue("CharacterId",out var id) && object.Equals(id,101))
+                    && observed.Commands[0].Sql.StartsWith("UPDATE characters SET Online=",StringComparison.OrdinalIgnoreCase)
+                    && observed.Commands[1].Sql.StartsWith("INSERT INTO org_online_meta",StringComparison.OrdinalIgnoreCase),
+                    "online-statement-parameterized-id-"+online);
+                Require(UpdatedOrganizations().SequenceEqual(new[]{4101}), "online-touches-only-member-organization-"+online);
+                Require(observed.Disposed && observed.TransactionDisposed && observed.CommandsDisposed==2,
                     "online-success-resources-disposed-"+online);
             }
             WithLegacy(()=> {
@@ -296,6 +303,8 @@ namespace AORebirth.Tools.CharacterDaoValidation
                 && one.RowsUpdated==1 && one.PostUpdateNonzeroCount==0 && one.CleanupRequired, "one-stale-exact-result");
             Reset(); Seed(109,"a","Nine",-7); Seed(101,"b","One",1); Seed(105,"c","Five",32767);
             Seed(102,"d","Offline",0); Seed(103,"e","Null",null);
+            SeedOrganization(101,4101); SeedOrganization(105,4101); SeedOrganization(109,4109);
+            SeedOrganization(102,4102); SeedOrganization(103,4103);
             string fields=UnrelatedSnapshot();
             var observed=new ObservedConnection(application);
             StaleOnlineRecoveryData rows=new MySqlCharacterDao(()=>observed).RecoverStaleOnline(DatabaseName);
@@ -305,8 +314,14 @@ namespace AORebirth.Tools.CharacterDaoValidation
             Require(Dao().LoadById(103).Online==null && UnrelatedSnapshot()==fields, "stale-leaves-null-and-other-columns-unchanged");
             Require(observed.Isolation==IsolationLevel.Serializable && observed.CommitCount==1 && observed.RollbackCount==0,
                 "stale-serializable-owned-commit");
-            Require(observed.Commands.Count==4 && observed.Commands.All(x=>x.BoundToTransaction),
-                "stale-all-four-statements-same-transaction");
+            Require(observed.Commands.Count==5 && observed.Commands.All(x=>x.BoundToTransaction),
+                "stale-all-five-statements-same-transaction");
+            Require(observed.Commands[2].Sql.StartsWith("UPDATE characters",StringComparison.OrdinalIgnoreCase)
+                && observed.Commands[3].Sql.StartsWith("INSERT INTO org_online_meta",StringComparison.OrdinalIgnoreCase)
+                && observed.Commands[3].Parameters.Values.Select(Convert.ToInt32).OrderBy(x=>x).SequenceEqual(new[]{101,105,109})
+                && observed.Commands[4].Sql.StartsWith("SELECT COUNT(",StringComparison.OrdinalIgnoreCase),
+                "stale-organization-update-uses-captured-ids-before-verification");
+            Require(UpdatedOrganizations().SequenceEqual(new[]{4101,4109}), "stale-touches-only-recovered-organizations");
             Require(observed.Commands[0].Sql.Contains("DATABASE()",StringComparison.OrdinalIgnoreCase)
                 && observed.Commands[1].Sql.Contains("FOR UPDATE",StringComparison.OrdinalIgnoreCase)
                 && observed.Commands[1].Sql.Contains("ORDER BY",StringComparison.OrdinalIgnoreCase),
@@ -347,7 +362,25 @@ namespace AORebirth.Tools.CharacterDaoValidation
             Require(Dao().LoadById(101).Online==0, "stale-runtime-dao-commit-durable");
         }
 
-        private static void Reset() { Sql(c=>c.Execute("DELETE FROM characters")); }
+        private static void Reset()
+        {
+            Sql(c=>{
+                c.Execute("DELETE FROM org_online_meta");
+                c.Execute("DELETE FROM stats");
+                return c.Execute("DELETE FROM characters");
+            });
+        }
+
+        private static void SeedOrganization(int characterId,int organizationId)
+        {
+            Sql(c=>c.Execute("INSERT INTO stats (Type,Instance,StatId,StatValue) VALUES (50000,@characterId,5,@organizationId)",
+                new{characterId,organizationId}));
+        }
+
+        private static int[] UpdatedOrganizations()
+        {
+            return Sql(c=>c.Query<int>("SELECT id_org FROM org_online_meta ORDER BY id_org").ToArray());
+        }
 
         private static void Seed(int id,string owner,string name,int? online) { Seed(id,owner,name,null,online); }
         private static void Seed(int id,string owner,string name,string emptyProfile,int? online)

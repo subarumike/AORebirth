@@ -47,9 +47,12 @@ public sealed class QuestDungeonDestinationTests
     static readonly Lazy<GameDataStore> RuntimeData = new(() =>
     {
         string? root = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
-        Assert.IsFalse(string.IsNullOrWhiteSpace(root), "Set AO_REBIRTH_GAMEDATA_PATH to existing runtime GameData for the real procedural dungeon tests.");
+        // The isolated successor gate removes inherited AO settings. Use this
+        // build's canonical content just as the destination catalog above does.
+        root ??= Path.Combine(RepositoryRoot(), GameDataPaths.RootFolderName);
+        Assert.IsTrue(Directory.Exists(root), $"Real procedural dungeon tests require runtime GameData at {root}.");
         var logger = new StubLogger();
-        try { return new GameDataStore(logger, null, root!); }
+        try { return new GameDataStore(logger, null, root); }
         catch (Exception) when (logger.LastError != null)
         {
             throw new InvalidOperationException("Runtime catalog failed to load. " + logger.LastError.GetBaseException().Message, logger.LastError);
