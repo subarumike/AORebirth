@@ -8,12 +8,62 @@ using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Inventory;
+using ZoneEngine_New.Core.Nanos;
 using World = ZoneEngine_New.Tests.InventoryActionTests.World;
 
 [TestClass]
 public sealed class RequirementMaskEquipmentTests
 {
     static readonly Lazy<ItemBuilder> Items = new(() => new ItemBuilder(RequirementMaskTests.Catalog, new StubLogger()));
+
+    [TestMethod]
+    [DataRow(233265, 50, 3, 724)]
+    [DataRow(233440, 75, 7, 699)]
+    [DataRow(233265, 50, 3, 805)]
+    [DataRow(233440, 75, 7, 805)]
+    public void CyberdeckReequipAppliesOneBonusAndSatisfiesCrystalAndNano(int id, int bonus, int flags, int startingMc)
+    {
+        using var world = new World();
+        var player = world.Player;
+        var stats = player.Stats;
+        stats.Set(CharacterStat.Profession, 11);
+        stats.Set(CharacterStat.Level, 161);
+        stats.Set(CharacterStat.Breed, 3);
+        stats.Set(CharacterStat.Sex, 3);
+        stats.Set(CharacterStat.Expansion, 2);
+        stats.Set(CharacterStat.Specialization, 6);
+        stats.Set(CharacterStat.Health, 100);
+        player.Rebase();
+        const CharacterStat mc = CharacterStat.MaterialCreation;
+        stats.Set(mc, startingMc - stats.GetOrZero(mc, StatDetail.Bonus));
+        player.Rebase();
+        CharacterStat[] skills = [CharacterStat.SensoryImprovement, CharacterStat.MaterialMetamorphosis,
+            CharacterStat.BiologicalMetamorphosis, CharacterStat.PsychologicalModification, mc, CharacterStat.SpaceTime];
+        var baseline = skills.ToDictionary(s => s, s => stats.GetOrZero(s));
+        Assert.AreEqual(startingMc, baseline[mc]);
+        var deck = Items.Value.Create(id, id, 1, ItemSource.Command, instanceId: 17);
+        Assert.IsTrue(player.Inventory.Inventory.Add(player.Inventory.Inventory.Offset, deck));
+        var crystal = Items.Value.Create(218115, 218115, 111, ItemSource.Command, instanceId: 18);
+        int slot = player.Inventory.Inventory.Offset + 1;
+        Assert.IsTrue(player.Inventory.Inventory.Add(slot, crystal));
+        var nano = NanoSpell.From(RequirementMaskTests.Catalog.Require(218114));
+        stats.Set(CharacterStat.CurrentNano, 5000);
+        for (int cycle = 0; cycle < 3; cycle++)
+            TryEquip(world, deck, player.Inventory.Equipment, (int)WeaponSlots.Righthand, true, worn =>
+            {
+                foreach (var (skill, before) in baseline)
+                    Assert.AreEqual(before + (worn ? bonus : 0), stats.GetOrZero(skill), skill.ToString());
+                Assert.AreEqual(worn ? flags : 0, stats.GetOrZero(CharacterStat.NanoFocusLevel));
+                if (worn && cycle == 0)
+                {
+                    Assert.IsTrue(world.Use(crystal, slot));
+                    Assert.IsFalse(player.Inventory.Inventory.Content.ContainsKey(slot));
+                    Assert.IsTrue(player.UploadedNanoIds.Contains(nano.Id));
+                }
+                Assert.AreEqual(worn ? NanoCastRefusal.None : NanoCastRefusal.RequirementsNotMet,
+                    NanoRuntime.PreviewStartCast(player, nano, player, DateTime.UtcNow));
+            });
+    }
 
     // Start from a hydrated hand slot so other gameplay paths consume the weapon
     // flags derived by Player. InventoryMoveService is exercised separately below.
