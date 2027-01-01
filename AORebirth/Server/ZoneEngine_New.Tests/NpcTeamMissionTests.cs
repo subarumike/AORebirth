@@ -224,6 +224,55 @@ public sealed class NpcTeamMissionTests
     }
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(2)]
+    public void RecruiterRejectsOnceAfterBothMenusAndIgnoresStaleAnswers(int difficulty)
+    {
+        using var d = new Dialogue(2);
+        var (player, session) = d.Members[0];
+        var other = d.Members[1].Player;
+        other.Stats.Set(CharacterStat.Level, 220);
+        player.Stats.Set(CharacterStat.Level, 1);
+        var inventory = d.Members.Select(m => m.Player.Inventory.EnumerateHeldItems()
+            .Select(i => (i.InstanceId, i.StackCount)).ToArray()).ToArray();
+        var handler = new KnuBotAnswerMessageHandler(d.Service);
+        void Answer(Session sender, int choice) => handler.Handle(new KnuBotAnswerMessage
+            { Identity = player.Identity, Target = d.Npc.Identity, Answer = choice }, sender);
+
+        d.Click();
+        int open = session.Sent.FindIndex(p => p is KnuBotOpenChatWindowMessage);
+        int text = session.Sent.FindIndex(p => p is KnuBotAppendTextMessage);
+        int visit = session.Sent.FindIndex(p => p is KnuBotAnswerListMessage);
+        Assert.IsTrue(open >= 0 && open < text && text < visit);
+        Answer(session, 0);
+        d.Pump();
+        int choices = session.Sent.FindLastIndex(p => p is KnuBotAnswerListMessage);
+        Assert.IsTrue(choices > visit);
+        Assert.AreEqual(4, ((KnuBotAnswerListMessage)session.Sent[choices]).DialogOptions.Length);
+
+        var stale = new Session();
+        stale.BindPlayer(player);
+        Answer(stale, difficulty);
+        d.Pump();
+        Assert.IsEmpty(stale.Sent);
+        Assert.IsFalse(session.Sent.Any(p => p is KnuBotCloseChatWindowMessage));
+        Answer(session, difficulty);
+        d.Pump();
+        Answer(session, difficulty);
+        d.Pump();
+        var close = session.Sent.OfType<KnuBotCloseChatWindowMessage>().Single();
+        Assert.IsTrue(session.Sent.IndexOf(close) > choices);
+        StringAssert.Contains(close.Text, "XP sharing range");
+        Assert.AreEqual(2, session.Sent.OfType<KnuBotAnswerListMessage>().Count());
+        d.Empty();
+        Assert.AreEqual(0, d.World.Store.TeamTemplateWrites);
+        for (int i = 0; i < d.Members.Count; i++)
+            CollectionAssert.AreEqual(inventory[i], d.Members[i].Player.Inventory.EnumerateHeldItems()
+                .Select(item => (item.InstanceId, item.StackCount)).ToArray());
+    }
+
+    [TestMethod]
     public void SoloRecruiterSpeaksInVicinityWithoutOpeningDialogue()
     {
         using var d = new Dialogue(1);
