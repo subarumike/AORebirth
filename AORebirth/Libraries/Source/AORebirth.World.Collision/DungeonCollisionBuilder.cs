@@ -164,12 +164,42 @@ namespace AORebirth.World.Collision
                     bounds);
             }
 
+            if (floorHeight > 0)
+                SeparateStackedFloors(rooms, bounds);
+
             int id = playfieldId > 0 ? playfieldId : catalog.StyleId;
             return new DungeonWorldLayout(
                 new PlayfieldCollisionSet(id, meshes, terrain: null),
                 bounds,
                 PlaceDoors(rooms, templates, bounds, catalog.TileSize, sampleDoorHeights ? catalog : null),
                 placements);
+        }
+
+        // Room bounds include a tolerance below the walking surface. Do not let the
+        // lower floor's inclusive ceiling capture actors snapped to the floor above.
+        // Only locality bounds change. Room transforms, meshes and door origins stay put.
+        static void SeparateStackedFloors(IReadOnlyList<DungeonRoomSpec> rooms, List<DungeonRoomBounds> bounds)
+        {
+            var bottoms = new Dictionary<int, float>();
+            for (int i = 0; i < rooms.Count; ++i)
+            {
+                int floor = rooms[i].Floor;
+                float y = bounds[i].Min.Y;
+                if (!bottoms.TryGetValue(floor, out float bottom) || y < bottom)
+                    bottoms[floor] = y;
+            }
+
+            for (int i = 0; i < rooms.Count; ++i)
+            {
+                DungeonRoomBounds room = bounds[i];
+                if (bottoms.TryGetValue(rooms[i].Floor + 1, out float above)
+                    && above > room.Min.Y && above <= room.Max.Y)
+                {
+                    Vector3 max = room.Max;
+                    max.Y = MathF.BitDecrement(above);
+                    bounds[i] = new DungeonRoomBounds(room.Index, room.Min, max);
+                }
+            }
         }
 
         /// <summary>Two door connections closer than this (units) are the same doorway.</summary>

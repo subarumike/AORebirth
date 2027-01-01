@@ -36,7 +36,7 @@ using Session = QuestDungeonDestinationTests.Session;
 
 [TestClass]
 [DoNotParallelize]
-public sealed class NpcTeamMissionTests
+public sealed partial class NpcTeamMissionTests
 {
     static readonly StubLogger Logger = new();
     static DisposableMySql? database;
@@ -748,6 +748,8 @@ public sealed class NpcTeamMissionTests
             visible.Clear();
             registry.CopyDynels(visible);
             var back = visible.OfType<DungeonFloorTransitionDynel>().Single(e => e.Template.Id == 301688);
+            AssertWorldLift(new ZoneEngine_New.Core.Network.ZoneMessageCodec(), back,
+                (SimpleItemFullUpdateMessage)back.BuildSpawnMessage(), player.Identity.Instance);
             Assert.IsTrue(((IUsableDynel)back).TryUse(player));
             Assert.AreEqual(ship.Layout.Spawn.y, player.Position.y, 0.1);
             f.Quests.RetryPendingRewards(player, true);

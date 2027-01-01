@@ -289,6 +289,7 @@ public sealed class QuestDungeonPlayfield : Playfield
                     template, new AORebirth.Core.Vector.Vector3(target.Position.X, target.Position.Y, target.Position.Z))
                 {
                     Playfield = this,
+                    IsAssignedLift = Layout.Assignment != null,
                     Position = new AORebirth.Core.Vector.Vector3(source.Position.X, source.Position.Y, source.Position.Z),
                     // Platform/button updates retain world identity heading even in rotated captured rooms.
                     Rotation = new AORebirth.Core.Vector.Quaternion(0, 0, 0, 1)
