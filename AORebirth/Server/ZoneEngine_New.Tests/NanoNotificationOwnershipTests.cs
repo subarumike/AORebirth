@@ -181,9 +181,13 @@ public sealed class NanoNotificationOwnershipTests
             actor.Stats.Set(CharacterStat.Health, 1000);
         }
         int hash = PerkActionCatalog.PackHash("STOB");
+        session.Sent.Clear();
+        mp.SendPerkActions();
+        var grant = session.Sent.OfType<CharacterActionMessage>()
+            .Last(message => message.Action == CharacterActionType.AddPerkAction && message.Parameter2 == hash);
         var uses = new ItemUseService(world.Playfield, new StubLogger(),
             world.Playfield.GetRequiredService<InventoryMoveService>(), new StubInventoryRepository(), items);
-        Assert.AreNotEqual(ItemUseStart.Rejected, uses.TryBeginPerkAction(mp, hash));
+        Assert.AreNotEqual(ItemUseStart.Rejected, uses.TryBeginPerkAction(mp, grant.Parameter2, grant.Parameter1));
         uses.Tick(5);
         Assert.IsFalse(uses.HasPending(mp.Identity.Instance));
         Assert.AreEqual(1000 + amount, mp.Stats.Get(CharacterStat.Health));
