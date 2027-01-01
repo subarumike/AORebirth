@@ -205,6 +205,7 @@ public sealed class KnubotScript(string id, string[] npcs, KnubotOpener[] opener
     public string[] Npcs { get; } = npcs;
     public KnubotOpener[] Openers { get; } = openers;
     public IReadOnlyDictionary<string, KnubotLine> Lines { get; } = lines;
+    internal bool HasTeamMissions { get; } = lines.Values.Any(line => line.Replies.Any(reply => reply.TeamMission != null));
     public KnubotTrade[] Trades { get; } = trades;
     public KnubotTrade? TimedTrade => Trades.Length == 1 && Trades[0].TimedTurnIn != null ? Trades[0] : null;
 

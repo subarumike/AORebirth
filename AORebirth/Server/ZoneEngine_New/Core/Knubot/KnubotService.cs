@@ -138,23 +138,10 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                 return true;
             }
 
-            if (script.Lines.TryGetValue(opener.Say!, out var line)
-                && line.Replies.SelectMany(reply => script.Lines.TryGetValue(reply.Goto, out var next)
-                    ? next.Replies.Append(reply) : new[] { reply }).Where(r => r.TeamMission != null).ToArray()
-                    is { Length: > 0 } offers)
-            {
-                if (teamAcceptance == null || destinations == null
-                    || offers.Any(r => r.TeamMission is { } offer && (offer.Playfield != playfield.ResourceId
-                        || !destinations.TryGetByIdentity((uint)IdentityType.MissionEntrance, offer.EntranceInstance, out var placement)
-                        || placement.PlayfieldId != offer.Playfield)))
-                    return true;
-                if (teamAcceptance.Accept(player, selection =>
-                    {
-                        conversation.OfferedTeam = selection.Team;
-                        return null;
-                    }) != null)
-                    return true;
-            }
+            // Bind the offer to this roster. Only a difficulty selection needs to lock
+            // and validate every participant and resolve the mission entrance.
+            if (script.HasTeamMissions)
+                conversation.OfferedTeam = playfield.GetService<TeamService>()?.GetMissionTeam(player);
 
             if (!_sessions.TryAdd(player.Identity.Instance, conversation))
                 return true;
@@ -205,12 +192,19 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
                 bool CurrentOffer() => Valid(conversation)
                     && _milliseconds() - conversation.LastActivityAt <= IdleMilliseconds
                     && catalog.TryResolve(conversation.Npc, out var selected) && ReferenceEquals(selected, conversation.Script);
-                bool assigned = false;
+                const string unavailable = "Team mission could not be assigned.";
+                string? failure = unavailable;
                 if (conversation.OfferedTeam is { } team && destinations != null && teamAcceptance != null && CurrentOffer())
-                    assigned = teamAcceptance.Accept(conversation.Player, selection =>
+                    failure = teamAcceptance.Accept(conversation.Player, selection =>
                         effects.Quests.TryAcceptTeamTemplate(conversation.Player, offer, team, selection, destinations, CurrentOffer)
-                            ? null : "Team mission could not be assigned.") == null;
-                Continue(conversation, assigned ? reply.Goto : KnubotScript.CloseTarget);
+                            ? null : unavailable);
+                if (failure == null)
+                    Continue(conversation, reply.Goto);
+                else
+                {
+                    logger.Info($"Knubot {conversation.Script.Id}: team mission rejected for char={conversation.Player.Identity.Instance}: {failure}");
+                    QueueClose(conversation, DefaultCloseSeconds, failure);
+                }
             }
             else if (conversation.Script.IsDeadEnd(reply))
             {

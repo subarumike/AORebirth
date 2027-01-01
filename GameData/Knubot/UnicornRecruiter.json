@@ -3,10 +3,9 @@
   "TradeButtonEnabled": false,
   "Openers": [
     { "If": ["InTeam"], "Say": "welcome" },
-    { "Say": "refusal" }
+    { "Vicinity": "Make sure you have a squad and the proper authorization! (You must be in a team and have the Lost Eden expansion to enter the alien missions.)" }
   ],
   "Lines": {
-    "refusal": { "Text": "Make sure you have a squad and the proper authorization! (You must be in a team and have the Lost Eden expansion to enter the alien missions.)", "ShowGoodbye": false },
     "welcome": { "Text": ["{emote}The Unicorn soldier turns to you and nods slowly.{/emote}", "Hello."], "Replies": ["visit"] },
     "easyAccepted": { "Text": ["Good luck. ", " Enter the shuttle through the gates there and you'll be knee-deep in green trouble within minutes. ", "Good luck!"], "ShowGoodbye": true },
     "mediumAccepted": { "Text": ["Confidence is good.  Take care not to have too much of it.", "Enter the shuttle through the gates there and you'll be knee-deep in green trouble within minutes. ", "Good luck!"], "ShowGoodbye": true },
