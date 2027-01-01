@@ -196,6 +196,8 @@ namespace AORebirth.Database.Domain.Missions
                     // Close the shared run without consuming pending per-member claims.
                     MySqlCharacterQuestDao.CloseTeamQuestRows(this.connection, this.transaction,
                         request.QuestId, null, 2, request.NowUtcTicks, request.AssignedAtUtcTicks);
+                    // The shared objective is final even if individual reward delivery has to wait.
+                    earned.RetiredDungeonItems = this.RetireDungeonKeys(request.QuestId);
                     return earned;
                 }
                 catch { this.failed = true; throw; }
@@ -366,17 +368,20 @@ namespace AORebirth.Database.Domain.Missions
                             throw new InvalidOperationException("The frozen team mission roster conflicts with its completion authority.");
                         MySqlCharacterQuestDao.CloseTeamQuestRows(this.connection, this.transaction, quest.QuestId,
                             roster, 2, request.NowUtcTicks);
-                        result.RetiredDungeonItems = MySqlCharacterQuestDao.RetireQuestKeys(this.connection, this.transaction, quest.QuestId, null)
-                            .Select(key => new MissionRetiredDungeonItem
-                            {
-                                KeyInstanceId = key.KeyInstanceId, ContainerType = key.ContainerType,
-                                ContainerInstance = key.ContainerInstance, ParentContainerType = key.ParentContainerType,
-                                ParentContainerInstance = key.ParentContainerInstance
-                            }).ToArray();
+                        result.RetiredDungeonItems = this.RetireDungeonKeys(quest.QuestId);
                     }
                 }
                 return result;
             }
+
+            private IList<MissionRetiredDungeonItem> RetireDungeonKeys(string questId)
+                => MySqlCharacterQuestDao.RetireQuestKeys(this.connection, this.transaction, questId, null)
+                    .Select(key => new MissionRetiredDungeonItem
+                    {
+                        KeyInstanceId = key.KeyInstanceId, ContainerType = key.ContainerType,
+                        ContainerInstance = key.ContainerInstance, ParentContainerType = key.ParentContainerType,
+                        ParentContainerInstance = key.ParentContainerInstance
+                    }).ToArray();
 
             private void AssignSuccessor(CharacterQuestSuccessorRequest successor,
                 CharacterQuestCompletionSnapshotData previous, long now)

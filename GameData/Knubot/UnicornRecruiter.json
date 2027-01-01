@@ -19,17 +19,17 @@
     "visit": { "Text": "I want to visit the alien mothership!", "Goto": "mission" },
     "easy": {
       "Text": "Take it easy on us.  We want to come back in one piece.",
-      "TeamMission": { "Quest": "829N", "Difficulty": "Easy", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386 },
+      "TeamMission": { "Quest": "829N", "Difficulty": "Easy", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386, "GrantMissionKey": true },
       "Goto": "easyAccepted"
     },
     "medium": {
       "Text": "We can handle our business.",
-      "TeamMission": { "Quest": "829N", "Difficulty": "Medium", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386 },
+      "TeamMission": { "Quest": "829N", "Difficulty": "Medium", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386, "GrantMissionKey": true },
       "Goto": "mediumAccepted"
     },
     "hard": {
       "Text": "I want the mission Unicorns are too chicken to take.",
-      "TeamMission": { "Quest": "829N", "Difficulty": "Hard", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386 },
+      "TeamMission": { "Quest": "829N", "Difficulty": "Hard", "Playfield": 4364, "EntranceInstance": 3221229836, "Style": 386, "GrantMissionKey": true },
       "Goto": "hardAccepted"
     }
   }

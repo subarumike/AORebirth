@@ -36,7 +36,7 @@ using Session = QuestDungeonDestinationTests.Session;
 
 [TestClass]
 [DoNotParallelize]
-public sealed class NpcTeamMissionTests
+public sealed partial class NpcTeamMissionTests
 {
     static readonly StubLogger Logger = new();
     static DisposableMySql? database;
@@ -90,6 +90,54 @@ public sealed class NpcTeamMissionTests
     [ClassCleanup(ClassCleanupBehavior.EndOfClass)]
     public static void Stop() => database?.Dispose();
 
+    static void ClearAssignments()
+    {
+        Execute("DELETE FROM questdungeonkeys");
+        Execute("DELETE FROM item_instances");
+        Execute("DELETE FROM characterquests");
+        Execute("DELETE FROM generatedquests");
+    }
+
+    static void AssertKeyCount(int expected, int retired = 0)
+    {
+        Assert.AreEqual(expected, Execute("SELECT COUNT(*) FROM questdungeonkeys", true));
+        Assert.AreEqual(expected + retired, Execute("SELECT COUNT(*) FROM item_instances WHERE LowId=28577", true));
+        Assert.AreEqual(retired, Execute("SELECT COUNT(*) FROM item_instances WHERE LowId=28577 AND ContainerType=0 AND ContainerPlacement=InstanceId", true));
+    }
+
+    static void AssertKeyReference(Quest entry, int instance)
+    {
+        Assert.AreEqual(8, entry.Unknown27);
+        var keys = entry.QuestIdentities.Where(row => row.Unknown1.Type == IdentityType.MissionKey).ToArray();
+        CollectionAssert.AreEqual(new[] { 8, 4, 2 }, keys.Select(row => row.Unknown2).ToArray());
+        Assert.IsTrue(keys.All(row => row.Unknown1.Instance == instance));
+    }
+
+    static int AssertKeyGrant(Player player, Session session, string questId)
+    {
+        var slot = player.Inventory.Inventory.Content.Single(pair => pair.Value.Identity.Type == IdentityType.MissionKey);
+        var key = slot.Value;
+        Assert.IsTrue(key.IsPersisted);
+        Assert.AreEqual(key.InstanceId, key.Identity.Instance);
+        Assert.AreEqual(28577, key.LowId);
+        Assert.AreEqual(28577, key.HighId);
+        Assert.AreEqual(1, key.Quality);
+        Assert.AreEqual(1, key.StackCount);
+        Assert.AreEqual(1, Execute($"""
+            SELECT COUNT(*) FROM questdungeonkeys k JOIN item_instances i ON i.InstanceId=k.KeyInstanceId
+            WHERE k.QuestId='{questId}' AND k.KeyInstanceId={key.InstanceId} AND i.ItemType={(int)IdentityType.MissionKey}
+              AND i.ContainerInstance={player.Identity.Instance} AND i.ContainerPlacement={slot.Key}
+              AND i.LowId=28577 AND i.HighId=28577 AND i.Quality=1 AND i.StackCount=1
+            """, true));
+        var update = session.Sent.OfType<SimpleItemFullUpdateMessage>().Single(m => m.Identity == key.Identity);
+        Assert.AreEqual(player.Identity, update.Owner);
+        var journal = session.Sent.OfType<QuestFullUpdateMessage>().Single();
+        Assert.IsTrue(session.Sent.IndexOf(update) < session.Sent.IndexOf(journal));
+        Assert.AreEqual(1, session.Sent.OfType<ContainerAddItemMessage>().Count());
+        AssertKeyReference(journal.Quests.Single(), key.InstanceId);
+        return key.InstanceId;
+    }
+
     sealed class RecruiterChat : IChatEngineLink
     {
         internal List<(int Sender, string? Name, byte Type, string Text, int[] Recipients)> Lines { get; } = [];
@@ -120,14 +168,28 @@ public sealed class NpcTeamMissionTests
         {
             if (store != null)
                 census ??= new MySqlMissionDao(() => new MySqlConnection(connection));
+            MySqlInventoryMutationPersistence? mutations = null;
             if (census != null)
             {
+                var dao = new MySqlCharacterPersistenceDao(() => new MySqlConnection(connection));
+                var inventory = new MySqlInventoryRepository(Logger, dao);
+                mutations = new MySqlInventoryMutationPersistence(inventory, new MySqlUploadedNanoRepository(Logger, dao));
                 var checkpoint = new MissionDungeonReconnectTests.LoginSnapshots();
                 snapshots = new CharacterSnapshotService(checkpoint, checkpoint, Logger);
+                ids ??= new ItemInstanceIdAllocator(inventory, Logger);
             }
             World = new Fixture(teamTest: true, ids: ids, dungeonIds: census, questStore: store, templates: QuestDungeonDestinationTests.RuntimeItems.Value,
                 snapshots: snapshots, completionDao: census, items: census == null ? null : new ZoneEngine_New.Core.Inventory.ItemBuilder(
-                    QuestDungeonDestinationTests.RuntimeItems.Value, new StubInstanceIdAllocator(), Logger));
+                    QuestDungeonDestinationTests.RuntimeItems.Value, ids!, Logger));
+            if (mutations != null)
+                World.Persistence.BeforeMutation = batch =>
+                {
+                    Assert.IsEmpty(batch.Inserts);
+                    var retirement = batch.Locations.Single();
+                    Assert.AreEqual((int)IdentityType.None, retirement.ContainerType);
+                    Assert.AreEqual(1, Execute($"SELECT COUNT(*) FROM item_instances WHERE InstanceId={retirement.InstanceId} AND LowId=28577 AND ContainerType=0", true));
+                    mutations.Persist(batch);
+                };
             World.SetExteriorIdentity(4364);
             var field = World.Player.Playfield!;
             typeof(Playfield).GetField("_inbound", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(field, Queue);
@@ -359,8 +421,7 @@ public sealed class NpcTeamMissionTests
     public void RecruiterAssignsToTeammateInAnotherPlayfield(int itemSeed)
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         Execute($"UPDATE item_instance_id_sequence SET NextInstanceId={itemSeed} WHERE Id=1");
         var inventory = new MySqlInventoryRepository(Logger, new MySqlCharacterPersistenceDao(() => new MySqlConnection(connection)));
         var ids = new ItemInstanceIdAllocator(inventory, Logger);
@@ -381,16 +442,65 @@ public sealed class NpcTeamMissionTests
         d.Answer(0);
         Assert.AreEqual(1, Execute("SELECT COUNT(*) FROM generatedquests", true));
         Assert.AreEqual(2, Execute("SELECT COUNT(*) FROM characterquests WHERE State=1", true));
-        Assert.AreEqual(itemSeed, ids.Allocate());
-        Assert.AreEqual(itemSeed + 1, ids.Allocate());
+        AssertKeyCount(2);
+        Assert.AreEqual(itemSeed + 2, ids.Allocate());
+        Assert.AreEqual(itemSeed + 3, ids.Allocate());
         Assert.AreEqual(itemSeed + ItemInstanceIdAllocator.LeaseBlockSize,
             Execute("SELECT NextInstanceId FROM item_instance_id_sequence WHERE Id=1", true));
         string id = d.World.Quests.GetLog(d.World.Player).Quests.Keys.Single();
+        var granted = new List<int>();
         foreach (var (player, session) in d.Members)
         {
             Assert.AreEqual("829N", d.World.Quests.GetLog(player).Quests[id].Template.Hash);
             var entry = session.Sent.OfType<QuestFullUpdateMessage>().Single().Quests.Single();
             Assert.AreEqual(QuestJournal.JournalInstance(id), entry.QuestId.Instance);
+            granted.Add(AssertKeyGrant(player, session, id));
+        }
+        CollectionAssert.AreEquivalent(new[] { itemSeed, itemSeed + 1 }, granted);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RecruiterRejectsEntireAssignmentWhenSecondKeyCannotBeGranted(bool rejectWrite)
+    {
+        var store = Store();
+        ClearAssignments();
+        using var d = new Dialogue(2, store);
+        var peer = d.Members[1].Player;
+        if (!rejectWrite)
+            TestWorld.FillInventory(peer);
+        var before = d.Members.Select(m => m.Player.Inventory.EnumerateHeldItems()
+            .Select(i => (i.InstanceId, i.StackCount)).ToArray()).ToArray();
+        d.Open();
+        if (rejectWrite)
+            Execute($"ALTER TABLE item_instances ADD CONSTRAINT reject_key CHECK (LowId <> 28577 OR ContainerInstance <> {peer.Identity.Instance})");
+        try { d.Answer(0); }
+        finally
+        {
+            if (rejectWrite)
+                Execute("ALTER TABLE item_instances DROP CHECK reject_key");
+        }
+        d.Empty();
+        AssertKeyCount(0);
+        Assert.AreEqual(0, Execute("SELECT COUNT(*) FROM generatedquests", true));
+        Assert.AreEqual(0, Execute("SELECT COUNT(*) FROM characterquests", true));
+        for (int i = 0; i < d.Members.Count; i++)
+        {
+            var (player, session) = d.Members[i];
+            CollectionAssert.AreEqual(before[i], player.Inventory.EnumerateHeldItems()
+                .Select(item => (item.InstanceId, item.StackCount)).ToArray());
+            Assert.IsFalse(session.Sent.OfType<SimpleItemFullUpdateMessage>().Any(m => m.Identity.Type == IdentityType.MissionKey));
+            Assert.IsFalse(session.Sent.OfType<ContainerAddItemMessage>().Any());
+        }
+        if (rejectWrite)
+        {
+            d.Open();
+            d.Answer(0);
+            AssertKeyCount(2);
+            string id = d.World.Quests.GetLog(d.World.Player).Quests.Keys.Single();
+            foreach (var (player, session) in d.Members)
+                AssertKeyGrant(player, session, id);
         }
     }
 
@@ -398,14 +508,14 @@ public sealed class NpcTeamMissionTests
     public void FailedGenerationDoesNotPublishOrConsumeAnAssignment()
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var d = new Dialogue(2, store);
         var f = d.World;
         f.RejectAssignedGeneration = true;
         d.Open();
         d.Answer(0);
         d.Empty();
+        AssertKeyCount(0);
         Assert.AreEqual(0, Execute("SELECT COUNT(*) FROM generatedquests", true));
         Assert.AreEqual(0, Execute("SELECT COUNT(*) FROM characterquests", true));
 
@@ -421,6 +531,7 @@ public sealed class NpcTeamMissionTests
         Assert.IsFalse(f.Manager.TryGetQuestDungeon(dungeon.Playfield, out _));
         Assert.AreEqual(0, f.Session.Transfers.Count);
         Assert.IsTrue(quest.IsActive);
+        AssertKeyCount(2);
         Assert.AreEqual(1, Execute("SELECT COUNT(*) FROM generatedquests", true));
         Assert.AreEqual(2, Execute("SELECT COUNT(*) FROM characterquests WHERE State=1", true));
         f.RejectAssignedGeneration = false;
@@ -442,13 +553,11 @@ public sealed class NpcTeamMissionTests
     public void AssignedBoss(int choice, string hash, int level, int hp, bool failWrite, int puller, int other)
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var scene = new Dialogue(2, store);
         var f = scene.World;
         var player = f.Player;
         f.EncounterRoll = choice == 2 ? 1 : 0;
-        Execute("DELETE FROM item_instances");
         f.Quests.TokenDraw = _ => 0;
         scene.Members[1].Player.Stats.Set(CharacterStat.Side, 2);
         player.Stats.Set(CharacterStat.Level, puller);
@@ -457,6 +566,7 @@ public sealed class NpcTeamMissionTests
         scene.Members[1].Player.Stats.Set(CharacterStat.SK, f.GameData.Progression.ShadowFloor(other));
         scene.Open();
         scene.Answer(choice);
+        AssertKeyCount(2);
         var quest = f.Quests.GetLog(player).Quests.Values.Single();
         Assert.AreEqual("Infiltrate the alien ships!", quest.Template.Name);
         var target = quest.Template.Waypoint!.Position;
@@ -618,6 +728,7 @@ public sealed class NpcTeamMissionTests
                     Assert.AreEqual(0, Execute($"SELECT COUNT(*) FROM missionobjectiveobservations WHERE QuestId='{quest.QuestId}'", true));
                     Assert.AreEqual(0, quest.Progress);
                     Assert.AreEqual(0, partnerQuest.Progress);
+                    AssertKeyCount(2);
                 }
                 finally { Execute("ALTER TABLE characterquests DROP CHECK reject_member"); }
                 return;
@@ -630,12 +741,15 @@ public sealed class NpcTeamMissionTests
             Assert.IsTrue(adds.All(n => !registry.TryGet(n.Identity, out _)));
             Assert.AreEqual(quest.RequiredCount, quest.Progress);
             Assert.AreEqual(1, partnerQuest.Progress);
+            AssertKeyCount(0, retired: 2);
             Assert.AreEqual(2, Execute($"SELECT COUNT(*) FROM characterquests WHERE QuestId='{quest.QuestId}' AND Progress=1", true));
             f.Quests.OnNpcKilled(boss, [player]);
             Assert.AreEqual(1, Execute($"SELECT COUNT(*) FROM missionobjectiveobservations WHERE QuestId='{quest.QuestId}'", true));
             visible.Clear();
             registry.CopyDynels(visible);
             var back = visible.OfType<DungeonFloorTransitionDynel>().Single(e => e.Template.Id == 301688);
+            AssertWorldLift(new ZoneEngine_New.Core.Network.ZoneMessageCodec(), back,
+                (SimpleItemFullUpdateMessage)back.BuildSpawnMessage(), player.Identity.Instance);
             Assert.IsTrue(((IUsableDynel)back).TryUse(player));
             Assert.AreEqual(ship.Layout.Spawn.y, player.Position.y, 0.1);
             f.Quests.RetryPendingRewards(player, true);
@@ -696,8 +810,7 @@ public sealed class NpcTeamMissionTests
     {
         var store = Store();
         Execute("DELETE FROM missionrewardledger");
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         var dao = new MySqlMissionDao(() => new MySqlConnection(connection));
         using var d = new Dialogue(2, store, dao);
         var f = d.World;
@@ -1006,13 +1119,18 @@ public sealed class NpcTeamMissionTests
     public async System.Threading.Tasks.Task ExistingTeamRestoresOneDungeon()
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var original = new Dialogue(2, store);
         original.Open();
         original.Answer(1);
         var id = original.World.Player.QuestLog!.Quests.Keys.Single();
-        Assert.AreEqual(1, Execute("UPDATE generatedquests SET DefinitionJson=JSON_REMOVE(DefinitionJson,'$.TeamSelection.Dungeon')"));
+        // A pre-binding assignment had neither a generated layout nor a key policy.
+        Assert.AreEqual(1, Execute("""
+            UPDATE generatedquests SET DefinitionJson=JSON_REMOVE(DefinitionJson,
+                '$.TeamSelection.Dungeon','$.TeamSelection.KeyInstanceIds','$.TeamSelection.Offer.GrantMissionKey')
+            """));
+        Assert.AreEqual(2, Execute("DELETE FROM questdungeonkeys"));
+        Assert.AreEqual(2, Execute("DELETE FROM item_instances WHERE LowId=28577"));
         using var next = new Dialogue(2, Store());
         var restored = await System.Threading.Tasks.Task.WhenAll(next.Members.Select(m => System.Threading.Tasks.Task.Run(() =>
         {
@@ -1022,6 +1140,8 @@ public sealed class NpcTeamMissionTests
         Assert.IsNotNull(restored[0].Dungeon);
         Assert.AreEqual(restored[0].Dungeon, restored[1].Dungeon);
         Assert.AreEqual("Medium", restored[1].Offer.Difficulty);
+        Assert.IsTrue(restored.All(selection => !selection.Offer.GrantMissionKey && selection.KeyInstanceIds == null));
+        AssertKeyCount(0);
         Assert.AreEqual(1, Execute("SELECT COUNT(*) FROM generatedquests", true));
         Assert.AreEqual(2, Execute("SELECT COUNT(*) FROM characterquests WHERE State=1", true));
     }
@@ -1038,9 +1158,7 @@ public sealed class NpcTeamMissionTests
     public void EncounterLifecycle(int roll, string hash)
     {
         var store = Store();
-        Execute("DELETE FROM item_instances");
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         int size = 2 + roll % 5;
         using var d = new Dialogue(size, store);
         var f = d.World;
@@ -1357,8 +1475,7 @@ public sealed class NpcTeamMissionTests
     public void AcceptedShipSurvivesRosterChangesAndConduitDeath()
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var d = new Dialogue(4, store);
         var f = d.World;
         var player = f.Player;
@@ -1443,8 +1560,7 @@ public sealed class NpcTeamMissionTests
     public void AssignedRetirementIsScopedAndPreservesUntimedAssignments(bool timed)
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var d = new Dialogue(3, store);
         var f = d.World;
         d.Open();
@@ -1475,6 +1591,7 @@ public sealed class NpcTeamMissionTests
         int journal = QuestJournal.JournalInstance(id);
         Assert.IsTrue(f.Quests.TryAbandon(d.Members[1].Player, journal));
         Assert.AreEqual(3, Execute($"SELECT COUNT(*) FROM characterquests WHERE QuestId='{id}' AND State=1", true));
+        AssertKeyCount(3);
         if (timed)
         {
             // Use a timed persisted assignment to exercise the standard expiry sweep.
@@ -1490,6 +1607,7 @@ public sealed class NpcTeamMissionTests
                 Assert.ThrowsExactly<MySqlException>(() => new MySqlCharacterQuestDao(() => new MySqlConnection(connection))
                     .EndTeamQuest(id, 5, DateTime.UtcNow.Ticks, null, f.Player.Identity.Instance, quest.AssignedAtUtc.Ticks, definition));
                 Assert.AreEqual(3, Execute($"SELECT COUNT(*) FROM characterquests WHERE QuestId='{id}' AND State=1", true));
+                AssertKeyCount(3);
             }
             finally { Execute("ALTER TABLE characterquests DROP CHECK deny_close"); }
             Assert.IsTrue(f.Quests.TryAbandon(f.Player, journal));
@@ -1497,6 +1615,9 @@ public sealed class NpcTeamMissionTests
         var state = timed ? QuestState.Expired : QuestState.Abandoned;
         d.AwaitTransfers(() => d.Members.All(m => m.Player.QuestLog!.Quests[id].State == state));
         Assert.AreEqual(3, Execute($"SELECT COUNT(*) FROM characterquests WHERE QuestId='{id}' AND State={(int)state}", true));
+        AssertKeyCount(0, retired: 3);
+        foreach (var member in d.Members)
+            Assert.IsFalse(member.Player.Inventory.EnumerateHeldItems().Any(i => i.Identity.Type == IdentityType.MissionKey));
         Assert.IsFalse(f.Manager.TryGetQuestDungeon(field, out _));
         Assert.IsFalse(f.Lifecycle.TryEnter(f.Player, Shuttle));
         // An entry worker may still have a valid snapshot of the old roster after a terminal notification.
@@ -1518,8 +1639,7 @@ public sealed class NpcTeamMissionTests
     public void AssignedRecoveryAfterDeathAndWipe(bool wipe)
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var d = new Dialogue(2, store);
         var f = d.World;
         f.EncounterRoll = 0;
@@ -1605,8 +1725,7 @@ public sealed class NpcTeamMissionTests
     public async System.Threading.Tasks.Task ConcurrentAdmissionExitAndReentry()
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var d = new Dialogue(3, store);
         var f = d.World;
         var other = MissionTeamAcceptanceIntegrationTests.AttachTeam(f, 3, 80);
@@ -1779,8 +1898,7 @@ public sealed class NpcTeamMissionTests
         foreach (int level in new[] { 1, 10, 25, 50, 60, 75, 100, 125, 150, 175, 200, 210, 219, 220 })
         foreach (int size in Enumerable.Range(2, 5))
         {
-            Execute("DELETE FROM characterquests");
-            Execute("DELETE FROM generatedquests");
+            ClearAssignments();
             using var scene = new Dialogue(size, store);
             scene.World.EncounterRoll = choice == 2 ? 1 : 0;
             int partner = level >= 219 ? 199 + (size - 2) % 3 : Math.Max(1, level - 1);
@@ -1847,8 +1965,7 @@ public sealed class NpcTeamMissionTests
     public void AssignAndRestore(int choice, string difficulty, int count)
     {
         var store = Store();
-        Execute("DELETE FROM characterquests");
-        Execute("DELETE FROM generatedquests");
+        ClearAssignments();
         using var d = new Dialogue(count, store);
         int level = choice == 0 ? 1 : choice == 2 ? 220 : 60;
         foreach (var member in d.Members) member.Player.Stats.Set(CharacterStat.Level, level);
@@ -1859,6 +1976,7 @@ public sealed class NpcTeamMissionTests
             try { d.Answer(choice, 1); }
             finally { Execute("ALTER TABLE characterquests DROP CHECK reject_member"); }
             d.Empty();
+            AssertKeyCount(0);
             Assert.AreEqual(0, Execute("SELECT COUNT(*) FROM characterquests", true));
             Assert.AreEqual(0, Execute("SELECT COUNT(*) FROM generatedquests", true));
             d.Open(1);
@@ -1867,8 +1985,11 @@ public sealed class NpcTeamMissionTests
         Assert.AreEqual(count, Execute("SELECT COUNT(*) FROM characterquests", true));
         Assert.AreEqual(1, Execute("SELECT COUNT(*) FROM generatedquests", true));
         string id = d.World.Quests.GetLog(d.World.Player).Quests.Keys.Single();
+        var keys = d.Members.ToDictionary(m => m.Player.Identity.Instance, m => AssertKeyGrant(m.Player, m.Session, id));
+        Assert.AreEqual(count, keys.Values.Distinct().Count());
         void Check(Dialogue scene, bool restored)
         {
+            AssertKeyCount(count);
             foreach (var (player, session) in scene.Members)
             {
                 if (restored)
@@ -1884,6 +2005,8 @@ public sealed class NpcTeamMissionTests
                 Assert.IsNull(quest.AcgBuildingGeneratorJson);
                 var selected = quest.Template.TeamSelection!;
                 Assert.AreEqual(difficulty, selected.Offer.Difficulty);
+                Assert.IsTrue(selected.Offer.GrantMissionKey);
+                Assert.AreEqual(keys[player.Identity.Instance], selected.KeyFor(player.Identity.Instance));
                 Assert.AreEqual(386, selected.Offer.Style);
                 Assert.AreEqual(3221229836u, selected.Offer.EntranceInstance);
                 Assert.AreEqual(4364, quest.Template.Waypoint!.Playfield);
@@ -1891,6 +2014,7 @@ public sealed class NpcTeamMissionTests
                 Assert.AreEqual(level, selected.PullerLevel);
                 var entry = session.Sent.OfType<QuestFullUpdateMessage>().Single().Quests.Single();
                 Assert.AreEqual(QuestJournal.JournalInstance(id), entry.QuestId.Instance);
+                AssertKeyReference(entry, keys[player.Identity.Instance]);
                 Assert.AreEqual(102307, entry.Unknown24);
                 Assert.AreEqual(restored ? 0 : 1, (int)entry.Unknown28);
                 Assert.AreEqual(1, entry.QuestActions.Length);
@@ -1947,8 +2071,10 @@ public sealed class NpcTeamMissionTests
         Enter(reconnect);
         Assert.IsTrue(reconnect.World.Quests.TryAbandon(reconnect.Members.Single(m => m.Player.Identity.Instance == after.PullerId).Player, QuestJournal.JournalInstance(id)));
         reconnect.AwaitTransfers(() => reconnect.Members.All(m => !m.Player.QuestLog!.Quests[id].IsActive));
+        AssertKeyCount(0, retired: count);
         reconnect.Open();
         reconnect.Answer(choice);
         Assert.AreEqual(2, Execute("SELECT COUNT(*) FROM generatedquests", true));
+        AssertKeyCount(count, retired: count);
     }
 }

@@ -61,6 +61,15 @@ public sealed class ProceduralDungeonFoundationTests
 
         CollectionAssert.AreEqual(new[] { (-1, 0), (2, 0), (3, 1) },
             layout.Doors.Select(door => (door.Room, door.LinkedRoom)).ToArray());
+
+        // A floor-snapped actor must never wake with the smaller room directly below it.
+        foreach (var (lower, upper) in new[] { (0, 1), (2, 3) })
+        {
+            var point = layout.Placements[upper].Placed;
+            Assert.IsTrue(layout.Rooms[lower].Max.Y < layout.Rooms[upper].Min.Y);
+            Assert.AreEqual(upper, DungeonRoomCellResolver.Resolve(layout.Rooms, point));
+            Assert.AreEqual(lower, DungeonRoomCellResolver.Resolve(layout.Rooms, layout.Placements[lower].Placed));
+        }
     }
 
     [TestMethod]

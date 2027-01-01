@@ -1467,6 +1467,12 @@ public sealed class QuestDungeonDestinationTests
             return false;
         }
 
+        public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<TeamMissionAssignment> assignments, Func<bool> stillEligible)
+        {
+            TeamTemplateWrites++;
+            return false;
+        }
+
         internal GeneratedMissionOffer Offer = null!;
         internal GeneratedQuestRow? Generated;
         internal CharacterQuestRow? Character;

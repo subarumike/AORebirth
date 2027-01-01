@@ -686,7 +686,7 @@ namespace AORebirth.Database.Domain.Quests
                 if (assigned != null)
                 {
                     CloseTeamQuestRows(c, t, questId, null, state, nowUtcTicks, assigned.CreatedAtUtcTicks);
-                    return new List<RetiredDungeonKey>();
+                    return RetireQuestKeys(c, t, questId, null);
                 }
                 CloseTeamQuestRows(c, t, questId, roster, state, nowUtcTicks);
                 return RetireQuestKeys(c, t, questId, state == 2 ? null : artifact);
@@ -883,9 +883,10 @@ namespace AORebirth.Database.Domain.Quests
         public IList<string> LoadExpiredQuestsWithKeys(long nowUtcTicks, int limit)
         {
             return Query(
-                "SELECT g.QuestId FROM generatedquests g WHERE g.ExpiresAtUtcTicks<=@Now "
+                // Untimed NPC assignments can also hold keys. Zero is not an elapsed deadline.
+                "SELECT g.QuestId FROM generatedquests g WHERE g.ExpiresAtUtcTicks<=@Now AND (g.OwnerType<>1 OR g.ExpiresAtUtcTicks>0) "
                 + "AND (EXISTS (SELECT 1 FROM questdungeonkeys k WHERE k.QuestId=g.QuestId) "
-                + "OR (g.OwnerType=1 AND g.ExpiresAtUtcTicks>0 AND g.AcgBuildingGeneratorJson IS NULL "
+                + "OR (g.OwnerType=1 AND g.AcgBuildingGeneratorJson IS NULL "
                 + "AND EXISTS (SELECT 1 FROM characterquests a WHERE a.QuestId=g.QuestId AND a.Source=1 AND a.State=1))) "
                 + "AND NOT EXISTS (SELECT 1 FROM characterquests c WHERE c.QuestId=g.QuestId AND c.State=1 AND c.RequiredCount>0 AND c.Progress>=c.RequiredCount) "
                 + "ORDER BY g.ExpiresAtUtcTicks LIMIT " + Math.Max(1, limit).ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -1015,10 +1016,23 @@ namespace AORebirth.Database.Domain.Quests
                 "@State", state, "@Now", nowUtcTicks, "@Quest", questId);
         }
 
-        // NPC offers have no terminal offer row, key or dungeon yet. Serialize conflicting
-        // pulls on the same character locks used by normal quest saves and team acceptance.
         public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows,
             Func<bool> stillEligible)
+            => TryAcceptTeamTemplate(quest, hash, rows, null, stillEligible);
+
+        public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<TeamMissionAssignment> assignments,
+            Func<bool> stillEligible)
+        {
+            if (assignments == null || assignments.Any(a => a?.CharacterQuest == null || a.Key == null))
+                throw new ArgumentException("Each assigned participant requires a quest and a key.", nameof(assignments));
+            return TryAcceptTeamTemplate(quest, hash, assignments.Select(a => a.CharacterQuest).ToArray(),
+                assignments.Select(a => a.Key).ToArray(), stillEligible);
+        }
+
+        // NPC offers have no terminal offer row. Serialize conflicting pulls on the same
+        // character locks used by normal quest saves and commit all recipients together.
+        bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows,
+            IReadOnlyList<QuestDungeonKeyItemRow> keys, Func<bool> stillEligible)
         {
             if (quest == null || quest.OwnerType != 1 || string.IsNullOrWhiteSpace(hash)
                 || rows == null || rows.Count < 2 || rows.Any(r => r == null || r.CharacterId <= 0
@@ -1027,6 +1041,18 @@ namespace AORebirth.Database.Domain.Quests
                 || !rows.Any(r => r.CharacterId == quest.OwnerId)
                 || rows.Select(r => r.CharacterId).Distinct().Count() != rows.Count)
                 throw new ArgumentException("Invalid team quest assignments.");
+            if (keys != null)
+            {
+                if (keys.Count != rows.Count || keys.Select(k => k.InstanceId).Distinct().Count() != rows.Count
+                    || quest.AcgBuildingGeneratorJson != null || quest.CreatedAtUtcTicks <= 0)
+                    throw new ArgumentException("Assigned keys must be unique and belong to one NPC mission.");
+                for (int i = 0; i < rows.Count; ++i)
+                {
+                    ValidateAcceptedQuestItem(keys[i], rows[i].CharacterId);
+                    if (keys[i].CreatedAtUtcTicks != quest.CreatedAtUtcTicks)
+                        throw new ArgumentException("An assigned key conflicts with its mission timestamp.");
+                }
+            }
             try
             {
                 return Transaction((c, t) =>
@@ -1046,8 +1072,12 @@ namespace AORebirth.Database.Domain.Quests
                                 return false;
                     }
                     InsertGenerated(c, t, quest);
-                    foreach (var row in rows)
-                        InsertCharacterQuest(c, t, row);
+                    for (int i = 0; i < rows.Count; ++i)
+                    {
+                        InsertCharacterQuest(c, t, rows[i]);
+                        if (keys != null)
+                            InsertKey(c, t, keys[i], quest.QuestId);
+                    }
                     if (!stillEligible())
                         throw new TeamSelectionChangedException();
                     return true;

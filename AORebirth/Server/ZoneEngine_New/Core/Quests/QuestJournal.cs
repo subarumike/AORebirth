@@ -34,6 +34,7 @@ namespace ZoneEngine_New.Core.Quests
     {
         // Retail team QuestFullUpdate (October 11 and 28 acceptance and resends).
         const int TeamUnknown27 = 2;
+        const int AssignedKeyUnknown27 = 8;
 
         /// <summary>
         /// Quest flags bit that makes the client refuse deletion: N3Msg_RemoveQuest shows client text 0x66 instead of
@@ -212,6 +213,8 @@ namespace ZoneEngine_New.Core.Quests
             var team = isDungeon ? dungeon.TeamRoster : null;
             bool teamScope = string.Equals(template.Scope, "Team", StringComparison.OrdinalIgnoreCase);
             var members = team?.CharacterIds ?? template.TeamSelection?.CharacterIds;
+            int personalKey = !quest.IsRewardPending && quest.IsActive
+                ? template.TeamSelection?.KeyFor(player.Identity.Instance) ?? 0 : 0;
             if ((members != null && (player.Identity.Type != IdentityType.CanbeAffected || Array.IndexOf(members, player.Identity.Instance) < 0))
                 || (quest.Source == QuestSource.Generated && teamScope && members == null))
                 return null;
@@ -272,8 +275,8 @@ namespace ZoneEngine_New.Core.Quests
                     ? template.RequiredCount : 0,
                 Unknown24 = template.QasInstance,
                 UnknownId3 = team == null ? new Identity() : QuestDungeonIds.TeamGeneratorIdentity(dungeon.DungeonPlayfield),
-                QuestIdentities = JournalReferences(isDungeon ? dungeon : null, team),
-                Unknown27 = team == null ? 7 : TeamUnknown27,
+                QuestIdentities = JournalReferences(isDungeon ? dungeon : null, team, personalKey),
+                Unknown27 = personalKey > 0 ? AssignedKeyUnknown27 : team == null ? 7 : TeamUnknown27,
                 FactionInfos = [],
                 Unknown28 = announce ? (byte)1 : (byte)0
             };
@@ -286,8 +289,15 @@ namespace ZoneEngine_New.Core.Quests
             };
         }
 
-        static QuestIdentity[] JournalReferences(QuestDungeonParameters? dungeon, AcceptedMissionTeamRoster? team)
+        static QuestIdentity[] JournalReferences(QuestDungeonParameters? dungeon, AcceptedMissionTeamRoster? team, int personalKey)
         {
+            if (personalKey > 0)
+            {
+                // Assigned missions reference only this recipient's key on acceptance and resend.
+                var own = new List<QuestIdentity>(3);
+                AddReferences(own, new Identity { Type = IdentityType.MissionKey, Instance = personalKey }, [8, 4, 2]);
+                return own.ToArray();
+            }
             if (dungeon == null)
                 return [];
 
