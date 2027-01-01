@@ -35,7 +35,7 @@ internal sealed class MissionTeamAcceptanceModule(TeamService teams, Lazy<Playfi
         foreach (int id in snapshot.MemberIds)
         {
             if (!playfields.Value.FindPlayer(id, out Player member) || !CanParticipate(member))
-                return "Each teammate must be available to receive a mission key on this zone server.";
+                return "Each teammate must be available to receive the mission on this zone server.";
             members.Add(member);
         }
 
@@ -52,9 +52,9 @@ internal sealed class MissionTeamAcceptanceModule(TeamService teams, Lazy<Playfi
                 acquired++;
             }
 
-            if (!CanCommit())
-                return "Your team changed or a teammate is no longer eligible.";
-            return accept(new MissionTeamAcceptance(snapshot, members.AsReadOnly(), CanCommit));
+            if (EligibilityFailure() is { } failure)
+                return failure;
+            return accept(new MissionTeamAcceptance(snapshot, members.AsReadOnly(), () => EligibilityFailure() == null));
         }
         finally
         {
@@ -62,19 +62,19 @@ internal sealed class MissionTeamAcceptanceModule(TeamService teams, Lazy<Playfi
                 Monitor.Exit(ordered[--acquired].PersistenceGate);
         }
 
-        bool CanCommit()
+        string? EligibilityFailure()
         {
             TeamSnapshot? current = teams.GetMissionTeam(accepting);
             if (current == null || current.TeamId != snapshot.TeamId || current.LeaderId != snapshot.LeaderId
                 || !current.MemberIds.SequenceEqual(snapshot.MemberIds))
-                return false;
+                return "Your team changed. Try accepting the mission again.";
             foreach (Player member in members)
             {
                 if (!CanParticipate(member) || !playfields.Value.FindPlayer(member.Identity.Instance, out Player live)
                     || !ReferenceEquals(live, member))
-                    return false;
+                    return "A teammate is no longer available to receive the mission.";
             }
-            return LevelsCanShareExperience(members);
+            return LevelsCanShareExperience(members) ? null : "Your team members must be within XP sharing range.";
         }
     }
 

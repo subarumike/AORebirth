@@ -22,6 +22,7 @@ using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
 using ZoneEngine_New.Core.Knubot;
+using ZoneEngine_New.Core.MessageHandlers;
 using ZoneEngine_New.Core.Mobs;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.Playfield.Locality;
@@ -115,7 +116,7 @@ public sealed class NpcTeamMissionTests
             var registry = new DynelRegistry();
             var locality = new PlayfieldLocality(4364, null);
             provider = new ServiceCollection().AddSingleton(World.Manager.Teams).AddSingleton(World.Manager)
-                .AddSingleton(registry).AddSingleton(new WorldSimulationAccess()).AddSingleton(locality)
+                .AddSingleton(scripts).AddSingleton(registry).AddSingleton(new WorldSimulationAccess()).AddSingleton(locality)
                 .AddSingleton(new NpcContentActivationService(field, registry, locality, World.Items,
                     QuestDungeonDestinationTests.RuntimeItems.Value))
                 .BuildServiceProvider();
@@ -155,8 +156,11 @@ public sealed class NpcTeamMissionTests
         {
             var session = Members[index].Session;
             session.Sent.Clear();
-            Assert.IsTrue(Service.TryOpen(session, Npc.Identity));
+            new KnuBotOpenChatWindowMessageHandler(Service).Handle(new KnuBotOpenChatWindowMessage
+                { Identity = Members[index].Player.Identity, Target = Npc.Identity }, session);
             Pump();
+            Assert.AreEqual(Npc.Identity, session.Sent.OfType<KnuBotOpenChatWindowMessage>().Single().Target);
+            Assert.IsTrue(session.Sent.OfType<KnuBotAppendTextMessage>().Any(m => !string.IsNullOrWhiteSpace(m.Text)));
             Assert.AreEqual(eligible ? 1 : 0, session.Sent.OfType<KnuBotAnswerListMessage>().Count());
             if (eligible)
             {
@@ -201,6 +205,7 @@ public sealed class NpcTeamMissionTests
     [TestMethod]
     [DataRow("solo")]
     [DataRow("range")]
+    [DataRow("offlineAtOpen")]
     [DataRow("leave")]
     [DataRow("leader")]
     [DataRow("expired")]
@@ -215,7 +220,8 @@ public sealed class NpcTeamMissionTests
         var first = d.Members[0];
         Assert.IsFalse(d.Service.TryAnswer(first.Session, d.Npc.Identity, 0));
         if (reason == "range") first.Player.Stats.Set(CharacterStat.Level, 220);
-        bool eligible = reason is not ("range" or "solo");
+        if (reason == "offlineAtOpen") d.Members[1].Session.UnbindPlayer();
+        bool eligible = reason != "solo";
         d.Open(eligible: eligible);
         if (eligible)
         {
@@ -237,9 +243,48 @@ public sealed class NpcTeamMissionTests
             if (reason == "expired") d.Time += 601000;
             if (reason == "distance") first.Player.Position = new AORebirth.Core.Vector.Vector3(0, 0, 0);
             d.Answer(reason switch { "invalid" => 4, "goodbye" => 3, _ => 0 });
+            if (reason is "range" or "level" or "offlineAtOpen" or "unavailable" or "leader" or "leave")
+            {
+                var rejection = first.Session.Sent.OfType<KnuBotCloseChatWindowMessage>().Single();
+                Assert.IsFalse(string.IsNullOrWhiteSpace(rejection.Text));
+                if (reason is "offlineAtOpen" or "unavailable")
+                    StringAssert.Contains(rejection.Text, "available");
+                if (reason is "range" or "level")
+                    StringAssert.Contains(rejection.Text, "XP sharing range");
+            }
         }
         d.Empty();
         Assert.AreEqual(0, d.World.Store.TeamTemplateWrites);
+    }
+
+    [TestMethod]
+    public void RecruiterAssignsToTeammateInAnotherPlayfield()
+    {
+        var store = Store();
+        Execute("DELETE FROM characterquests");
+        Execute("DELETE FROM generatedquests");
+        using var d = new Dialogue(2, store);
+        using var remote = new Fixture();
+        remote.SetExteriorIdentity(127);
+        var peer = d.Members[1].Player;
+        Assert.IsTrue(d.Npc.Playfield!.GetRequiredService<DynelRegistry>().UnregisterExact(peer));
+        peer.Playfield = remote.Player.Playfield;
+        Assert.AreNotEqual(d.Npc.Playfield.Identity, peer.Playfield!.Identity);
+
+        var flag = d.Npc.BuildSpawnCompanionMessages().OfType<StatMessage>().Single(m => m.Identity == d.Npc.Identity);
+        Assert.IsTrue(flag.Stats.Any(s => s.Value1 == CharacterStat.HasKnubotData && s.Value2 == 1));
+        d.Open();
+        d.Empty();
+        d.Answer(0);
+        Assert.AreEqual(1, Execute("SELECT COUNT(*) FROM generatedquests", true));
+        Assert.AreEqual(2, Execute("SELECT COUNT(*) FROM characterquests WHERE State=1", true));
+        string id = d.World.Quests.GetLog(d.World.Player).Quests.Keys.Single();
+        foreach (var (player, session) in d.Members)
+        {
+            Assert.AreEqual("829N", d.World.Quests.GetLog(player).Quests[id].Template.Hash);
+            var entry = session.Sent.OfType<QuestFullUpdateMessage>().Single().Quests.Single();
+            Assert.AreEqual(QuestJournal.JournalInstance(id), entry.QuestId.Instance);
+        }
     }
 
     [TestMethod]
