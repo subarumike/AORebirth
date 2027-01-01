@@ -21,6 +21,7 @@ using ZoneEngine_New.Core.Characters;
 using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.GameData;
+using ZoneEngine_New.Core.Helpers;
 using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Logging;
 using ZoneEngine_New.Core.Network;
@@ -40,6 +41,25 @@ public sealed class ScheolVicinityTrapTests
     const string Warning = "A creature emerges from the ground.";
     static readonly Vector3 Entrance = new(60, 0, 60);
     static readonly Vector3 Outside = new(50, 0, 60);
+
+    [TestMethod]
+    public void AdonisCollisionSpawnsOneRockAndPublishesItsNativeWarning()
+    {
+        var builder = new ItemBuilder(RequirementMaskTests.Catalog, new StubLogger());
+        var collision = builder.CreateTemplate(231080, 231081, 190);
+        using var field = new TrapPlayfield(adonis: collision);
+        var player = field.AddPlayer(1);
+        field.Enter(player);
+        field.TickVicinity();
+        Assert.AreEqual(1, field.Creatures.Length);
+        Assert.AreEqual("WHRO", field.Creatures.Single().SpawnHash);
+        var session = (RecordingZoneSession)player.Session!;
+        string expected = ClientFeedback.FormatText(ClientFeedback.PlainText,
+            "The ground tremble and some nearby rocks shatter...");
+        Assert.AreEqual(1, session.Sent.OfType<FormatFeedbackMessage>()
+            .Count(m => m.Identity == player.Identity && m.FormattedMessage == expected));
+        Assert.AreEqual(100, player.Stats.GetOrZero(CharacterStat.Health));
+    }
 
     [TestMethod]
     public void TrapCleanupConsumesTheSpawnAndHonorsItsRespawnTimer()
@@ -239,12 +259,12 @@ public sealed class ScheolVicinityTrapTests
         internal WorldItem Trap => Point.MembersSnapshot().OfType<WorldItem>().Single();
         internal NpcCharacter[] Creatures => Registry.Dynels().OfType<NpcCharacter>().ToArray();
 
-        internal TrapPlayfield(bool withTrap = true)
+        internal TrapPlayfield(bool withTrap = true, ItemTemplate? adonis = null)
         {
             string areaData = Path.Combine(_dataRoot, "Playfields", PlayfieldId.ToString());
             Directory.CreateDirectory(areaData);
             File.WriteAllText(Path.Combine(_dataRoot, "NpcTemplates.json"),
-                """{"CRTR":{"Templates":[{"Name":"Fixture creature","Level":300,"Stats":{"54":300,"1":100},"Features":["NoCombat"]}]}}""");
+                """{"CRTR":{"Templates":[{"Name":"Fixture creature","Level":300,"Stats":{"54":300,"1":100},"Features":["NoCombat"]}]},"WHRO":{"Templates":[{"Name":"Whirling Rocks","Level":190,"Stats":{"54":190,"1":100},"Features":["NoCombat"]}]}}""");
             File.WriteAllText(Path.Combine(_dataRoot, "ItemTemplates.json"),
                 $$$"""{"TEST":{"Templates":[{{{TrapId}}}]}}""");
             if (withTrap)
@@ -267,7 +287,10 @@ public sealed class ScheolVicinityTrapTests
             SetField(Playfield, "_pendingStatRebases", new ConcurrentDictionary<Character, byte>());
             var logger = new StubLogger();
             var data = new GameDataStore(logger, null, _dataRoot);
-            var items = new StubItemBuilder().Add(TrapTemplate());
+            var items = new StubItemBuilder().Add(adonis == null ? TrapTemplate() : new ItemTemplate
+            {
+                Id = TrapId, Quality = 190, Name = adonis.Name, SpellList = adonis.SpellList
+            });
             var catalog = new StubCatalog().Add(TrapId, 1);
             var minter = new HashItemMinter(data, catalog, items);
             var inventoryMoves = new InventoryMoveService(logger, Blank<InventoryFlushService>(), Blank<InventoryActionService>());
