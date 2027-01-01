@@ -16,6 +16,7 @@ using SmokeLounge.AOtomation.Messaging.GameData;
 using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
 using Utility.GameData.Missions;
 using ZoneEngine_New.Core.Characters;
+using ZoneEngine_New.Core.Chat;
 using ZoneEngine_New.Core.Ai;
 using ZoneEngine_New.Core.Nanos;
 using ZoneEngine_New.Core.Data;
@@ -86,6 +87,21 @@ public sealed class NpcTeamMissionTests
     [ClassCleanup(ClassCleanupBehavior.EndOfClass)]
     public static void Stop() => database?.Dispose();
 
+    sealed class RecruiterChat : IChatEngineLink
+    {
+        internal List<(int Sender, string? Name, byte Type, string Text, int[] Recipients)> Lines { get; } = [];
+        public bool SendVicinity(int senderId, string? senderName, byte messageType, string text, IReadOnlyList<int> recipients)
+        {
+            Lines.Add((senderId, senderName, messageType, text, recipients.ToArray()));
+            return true;
+        }
+        public bool SendAnonymousVicinity(string text, IReadOnlyList<int> recipients, byte[]? blob = null) => false;
+        public bool SendChatCommand(int characterId, string command) => false;
+        public bool SendOrganizationMessage(int organizationId, string text) => false;
+        public void Start() { }
+        public void Dispose() { }
+    }
+
     sealed class Dialogue : IDisposable
     {
         readonly ServiceProvider provider;
@@ -93,6 +109,7 @@ public sealed class NpcTeamMissionTests
         internal readonly IReadOnlyList<(Player Player, Session Session)> Members;
         internal readonly NpcCharacter Npc;
         internal readonly KnubotService Service;
+        internal readonly RecruiterChat Chat = new();
         internal long Time;
 
         readonly CharacterSnapshotService? snapshots;
@@ -116,6 +133,7 @@ public sealed class NpcTeamMissionTests
             var registry = new DynelRegistry();
             var locality = new PlayfieldLocality(4364, null);
             provider = new ServiceCollection().AddSingleton(World.Manager.Teams).AddSingleton(World.Manager)
+                .AddSingleton(new VicinityChatRelay(Chat, Logger))
                 .AddSingleton(scripts).AddSingleton(registry).AddSingleton(new WorldSimulationAccess()).AddSingleton(locality)
                 .AddSingleton(new NpcContentActivationService(field, registry, locality, World.Items,
                     QuestDungeonDestinationTests.RuntimeItems.Value))
@@ -152,26 +170,29 @@ public sealed class NpcTeamMissionTests
             }, TimeSpan.FromSeconds(30)));
         }
 
-        internal void Open(int index = 0, bool eligible = true)
+        internal void Click(int index = 0)
         {
             var session = Members[index].Session;
             session.Sent.Clear();
             new KnuBotOpenChatWindowMessageHandler(Service).Handle(new KnuBotOpenChatWindowMessage
                 { Identity = Members[index].Player.Identity, Target = Npc.Identity }, session);
             Pump();
+        }
+
+        internal void Open(int index = 0)
+        {
+            Click(index);
+            var session = Members[index].Session;
+            Assert.AreEqual(0, Chat.Lines.Count);
             Assert.AreEqual(Npc.Identity, session.Sent.OfType<KnuBotOpenChatWindowMessage>().Single().Target);
             Assert.IsTrue(session.Sent.OfType<KnuBotAppendTextMessage>().Any(m => !string.IsNullOrWhiteSpace(m.Text)));
-            Assert.AreEqual(eligible ? 1 : 0, session.Sent.OfType<KnuBotAnswerListMessage>().Count());
-            if (eligible)
-            {
-                CollectionAssert.AreEqual(new[] { "I want to visit the alien mothership!", "Goodbye" },
-                    session.Sent.OfType<KnuBotAnswerListMessage>().Single().DialogOptions.Select(o => o.Text).ToArray());
-                Assert.IsTrue(Service.TryAnswer(session, Npc.Identity, 0));
-                Pump();
-                CollectionAssert.AreEqual(new[] { "Take it easy on us.  We want to come back in one piece.", "We can handle our business.",
-                    "I want the mission Unicorns are too chicken to take.", "Goodbye" },
-                    session.Sent.OfType<KnuBotAnswerListMessage>().Last().DialogOptions.Select(o => o.Text).ToArray());
-            }
+            CollectionAssert.AreEqual(new[] { "I want to visit the alien mothership!", "Goodbye" },
+                session.Sent.OfType<KnuBotAnswerListMessage>().Single().DialogOptions.Select(o => o.Text).ToArray());
+            Assert.IsTrue(Service.TryAnswer(session, Npc.Identity, 0));
+            Pump();
+            CollectionAssert.AreEqual(new[] { "Take it easy on us.  We want to come back in one piece.", "We can handle our business.",
+                "I want the mission Unicorns are too chicken to take.", "Goodbye" },
+                session.Sent.OfType<KnuBotAnswerListMessage>().Last().DialogOptions.Select(o => o.Text).ToArray());
         }
 
         internal void Pump()
@@ -203,7 +224,34 @@ public sealed class NpcTeamMissionTests
     }
 
     [TestMethod]
-    [DataRow("solo")]
+    public void SoloRecruiterSpeaksInVicinityWithoutOpeningDialogue()
+    {
+        using var d = new Dialogue(1);
+        var (player, session) = d.Members.Single();
+        var registry = player.Playfield!.GetRequiredService<DynelRegistry>();
+        var nearby = TestWorld.CreatePlayer(78);
+        var distant = TestWorld.CreatePlayer(79);
+        nearby.Playfield = distant.Playfield = player.Playfield;
+        nearby.Position = player.Position;
+        distant.Position = new AORebirth.Core.Vector.Vector3(0, 0, 0);
+        registry.Register(nearby);
+        registry.Register(distant);
+
+        d.Click();
+        var line = d.Chat.Lines.Single();
+        Assert.AreEqual(d.Npc.Identity.Instance, line.Sender);
+        Assert.AreEqual(d.Npc.Name, line.Name);
+        Assert.AreEqual((byte)ChatMessageType.Say, line.Type);
+        Assert.AreEqual("Make sure you have a squad and the proper authorization! (You must be in a team and have the Lost Eden expansion to enter the alien missions.)", line.Text);
+        CollectionAssert.AreEquivalent(new[] { player.Identity.Instance, nearby.Identity.Instance }, line.Recipients);
+        Assert.IsFalse(session.Sent.Any(m => m is KnuBotOpenChatWindowMessage or KnuBotAppendTextMessage
+            or KnuBotAnswerListMessage or KnuBotCloseChatWindowMessage));
+        Assert.IsFalse(d.Service.TryAnswer(session, d.Npc.Identity, 0));
+        d.Empty();
+        Assert.AreEqual(0, d.World.Store.TeamTemplateWrites);
+    }
+
+    [TestMethod]
     [DataRow("range")]
     [DataRow("offlineAtOpen")]
     [DataRow("leave")]
@@ -216,42 +264,38 @@ public sealed class NpcTeamMissionTests
     [DataRow("level")]
     public void InvalidRequests(string reason)
     {
-        using var d = new Dialogue(reason == "solo" ? 1 : 3);
+        using var d = new Dialogue(3);
         var first = d.Members[0];
         Assert.IsFalse(d.Service.TryAnswer(first.Session, d.Npc.Identity, 0));
         if (reason == "range") first.Player.Stats.Set(CharacterStat.Level, 220);
         if (reason == "offlineAtOpen") d.Members[1].Session.UnbindPlayer();
-        bool eligible = reason != "solo";
-        d.Open(eligible: eligible);
-        if (eligible)
+        d.Open();
+        var other = d.Members[1].Player;
+        if (reason is "leader" or "leave")
         {
-            var other = d.Members[1].Player;
-            if (reason is "leader" or "leave")
+            var actor = reason == "leader" ? first.Player : other;
+            Assert.IsTrue(d.World.Manager.Teams.TryHandle(actor, new CharacterActionMessage
             {
-                var actor = reason == "leader" ? first.Player : other;
-                Assert.IsTrue(d.World.Manager.Teams.TryHandle(actor, new CharacterActionMessage
-                {
-                    Identity = actor.Identity, Target = other.Identity,
-                    Action = reason == "leader" ? CharacterActionType.TransferLeader : CharacterActionType.LeaveTeam
-                }));
-                var changed = d.World.Manager.Teams.GetMissionTeam(first.Player)!;
-                if (reason == "leader") Assert.AreEqual(other.Identity.Instance, changed.LeaderId);
-                else Assert.AreEqual(2, changed.MemberIds.Count);
-            }
-            if (reason == "unavailable") d.Members[1].Session.UnbindPlayer();
-            if (reason == "level") other.Stats.Set(CharacterStat.Level, 220);
-            if (reason == "expired") d.Time += 601000;
-            if (reason == "distance") first.Player.Position = new AORebirth.Core.Vector.Vector3(0, 0, 0);
-            d.Answer(reason switch { "invalid" => 4, "goodbye" => 3, _ => 0 });
-            if (reason is "range" or "level" or "offlineAtOpen" or "unavailable" or "leader" or "leave")
-            {
-                var rejection = first.Session.Sent.OfType<KnuBotCloseChatWindowMessage>().Single();
-                Assert.IsFalse(string.IsNullOrWhiteSpace(rejection.Text));
-                if (reason is "offlineAtOpen" or "unavailable")
-                    StringAssert.Contains(rejection.Text, "available");
-                if (reason is "range" or "level")
-                    StringAssert.Contains(rejection.Text, "XP sharing range");
-            }
+                Identity = actor.Identity, Target = other.Identity,
+                Action = reason == "leader" ? CharacterActionType.TransferLeader : CharacterActionType.LeaveTeam
+            }));
+            var changed = d.World.Manager.Teams.GetMissionTeam(first.Player)!;
+            if (reason == "leader") Assert.AreEqual(other.Identity.Instance, changed.LeaderId);
+            else Assert.AreEqual(2, changed.MemberIds.Count);
+        }
+        if (reason == "unavailable") d.Members[1].Session.UnbindPlayer();
+        if (reason == "level") other.Stats.Set(CharacterStat.Level, 220);
+        if (reason == "expired") d.Time += 601000;
+        if (reason == "distance") first.Player.Position = new AORebirth.Core.Vector.Vector3(0, 0, 0);
+        d.Answer(reason switch { "invalid" => 4, "goodbye" => 3, _ => 0 });
+        if (reason is "range" or "level" or "offlineAtOpen" or "unavailable" or "leader" or "leave")
+        {
+            var rejection = first.Session.Sent.OfType<KnuBotCloseChatWindowMessage>().Single();
+            Assert.IsFalse(string.IsNullOrWhiteSpace(rejection.Text));
+            if (reason is "offlineAtOpen" or "unavailable")
+                StringAssert.Contains(rejection.Text, "available");
+            if (reason is "range" or "level")
+                StringAssert.Contains(rejection.Text, "XP sharing range");
         }
         d.Empty();
         Assert.AreEqual(0, d.World.Store.TeamTemplateWrites);
