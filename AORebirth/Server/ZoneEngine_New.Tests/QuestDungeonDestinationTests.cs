@@ -1065,6 +1065,7 @@ public sealed class QuestDungeonDestinationTests
         internal readonly QuestStore Store = new();
         readonly ICharacterQuestStore _questStore;
         internal readonly OfferDao Offers = new();
+        readonly IGeneratedMissionDao _dungeonIds;
         internal bool RejectAssignedGeneration;
         internal DungeonLayoutGenerator Layouts { get; private set; }
         internal readonly TradeService Trades;
@@ -1110,7 +1111,7 @@ public sealed class QuestDungeonDestinationTests
             bool enableMissionPopulationPersistence = false, GeneratedMissionOffer? rolledOffer = null,
             DungeonLayoutGenerator? layouts = null, DungeonColdPathPerformanceTests.Measurement? performance = null,
             IMissionDungeonDoorModule? dungeonDoors = null, bool teamTest = false,
-            ICharacterQuestStore? questStore = null, QuestCatalog? questCatalog = null)
+            ICharacterQuestStore? questStore = null, QuestCatalog? questCatalog = null, IGeneratedMissionDao? dungeonIds = null)
         {
             if (teamTest)
             {
@@ -1125,6 +1126,7 @@ public sealed class QuestDungeonDestinationTests
             _enableMissionPopulationPersistence = enableMissionPopulationPersistence;
             Player = TestWorld.CreatePlayer(playerId);
             _templates = templates ?? new StubCatalog();
+            _dungeonIds = dungeonIds ?? Offers;
             _ids = ids ?? new StubInstanceIdAllocator();
             _items = items ?? new StubItemBuilder();
             if (rolledOffer != null)
@@ -1322,7 +1324,7 @@ public sealed class QuestDungeonDestinationTests
             Service?.Dispose();
             if (layouts != null)
                 Layouts = layouts;
-            Service = new QuestDungeonService(_questStore, _quests, Catalog.Value, new TestDungeonGenerator(this), Offers, _items, _ids,
+            Service = new QuestDungeonService(_questStore, _quests, Catalog.Value, new TestDungeonGenerator(this), Offers, _dungeonIds, _items, _ids,
                 _flush, _actions, new Lazy<PlayfieldManager>(() => Manager), RuntimeData.Value, Keys, _logger,
                 new HashItemMinter(RuntimeData.Value, _templates, _items), objectivePlacement: _performance,
                 teamAcceptance: _teamTick == null ? null
@@ -1626,7 +1628,13 @@ public sealed class QuestDungeonDestinationTests
         }
 
         public IList<GeneratedMissionOffer> ReadOffers(int owner) => throw new AssertFailedException("Acceptance must read the exact current offer.");
-        public int ReserveIdentities(string sequence, int count) => throw new AssertFailedException();
+        int nextDungeon = GeneratedDungeonIdentity.MinimumSerial;
+        public int ReserveIdentities(string sequence, int count)
+        {
+            Assert.AreEqual("playfield", sequence);
+            Assert.AreEqual(1, count);
+            return nextDungeon++;
+        }
         public GeneratedMissionResult PublishOffers(GeneratedMissionOfferBatch batch) => throw new AssertFailedException();
         public GeneratedMissionResult Accept(GeneratedMissionAcceptance acceptance) => throw new AssertFailedException();
         public IList<GeneratedMissionBinding> ReadAccepted(int owner) => throw new AssertFailedException();

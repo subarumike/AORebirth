@@ -28,7 +28,7 @@ public sealed partial class QuestDungeonService
             offer = planned;
         }
         if (!_layouts.IsAssignedEntrance(offer.EntranceInstance)
-            || !QuestDungeonIds.TryCreate(_ids.Allocate(), out _, out int field))
+            || !TryReserveDungeon(out _, out int field))
             return null;
         var layout = _layouts.GenerateAssigned(offer, field, RandomNumberGenerator.GetInt32(int.MaxValue), pullerLevel);
         return layout?.Assignment is { } binding ? selection with

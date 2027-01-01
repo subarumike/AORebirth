@@ -2,21 +2,22 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 {
     using System;
     using System.Globalization;
+    using AORebirth.Interfaces.Persistence.Missions;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
 
     /// <summary>
-    /// A dungeon quest takes one number from the durable item-instance allocator (unique forever). Its quest id and
+    /// A dungeon quest takes a serial from the persistent mission playfield sequence. Its quest id and
     /// its dungeon's Playfield2 id are both derived from that number, so login can find the quest from the stored
     /// playfield without any lookup table, and two quests can never share a dungeon id.
     /// </summary>
     public static class QuestDungeonIds
     {
         /// <summary>First dungeon Playfield2 id: above every RDB playfield and the legacy mission lease range.</summary>
-        public const int FirstPlayfield = 0x00200000;
+        public const int FirstPlayfield = GeneratedDungeonIdentity.PlayfieldOffset;
 
         // Discriminator already stored in generatedquests. Its value is part of the persisted identifier format.
-        const char PersistedDungeonDiscriminator = 'D';
+        const char PersistedDungeonDiscriminator = GeneratedDungeonIdentity.QuestPrefix;
 
         /// <summary>Dungeon ids run from <see cref="FirstPlayfield"/> up to the proxy playfield block (<see cref="ZoneEngine_New.Core.Playfield.ProxyPlayfieldIds.First"/>).</summary>
         public static bool IsDungeonPlayfield(int playfieldId)
@@ -26,7 +27,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         {
             questId = string.Empty;
             playfieldId = 0;
-            if (number <= 0 || number > int.MaxValue - FirstPlayfield)
+            if (number <= 0 || number >= ZoneEngine_New.Core.Playfield.ProxyPlayfieldIds.First - FirstPlayfield)
                 return false;
 
             questId = FormatQuestId(number);
