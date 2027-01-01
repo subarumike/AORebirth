@@ -2,6 +2,16 @@ namespace AORebirth.Interfaces.Persistence.Missions
 {
     using System.Collections.Generic;
 
+    // The playfield sequence from 20260908_generated_mission_state supplies serials.
+    // Its unshifted values still identify retired missions on login.
+    public static class GeneratedDungeonIdentity
+    {
+        public const int MinimumSerial = 1441792;
+        public const int MaximumSerial = 1507327;
+        public const int PlayfieldOffset = 0x00200000;
+        public const char QuestPrefix = 'D';
+    }
+
     public enum GeneratedMissionState { Offered = 1, Active = 2, Completed = 3, Abandoned = 4, Expired = 5, Replaced = 6 }
     public enum GeneratedMissionResultStatus { Applied = 1, AlreadyApplied = 2, Rejected = 3 }
 

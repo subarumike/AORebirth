@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using AORebirth.Core.GameData;
+using AORebirth.Database.Domain.Characters;
 using AORebirth.Database.Domain.Missions;
 using AORebirth.Database.Domain.Quests;
 using AORebirth.Tools.CharacterDaoValidation;
@@ -74,12 +75,14 @@ public sealed class NpcTeamMissionTests
             database = DisposableMySql.Create();
             connection = new MySqlConnectionStringBuilder(database.ApplicationConnectionString)
                 { SslMode = MySqlSslMode.Required, Pooling = false }.ConnectionString;
-            Execute("CREATE TABLE characters(Id INT PRIMARY KEY) ENGINE=InnoDB");
-            Execute("INSERT INTO characters VALUES (77),(78),(79),(80),(81),(82)");
+            Execute("CREATE TABLE characters(Id INT PRIMARY KEY, playfield INT NOT NULL DEFAULT 0) ENGINE=InnoDB");
+            Execute("INSERT INTO characters (Id) VALUES (77),(78),(79),(80),(81),(82)");
             foreach (var name in new[] { "generatedquests", "characterquests", "questdungeonkeys",
-                "missionstates", "missionobjectiveprogress", "missionflags", "missionrewardledger", "missionobjectiveobservations", "item_instances" })
+                "missionstates", "missionobjectiveprogress", "missionflags", "missionrewardledger", "missionobjectiveobservations", "item_instances", "item_instance_id_sequence" })
                 Execute(File.ReadAllText(Path.Combine(GameDataPaths.ResolveRuntimeRoot(), "..", "AORebirth", "Libraries",
                     "Source", "AORebirth.Database", "SqlTables", name + ".sql")));
+            Execute(File.ReadAllText(Path.Combine(GameDataPaths.ResolveRuntimeRoot(), "..", "AORebirth", "Libraries",
+                "Source", "AORebirth.Database", "Migrations", "20260908_generated_mission_state.sql")));
         }
         return new MySqlCharacterQuestStore(Logger, new MySqlCharacterQuestDao(() => new MySqlConnection(connection)));
     }
@@ -113,7 +116,7 @@ public sealed class NpcTeamMissionTests
         internal long Time;
 
         readonly CharacterSnapshotService? snapshots;
-        internal Dialogue(int count, ICharacterQuestStore? store = null, MySqlMissionDao? census = null)
+        internal Dialogue(int count, ICharacterQuestStore? store = null, MySqlMissionDao? census = null, IItemInstanceIdAllocator? ids = null)
         {
             if (store != null)
                 census ??= new MySqlMissionDao(() => new MySqlConnection(connection));
@@ -122,7 +125,7 @@ public sealed class NpcTeamMissionTests
                 var checkpoint = new MissionDungeonReconnectTests.LoginSnapshots();
                 snapshots = new CharacterSnapshotService(checkpoint, checkpoint, Logger);
             }
-            World = new Fixture(teamTest: true, questStore: store, templates: QuestDungeonDestinationTests.RuntimeItems.Value,
+            World = new Fixture(teamTest: true, ids: ids, dungeonIds: census, questStore: store, templates: QuestDungeonDestinationTests.RuntimeItems.Value,
                 snapshots: snapshots, completionDao: census, items: census == null ? null : new ZoneEngine_New.Core.Inventory.ItemBuilder(
                     QuestDungeonDestinationTests.RuntimeItems.Value, new StubInstanceIdAllocator(), Logger));
             World.SetExteriorIdentity(4364);
@@ -351,12 +354,19 @@ public sealed class NpcTeamMissionTests
     }
 
     [TestMethod]
-    public void RecruiterAssignsToTeammateInAnotherPlayfield()
+    [DataRow(2128876528)]
+    [DataRow(2140000000)]
+    public void RecruiterAssignsToTeammateInAnotherPlayfield(int itemSeed)
     {
         var store = Store();
         Execute("DELETE FROM characterquests");
         Execute("DELETE FROM generatedquests");
-        using var d = new Dialogue(2, store);
+        Execute($"UPDATE item_instance_id_sequence SET NextInstanceId={itemSeed} WHERE Id=1");
+        var inventory = new MySqlInventoryRepository(Logger, new MySqlCharacterPersistenceDao(() => new MySqlConnection(connection)));
+        var ids = new ItemInstanceIdAllocator(inventory, Logger);
+        Assert.AreEqual(0, Enumerable.Range(itemSeed, ItemInstanceIdAllocator.LeaseBlockSize)
+            .Count(id => QuestDungeonIds.IsDungeonPlayfield(QuestDungeonIds.FirstPlayfield + id)));
+        using var d = new Dialogue(2, store, ids: ids);
         using var remote = new Fixture();
         remote.SetExteriorIdentity(127);
         var peer = d.Members[1].Player;
@@ -371,6 +381,10 @@ public sealed class NpcTeamMissionTests
         d.Answer(0);
         Assert.AreEqual(1, Execute("SELECT COUNT(*) FROM generatedquests", true));
         Assert.AreEqual(2, Execute("SELECT COUNT(*) FROM characterquests WHERE State=1", true));
+        Assert.AreEqual(itemSeed, ids.Allocate());
+        Assert.AreEqual(itemSeed + 1, ids.Allocate());
+        Assert.AreEqual(itemSeed + ItemInstanceIdAllocator.LeaseBlockSize,
+            Execute("SELECT NextInstanceId FROM item_instance_id_sequence WHERE Id=1", true));
         string id = d.World.Quests.GetLog(d.World.Player).Quests.Keys.Single();
         foreach (var (player, session) in d.Members)
         {

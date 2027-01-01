@@ -51,7 +51,7 @@ static partial class ConnectedAcceptanceSmoke
         DisposableSchemaDatabase fixture, MySqlConnection connection)
     {
         string scope = Environment.GetEnvironmentVariable("AO_REBIRTH_CONNECTED_TEAM_MISSION_SCOPE") ?? "full";
-        Require(scope is "full" or "recovery" or "world-loss" or "assigned", "team-mission-unsupported-validation-scope");
+        Require(scope is "full" or "recovery" or "world-loss" or "assigned" or "dungeon-identities", "team-mission-unsupported-validation-scope");
         Console.WriteLine("CONNECTED_TEAM_SCENARIO_SCOPE=" + scope);
         string? configuredGameData = Environment.GetEnvironmentVariable(GameDataPaths.EnvironmentVariableName);
         string gameDataRoot = string.IsNullOrWhiteSpace(configuredGameData)
@@ -69,6 +69,12 @@ static partial class ConnectedAcceptanceSmoke
             Environment.SetEnvironmentVariable(GameDataPaths.EnvironmentVariableName, gameDataRoot);
             fixture.ConfigureOwnedWorld(multiplayer: true);
             var gameData = new GameDataStore(new SilentLogger());
+            if (scope == "dungeon-identities")
+            {
+                ValidateDungeonIdentities(zoneBinary, loginBinary, worldBinary, chatBinary,
+                    fixture, connection, password, gameData, gameDataRoot, artifactDirectory);
+                return;
+            }
             bool assigned = scope == "assigned";
             Identity terminal = SeedTeamPlayers(connection, password, gameData, assigned);
             Console.WriteLine($"CONNECTED_TEAM_FIXTURE={fixture.FixtureId} ARTIFACT_DIRECTORY={artifactDirectory}");
@@ -286,7 +292,7 @@ static partial class ConnectedAcceptanceSmoke
 
     const int AssignedOrigin = 4364;
 
-    static Identity SeedTeamPlayers(MySqlConnection connection, string password, GameDataStore gameData, bool assigned)
+    static Identity SeedTeamPlayers(MySqlConnection connection, string password, GameDataStore gameData, bool assigned, bool dungeonIdentities = false)
     {
         var terminal = gameData.GetPlayfieldGeometry(TeamOriginPlayfield).Dynels?.Dynels
             .FirstOrDefault(dynel => dynel.IdentityType == MissionTerminal.LiveIdentityType)
@@ -307,9 +313,12 @@ static partial class ConnectedAcceptanceSmoke
             stats[CharacterStat.Level], stats[CharacterStat.BodyDevelopment]);
         stats[CharacterStat.ExternalPlayfieldInstance] = stats[CharacterStat.ExternalDoorInstance] = 0;
 
-        foreach (int owner in new[] { TeamLead, TeamPeer, TeamThird, TeamFourth, TeamOutsider })
+        int[] owners = dungeonIdentities
+            ? [.. IdentityCrews.SelectMany(pair => new[] { pair.Lead, pair.Peer }), TeamThird, TeamFourth, TeamOutsider]
+            : [TeamLead, TeamPeer, TeamThird, TeamFourth, TeamOutsider];
+        foreach (int owner in owners)
         {
-            int gm = assigned || owner == TeamOutsider ? 0 : 1;
+            int gm = assigned || dungeonIdentities || owner == TeamOutsider ? 0 : 1;
             using var login = new MySqlCommand(
                 "INSERT INTO login (Id,CreationDate,Email,FirstName,LastName,Username,Password,AllowedCharacters,Flags,AccountFlags,Expansions,GM) VALUES (@owner,'2026-10-24','fixture@invalid','','',@account,@hash,6,0,0,2047,@gm)", connection);
             login.Parameters.AddWithValue("@owner", owner);
@@ -323,10 +332,12 @@ static partial class ConnectedAcceptanceSmoke
             character.Parameters.AddWithValue("@owner", owner);
             character.Parameters.AddWithValue("@account", TeamFixtureAccount(owner));
             character.Parameters.AddWithValue("@name", "TeamF" + owner);
-            int playfield = TeamInitialPlayfield(owner);
+            int playfield = dungeonIdentities
+                ? IdentityCrews.Any(pair => pair.Peer == owner) ? TeamRemotePlayfield : TeamOriginPlayfield
+                : TeamInitialPlayfield(owner);
             (float X, float Y, float Z) landing = playfield == TeamRemotePlayfield
                 ? TeamRemoteLanding : (terminal.Position.X, terminal.Position.Y, terminal.Position.Z);
-            if (assigned)
+            if (assigned || dungeonIdentities && IdentityCrews.Any(pair => pair.Lead == owner))
             {
                 var point = gameData.GetPlayfieldSpawns(AssignedOrigin).Spawns!.Single(p => p.HashText == "UIRC");
                 playfield = AssignedOrigin;
@@ -345,6 +356,8 @@ static partial class ConnectedAcceptanceSmoke
 
         if (assigned)
             return default;
+        if (dungeonIdentities)
+            return new Identity { Type = (IdentityType)terminal.IdentityType, Instance = terminal.IdentityInstance };
         // Put a non-GM roster candidate at capacity for the existing transaction's refusal path.
         const int inventoryOffset = 0x40;
         const int inventorySize = 30;

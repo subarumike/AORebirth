@@ -80,6 +80,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         readonly IMissionDungeonGenerator _layouts;
         readonly IMissionDungeonObjectivePlacement _objectivePlacement;
         readonly IGeneratedMissionOfferReader _offers;
+        readonly IGeneratedMissionDao _missions;
         readonly IMissionTeamAcceptanceModule? _teamAcceptance;
         readonly IMissionRewardSelectionModule? _rewardSelection;
         readonly IItemBuilder _items;
@@ -104,7 +105,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         int _sweeping;
 
         public QuestDungeonService(ICharacterQuestStore store, QuestService quests, MissionDestinationCatalog entrances,
-            IMissionDungeonGenerator layouts, IGeneratedMissionOfferReader offers, IItemBuilder items, IItemInstanceIdAllocator ids,
+            IMissionDungeonGenerator layouts, IGeneratedMissionOfferReader offers, IGeneratedMissionDao missions, IItemBuilder items, IItemInstanceIdAllocator ids,
             InventoryFlushService flush, InventoryActionService inventoryActions, Lazy<PlayfieldManager> playfields,
             IGameData gameData, MissionKeyPolicy keys, IZoneLogger logger, HashItemMinter? hashItems = null,
             ZoneEngine_New.Core.World.WorldLink? world = null, ZoneEngine_New.Core.World.WorldCommands? commands = null,
@@ -120,6 +121,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             _entrances = entrances ?? throw new ArgumentNullException(nameof(entrances));
             _layouts = layouts ?? throw new ArgumentNullException(nameof(layouts));
             _objectivePlacement = objectivePlacement ?? new DungeonObjectivePlacement();
+            _missions = missions ?? throw new ArgumentNullException(nameof(missions));
             _offers = offers ?? throw new ArgumentNullException(nameof(offers));
             _teamAcceptance = teamAcceptance;
             _rewardSelection = rewardSelection;
@@ -191,6 +193,27 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         sealed record AcceptedMissionDraft(string QuestId, QuestDungeonParameters Parameters, QuestTemplate Template,
             string ParametersJson, DateTime Expires, IReadOnlyDictionary<int, Item> Keys);
 
+        // Commit the reservation before constructing a layout. An interrupted or rejected
+        // assignment leaves a gap. Reissuing that identity could reconnect a stale owner.
+        bool TryReserveDungeon(out string questId, out int playfield)
+        {
+            try
+            {
+                int serial = _missions.ReserveIdentities("playfield", 1);
+                if (serial >= GeneratedDungeonIdentity.MinimumSerial && serial <= GeneratedDungeonIdentity.MaximumSerial
+                    && QuestDungeonIds.TryCreate(serial, out questId, out playfield))
+                    return true;
+                _logger.Warn("Mission DAO returned an invalid dungeon serial.");
+            }
+            catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException)
+            {
+                _logger.Error(e, "Dungeon identity reservation failed. No mission was assigned.");
+            }
+            questId = string.Empty;
+            playfield = 0;
+            return false;
+        }
+
         string? PrepareAcceptedMission(Player player, GeneratedMissionOffer offer, DateTime now,
             Teams.TeamSnapshot? team, out AcceptedMissionDraft draft)
         {
@@ -209,7 +232,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 || !_rewardSelection.TryFreezeTeamReward(offer, player.Identity.Instance, out teamChoices, out teamReward)))
                 return "The team mission reward could not be frozen. Verify the configured reward policy and offered items.";
 
-            if (!QuestDungeonIds.TryCreate(_ids.Allocate(), out string questId, out int dungeonPlayfield))
+            if (!TryReserveDungeon(out string questId, out int dungeonPlayfield))
                 return "Mission acceptance is unavailable right now.";
 
             var parameters = new QuestDungeonParameters

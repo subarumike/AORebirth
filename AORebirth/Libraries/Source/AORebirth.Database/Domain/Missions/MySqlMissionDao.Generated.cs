@@ -26,9 +26,59 @@ namespace AORebirth.Database.Domain.Missions
                 var row = connection.Query<GeneratedSequence>("SELECT NextIdentity,MaximumIdentity FROM generatedmissionsequences WHERE SequenceName=@sequence FOR UPDATE", new { sequence }, transaction).SingleOrDefault();
                 if (row == null || row.NextIdentity <= 0 || (long)row.NextIdentity + count - 1 > row.MaximumIdentity)
                     throw new InvalidOperationException("Generated mission identity namespace is absent or exhausted; no fallback identity is allowed.");
-                connection.Execute("UPDATE generatedmissionsequences SET NextIdentity=NextIdentity+@count WHERE SequenceName=@sequence", new { sequence, count }, transaction);
-                return row.NextIdentity;
+                int first = sequence == "playfield"
+                    ? FindFreeDungeonRange(connection, transaction, row, count)
+                    : row.NextIdentity;
+                if (connection.Execute("UPDATE generatedmissionsequences SET NextIdentity=@next WHERE SequenceName=@sequence",
+                    new { next = checked(first + count), sequence }, transaction) != 1)
+                    throw new InvalidOperationException("Mission identity reservation was not recorded.");
+                return first;
             });
+        }
+
+        // The sequence lock serializes all Zone processes. Old missions used item
+        // serials, so a never-leased mission serial can still have a durable owner.
+        private static int FindFreeDungeonRange(IDbConnection connection, IDbTransaction transaction,
+            GeneratedSequence row, int count)
+        {
+            if (row.NextIdentity < GeneratedDungeonIdentity.MinimumSerial
+                || row.MaximumIdentity != GeneratedDungeonIdentity.MaximumSerial)
+                throw new InvalidOperationException("Invalid mission playfield sequence bounds.");
+
+            // Scan only forward. D journals, unexpired keys, saved positions and
+            // assigned team missions (G journals) can each outlive another binding.
+            const string occupied = @"
+                SELECT DISTINCT serial FROM (
+                    SELECT CAST(SUBSTRING(QuestId,2) AS SIGNED) serial FROM generatedquests
+                        WHERE QuestId BETWEEN @lowQuest AND @highQuest
+                    UNION ALL SELECT CAST(SUBSTRING(QuestId,2) AS SIGNED) FROM characterquests
+                        WHERE QuestId BETWEEN @lowQuest AND @highQuest
+                    UNION ALL SELECT CAST(SUBSTRING(QuestId,2) AS SIGNED) FROM questdungeonkeys
+                        WHERE QuestId BETWEEN @lowQuest AND @highQuest
+                    UNION ALL SELECT playfield - @baseId FROM characters WHERE playfield BETWEEN @lowField AND @highField
+                    UNION ALL SELECT LivePlayfield - @baseId FROM generatedmissionbindings WHERE LivePlayfield BETWEEN @lowField AND @highField
+                    UNION ALL SELECT ActivePlayfield - @baseId FROM generatedmissionbindings WHERE ActivePlayfield BETWEEN @lowField AND @highField
+                    UNION ALL SELECT CAST(JSON_EXTRACT(AcgBuildingGeneratorJson, '$.DungeonPlayfield') AS SIGNED) - @baseId
+                        FROM generatedquests WHERE AcgBuildingGeneratorJson IS NOT NULL
+                    UNION ALL SELECT CAST(JSON_EXTRACT(DefinitionJson, '$.TeamSelection.Dungeon.Playfield') AS SIGNED) - @baseId
+                        FROM generatedquests WHERE OwnerType=1 AND AcgBuildingGeneratorJson IS NULL
+                ) AS usedIds WHERE serial BETWEEN @low AND @high ORDER BY serial";
+            int first = row.NextIdentity;
+            int last = row.MaximumIdentity;
+            const int offset = GeneratedDungeonIdentity.PlayfieldOffset;
+            string Quest(int n) => GeneratedDungeonIdentity.QuestPrefix + n.ToString(CultureInfo.InvariantCulture);
+            foreach (int taken in connection.Query<int>(occupied, new
+            {
+                low = first, high = last, lowQuest = Quest(first), highQuest = Quest(last),
+                baseId = offset, lowField = offset + first, highField = offset + last
+            }, transaction))
+            {
+                if (taken >= first + count) break;
+                first = taken + 1;
+            }
+            if (first + count - 1 > last)
+                throw new InvalidOperationException("No unoccupied mission playfield range remains.");
+            return first;
         }
 
         public GeneratedMissionResult PublishOffers(GeneratedMissionOfferBatch batch)
