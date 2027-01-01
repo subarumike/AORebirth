@@ -137,6 +137,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 _world?.RegisterMissionAcceptance(ReceiveTeamAcceptanceAsync);
 
             _quests.AllocateDungeon = AllocateAssignedDungeon;
+            _quests.PlanAssignedKey = PlanAssignedKey;
             _quests.QuestEnded += OnQuestEnded;
             _quests.TeamTerminationRequested += OnTeamTerminationRequested;
             _quests.AssignedObjectiveEarned += OnAssignedObjectiveEarned;
@@ -147,6 +148,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
         {
             if (_quests.AllocateDungeon == AllocateAssignedDungeon)
                 _quests.AllocateDungeon = null;
+            if (_quests.PlanAssignedKey == PlanAssignedKey)
+                _quests.PlanAssignedKey = null;
             _quests.QuestEnded -= OnQuestEnded;
             _quests.TeamTerminationRequested -= OnTeamTerminationRequested;
             _quests.AssignedObjectiveEarned -= OnAssignedObjectiveEarned;
@@ -700,8 +703,14 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 foreach (KeyValuePair<int, Item> entry in player.Inventory.Inventory.Content)
                 {
                     Item key = entry.Value;
-                    if (key.LowId == _keys.KeyTemplateId && links.TryGetValue(key.InstanceId, out string? questId)
-                        && TryGetDungeon(questId, out CachedDungeon dungeon))
+                    if (key.LowId != _keys.KeyTemplateId || !links.TryGetValue(key.InstanceId, out string? questId))
+                        continue;
+                    if (player.QuestLog?.Quests.TryGetValue(questId, out var quest) == true
+                        && quest.Template.TeamSelection is { } selection
+                        && selection.KeyFor(player.Identity.Instance) == key.InstanceId
+                        && _entrances.TryGetByIdentity((uint)IdentityType.MissionEntrance, selection.Offer.EntranceInstance, out var entrance))
+                        SendKeyItem(player, key, entrance.DisplayName, entry.Key);
+                    else if (TryGetDungeon(questId, out CachedDungeon dungeon))
                         SendKeyItem(player, key, dungeon.Parameters.EntranceName, entry.Key);
                 }
             }
@@ -879,7 +888,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             QuestState teamState = QuestState.Expired, IReadOnlyList<MissionRetiredDungeonItem>? priorTeamRetirement = null,
             int actingCharacterId = 0, long expectedAssignedAtTicks = 0, GeneratedQuestRow? assigned = null)
         {
-            // Physical keys and journal-only assignments share the same retirement transaction.
+            // Legacy assignments may have no keys. All team endings use the same retirement transaction.
             TeamMissionSelection? selection = null;
             if (assigned != null)
             {
@@ -910,7 +919,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     var ended = _store.Load(assigned.OwnerId).Single(q => q.QuestId == questId);
                     if (ended.State != (int)teamState || ended.AssignedAtUtcTicks != assigned.CreatedAtUtcTicks)
                         return false;
-                    PublishAssignmentEnd(questId, selection!, assigned.CreatedAtUtcTicks, teamState, []);
+                    PublishAssignmentEnd(questId, selection!, assigned.CreatedAtUtcTicks, teamState, [], retired);
                     return true;
                 }
 
@@ -918,14 +927,21 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                 if (!TryReadTeamEnd(questId, roster, out teamState))
                     return false;
                 evict = teamState != QuestState.Completed;
-                retired = MergeTeamRetirement(roster, retired, priorTeamRetirement);
+                retired = MergeTeamRetirement(roster.CharacterIds, roster.KeyInstanceIds, retired, priorTeamRetirement);
                 PublishTeamEnd(questId, roster, teamState);
             }
             else
                 retired = _store.EndQuestKeys(questId, artifactRow);
             EndDungeonInMemory(questId, parameters!, evict, retired);
 
-            // Key holders, the dungeon itself and its owner may be on other zone instances.
+            BroadcastDungeonEnd(questId, evict, ownerId, retired);
+            _logger.Info(string.Format(CultureInfo.InvariantCulture, "Dungeon quest ended quest={0} keys={1} evicted={2}", questId, retired.Count, evict));
+            return true;
+        }
+
+        // Key holders, the dungeon itself and its owner may be on other zone instances.
+        void BroadcastDungeonEnd(string questId, bool evict, int ownerId, IList<RetiredDungeonKey> retired)
+        {
             if (_commands != null)
             {
                 var arguments = new List<string> { questId, evict ? "1" : "0", ownerId.ToString(CultureInfo.InvariantCulture) };
@@ -940,9 +956,6 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
                 _ = _commands.BroadcastAsync(DungeonEndedCommand, arguments.ToArray());
             }
-
-            _logger.Info(string.Format(CultureInfo.InvariantCulture, "Dungeon quest ended quest={0} keys={1} evicted={2}", questId, retired.Count, evict));
-            return true;
         }
 
         bool TryReadTeamEnd(string questId, AcceptedMissionTeamRoster roster, out QuestState state)
@@ -963,8 +976,8 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             }
         }
 
-        static IList<RetiredDungeonKey> MergeTeamRetirement(AcceptedMissionTeamRoster roster,
-            IList<RetiredDungeonKey> retired, IReadOnlyList<MissionRetiredDungeonItem>? earlier)
+        static IList<RetiredDungeonKey> MergeTeamRetirement(int[] characters, int[] keyIds,
+            IList<RetiredDungeonKey> retired, IEnumerable<MissionRetiredDungeonItem>? earlier)
         {
             var byInstance = retired.ToDictionary(key => key.KeyInstanceId);
             foreach (MissionRetiredDungeonItem key in earlier ?? [])
@@ -979,13 +992,13 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
 
             // The durable completion may be recovered after its original acknowledgement was lost.
             // Replay removal by exact original key instance; an absent key needs no change.
-            for (int i = 0; i < roster.CharacterIds.Length; i++)
+            for (int i = 0; i < keyIds.Length; i++)
             {
-                int instance = roster.KeyInstanceIds[i];
+                int instance = keyIds[i];
                 byInstance.TryAdd(instance, new RetiredDungeonKey
                 {
                     KeyInstanceId = instance, ContainerType = (int)IdentityType.Inventory,
-                    ContainerInstance = roster.CharacterIds[i]
+                    ContainerInstance = characters[i]
                 });
             }
             return byInstance.Values.ToArray();
@@ -1020,7 +1033,7 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
             GeneratedQuestRow? row = _store.LoadGenerated(questId);
             if (row?.OwnerType == (int)QuestOwnerType.Team && row.AcgBuildingGeneratorJson == null)
             {
-                RestoreAssignmentEnd(row);
+                RestoreAssignmentEnd(row, retired);
                 return;
             }
             if (row != null && QuestDungeonParameters.TryParse(row.AcgBuildingGeneratorJson, out QuestDungeonParameters parameters))
@@ -1052,7 +1065,12 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                     ? cached with { Ended = true }
                     : new CachedDungeon(parameters, 0, null, Ended: true);
 
-            MissionItemObjectiveBinding? artifact = ArtifactOf(parameters, evict);
+            RemoveRetiredItems(retired, ArtifactOf(parameters, evict));
+            RetireDungeon(questId, parameters.DungeonPlayfield, evict);
+        }
+
+        void RemoveRetiredItems(IList<RetiredDungeonKey> retired, MissionItemObjectiveBinding? artifact = null)
+        {
             PlayfieldManager playfields = _playfields.Value;
             foreach (RetiredDungeonKey key in retired)
             {
@@ -1066,8 +1084,6 @@ namespace ZoneEngine_New.Core.Quests.Dungeons
                         at.DispatchPlayerProjection(online, () => RemoveKeyInMemory(online, instance));
                 }
             }
-
-            RetireDungeon(questId, parameters.DungeonPlayfield, evict);
         }
 
         void RetireDungeon(string questId, int field, bool evict)

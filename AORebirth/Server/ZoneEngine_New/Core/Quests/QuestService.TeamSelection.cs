@@ -10,12 +10,17 @@ using AORebirth.Enums;
 using AORebirth.Interfaces.Persistence.Missions;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using Utility.GameData.Missions;
+using ZoneEngine_New.Core.Data;
 using ZoneEngine_New.Core.Entities;
 using ZoneEngine_New.Core.Teams;
+using ZoneEngine_New.Core.Quests.Dungeons;
 
 /// <summary>NPC offer inputs, retained separately from an actual generated layout or dungeon key.</summary>
 public sealed record TeamMissionOffer(string Quest, string Difficulty, int Playfield, uint EntranceInstance, int Style)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool GrantMissionKey { get; init; }
+
     // Read-only compatibility input for missions issued before assignment plans.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? PartnerLevel { get; init; }
@@ -37,6 +42,17 @@ public sealed record TeamMissionSelection(TeamMissionOffer Offer, int TeamId, in
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dungeons.MissionTokenRewardPolicy? TokenReward { get; init; }
 
+    // The parallel array is part of the frozen assignment. Pre-key assignments keep
+    // their original identity and never mint inventory during restoration.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? KeyInstanceIds { get; init; }
+
+    internal int KeyFor(int characterId)
+    {
+        int index = Array.IndexOf(CharacterIds, characterId);
+        return KeyInstanceIds != null && index >= 0 && index < KeyInstanceIds.Length ? KeyInstanceIds[index] : 0;
+    }
+
     internal bool Matches(QuestTemplate template, GeneratedQuestRow definition, CharacterQuestRow row, int characterId)
         => Offer != null && Offer.Supports(template, assigned: true)
         && TokenReward is not { IsValid: false }
@@ -47,12 +63,18 @@ public sealed record TeamMissionSelection(TeamMissionOffer Offer, int TeamId, in
         && definition.OwnerId == PullerId && definition.AcgBuildingGeneratorJson == null
         && TeamId > 0 && PullerLevel > 0 && CharacterIds is { Length: >= 2 }
         && CharacterIds.All(id => id > 0) && CharacterIds.Distinct().Count() == CharacterIds.Length
+        && (Offer.GrantMissionKey
+            ? Dungeon != null && KeyInstanceIds is { } keys && keys.Length == CharacterIds.Length
+                && keys.All(id => id > 0) && keys.Distinct().Count() == keys.Length
+            : KeyInstanceIds == null)
         && CharacterIds.Contains(characterId) && CharacterIds.Contains(PullerId) && CharacterIds.Contains(LeaderId);
 }
 
 public sealed partial class QuestService
 {
     internal Func<TeamMissionSelection, bool, TeamMissionSelection?>? AllocateDungeon { get; set; }
+
+    internal Func<Player, string, DateTime, QuestDungeonService.AssignedKeyGrant?>? PlanAssignedKey { get; set; }
 
     // Pre-existing assignments have no playfield. Bind on restoration, never
     // during movement. Preserve both the original journal id and the complete roster.
@@ -107,6 +129,8 @@ public sealed partial class QuestService
             CreatedAtUtcTicks = now.Ticks, UpdatedAtUtcTicks = now.Ticks, ExpiresAtUtcTicks = expires?.Ticks ?? 0
         };
         var rows = new List<CharacterQuestRow>();
+        var keys = new List<QuestDungeonService.AssignedKeyGrant>();
+        bool committed = false;
         var journals = new List<(Player Player, QuestLog Log, PlayerQuest Quest)>();
         bool CanCommit() => current() && acceptance.CanCommit() && level == player.Stats.GetOrZero(CharacterStat.Level)
             && levels.SequenceEqual(acceptance.Participants.Select(p => p.Stats.GetOrZero(CharacterStat.Level)))
@@ -125,8 +149,12 @@ public sealed partial class QuestService
                     Source = (int)QuestSource.Generated, RequiredCount = template.RequiredCount,
                     AssignedAtUtcTicks = now.Ticks, UpdatedAtUtcTicks = now.Ticks
                 };
-                if (!template.TeamSelection.Matches(template, definition, row, row.CharacterId))
-                    return false;
+                if (offer.GrantMissionKey)
+                {
+                    if (PlanAssignedKey?.Invoke(member, entrance.DisplayName, now) is not { } grant)
+                        return false;
+                    keys.Add(grant);
+                }
                 rows.Add(row);
                 journals.Add((member, log, new PlayerQuest
                 {
@@ -140,13 +168,24 @@ public sealed partial class QuestService
                     return false;
                 template.TeamSelection = bound;
             }
-            definition.DefinitionJson = JsonSerializer.Serialize(template, QuestTemplate.JsonOptions);
-            if (!CanCommit() || !_store.TryAcceptTeamTemplate(definition, offer.Quest, rows, CanCommit))
+            if (offer.GrantMissionKey)
+                template.TeamSelection = template.TeamSelection with { KeyInstanceIds = keys.Select(g => g.Row.InstanceId).ToArray() };
+            if (!rows.All(row => template.TeamSelection.Matches(template, definition, row, row.CharacterId)) || !CanCommit())
                 return false;
+
+            definition.DefinitionJson = JsonSerializer.Serialize(template, QuestTemplate.JsonOptions);
+            committed = offer.GrantMissionKey
+                ? _store.TryAcceptTeamTemplate(definition, offer.Quest, rows.Select((row, i) =>
+                    new TeamMissionAssignment { CharacterQuest = row, Key = keys[i].Row }).ToArray(), CanCommit)
+                : _store.TryAcceptTeamTemplate(definition, offer.Quest, rows, CanCommit);
+            if (!committed)
+                return false;
+            foreach (var key in keys)
+                key.Plan.PublishAfterCommit(notify: false);
         }
         catch (Exception e)
         {
-            if (e is MissionCommitOutcomeUnknownException)
+            if (committed || e is MissionCommitOutcomeUnknownException or DatabaseCommitOutcomeUnknownException)
                 foreach (var member in acceptance.Participants)
                     member.QuarantinePersistence();
             _logger.Warn($"Team template acceptance {id} failed: {e.GetType().Name}");
@@ -157,9 +196,15 @@ public sealed partial class QuestService
         // can restore the committed row through the ordinary zone-entry publication.
         foreach (var entry in journals)
             entry.Log.Quests[id] = entry.Quest;
-        foreach (var entry in journals)
+        for (int i = 0; i < journals.Count; ++i)
         {
-            try { QuestJournal.Send(entry.Player, entry.Quest, announce: true); }
+            var entry = journals[i];
+            try
+            {
+                if (offer.GrantMissionKey)
+                    keys[i].Send(entry.Player);
+                QuestJournal.Send(entry.Player, entry.Quest, announce: true);
+            }
             catch (Exception e)
             {
                 _logger.Warn($"Team mission {id} journal delivery failed for {entry.Player.Identity.Instance}: {e.GetType().Name}");

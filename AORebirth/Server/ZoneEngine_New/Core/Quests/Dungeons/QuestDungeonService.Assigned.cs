@@ -1,15 +1,18 @@
 namespace ZoneEngine_New.Core.Quests.Dungeons;
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using AORebirth.Database.Domain.Quests;
 using AORebirth.Enums;
+using AORebirth.Interfaces.Persistence.Missions;
 using SmokeLounge.AOtomation.Messaging.GameData;
 using Utility.GameData.Missions;
 using ZoneEngine_New.Core.Entities;
+using ZoneEngine_New.Core.Inventory;
 using ZoneEngine_New.Core.Network;
 using ZoneEngine_New.Core.Playfield;
 using ZoneEngine_New.Core.World;
@@ -17,6 +20,23 @@ using Vector3 = AORebirth.Core.Vector.Vector3;
 
 public sealed partial class QuestDungeonService
 {
+    internal sealed record AssignedKeyGrant(Item Key, string Name, InventoryGrantPlan Plan, QuestDungeonKeyItemRow Row)
+    {
+        internal void Send(Player member) => SendOwnedTeamItem(member, Key, Name);
+    }
+
+    AssignedKeyGrant? PlanAssignedKey(Player member, string entranceName, DateTime now)
+    {
+        if (!member.Inventory.IsHydrated || !member.Inventory.HasFreeInventorySlots(1)
+            || string.IsNullOrWhiteSpace(entranceName))
+            return null;
+        _flush.HardFlush(member);
+        Item key = CreateKey();
+        return InventoryGrantPlan.TryCreate(member, [key], out var plan)
+            ? new AssignedKeyGrant(key, _keys.NamePrefix + entranceName, plan, KeyRow(plan.Rows[0], now))
+            : null;
+    }
+
     TeamMissionSelection? AllocateAssignedDungeon(TeamMissionSelection selection, bool newAssignment)
     {
         var offer = selection.Offer;
@@ -38,18 +58,21 @@ public sealed partial class QuestDungeonService
         } : null;
     }
 
-    void OnAssignedObjectiveEarned(string id, TeamMissionSelection selection, long assigned, int[] credited)
-        => PublishAssignmentEnd(id, selection, assigned, QuestState.Completed, credited);
+    void OnAssignedObjectiveEarned(string id, TeamMissionSelection selection, long assigned, int[] credited,
+        IList<MissionRetiredDungeonItem> retired)
+        => PublishAssignmentEnd(id, selection, assigned, QuestState.Completed, credited, [], retired);
 
-    void PublishAssignmentEnd(string id, TeamMissionSelection selection, long assigned, QuestState state, int[] credited)
+    void PublishAssignmentEnd(string id, TeamMissionSelection selection, long assigned, QuestState state, int[] credited,
+        IList<RetiredDungeonKey> retired, IEnumerable<MissionRetiredDungeonItem>? earned = null)
     {
         bool evict = state != QuestState.Completed;
+        retired = MergeTeamRetirement(selection.CharacterIds, selection.KeyInstanceIds ?? [], retired, earned);
+        RemoveRetiredItems(retired);
         foreach (int member in selection.CharacterIds.Except(credited))
             PublishAssignmentMember(member, id, assigned, state);
         if (selection.Dungeon is { } binding)
             RetireDungeon(id, binding.Playfield, evict);
-        if (_commands != null)
-            _ = _commands.BroadcastAsync(DungeonEndedCommand, new[] { id, evict ? "1" : "0", "0" });
+        BroadcastDungeonEnd(id, evict, 0, retired);
     }
 
     void PublishAssignmentMember(int id, string quest, long assigned, QuestState state)
@@ -59,7 +82,7 @@ public sealed partial class QuestDungeonService
     }
 
     // The receiving instance reads the durable result. Do not close an earned but unpaid journal.
-    void RestoreAssignmentEnd(GeneratedQuestRow row)
+    void RestoreAssignmentEnd(GeneratedQuestRow row, IList<RetiredDungeonKey> retired)
     {
         if (QuestService.Deserialize(row.DefinitionJson)?.TeamSelection is not { Dungeon: { } binding } selection)
             return;
@@ -67,6 +90,7 @@ public sealed partial class QuestDungeonService
         if (owner == null || owner.AssignedAtUtcTicks != row.CreatedAtUtcTicks
             || owner.State == (int)QuestState.Active && owner.Progress < owner.RequiredCount)
             return;
+        RemoveRetiredItems(retired);
         foreach (int id in selection.CharacterIds)
         {
             var entry = _store.Load(id).SingleOrDefault(q => q.QuestId == row.QuestId);

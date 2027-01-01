@@ -46,6 +46,7 @@ static partial class ConnectedAcceptanceSmoke
         var missions = new MySqlMissionDao(() => fixture.Open());
         var inventory = new MySqlCharacterPersistenceDao(() => fixture.Open());
         var runs = new List<TeamAcceptedMission>();
+        var assignedKeys = new Dictionary<int, int>();
         TeamMissionClient Login(int owner, int field)
         {
             var (ticket, port) = AuthorizeTeam(fixture, password, owner);
@@ -93,6 +94,8 @@ static partial class ConnectedAcceptanceSmoke
                 puller.Wire.Wait<KnuBotAnswerListMessage>(m => m.Target == recruiter.Identity && m.DialogOptions.Length == 2);
                 Choose(0);
                 puller.Wire.Wait<KnuBotAnswerListMessage>(m => m.Target == recruiter.Identity && m.DialogOptions.Length == 4);
+                int pullerMark = puller.Wire.Received.Count;
+                int recipientMark = recipient.Wire.Received.Count;
                 if (i == 0)
                 {
                     Record("simultaneous", new { assignedZone = zoneA.Id, soloZone = zoneB.Id, firstItem, gm = 0 });
@@ -105,13 +108,19 @@ static partial class ConnectedAcceptanceSmoke
                     || m is KnuBotCloseChatWindowMessage);
                 if (response is KnuBotCloseChatWindowMessage refusal)
                     throw new FixtureFailure("dungeon-identity-recruiter-rejected-" + crew.Difficulty + "-" + refusal.Text);
-                var journal = ((QuestFullUpdateMessage)response).Quests.Single().QuestId;
-                recipient.Wire.Wait<QuestFullUpdateMessage>(m => m.Quests.Any(q => q.QuestId == journal));
+                var announced = (QuestFullUpdateMessage)response;
+                var journal = announced.Quests.Single().QuestId;
+                var remote = recipient.Wire.Wait<QuestFullUpdateMessage>(m => m.Quests.Any(q => q.QuestId == journal));
                 var row = quests.LoadGeneratedForCharacter(puller.Owner).Single();
                 var selected = JsonSerializer.Deserialize<QuestTemplate>(row.DefinitionJson, QuestTemplate.JsonOptions)?.TeamSelection;
                 if (selected?.Dungeon == null || selected.Offer.Difficulty != crew.Difficulty
                     || !selected.CharacterIds.Order().SequenceEqual(new[] { crew.Lead, crew.Peer }))
                     throw new FixtureFailure("dungeon-identity-assigned-binding");
+                Require(puller.Playfield != recipient.Playfield, "assigned-key-split-playfields");
+                assignedKeys.Add(puller.Owner, CheckAssignedKey(puller, row.QuestId, announced, quests, inventory, Record, pullerMark));
+                assignedKeys.Add(recipient.Owner, CheckAssignedKey(recipient, row.QuestId, remote, quests, inventory, Record, recipientMark));
+                Require(assignedKeys.Values.All(key => key >= firstItem)
+                    && assignedKeys.Values.Distinct().Count() == assignedKeys.Count, "assigned-key-distinct-high-instances");
                 Record("crew", new { crew.Difficulty, crew.Lead, crew.Peer, puller.Playfield, remote = recipient.Playfield });
                 Remember(new TeamAcceptedMission(row, new QuestDungeonParameters
                 {
@@ -149,7 +158,7 @@ static partial class ConnectedAcceptanceSmoke
             {
                 var generator = new DungeonLayoutGenerator(data, new SilentLogger());
                 foreach (var run in runs)
-                    CheckDungeonRestoration(fixture, run, quests, Login, generator, world, Record);
+                    CheckDungeonRestoration(fixture, run, quests, inventory, assignedKeys, Login, generator, world, Record);
             }
             else
                 Accept(zone);
@@ -188,8 +197,59 @@ static partial class ConnectedAcceptanceSmoke
         Record("verified", new { count = runs.Count, highWater });
     }
 
+    static int CheckAssignedKey(TeamMissionClient member, string questId, QuestFullUpdateMessage journal,
+        MySqlCharacterQuestDao quests, MySqlCharacterPersistenceDao inventory, Action<string, object> record,
+        int mark, int? previous = null)
+    {
+        int owner = member.Owner;
+        var keys = inventory.LoadCarriedItems(owner).Where(item => item.ItemType == (int)IdentityType.MissionKey).ToArray();
+        Require(keys.Length == 1, "assigned-key-count-" + owner);
+        var item = keys[0];
+        int keyId = item.InstanceId;
+        Require(item.ContainerInstance == owner && item.LowId == 28577 && item.HighId == 28577
+            && item.Quality == 1 && item.StackCount == 1 && (previous == null || previous == keyId)
+            && quests.LoadKeyQuests([keyId]).TryGetValue(keyId, out string? link) && link == questId
+            && quests.LoadForCharacter(owner).Single(q => q.QuestId == questId).State == (int)QuestState.Active
+            && quests.LoadGeneratedForCharacter(owner).Single().QuestId == questId, "assigned-key-ownership-" + owner);
+
+        Quest entry = journal.Quests.Single();
+        Require(journal.Identity == member.Character && entry.Unknown28 == (previous == null ? 1 : 0)
+            && entry.QuestIdentities.All(refId => refId.Unknown1.Type == IdentityType.MissionKey && refId.Unknown1.Instance == keyId)
+            && entry.QuestIdentities.Select(refId => refId.Unknown2).SequenceEqual(new[] { 8, 4, 2 }),
+            "assigned-key-personal-journal-" + owner);
+
+        bool Named(SimpleItemFullUpdateMessage update) => update.Identity.Type == IdentityType.MissionKey
+            && update.Identity.Instance == keyId && update.Instance == owner && update.Identitytype == (int)IdentityType.CanbeAffected
+            && update.Name.TrimEnd('\0') == "Mission key to Alien Mothership"
+            && update.Stats.Any(stat => stat.Value1 == CharacterStat.ACGItemTemplateID && stat.Value2 == item.LowId)
+            && update.Stats.Any(stat => stat.Value1 == CharacterStat.ACGItemTemplateID2 && stat.Value2 == item.HighId)
+            && update.Stats.Any(stat => stat.Value1 == CharacterStat.ACGItemLevel && stat.Value2 == item.Quality);
+
+        if (previous == null)
+        {
+            var packets = member.Wire.Received.Skip(mark).ToList();
+            int named = packets.FindIndex(m => m is SimpleItemFullUpdateMessage update && Named(update) && update.Unknown3 == 0x6F);
+            int published = packets.IndexOf(journal);
+            Require(named >= 0 && named + 1 < published && packets[named + 1] is ContainerAddItemMessage add
+                && add.Identity == member.Character && add.SourceContainer.Type == IdentityType.OverflowWindow
+                && add.Target.Type == IdentityType.OverflowWindow && add.Target.Instance == owner && add.TargetPlacement == 0x6F
+                && packets.OfType<SimpleItemFullUpdateMessage>().Count(m => m.Identity.Type == IdentityType.MissionKey) == 1,
+                "assigned-key-grant-before-journal-" + owner);
+            record("assigned-key", new { owner, questId, keyId, member.Playfield, named, published });
+        }
+        else
+        {
+            var restored = member.Wire.Received.OfType<SimpleItemFullUpdateMessage>().FirstOrDefault(Named)
+                ?? member.Wire.Wait<SimpleItemFullUpdateMessage>(Named);
+            Require(restored.Unknown3 == item.ContainerPlacement, "assigned-key-restored-slot-" + owner);
+            record("assigned-key-restored", new { owner, questId, keyId, item.ContainerPlacement });
+        }
+        return keyId;
+    }
+
     static void CheckDungeonRestoration(DisposableSchemaDatabase fixture, TeamAcceptedMission run,
-        MySqlCharacterQuestDao quests, Func<int, int, TeamMissionClient> login, DungeonLayoutGenerator generator,
+        MySqlCharacterQuestDao quests, MySqlCharacterPersistenceDao inventory, IReadOnlyDictionary<int, int> assignedKeys,
+        Func<int, int, TeamMissionClient> login, DungeonLayoutGenerator generator,
         ConnectedEngineProcess world, Action<string, object> record)
     {
         int owner = run.Row.OwnerId;
@@ -205,8 +265,19 @@ static partial class ConnectedAcceptanceSmoke
             ?? throw new FixtureFailure("dungeon-identity-missing-exit");
         using var member = login(owner, run.Parameters.EntrancePlayfield);
         bool Restored(QuestFullUpdateMessage update) => update.Quests.Any(q => q.QuestId == run.Journal && q.Unknown28 == 0);
-        if (!member.Wire.Received.OfType<QuestFullUpdateMessage>().Any(Restored))
-            member.Wire.Wait<QuestFullUpdateMessage>(Restored);
+        QuestFullUpdateMessage Journal(TeamMissionClient client)
+            => client.Wire.Received.OfType<QuestFullUpdateMessage>().FirstOrDefault(Restored)
+                ?? client.Wire.Wait<QuestFullUpdateMessage>(Restored);
+        var journal = Journal(member);
+        if (selected != null)
+        {
+            CheckAssignedKey(member, saved.QuestId, journal, quests, inventory, record, 0, assignedKeys[owner]);
+            foreach (int peer in selected.CharacterIds.Where(id => id != owner))
+            {
+                using var recipient = login(peer, TeamRemotePlayfield);
+                CheckAssignedKey(recipient, saved.QuestId, Journal(recipient), quests, inventory, record, 0, assignedKeys[peer]);
+            }
+        }
         var entrance = new Identity { Type = IdentityType.MissionEntrance, Instance = run.Parameters.EntranceInstance };
         byte[] Enter()
         {
@@ -231,6 +302,9 @@ static partial class ConnectedAcceptanceSmoke
         record("restored", new { saved.QuestId, owner, field });
         var first = Enter();
         record("entry", new { saved.QuestId, field });
+        // World presence can precede the first trigger sample. Stay at the landing through
+        // the initial 500 ms zone grace so the exit is a crossing, not a spawn overlap.
+        Thread.Sleep(1000);
         MoveToTeamObjective(member, exit.Position.X, exit.Position.Y, exit.Position.Z);
         FollowTeamDungeonExit(member, fixture, run.Parameters);
         WaitForOwnedTeamLeases([member], fixture);

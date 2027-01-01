@@ -9,6 +9,7 @@ namespace ZoneEngine_New.Core.Quests
     using AORebirth.Database.Domain.Quests;
     using AORebirth.Enums;
     using AORebirth.Interfaces.Persistence.World;
+    using AORebirth.Interfaces.Persistence.Missions;
 
     using SmokeLounge.AOtomation.Messaging.GameData;
     using SmokeLounge.AOtomation.Messaging.Messages.N3Messages;
@@ -94,10 +95,11 @@ namespace ZoneEngine_New.Core.Quests
         /// </summary>
         public event Action<Player, PlayerQuest>? QuestEnded;
         internal event Func<Player, PlayerQuest, QuestState, bool>? TeamTerminationRequested;
-        internal event Action<string, TeamMissionSelection, long, int[]>? AssignedObjectiveEarned;
+        internal event Action<string, TeamMissionSelection, long, int[], IList<MissionRetiredDungeonItem>>? AssignedObjectiveEarned;
 
-        internal void PublishAssignedObjective(string questId, TeamMissionSelection selection, long assigned, int[] credited)
-            => AssignedObjectiveEarned?.Invoke(questId, selection, assigned, credited);
+        internal void PublishAssignedObjective(string questId, TeamMissionSelection selection, long assigned, int[] credited,
+            IList<MissionRetiredDungeonItem> retired)
+            => AssignedObjectiveEarned?.Invoke(questId, selection, assigned, credited, retired);
 
 
         /// <summary>The player's quests, loaded on first use. Expired quests are closed here.</summary>

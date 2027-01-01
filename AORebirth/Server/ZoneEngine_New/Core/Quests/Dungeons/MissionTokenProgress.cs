@@ -376,6 +376,7 @@ public sealed class MissionTokenProgress
                     .Select(p => p.Identity.Instance).Distinct().ToArray()
                 : [];
             bool added;
+            IList<MissionRetiredDungeonItem> retired = Array.Empty<MissionRetiredDungeonItem>();
             int killed;
             int total;
             try
@@ -438,6 +439,7 @@ public sealed class MissionTokenProgress
                         });
                         if (earned.Status != CharacterQuestCompletionStatus.Earned)
                             throw new InvalidOperationException("Unable to earn the assigned objective. " + earned.Reason);
+                        retired = earned.RetiredDungeonItems;
                     }
                     if (_team != null && acceptingRecipient && slot == ObjectiveSlot)
                     {
@@ -466,7 +468,7 @@ public sealed class MissionTokenProgress
                 _defeatedTarget = npc;
                 _credited = credited;
                 _world!.PublishObjectiveReturn();
-                _world.GetRequiredService<QuestService>().PublishAssignedObjective(_questId, _selection, _assignedAtTicks, credited);
+                _world.GetRequiredService<QuestService>().PublishAssignedObjective(_questId, _selection, _assignedAtTicks, credited, retired);
             }
             _actorsBySlot.Remove(slot);
             if (raisesChance && _selection?.TokenReward is { } teamPolicy

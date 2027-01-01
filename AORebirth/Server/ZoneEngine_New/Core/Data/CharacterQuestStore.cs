@@ -26,6 +26,9 @@ namespace ZoneEngine_New.Core.Data
         bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows, Func<bool> stillEligible)
             => throw new NotSupportedException("The quest store cannot atomically assign team templates.");
 
+        bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<TeamMissionAssignment> assignments, Func<bool> stillEligible)
+            => throw new NotSupportedException("The quest store cannot atomically assign team templates with keys.");
+
         bool TryAcceptOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
             CharacterQuestRow characterRow, QuestDungeonKeyItemRow key, long nowUtcTicks);
 
@@ -111,6 +114,9 @@ namespace ZoneEngine_New.Core.Data
 
         public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<CharacterQuestRow> rows, Func<bool> stillEligible)
             => Run(() => _dao.TryAcceptTeamTemplate(quest, hash, rows, stillEligible), _logger);
+
+        public bool TryAcceptTeamTemplate(GeneratedQuestRow quest, string hash, IReadOnlyList<TeamMissionAssignment> assignments, Func<bool> stillEligible)
+            => Run(() => _dao.TryAcceptTeamTemplate(quest, hash, assignments, stillEligible), _logger);
 
         public bool TryAcceptOfferQuest(int ownerId, int offerType, int offerInstance, GeneratedQuestRow quest,
             CharacterQuestRow characterRow, QuestDungeonKeyItemRow key, long nowUtcTicks)
