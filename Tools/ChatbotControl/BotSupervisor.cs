@@ -5,7 +5,7 @@ using System.Text;
 
 namespace AORebirth.ChatbotControl;
 
-internal sealed record BotView(string Id, CoveragePool Pool, int Capacity, int Load, int Assignments);
+internal sealed record BotView(string Id, CoveragePool Pool, int Capacity, int Load, int Assignments, bool Available);
 
 internal sealed record PoolView(IReadOnlyList<BotView> Bots, IReadOnlyList<ResourcePresence> Uncovered);
 
@@ -36,6 +36,7 @@ internal sealed class BotSupervisor
         public int Failures { get; set; }
         public bool Ready { get; set; }
         public bool Held { get; set; }
+        public bool StopFailed { get; set; }
         public volatile bool ShutdownRequested;
     }
 
@@ -69,14 +70,15 @@ internal sealed class BotSupervisor
         }
         finally
         {
-            foreach (ManagedBot bot in this.bots.Where(bot => bot.Process != null).ToArray())
+            foreach (ManagedBot bot in this.bots.Where(bot => bot.Process != null && !bot.StopFailed).ToArray())
                 await this.Stop(bot, "controller stopping");
         }
     }
 
     private async Task Check()
     {
-        var registered = this.control.Observe().Bots.Select(bot => bot.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var registered = this.control.Observe().Bots.Where(bot => bot.Available)
+            .Select(bot => bot.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         DateTimeOffset now = DateTimeOffset.UtcNow;
         foreach (ManagedBot bot in this.bots.Where(bot => bot.Process != null).ToArray())
         {
@@ -95,6 +97,14 @@ internal sealed class BotSupervisor
                 continue;
             }
 
+            if (bot.StopFailed)
+                continue;
+            if (bot.Ready && !registered.Contains(bot.Name) && this.control.TryStopStale(bot.Name))
+            {
+                if (await this.Stop(bot, "sync timeout"))
+                    Delay(bot);
+                continue;
+            }
             if (registered.Contains(bot.Name))
             {
                 bot.LastRegisteredAt = now;
@@ -108,10 +118,10 @@ internal sealed class BotSupervisor
                     bot.Failures = 0;
                 }
             }
-            else if (now - bot.LastRegisteredAt >= this.config.StartTimeout)
+            else if (!bot.Ready && now - bot.LastRegisteredAt >= this.config.StartTimeout)
             {
-                await this.Stop(bot, $"no sync for {this.config.StartTimeout.TotalSeconds}s");
-                Delay(bot);
+                if (await this.Stop(bot, $"no sync for {this.config.StartTimeout.TotalSeconds}s"))
+                    Delay(bot);
             }
         }
     }
@@ -119,11 +129,12 @@ internal sealed class BotSupervisor
     private async Task Scale(PoolConfig pool, CancellationToken cancellation)
     {
         PoolView view = this.control.Observe();
-        BotView[] registered = view.Bots.Where(bot => bot.Pool == pool.Pool).ToArray();
+        BotView[] known = view.Bots.Where(bot => bot.Pool == pool.Pool).ToArray();
+        BotView[] registered = known.Where(bot => bot.Available).ToArray();
         ManagedBot[] managed = this.bots.Where(bot => bot.Pool == pool).ToArray();
-        int running = managed.Count(bot => bot.Process != null);
+        int running = managed.Count(bot => bot.Process != null && !bot.StopFailed);
         int external = registered.Count(view => !managed.Any(bot => bot.Process != null && Same(bot.Name, view.Id)));
-        bool starting = managed.Any(bot => bot.Process != null && !bot.Ready);
+        bool starting = managed.Any(bot => bot.Process != null && !bot.Ready && !bot.StopFailed);
 
         long load = registered.Sum(bot => (long)bot.Load);
         long capacity = registered.Sum(bot => (long)bot.Capacity);
@@ -137,7 +148,7 @@ internal sealed class BotSupervisor
         if (!starting && (running + external < pool.Minimum || saturated))
         {
             candidate = managed.FirstOrDefault(bot => bot.Process == null && !bot.Held && bot.RetryAt <= now
-                && !registered.Any(view => Same(view.Id, bot.Name)));
+                && !known.Any(view => Same(view.Id, bot.Name)));
         }
         this.control.SetStarting(pool.Pool, starting || candidate != null);
         if (candidate != null)
@@ -173,12 +184,17 @@ internal sealed class BotSupervisor
     {
         try
         {
-            this.DeleteFiles(bot.Name);
+            if (!this.DeleteFiles(bot.Name))
+            {
+                bot.Held = true;
+                Log($"WARNING: Bot {bot.Name} will not start because its old files could not be removed.");
+                return;
+            }
             bot.Output = this.OpenLog(bot.Name);
             if (!await this.Provision(bot, cancellation))
             {
-                await this.Stop(bot, "provisioning failed; see its log");
-                Delay(bot);
+                if (await this.Stop(bot, "provisioning failed; see its log"))
+                    Delay(bot);
                 return;
             }
 
@@ -189,11 +205,16 @@ internal sealed class BotSupervisor
             bot.Process = this.Launch(bot, this.CreateStartInfo("Main.php", bot.Name));
             Log($"Bot {bot.Name} launched (process {bot.Process.Id}).");
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            await this.Stop(bot, "controller stopping during provisioning");
+            throw;
+        }
         catch (Exception exception) when (exception is Win32Exception or IOException or UnauthorizedAccessException
             or InvalidOperationException)
         {
-            await this.Stop(bot, $"cannot start: {exception.Message}");
-            Delay(bot);
+            if (await this.Stop(bot, $"cannot start: {exception.Message}"))
+                Delay(bot);
         }
     }
 
@@ -208,29 +229,20 @@ internal sealed class BotSupervisor
         start.Environment["BEBOT_COVERAGE_TOKEN"] = this.token;
         start.Environment["BEBOT_COVERAGE_MAX"] = pool.CoverageMax.ToString(CultureInfo.InvariantCulture);
 
-        using Process process = this.Launch(bot, start);
+        Process process = this.Launch(bot, start);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(ProvisionTimeout);
         try
         {
             await process.WaitForExitAsync(timeout.Token);
-            return process.ExitCode == 0;
+            bool success = process.ExitCode == 0;
+            process.Dispose();
+            bot.Process = null;
+            return success;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            process.Kill(entireProcessTree: true);
-            process.WaitForExit(ExitTimeout);
-            cancellation.ThrowIfCancellationRequested();
             return false;
-        }
-        finally
-        {
-            if (cancellation.IsCancellationRequested)
-            {
-                bot.Output?.Dispose();
-                bot.Output = null;
-                this.DeleteFiles(bot.Name);
-            }
         }
     }
 
@@ -279,6 +291,7 @@ internal sealed class BotSupervisor
         process.OutputDataReceived += write;
         process.ErrorDataReceived += write;
         process.Start();
+        bot.Process = process;
         ChildProcessJob.Add(process);
         process.StandardInput.Close();
         process.BeginOutputReadLine();
@@ -286,8 +299,9 @@ internal sealed class BotSupervisor
         return process;
     }
 
-    private async Task Stop(ManagedBot bot, string reason)
+    private async Task<bool> Stop(ManagedBot bot, string reason)
     {
+        this.control.BeginStop(bot.Name);
         Process? process = bot.Process;
         if (process != null)
         {
@@ -301,7 +315,10 @@ internal sealed class BotSupervisor
             catch (Exception exception) when (exception is Win32Exception or InvalidOperationException
                 or OperationCanceledException or AggregateException)
             {
-                Log($"Bot {bot.Name}: stopping the process failed: {exception.Message}");
+                bot.StopFailed = true;
+                bot.Held = true;
+                Log($"WARNING: Bot {bot.Name} exit is unconfirmed: {exception.Message}. Assignments and files retained; operator action required.");
+                return false;
             }
             process.Dispose();
             bot.Process = null;
@@ -314,16 +331,24 @@ internal sealed class BotSupervisor
             bot.Output = null;
         }
         bot.Ready = false;
+        bot.StopFailed = false;
         this.control.Forget(bot.Name);
-        this.DeleteFiles(bot.Name);
+        if (!this.DeleteFiles(bot.Name))
+        {
+            bot.Held = true;
+            Log($"WARNING: Bot {bot.Name} exited, but its files could not all be removed; restart blocked.");
+            return false;
+        }
         Log($"Bot {bot.Name} stopped and its files removed ({reason}).");
+        return true;
     }
 
-    private void DeleteFiles(string name)
+    private bool DeleteFiles(string name)
     {
         string conf = Path.Combine(this.config.BeBotPath, "Conf", name);
         string database = Path.Combine(this.config.BeBotPath, "Custom", "Core",
             $"{name.ToLowerInvariant()}-{this.config.Dimension}.sqlite");
+        bool success = true;
         foreach (string path in new[]
                  {
                      conf + ".Bot.conf", conf + ".Mysql.conf", conf + ".Modules.ini",
@@ -337,9 +362,11 @@ internal sealed class BotSupervisor
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
+                success = false;
                 Log($"Cannot delete {path}: {exception.Message}");
             }
         }
+        return success;
     }
 
     private StreamWriter OpenLog(string name)

@@ -15,10 +15,11 @@ This is local feature evidence, not production release acceptance. Production is
 planned with bots and controller on the same host, using localhost for their
 control traffic; the configured MySQL database may be on another host. Event
 delivery, durable state and per-resource BeBot module state (`!online`, `!loot`)
-remain. An optional supervisor (`.env`, see `Tools/ChatbotControl/env.dist`) now provisions,
-launches, scales and removes disposable pool bots; it was checked only with
-stand-in PHP processes and awaits a live test with real BeBot bots.
-Release confirmation and failover fencing need further review; chat
+remain. An optional supervisor (`.env`, see `Tools/ChatbotControl/env.dist`)
+provisions, launches, scales and removes disposable pool bots; the owner reports
+that it worked with real bots locally. Subsequent cautious failover and missing
+join warning changes require live validation. Release confirmation and failover
+fencing need further review; chat
 membership alone is not a complete online-player source. The submitted BotLab
 patch is not applied. See [the control-plane document](../api/chatbot-control-plane.md)
 for current scope and limitations.

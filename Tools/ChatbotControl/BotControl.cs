@@ -19,6 +19,7 @@ internal sealed class BotControl
     // Leaves bots time to register before a resource is reported as uncovered.
     private static readonly TimeSpan UncoveredDelay = TimeSpan.FromSeconds(15);
     private readonly Dictionary<ResourceKey, (DateTimeOffset Since, bool Warned)> uncovered = new();
+    private readonly Dictionary<ResourceKey, (long Generation, DateTimeOffset Since, bool Warned)> pendingJoins = new();
 
     private readonly object gate = new();
     // Bots being removed by the supervisor receive no work.
@@ -297,7 +298,12 @@ internal sealed class BotControl
             if (!this.bots.TryGetValue(bot.Id, out var known))
                 Log($"Bot {bot.Id} registered: pool={bot.Pool} capacity={bot.Capacity}.");
             else if (known.Bot.Pool != bot.Pool)
-                this.planner.RemoveBot(bot.Id);
+            {
+                Log($"WARNING: Bot {bot.Id} reported a different pool; retaining its existing assignments.");
+                return [];
+            }
+            else if (!known.Bot.Available)
+                Log($"Bot {bot.Id} resumed synchronization.");
             this.bots[bot.Id] = (bot, this.Now);
             this.Reconcile();
 
@@ -313,6 +319,11 @@ internal sealed class BotControl
                 {
                     this.planner.ConfirmJoined(item.Resource, bot.Id, item.Generation);
                     Log($"{Describe(item.Resource)} joined by {bot.Id}.");
+                }
+                else if (item.Joined && !present && item.State is CoverageState.Active or CoverageState.Grace)
+                {
+                    this.planner.MarkUnjoined(item.Resource, bot.Id, item.Generation);
+                    Log($"WARNING: {Describe(item.Resource)} is no longer reported joined by {bot.Id}.");
                 }
             }
 
@@ -331,13 +342,14 @@ internal sealed class BotControl
             var assignments = this.planner.Snapshot().ToLookup(item => item.BotId);
             var views = this.bots.Values
                 .Select(value => new BotView(value.Bot.Id, value.Bot.Pool, value.Bot.Capacity,
-                    assignments[value.Bot.Id].Sum(item => item.ReservedLoad), assignments[value.Bot.Id].Count()))
+                    assignments[value.Bot.Id].Sum(item => item.ReservedLoad), assignments[value.Bot.Id].Count(),
+                    value.Bot.Available && !this.retired.Contains(value.Bot.Id) && this.Now - value.Seen <= BotTimeout))
                 .ToArray();
             return new PoolView(views, this.unassigned);
         }
     }
 
-    /// <summary>Removes a bot only while it has no assignment, so none can be given to it while it stops.</summary>
+    /// <summary>Retires an idle bot without releasing its identity before process exit.</summary>
     internal bool TryRetire(string name)
     {
         lock (this.gate)
@@ -345,12 +357,30 @@ internal sealed class BotControl
             if (this.planner.Snapshot().Any(item => string.Equals(item.BotId, name, StringComparison.OrdinalIgnoreCase)))
                 return false;
             this.retired.Add(name);
-            this.Drop(name);
             return true;
         }
     }
 
-    /// <summary>Drops a stopped bot at once instead of waiting for its timeout.</summary>
+    internal bool TryStopStale(string name)
+    {
+        lock (this.gate)
+        {
+            var known = this.bots.Values.FirstOrDefault(value =>
+                string.Equals(value.Bot.Id, name, StringComparison.OrdinalIgnoreCase));
+            if (known.Bot == null || this.Now - known.Seen <= BotTimeout)
+                return false;
+            this.retired.Add(name);
+            return true;
+        }
+    }
+
+    internal void BeginStop(string name)
+    {
+        lock (this.gate)
+            this.retired.Add(name);
+    }
+
+    /// <summary>Drops assignments only after the supervised process has exited.</summary>
     internal void Forget(string name)
     {
         lock (this.gate)
@@ -385,19 +415,20 @@ internal sealed class BotControl
     private void Reconcile()
     {
         DateTimeOffset now = this.Now;
-        foreach (string id in this.bots.Where(item => now - item.Value.Seen > BotTimeout)
+        foreach (string id in this.bots.Where(item => item.Value.Bot.Available && now - item.Value.Seen > BotTimeout)
                      .Select(item => item.Key).ToArray())
         {
-            this.bots.Remove(id);
-            int count = this.planner.RemoveBot(id).Count;
-            Log($"Bot {id} lost (no sync for {BotTimeout.TotalSeconds}s); {count} assignment(s) dropped.");
+            var known = this.bots[id];
+            this.bots[id] = (known.Bot with { Available = false }, known.Seen);
+            Log($"WARNING: Bot {id} has not synced for {BotTimeout.TotalSeconds}s; assignments retained pending confirmed exit or recovery.");
         }
 
         var before = this.planner.Snapshot().ToDictionary(item => item.Resource);
         var presence = new List<ResourcePresence>();
         this.AddPresence(presence, CoveragePool.Organization, this.organizations);
         this.AddPresence(presence, CoveragePool.Raid, this.raids);
-        foreach (var item in this.planner.Reconcile(this.bots.Values.Select(value => value.Bot), presence, true, now))
+        foreach (var item in this.planner.Reconcile(this.bots.Values.Select(value =>
+                     value.Bot with { Available = value.Bot.Available && !this.retired.Contains(value.Bot.Id) }), presence, true, now))
         {
             if (!before.TryGetValue(item.Resource, out var old))
                 Log($"{Describe(item.Resource)} assigned to {item.BotId} (load {item.ReservedLoad}).");
@@ -405,6 +436,25 @@ internal sealed class BotControl
                 Log($"{Describe(item.Resource)} on {item.BotId}: {old.State} -> {item.State}.");
         }
         this.WarnUncovered(presence, now);
+        this.WarnPendingJoins(now);
+    }
+
+    private void WarnPendingJoins(DateTimeOffset now)
+    {
+        var pending = this.planner.Snapshot().Where(item => !item.Joined && item.State == CoverageState.Joining).ToArray();
+        var keys = pending.Select(item => item.Resource).ToHashSet();
+        foreach (var key in this.pendingJoins.Keys.Where(key => !keys.Contains(key)).ToArray())
+            this.pendingJoins.Remove(key);
+        foreach (var item in pending)
+        {
+            if (!this.pendingJoins.TryGetValue(item.Resource, out var state) || state.Generation != item.Generation)
+                this.pendingJoins[item.Resource] = state = (item.Generation, now, false);
+            if (!state.Warned && now - state.Since >= UncoveredDelay)
+            {
+                Log($"WARNING: {Describe(item.Resource)} assigned to {item.BotId} but join remains unconfirmed.");
+                this.pendingJoins[item.Resource] = (state.Generation, state.Since, true);
+            }
+        }
     }
 
     private void WarnUncovered(List<ResourcePresence> presence, DateTimeOffset now)

@@ -156,6 +156,18 @@ public sealed class CoveragePlanner
         };
     }
 
+    public void MarkUnjoined(ResourceKey resource, string botId, long generation)
+    {
+        var assignment = this.RequireAssignment(resource, botId, generation);
+        if (!assignment.Joined || assignment.State is not (CoverageState.Active or CoverageState.Grace))
+            throw new InvalidOperationException("Only a joined assignment can lose its join.");
+        this.assignments[resource] = assignment with
+        {
+            Joined = false,
+            State = assignment.State == CoverageState.Grace ? CoverageState.Grace : CoverageState.Joining
+        };
+    }
+
     public void ConfirmReleased(ResourceKey resource, string botId, long generation)
     {
         var assignment = this.RequireAssignment(resource, botId, generation);

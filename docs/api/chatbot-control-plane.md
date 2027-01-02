@@ -308,6 +308,8 @@ characters), then run `ChatbotControl bot-control`. Optional:
 Capacity counts online members for an orgbot and raids for a raidbot. An existing
 org assignment is retained if its online count grows beyond capacity. An org or
 raid left uncovered for 15 seconds is reported once as a console `WARNING`.
+An assignment awaiting a join confirmation for 15 seconds is also reported;
+loss of a previously reported join is logged and returns it to pending.
 
 BeBot (`Modules/Aor/AorCoverage.php`): use a bot character without its own org.
 Set the BeBot settings `Aor.CoverageURL` (locally `http://localhost:7610`),
@@ -330,17 +332,25 @@ Wire format: `POST /sync` with a bearer token,
 `{"channels":[ids],"leaders":{"raidId":characterId}}`.
 "Joined" means the bot reports an announced channel. A release is confirmed
 when the bot stops reporting it after sending the leave; this is not an independent
-server-side membership confirmation. A bot silent for 20 seconds is dropped and
-its resources reassigned; its agent attempts to leave after 15 seconds without a
-controller. These timeouts do not fence a stalled or partitioned session. Stronger
-release confirmation and failover fencing need review before production use.
+server-side membership confirmation. After 20 seconds without a sync, the bot is
+unavailable for new work but its assignments remain reserved. For a supervised
+process, the controller requests termination and releases assignments only after
+observing its exit. If termination cannot be confirmed, it retains the process,
+assignments and files and alerts the operator. An unsupervised stale bot retains
+its assignments until it syncs again or an operator intervenes; it is not killed.
+
+The agent attempts to leave after 15 seconds without a controller, but a stalled
+agent cannot do so until it runs again. Process exit is not an independent
+confirmation of server-side session disconnection; controller restart also loses
+in-memory assignments. These measures reduce overlap but do not fence sessions.
 ChatEngine treats a bot's organization or raid channel data set with mute flags
 as a leave; its matching of both byte orders also needs review for ID collisions.
 
 ## Supervisor and disposable pool
 
-Status: implemented, not yet tried with real BeBot bots. The goal is a minimal,
-ready-to-use command support for every organization and raid, with nothing for
+Status: the owner reports that the supervisor worked with real BeBot bots locally;
+the subsequent cautious failover changes require separate live validation. The goal
+is minimal command support for every organization and raid, with nothing for
 players to install. Bots needing history or fixed access (help bot, permanent
 raidbots) stay outside the pools and are not managed by the controller.
 
@@ -387,9 +397,12 @@ Every pool bot is fully disposable:
    be relaunched after a delay doubling from 5 to 300 seconds. A bot reporting
    `The bot has been shutdown` stays stopped until the controller restarts.
 4. Stop: the controller kills the process tree. There is no graceful shutdown
-   request; only bots without assignments are stopped for scaling.
+   request; only bots without assignments are stopped for scaling. A stale
+   supervised bot is stopped even with assignments, which remain reserved until
+   its process exit is observed. An unconfirmed stop blocks its relaunch.
 5. Delete that bot's conf files, `Modules.ini` and SQLite database before
-   provisioning and after every stop, including crashes. Only logs are kept.
+   provisioning and after confirmed process exit, including crashes. A cleanup
+   error blocks relaunch and is reported. Only logs are kept.
 
 The first launch waits 10 seconds after startup. Never run two processes for one
 character: stop manually started bots using listed names before enabling the
