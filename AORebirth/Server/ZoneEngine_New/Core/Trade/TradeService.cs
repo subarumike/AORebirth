@@ -82,25 +82,10 @@ namespace ZoneEngine_New.Core.Trade
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(machine);
 
-            if (player.Session == null || player.Playfield == null || !player.Inventory.IsHydrated)
-                return false;
-
-            if (player.IsDead || machine.Playfield == null)
+            if (!IsCurrentShop(player, machine, opening: true))
                 return false;
 
             NpcCharacter? owner = machine.OwnerNpc;
-            if (owner != null && (owner.IsDead || owner.Playfield == null))
-                return false;
-
-            // Same range the tick enforces: a crafted Use from across the zone would otherwise open
-            // a window that is cancelled again on the next tick.
-            Dynel anchor = owner != null ? owner : machine;
-            if (player.GetEdgeDistanceTo(anchor) > RangeCancelDistance)
-            {
-                ClientFeedback.Send(player, "Feedback_TooFarAway");
-                return false;
-            }
-
             TradeSession? categoryToClose = null;
             if (TryGetSession(player, out TradeSession open))
             {
@@ -108,14 +93,14 @@ namespace ZoneEngine_New.Core.Trade
                 {
                     if (open.Machine is not { IsDialogueShop: true } previous
                         || !ReferenceEquals(previous.OwnerNpc, owner) || open.Committing
-                        || !ReferenceEquals(open.AcceptedShopTransport, player.Session))
+                        || !ReferenceEquals(open.ShopTransport, player.Session))
                     {
                         Tell(player, "Finish the current trade before choosing a buff category.");
                         return false;
                     }
 
                     if (ReferenceEquals(previous, machine))
-                        return IsCurrentAcceptedShop(player, machine, open.AcceptedShopTransport);
+                        return true;
 
                     categoryToClose = open;
                 }
@@ -153,10 +138,6 @@ namespace ZoneEngine_New.Core.Trade
             }
             else if (machine.Stock.IsConfiguredSnapshot)
             {
-                // Configured stock belongs only to its exact live accepted vendor, never to
-                // a matching template, nearby actor, or stale replacement identity.
-                if (!IsCurrentAcceptedShop(player, machine))
-                    return false;
                 machine.Stock.EnsureConfiguredFresh(Random.Shared);
             }
             else if (machine.Template.ShopInventory.Count > 0)
@@ -261,7 +242,7 @@ namespace ZoneEngine_New.Core.Trade
             if (owner == null || owner.IsDead || !ReferenceEquals(owner.Shop, machine)
                 || field == null || field.IsDisposed || !ReferenceEquals(field, owner.Playfield)
                 || !ReferenceEquals(field, machine.Playfield) || player.IsDead || player.IsPersistenceQuarantined
-                || !player.Inventory.IsHydrated || player.GetEdgeDistanceTo(owner) > RangeCancelDistance
+                || !player.Inventory.IsHydrated || !InInteractionRange(player, owner)
                 || !field.GetRequiredService<DynelRegistry>().TryGet(owner.Identity, out var current)
                 || !ReferenceEquals(owner, current) || machine.Stock.IsConfiguredSnapshot
                 || !rule.AllowedSides.Contains(player.Stats.Get(CharacterStat.Side))
@@ -377,10 +358,11 @@ namespace ZoneEngine_New.Core.Trade
             if (session.Kind == TradeKind.Knubot)
                 return;
 
-            if (session.Machine?.Stock.IsConfiguredSnapshot == true
-                && (session.AcceptedShopTransport == null || !IsCurrentAcceptedShop(player, session.Machine, session.AcceptedShopTransport)))
+            // Movement and the next trade packet can both be processed before the expiry tick.
+            if (session.Kind == TradeKind.Shop && !IsCurrentShopSession(player, session))
             {
-                Cancel(player, "accepted vendor ownership changed");
+                if (ReferenceEquals(player, session.Initiator) && !IsQuarantinedShop(session))
+                    Close(session, "shop no longer available");
                 return;
             }
 
@@ -407,23 +389,43 @@ namespace ZoneEngine_New.Core.Trade
             }
         }
 
-        static bool IsCurrentAcceptedShop(Player player, VendingMachine machine,
-            ZoneEngine_New.Core.Network.IZoneSession? expectedTransport = null)
+        static bool IsCurrentShopSession(Player player, TradeSession session)
+            => ReferenceEquals(player, session.Initiator) && session.Machine != null
+                && session.ShopTransport != null && ReferenceEquals(player.Session, session.ShopTransport)
+                && IsCurrentShop(player, session.Machine);
+
+        static bool IsCurrentShop(Player player, VendingMachine machine, bool opening = false)
         {
             var transport = player.Session;
             var field = player.Playfield;
             var owner = machine.OwnerNpc;
-            return transport != null && transport.State == ZoneEngine_New.Core.Network.SessionState.InPlay
-                && ReferenceEquals(transport.Player, player) && (expectedTransport == null || ReferenceEquals(transport, expectedTransport))
-                && field != null && !field.IsDisposed && !player.IsDead && !player.IsPersistenceQuarantined && player.Inventory.IsHydrated
-                && (owner == null || (!owner.IsDead && owner.OwnsShop(machine) && ReferenceEquals(owner.Playfield, field)))
-                && ReferenceEquals(machine.Playfield, field)
-                && player.GetEdgeDistanceTo(owner != null ? owner : machine) <= RangeCancelDistance
-                && field.GetRequiredService<DynelRegistry>().TryGet(player.Identity, out var currentPlayer)
-                && ReferenceEquals(currentPlayer, player)
-                && field.GetRequiredService<ZoneEngine_New.Core.Mobs.NpcContentActivationService>()
-                    .TryGetShopBinding(machine, out _);
+            if (transport == null || transport.State != ZoneEngine_New.Core.Network.SessionState.InPlay
+                || transport.IsClosed || transport.IsTransferring || !ReferenceEquals(transport.Player, player)
+                || field == null || field.IsDisposed || !ReferenceEquals(machine.Playfield, field)
+                || player.IsDead || player.IsPersistenceQuarantined || !player.Inventory.IsHydrated)
+                return false;
+
+            if (!InInteractionRange(player, owner != null ? owner : machine))
+            {
+                if (opening)
+                    ClientFeedback.Send(player, "Feedback_TooFarAway");
+                return false;
+            }
+
+            var registry = field.GetRequiredService<DynelRegistry>();
+            if (owner != null && (owner.IsDead || !owner.OwnsShop(machine) || !ReferenceEquals(owner.Playfield, field)
+                || !registry.TryGet(owner.Identity, out var currentOwner) || !ReferenceEquals(currentOwner, owner)))
+                return false;
+
+            // Configured inventories additionally require their exact live content binding.
+            return !machine.Stock.IsConfiguredSnapshot
+                || registry.TryGet(player.Identity, out var currentPlayer) && ReferenceEquals(currentPlayer, player)
+                    && field.GetRequiredService<ZoneEngine_New.Core.Mobs.NpcContentActivationService>()
+                        .TryGetShopBinding(machine, out _);
         }
+
+        internal static bool InInteractionRange(Player player, Dynel anchor)
+            => player.GetEdgeDistanceTo(anchor) <= RangeCancelDistance;
 
         void HandleAddItem(Player player, TradeSession session, TradeMessage message)
         {
@@ -1156,8 +1158,7 @@ namespace ZoneEngine_New.Core.Trade
                 Cancel(player, "vendor access changed");
                 return;
             }
-            if (machine.Stock.IsConfiguredSnapshot && (!ReferenceEquals(player, session.Initiator)
-                || session.AcceptedShopTransport == null || !IsCurrentAcceptedShop(player, machine, session.AcceptedShopTransport)))
+            if (machine.Stock.IsConfiguredSnapshot && !IsCurrentShopSession(player, session))
             {
                 Cancel(player, "accepted vendor ownership changed");
                 return;
@@ -1343,11 +1344,8 @@ namespace ZoneEngine_New.Core.Trade
 
                 VendingMachine machine = session.Machine!;
                 NpcCharacter? owner = machine.OwnerNpc;
-                var transport = session.AcceptedShopTransport;
-                if (!ReferenceEquals(player, session.Initiator) || owner == null || transport == null
-                    || transport.IsClosed || transport.IsTransferring || !IsCurrentAcceptedShop(player, machine, transport)
-                    || !player.Playfield!.GetRequiredService<DynelRegistry>().TryGet(owner.Identity, out var currentOwner)
-                    || !ReferenceEquals(currentOwner, owner))
+                var transport = session.ShopTransport;
+                if (owner == null || transport == null || !IsCurrentShopSession(player, session))
                 {
                     Close(session, "nano service vendor ownership changed");
                     return;
@@ -1590,7 +1588,7 @@ namespace ZoneEngine_New.Core.Trade
                 || usesAuthoredTurnIn && (slots < 1 || slots > TradeOffer.Capacity || !allowMultipleItems && slots != 1))
                 return false;
 
-            if (player.GetEdgeDistanceTo(npc) > RangeCancelDistance)
+            if (!InInteractionRange(player, npc))
             {
                 ClientFeedback.Send(player, "Feedback_TooFarAway");
                 return false;
@@ -1641,7 +1639,7 @@ namespace ZoneEngine_New.Core.Trade
             if (player.Session == null || player.Playfield == null || !player.Inventory.IsHydrated
                 || !TryGetSession(player, out TradeSession session) || session.Kind != TradeKind.Knubot || session.Committing
                 || !ReferenceEquals(session.Initiator, player) || session.Npc == null || message.Target != session.Npc.Identity
-                || player.GetEdgeDistanceTo(session.Npc) > RangeCancelDistance)
+                || !InInteractionRange(player, session.Npc))
                 return;
 
             if (message.Action == KnuBotTradeAction.Add)
@@ -1841,6 +1839,9 @@ namespace ZoneEngine_New.Core.Trade
 
             if (TryGetKnubot(player, npc, out TradeSession session))
                 EndKnubot(session, refundCredits, reason);
+            else if (TryGetSession(player, out var shop) && ReferenceEquals(shop.Initiator, player)
+                && ReferenceEquals(shop.Machine?.OwnerNpc, npc) && !IsQuarantinedShop(shop) && !IsCurrentShopSession(player, shop))
+                Close(shop, reason);
         }
 
         /// <summary>
@@ -2037,10 +2038,15 @@ namespace ZoneEngine_New.Core.Trade
             if (session.Kind == TradeKind.Shop)
             {
                 session.Machine?.Stock.CloseTrade();
-                session.Initiator.Session?.Send(
-                    EndFrame(session.Initiator.Identity, TradeAction.Decline, Identity.None, Identity.None));
-                DespawnDialogueShop(session.Initiator, session.Machine);
-                SendSocialStatus(session.Initiator, 4);
+                // Never close a replacement connection's pane with a stale session's packets.
+                if (session.ShopTransport is { IsClosed: false, IsTransferring: false } transport
+                    && ReferenceEquals(session.Initiator.Session, transport) && ReferenceEquals(transport.Player, session.Initiator)
+                    && ReferenceEquals(session.Initiator.Playfield, session.Machine?.Playfield))
+                {
+                    transport.Send(EndFrame(session.Initiator.Identity, TradeAction.Decline, Identity.None, Identity.None));
+                    DespawnDialogueShop(session.Initiator, session.Machine);
+                    SendSocialStatus(session.Initiator, 4);
+                }
             }
             else
             {
@@ -2186,27 +2192,13 @@ namespace ZoneEngine_New.Core.Trade
                 return true;
 
             if (session.Kind == TradeKind.Shop)
-            {
-                VendingMachine? machine = session.Machine;
-                if (machine == null || !ReferenceEquals(machine.Playfield, playfield))
-                    return true;
-                if (machine.Stock.IsConfiguredSnapshot && (session.AcceptedShopTransport == null
-                    || !IsCurrentAcceptedShop(initiator, machine, session.AcceptedShopTransport)))
-                    return true;
-
-                NpcCharacter? owner = machine.OwnerNpc;
-                if (owner != null && (owner.IsDead || !ReferenceEquals(owner.Playfield, playfield)))
-                    return true;
-
-                Dynel anchor = owner != null ? owner : machine;
-                return initiator.GetEdgeDistanceTo(anchor) > RangeCancelDistance;
-            }
+                return !IsCurrentShopSession(initiator, session);
 
             if (session.Kind == TradeKind.Knubot)
             {
                 NpcCharacter? npc = session.Npc;
                 return npc == null || npc.IsDead || !ReferenceEquals(npc.Playfield, playfield)
-                    || initiator.GetEdgeDistanceTo(npc) > RangeCancelDistance;
+                    || !InInteractionRange(initiator, npc);
             }
 
             Player? partner = session.Partner;

@@ -125,7 +125,7 @@ namespace ZoneEngine_New.Core.Trade
             Partner = partner;
             Machine = machine;
             Npc = npc;
-            AcceptedShopTransport = machine?.Stock.IsConfiguredSnapshot == true ? initiator.Session : null;
+            ShopTransport = kind == TradeKind.Shop ? initiator.Session : null;
             InitiatorOffer = new TradeOffer(initiatorSlots);
             PartnerOffer = new TradeOffer();
         }
@@ -144,7 +144,7 @@ namespace ZoneEngine_New.Core.Trade
 
         /// <summary>NPC for <see cref="TradeKind.Knubot"/>; null otherwise.</summary>
         public NpcCharacter? Npc { get; }
-        internal ZoneEngine_New.Core.Network.IZoneSession? AcceptedShopTransport { get; }
+        internal ZoneEngine_New.Core.Network.IZoneSession? ShopTransport { get; }
 
         /// <summary>The native Computer Literacy discount captured when a nano service shop opens.</summary>
         internal int? NativeShopPricingSkillSteps { get; init; }

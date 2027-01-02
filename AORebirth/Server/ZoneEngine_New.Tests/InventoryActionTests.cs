@@ -153,18 +153,7 @@ namespace ZoneEngine_New.Tests
             otherSession.BindPlayer(other);
             other.Stats.Set(CharacterStat.Health, 100);
 
-            var data = new StubGameData(HashItemCatalog.Parse("""{"TOOL":{"Templates":[1000]}}"""));
-            var catalog = new StubCatalog().Add(1000, 1);
-            var minter = new HashItemMinter(data, catalog, new StubItemBuilder());
-            var trades = new TradeService(new StubLogger(), data, catalog, minter,
-                world.Ids, world.Flush, new RejectingTradePersistence());
-            var machine = new VendingMachine(new Identity { Type = IdentityType.VendingMachine, Instance = 7 },
-                new ItemTemplate
-                {
-                    Id = 2000,
-                    Quality = 1,
-                    ShopInventory = [new ShopInventoryEntry { Hash = "TOOL", MinQl = 1, MaxQl = 1, Amount = 1, Chance = 100 }]
-                }) { Playfield = playfield };
+            var (trades, machine) = CreateNativeShop(world);
             Assert.IsTrue(trades.TryOpenShop(world.Player, machine));
             Assert.IsTrue(trades.TryGetSession(world.Player, out TradeSession detachedTrade));
             Assert.IsTrue(trades.TryOpenShop(other, machine));
@@ -192,6 +181,120 @@ namespace ZoneEngine_New.Tests
 
             trades.Cancel(other, "fixture complete");
             Assert.AreEqual(0, machine.Stock.OpenTrades);
+        }
+
+        static (TradeService Trades, VendingMachine Machine) CreateNativeShop(World world, ITradePersistence? persistence = null)
+        {
+            var data = new StubGameData(HashItemCatalog.Parse("""{"TOOL":{"Templates":[1000]}}"""));
+            var catalog = new StubCatalog().Add(1000, 1);
+            var minter = new HashItemMinter(data, catalog, new StubItemBuilder());
+            var trades = new TradeService(new StubLogger(), data, catalog, minter,
+                world.Ids, world.Flush, persistence ?? new RejectingTradePersistence());
+            var machine = new VendingMachine(new Identity { Type = IdentityType.VendingMachine, Instance = 7 },
+                new ItemTemplate
+                {
+                    Id = 2000,
+                    Quality = 1,
+                    ShopInventory = [new ShopInventoryEntry { Hash = "TOOL", MinQl = 1, MaxQl = 1, Amount = 1, Chance = 100 }]
+                }) { Playfield = world.Player.Playfield };
+            return (trades, machine);
+        }
+
+        [TestMethod]
+        [DataRow(false, "move")]
+        [DataRow(true, "move")]
+        [DataRow(true, "disconnect")]
+        [DataRow(true, "replacement")]
+        [DataRow(true, "despawn")]
+        public void NativeShopInvalidatesBeforeAcceptOrNextTick(bool merchant, string cause)
+        {
+            using var world = new World();
+            var player = world.Player;
+            var field = player.Playfield!;
+            player.Stats.Set(CharacterStat.Cash, 10000);
+            var persistence = new ShopRecorder();
+            var (trades, machine) = CreateNativeShop(world, persistence);
+            var npc = new NpcCharacter(new Identity { Type = IdentityType.CanbeAffected, Instance = 8 }, new StubItemBuilder())
+                { Playfield = field, Position = new Vector3(10, 0, 0) };
+            if (merchant)
+            {
+                npc.AttachShop(machine);
+                field.GetRequiredService<DynelRegistry>().Register(npc);
+            }
+            Dynel anchor = merchant ? npc : machine;
+            player.Position = new Vector3(anchor.Position.x + 5 + player.GetCollisionRadius() + anchor.GetCollisionRadius(), 0, 0);
+            Assert.AreEqual(5d, player.GetEdgeDistanceTo(anchor), .00001);
+            Assert.IsTrue(trades.TryOpenShop(player, machine));
+            trades.Tick(field, .05);
+            Assert.IsTrue(trades.TryGetSession(player, out var session));
+            session.AddShopPick(0);
+            var replacement = new Session();
+            world.Session.Messages.Clear();
+            switch (cause)
+            {
+                case "move":
+                    player.Position = new Vector3(player.Position.x + .1, 0, 0);
+                    trades.Handle(player, new TradeMessage { Identity = player.Identity, Action = TradeAction.Accept });
+                    break;
+                case "disconnect":
+                    world.Session.Close();
+                    break;
+                case "replacement":
+                    player.Session = replacement;
+                    replacement.BindPlayer(player);
+                    break;
+                case "despawn":
+                    field.GetRequiredService<DynelRegistry>().Unregister(npc.Identity);
+                    break;
+            }
+            Assert.AreEqual(0, persistence.Writes);
+            Assert.AreEqual(10000, player.Stats.GetOrZero(CharacterStat.Cash));
+            if (cause != "move")
+                trades.Tick(field, .05);
+            Assert.IsFalse(trades.TryGetSession(player, out _));
+            Assert.AreEqual(0, machine.Stock.OpenTrades);
+            Assert.IsEmpty(replacement.Messages);
+            Assert.AreEqual(cause is "disconnect" or "replacement" ? 0 : 1,
+                world.Session.Messages.OfType<TradeMessage>().Count(m => m.Action == TradeAction.Decline));
+            Assert.IsFalse(world.Session.Messages.OfType<TradeMessage>().Any(m => m.Action == TradeAction.Complete));
+            Assert.IsEmpty(player.Inventory.Inventory.Content);
+            if (cause == "move")
+            {
+                player.Position = anchor.Position;
+                Assert.IsTrue(trades.TryOpenShop(player, machine));
+                trades.Cancel(player, "fixture complete");
+            }
+        }
+
+        [TestMethod]
+        public void NativeShopWalkAwayReturnsOnlyTheDepartingPlayersOfferOnce()
+        {
+            using var world = new World();
+            var player = world.Player;
+            var field = player.Playfield!;
+            var (trades, machine) = CreateNativeShop(world);
+            var other = TestWorld.CreatePlayer(222);
+            var second = new Session();
+            other.Playfield = field;
+            other.Session = second;
+            second.BindPlayer(other);
+            Assert.IsTrue(trades.TryOpenShop(player, machine));
+            Assert.IsTrue(trades.TryOpenShop(other, machine));
+            second.Messages.Clear();
+            var item = world.Add(800, 1, 64);
+            trades.Handle(player, new TradeMessage { Action = TradeAction.AddItem, Target = player.Identity, Container = Slot() });
+            Assert.IsFalse(player.Inventory.Inventory.Content.ContainsKey(64));
+
+            player.Position = new Vector3(20, 0, 0);
+            trades.Tick(field, .05);
+            trades.Tick(field, .05);
+            Assert.IsFalse(trades.TryGetSession(player, out _));
+            Assert.AreSame(item, player.Inventory.Inventory.Content.Values.Single());
+            Assert.AreEqual(1, world.Session.Messages.OfType<TradeMessage>().Count(m => m.Action == TradeAction.Decline));
+            Assert.IsTrue(trades.TryGetSession(other, out _));
+            Assert.AreEqual(1, machine.Stock.OpenTrades);
+            Assert.IsEmpty(second.Messages);
+            trades.Cancel(other, "fixture complete");
         }
 
         [TestMethod]
@@ -710,6 +813,11 @@ namespace ZoneEngine_New.Tests
         sealed class Coalesce : ICharacterCoalesceCommit
         {
             public void Persist(IReadOnlyList<ItemInstanceRecord> inserts, IReadOnlyList<ItemLocationUpdate> updates, int characterId, IReadOnlyList<int> uploadedNanoIds, IReadOnlyList<ActiveNanoRecord>? activeNanos, IReadOnlyList<SkillLockRecord>? skillLocks) => throw new InvalidOperationException("No unexpected independent flush.");
+        }
+        sealed class ShopRecorder : ITradePersistence
+        {
+            public int Writes { get; private set; }
+            public void Persist(TradePersistenceBatch batch) => Writes++;
         }
         sealed class RejectingTradePersistence : ITradePersistence
         {
