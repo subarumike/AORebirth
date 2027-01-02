@@ -42,6 +42,26 @@ public sealed class RkDynaPrivateLootIntegrationTests
     internal static readonly Lazy<PrivateCatalogs> Canonical = new(() => new PrivateCatalogs(PrivateRoot()));
 
     [TestMethod]
+    [DataRow(60)]
+    [DataRow(65)]
+    [DataRow(70)]
+    public void NewlandDesertRhinomanBossSpawnsAtFullHealth(int level)
+    {
+        var catalogs = Canonical.Value;
+        using var world = new LootWorld(catalogs, 565);
+        var point = catalogs.Data.GetPlayfieldSpawns(565).Spawns.Single(p =>
+            p.HashText == "BOMS" && p.MinLevel == 60 && p.MaxLevel == 70);
+        Assert.IsTrue(catalogs.Data.TryResolveMobTemplate(point.HashText, level, out MobTemplate template));
+        Assert.IsTrue(template.Has(NpcFeature.Boss));
+        var npc = world.Spawns.SpawnMob(template, new Vector3(point.Position[0], point.Position[1], point.Position[2]),
+            level: level, spawnSource: SpawnSource.HashSpawn, spawnHash: point.HashText, attachDefaultBrain: false);
+        int max = npc.Stats.GetOrZero(CharacterStat.MaxHealth);
+        Assert.IsTrue(max > 0);
+        Assert.AreEqual(max, npc.Stats.GetOrZero(CharacterStat.Health), $"Fresh level {level} Rhinoman boss.");
+    }
+
+    [TestMethod]
+    [DataRow(565, 65, "The Collector", false)]
     [DataRow(605, 153, "The Collector", false)]
     [DataRow(570, 250, "Critical Hit Boss", false)]
     [DataRow(605, 153, "The Collector", true)]
@@ -125,6 +145,7 @@ public sealed class RkDynaPrivateLootIntegrationTests
     }
 
     [TestMethod]
+    [DataRow(565, 65, "The Collector")]
     [DataRow(605, 153, "The Collector")]
     [DataRow(570, 250, "Critical Hit Boss")]
     public void CanonicalBossCorpseOpensAndMovesOneExistingInstanceThroughTheClientHandlers(
