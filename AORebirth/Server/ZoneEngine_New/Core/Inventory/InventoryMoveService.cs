@@ -1099,9 +1099,10 @@ namespace ZoneEngine_New.Core.Inventory
                 () => !item.Locked && existingDest?.Locked != true
                     && Current(sourcePage) && Current(destPage)
                     && (lootSource is not Chest sourceChest || sourceChest.CanDistribute(item))
-                    && (lootSource is not Corpse { DurableId: > 0 } sourceCorpse
-                        || (!sourceCorpse.IsExpired && sourceCorpse.OpenerIdentity == player.Identity
-                            && ReferenceEquals(sourceCorpse.Playfield, player.Playfield)))
+                    // A delayed equip may outlive the loot window, even for an unsaved corpse.
+                    && (lootSource is not Corpse sourceCorpse
+                        || (ReferenceEquals(sourceCorpse.Playfield, player.Playfield)
+                            && ReferenceEquals(FindOpenLootByHandle(player, sourceCorpse.InventoryHandle), sourceCorpse)))
                     && sourcePage.Content.TryGetValue(sourceSlot, out Item? current) && ReferenceEquals(current, item)
                     && ReferenceEquals(destPage.Content.GetValueOrDefault(destSlot), existingDest),
                 () =>
