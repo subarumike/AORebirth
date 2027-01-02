@@ -225,6 +225,7 @@ public sealed class CharacterDaoConsumerTests
         public CharacterDirectoryData LoadByName(string name) => throw new NotSupportedException();
         public IList<CharacterDirectoryData> ListForAccount(string account) => throw new NotSupportedException();
         public IList<CharacterDirectoryData> ListLoggedIn() => throw new NotSupportedException();
+        public IReadOnlyDictionary<int, long> CountOnlineByOrganization(IReadOnlyCollection<int> excludedCharacterIds) => throw new NotSupportedException();
         public bool IsOwnedByAccount(string account, uint id) => throw new NotSupportedException();
         public StaleOnlineRecoveryData RecoverStaleOnline(string expectedDatabase) => throw new NotSupportedException();
     }

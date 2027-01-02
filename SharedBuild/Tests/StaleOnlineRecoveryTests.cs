@@ -367,6 +367,7 @@ namespace AORebirth.SharedBuild.Stage8OfflineSmokeTests
             public int MarkOnline(int id) { throw new NotSupportedException(); }
             public int MarkOffline(int id) { throw new NotSupportedException(); }
             public IList<CharacterDirectoryData> ListLoggedIn() { throw new NotSupportedException(); }
+            public IReadOnlyDictionary<int, long> CountOnlineByOrganization(IReadOnlyCollection<int> excludedCharacterIds) { throw new NotSupportedException(); }
 
             public IReadOnlyList<StaleOnlineCharacterData> ReadNonzeroRows()
             {

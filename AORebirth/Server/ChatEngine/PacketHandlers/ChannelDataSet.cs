@@ -92,7 +92,14 @@ namespace ChatEngine.PacketHandlers
                 BitConverter.ToUInt32(this.channelId, 1),
                 this.mute,
                 this.data);
-            if (this.channelId.Length == 5 && this.channelId[0] == (byte)ChannelType.Raid)
+            // A bot sending a raid or organization channel with the mute flags (0x01010000) leaves it.
+            if (client.IsBot && (this.mute & 0x0101) == 0x0101 && this.channelId.Length == 5
+                && (this.channelId[0] == (byte)ChannelType.Raid
+                    || this.channelId[0] == (byte)ChannelType.Organization))
+            {
+                LeaveChannel(client, this.channelId);
+            }
+            else if (this.channelId.Length == 5 && this.channelId[0] == (byte)ChannelType.Raid)
             {
                 uint raidId = BitConverter.ToUInt32(this.channelId, 1);
                 bool eligible = client.IsBot && client.Character.CharacterId != 0;
@@ -157,6 +164,28 @@ namespace ChatEngine.PacketHandlers
                 }
             }
             reader.Finish();
+        }
+
+        #endregion
+
+        #region Methods
+
+        private static void LeaveChannel(Client client, byte[] wireChannelId)
+        {
+            uint littleEndianId = BitConverter.ToUInt32(wireChannelId, 1);
+            uint bigEndianId = (uint)System.Net.IPAddress.NetworkToHostOrder((int)littleEndianId);
+
+            // Search the client's own channels: a disbanded raid may already be gone from the server list.
+            var joined = new System.Collections.Generic.List<ChannelBase>(client.Channels);
+            foreach (ChannelBase channel in joined)
+            {
+                if ((byte)channel.channelType == wireChannelId[0]
+                    && (channel.ChannelId == littleEndianId || channel.ChannelId == bigEndianId))
+                {
+                    channel.RemoveClient(client);
+                    client.Channels.Remove(channel);
+                }
+            }
         }
 
         #endregion

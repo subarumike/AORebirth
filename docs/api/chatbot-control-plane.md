@@ -1,7 +1,15 @@
 # Organization and Raid Chatbot Control Plane
 
-Status: design proposal only. No controller, bot-agent protocol, project, endpoint,
-credential, schema, or runtime integration is implemented by this document.
+Status: local experimental foundation. `Tools/ChatbotControl` contains an
+in-memory controller integrated with BeBot `AorCoverage` and ChatEngine channel
+operations. The owner reports successful local live tests of organization and
+raid coverage, isolation, capacity, grace, failover, leader transfer and
+controller restart. The disposable bot supervisor was added afterwards and has
+only been checked with stand-in PHP processes, not real BeBot bots. This is not
+production acceptance or deployment. Durable
+state, stronger release confirmation and per-resource module state remain open.
+The planned deployment keeps bots and controller on the same host. The supplied
+BotLab engine patch is not applied.
 
 ## 1. Purpose
 
@@ -22,37 +30,29 @@ Run the controller as a separate, long-lived service process. Do not embed its
 pool management or remote-bot connections in LoginEngine, ChatEngine,
 ZoneEngine_New, WorldEngine, or PORK.
 
-The engines own their existing runtime facts and report relevant state changes.
-The controller owns bot availability, pool membership, assignment, leases,
-reconciliation, and command delivery. Bot-specific integration owns the
-connection to the chatbot platform and the actual AO channel join/leave actions.
+The engines own their existing runtime facts. The current controller polls the
+character DAO and World status; event delivery is future work. It owns bot
+availability, pool membership, assignment and reconciliation in memory, not
+durable leases or fencing. Bot-specific integration owns the AO connection and
+channel join/leave operations.
 
-The controller can run on the same host as the engines initially, but it remains
-an independently configured and restartable process. Engine producers reach its
-state-ingress interface over the internal server network. Remote BeBot instances
-initiate authenticated HTTPS requests to the controller through an explicitly
-approved route (for example, a restricted public endpoint or VPN); no inbound
-listener needs to be opened on each bot host. Hosting location and service
-manager are deployment choices, not product/runtime semantics.
+The controller runs as an independently configured process and accepts local
+HTTP requests only. The planned production topology keeps BeBot instances and
+the controller on the same host; remote BeBot agents are not in scope. The MySQL
+server used for organization presence is configured independently and may be on
+another host. A remote database connection requires appropriate transport security
+and network restrictions.
 
 ### Repository placement
 
-No chatbot controller implementation was found in the current repository. The
-existing PORK work is a separate read-only exporter under `Tools/PorkForAor`; it
-is not an appropriate owner for command delivery or bot allocation.
+The standalone controller is implemented under `Tools/ChatbotControl/`, with
+`Program.cs` as its entrypoint. The existing PORK work is a separate read-only
+exporter under `Tools/PorkForAor`; it does not own bot allocation.
 
-The public `bitnykk/BeBot` repository's `aor-context` branch was inspected at
-`606b729adafe4679a0ff6d7d874f9559099cd9fd`. It contains `Modules/Aor/AorOrg.php`
-and `AorRaid.php`, both `BaseActiveModule` implementations with a one-minute
-cron callback. Each unregisters that callback after its first run and, using
-preconfigured bot fields, sends an AO group-join packet through the existing
-`$this->bot->aoc` connection. The org module uses configured guild identity; the
-raid module uses configured raid identity. These are currently one-shot,
-per-bot join helpers, not a central-pool agent: no controller registration,
-heartbeat, capacity report, task polling, dynamic reassignment, leave operation,
-or controller acknowledgement is present in these modules. Their log records
-the local `send_packet` result; it does not report a separate controller-level
-confirmation of observed channel membership.
+The BeBot `aor-context` branch supplies the `Modules/Aor/AorCoverage.php`
+integration. The earlier fixed-resource helpers are retained as disabled
+`_AorOrg.php` and `_AorRaid.php` modules; their underscore prefix prevents
+automatic loading. They are separate from pooled coverage.
 
 The `Modules/Irc.php` implementation provides relevant prior art: it keeps a
 separate IRC client in the module, registers with BeBot's timer, checks the
@@ -67,23 +67,10 @@ reconnect lifecycle, based on the owner's production experience. It does not
 prove the new controller protocol, TLS/WebSocket implementation, or its
 configuration; those still need to be chosen and validated.
 
-Given this evidence, the initial agent still belongs in the external PHP BeBot
-`Modules/Aor` integration and should reuse the existing AO connection. Both
-periodic HTTPS polling and a persistent controller socket are viable. The
-persistent-socket option is now supported by a demonstrated BeBot production
-pattern, not merely a theoretical option; polling may still be preferable if its
-freshness is enough and minimizing connection resources is the priority. The
-current AOR cron is one-minute and one-shot, so recurring polling would require
-changing its scheduling/lifecycle. A companion process is not indicated unless
-the module APIs prove insufficient.
-
-If the controller is later implemented in this repository, a small standalone
-project under `Tools/ChatbotControl/` is a candidate location, with its own
-`Program.cs` entrypoint and service configuration. This is a proposed location,
-not an existing path or approved project. Keep its wire contract documented
-here. Do not put the controller inside BeBot or an AO engine, and do not add a
-separate agent process unless BeBot's supported module interfaces prove
-insufficient.
+The current BeBot integration reuses its AO connection and periodically polls
+the local controller. The IRC precedent does not prove this polling protocol or
+production behavior. A companion process is not indicated unless BeBot's
+supported module interfaces prove insufficient.
 
 ## 3. Components and ownership
 
@@ -103,15 +90,11 @@ insufficient.
 
 ### 3.2 Controller
 
-The controller is the single coordinator for its configured pools. It:
-
-- accepts authenticated, versioned state updates from trusted producers;
-- computes whether each organization or raid is eligible for coverage;
-- allocates eligible resources to healthy bots in the matching pool;
-- sends desired-state assignments and tracks acknowledgements;
-- detects stale agents, retries safely, expires leases, and reconciles state;
-- exposes restricted health and operational status without exposing AO or bot
-  credentials.
+The controller is the single coordinator for its configured pools. It polls the
+DAO and World status, computes eligibility, allocates resources to available bots
+and returns desired channel assignments. It tracks bot-reported joins and releases
+and detects stale bots. Assignments are in memory; durable leases and independent
+server-side confirmation are not implemented.
 
 It does not connect to AO client sessions, impersonate an owner/admin character,
 or decide whether an AO character is actually online or in a raid.
@@ -130,68 +113,31 @@ module may instead maintain a persistent authenticated controller connection,
 using a BeBot-supported socket lifecycle similar in principle to its IRC module.
 
 A companion process is only a fallback if BeBot's supported module lifecycle or
-chat APIs cannot reliably perform the required operations. Do not create a
-second, generic "auth service" for the agent initially: authentication is part
-of the controller's agent protocol. The current AOR module hooks and join-packet path are identified above; the
-controller transport, repeat scheduling, channel leave/reconciliation behavior,
-and reliable server-observed join confirmation remain unimplemented and require
-focused verification against the selected AOR branch before implementation.
+chat APIs cannot reliably perform the required operations. Authentication is part
+of the local controller protocol; no separate auth service is implemented.
+Recurring synchronization, join and leave have been exercised in the local trial,
+but independently verified server-side membership remains future work.
 
 
 ## 4. Communication model
 
-Use distinct authenticated interfaces for producers and agents:
+The controller polls organization presence from MySQL and raid state from the
+local World status endpoint. The BeBot module periodically sends a bearer-token
+authenticated HTTP request to the controller on localhost and receives its desired
+channels. This local HTTP interface is not a public API and must not be exposed
+to the network. Future producer events are not implemented.
 
-1. **Producer to controller:** an internal HTTPS API carrying organization or
-   raid state updates. Events should include a stable resource key, source,
-   monotonically increasing revision (or equivalent ordering token), observed
-   time, and the complete relevant desired state. Complete snapshots make
-   duplicate delivery and recovery easier than relying on one-shot edge events.
-2. **BeBot agent to controller:** an authenticated HTTPS interface supports
-   either periodic request/response polling or a persistent authenticated
-   connection. With polling, scheduled module callbacks can send heartbeat,
-   declared pool/capacity, and last acknowledged assignment revision, receive
-   pending desired-state updates, and acknowledge observed join/leave outcomes.
-   Polling cadence sets the upper bound on command pickup latency and should be
-   chosen from the coverage-response requirement and BeBot's actual cron cadence.
-   The inspected AOR modules register a one-minute callback but unregister it
-   after one invocation; recurring polling therefore needs an explicit recurring
-   schedule or timer, not just reuse of the current one-shot callback. This is
-   the lower-complexity, lower-connection-overhead starting option when that
-   freshness is sufficient. If the required response time, delivery quality,
-   or measured polling cost favors it, a persistent TLS connection (for example,
-   WebSocket or a suitable framed TCP protocol) can provide prompt
-   server-to-agent updates and heartbeat/liveness on the existing BeBot process.
-   BeBot's IRC module demonstrates a module-owned socket and cron-driven receive/
-   reconnect pattern, but does not establish support for this controller's
-   protocol or TLS/WebSocket stack. Its reconnect, timeout, and resource costs
-   must be measured; it is a valid alternative, not prohibited by the PHP-module
-   design.
-3. **Operations:** a restricted health/status surface may be provided separately.
-   Do not expose administrative reassignment or credential operations on a
-   public unauthenticated route.
-
-The engine interface remains internal. Remote BeBot agents need an approved
-network path to the agent interface, but they do not need access to the engine
-ingress or operational administration. The controller API is not an arbitrary
-public API: all routes require service identity and authorization, and network
-reachability must be explicitly restricted. Select polling or persistent
-connections against an explicit freshness target, actual BeBot lifecycle, and
-measured resource use rather than assuming either is universally preferable.
+A separate restricted health/status surface may be considered later. Do not expose
+administrative reassignment or credential operations on an unauthenticated route.
 
 ### Authentication and authorization
 
-- Give every producer and agent a distinct identity and revocable credential.
-- Prefer mutual TLS where the deployment can provision and rotate certificates;
-  otherwise use short-lived, rotatable tokens over TLS with a documented
-  enrollment and revocation process.
-- Scope an agent identity to one bot and its declared pool. Scope producer
-  identities to the state types they may publish. Authenticate before accepting
-  state or commands.
+- The current localhost endpoint uses a shared bearer token; it does not bind
+  credentials to individual bots or pools. Protect local processes and settings,
+  and review credential isolation and rotation before production.
 - Never use an in-game `/tell` as authentication or as the control protocol.
-  A simulated tell relies on game presence and character permissions, does not
-  provide reliable delivery/acknowledgement semantics, and couples remote
-  operations to an owner/admin character.
+  A simulated tell relies on game presence and character permissions and does
+  not provide reliable delivery or acknowledgement semantics.
 - Keep secrets out of source control, exported PORK data, ordinary logs, and
   command payloads. Record identity and outcome, not credential material.
 
@@ -228,28 +174,110 @@ lease/expiry. A bot acknowledges states such as `accepted`, `active`, `releasing
 
 ## 6. Eligibility and allocation
 
-Initial policy candidates, requiring owner confirmation before implementation:
+- Organization: eligible with at least one online human. Its load is the
+  current number of online humans, summed across all organizations assigned to
+  the same bot. Capacity is a configurable human-count planning limit, not a
+  response-time guarantee.
+- Raid: eligible with at least two members reported by World. Its load is one
+  raid per bot; raid capacity is configured independently of organization capacity.
+- Both types retain the assignment for a configurable grace period after they
+  become ineligible; the initial default is 60 seconds. Eligibility returning
+  during grace cancels release. Unknown or absent source data must not start or
+  advance the grace period.
 
-- Organization: eligible when the authoritative online-member count is at least
-  one; release when it reaches zero, optionally after a short grace period to
-  avoid churn during reconnects.
-- Raid: eligible when the raid exists and has at least two members in its team;
-  define whether dropping below two is immediate release or subject to a grace
-  period. The stable raid ID and exact channel identity must come from the raid
-  owner.
+The in-memory planner permits multiple resources per bot and picks
+an available matching-pool bot with sufficient remaining capacity using the
+lowest post-assignment load/capacity ratio and a deterministic identity
+tie-break. An existing organization that grows above capacity stays assigned;
+no additional resources go to that bot until it has capacity again. A resource
+that cannot fit remains unassigned; automatic overload and rebalancing are not
+implemented. The last nonzero load stays reserved through grace and release.
+The controller normally frees capacity after the bot stops reporting the released
+channel. A timed-out bot's assignments are instead dropped for reassignment;
+that timeout does not prove that the old bot left.
 
-Keep the org and raid pools strictly separate. A bot advertises availability
-and a capacity in units meaningful to its actual workload. Choose the eligible
-bot minimizing normalized load (assigned load divided by capacity), excluding
-unhealthy or at-capacity bots. Define deterministic tie-breaking and avoid
-rebalance churn: do not move a healthy assignment merely because another bot's
-load changes slightly. Initially, one resource may count as one unit; measure
-before modeling more elaborate weights.
+The planner is in memory; its process-local generations do not fence stale work
+across restarts. The owner has tested multi-org and multi-raid routing locally.
+Consent, server-confirmed joins and leaves, restart recovery and failure handling
+need further review before production use.
 
-Define explicit behavior for no available capacity: leave the resource pending,
-report it as uncovered, and retry when capacity returns. Do not falsely report
-coverage. Bot removal, maintenance, pool changes, and forced reassignment should
-be explicit operations with auditable outcomes.
+The `world-status` console command reads the existing WorldEngine loopback status
+endpoint and reports team/raid IDs and member counts without initiating any
+assignment or channel operation:
+
+```cmd
+dotnet run --project Tools\ChatbotControl\ChatbotControl.csproj -- world-status
+```
+
+For continuous read-only monitoring, replace `world-status` with `world-watch`.
+Use `raid-watch` instead to print a raid baseline and subsequent observed raid
+appearances, disappearances and member-count changes. Both refresh every five
+seconds, report an unavailable source, and retry until stopped with Ctrl+C.
+After an error, World recovery or an epoch change, `raid-watch` discards its old
+baseline rather than inventing transitions across an unknown interval. Polling
+can miss changes between snapshots; an absent raid is not proof of a disband.
+These monitors are not the eventual controller service.
+
+The optional URL argument must be a loopback IP HTTP `/status` endpoint; the
+default is `http://127.0.0.1:7601/status`. None of the commands starts WorldEngine.
+World's recovering flag is displayed explicitly. This diagnostic is not an org
+presence source, does not verify bot/human membership, and is not connected to the
+planner; no coverage decision may be inferred from its output.
+
+### Organization presence investigation
+
+The preferred source is engine state, independent of the PORK exporter and its
+configurable tick. ChatEngine tracks accepted chat sessions, marks sessions using
+bot authentication, and joins organization channels at login or when the zone
+reports a membership change. These channel memberships are useful observations,
+not a complete authoritative count of online players: a game session can outlive
+its chat connection, channel joins and disconnects happen separately from session
+registration, and bots can join organization channels. World owns character
+leases but its current status does not include organization membership and its
+lease list is capped at 500. PORK reads database online flags but does not
+identify human sessions separately.
+
+The `org-watch` command reads the grouped count through the character DAO.
+`org-watch` and `bot-control` share `CHATBOT_CONTROL_DB`, a MySQL connection
+string with configurable server, port, database, user and password. A nonempty
+database name is required; no host or database-name allowlist is imposed. The
+owner authorized read-only access to the local `aorebirth_new` database for the
+trial; this does not authorize connecting to production. Use a database account
+with SELECT-only permissions. Configure it in the launching process, without
+committing credentials or recording them in logs:
+
+```powershell
+$env:CHATBOT_CONTROL_DB = 'Server=<host>;Port=<port>;Database=<database>;User ID=<read-only-user>;Password=<password>'
+$env:CHATBOT_CONTROL_BOT_IDS = '<comma-separated bot character IDs, or none>'
+$env:CHATBOT_CONTROL_ORG_INTERVAL_SECONDS = '60'
+dotnet run --project Tools\ChatbotControl\ChatbotControl.csproj -- org-watch
+```
+
+For a remote database, configure verified TLS and restrict network access in
+accordance with the database deployment; do not rely on the local HTTP binding to
+secure the database connection. Connection and command timeouts are five seconds.
+The interval is optional (1 to 86400 seconds, default 60). These settings may
+also come from the `.env` file described below. The bot ID setting is required unless pool bots
+are listed there; `none` is an explicit declaration that there are no bots to
+exclude. The operator must provide the complete bot identity set, including bots
+not managed by the supervisor. Reconciliation prints a
+baseline and subsequent count changes, and discards the baseline on a database
+error. The online flag may be stale during engine recovery and is not proof of a
+human session. The owner confirmed periodic monitoring against the local database;
+query cost under representative load remains unmeasured. No assignments or
+channel operations are performed.
+
+The intended monitor will also react to post-commit presence or organization
+membership changes and coalesce bursts. This event transport, trusted dynamic
+bot identity source and comprehensive recovery handling are not implemented.
+`org-watch` only polls for diagnostics; `bot-control` independently polls the
+same DAO and feeds the planner. The existing private BotService handles scoped
+chat operations, but does not publish the required notifications or a complete
+organization-presence snapshot. Login, zone snapshots and chat can all write online
+state, and organization membership changes also have caller-owned transactions.
+Any notification must follow the actual commit, not a DAO call that may still be
+inside an uncommitted caller transaction. Reconciliation remains necessary for
+missed notifications and ambiguous commit outcomes.
 
 ## 7. Channel operations and secret handling
 
@@ -265,6 +293,146 @@ it. Membership permissions, channel identity, rate limits, reconnect behavior,
 and the chatbot platform's supported extension API must be verified for the
 chosen bots. The acknowledgement should reflect the actual result and identify
 partial success where one of several channels failed.
+
+## First local trial: `bot-control`
+
+Implemented scope is channel assignment only: join, leave and reply routing.
+It polls (organizations per `CHATBOT_CONTROL_ORG_INTERVAL_SECONDS`, World raids
+every 5 seconds); event delivery, durable state and per-resource module state
+(`!loot`, `!online`) are not implemented. Remote bot agents are not in scope.
+
+Controller: set the `org-watch` variables plus `CHATBOT_CONTROL_TOKEN` (16+
+characters), then run `ChatbotControl bot-control`. Optional:
+`CHATBOT_CONTROL_PORT` (7610), `CHATBOT_CONTROL_GRACE_SECONDS` (60).
+
+Capacity counts online members for an orgbot and raids for a raidbot. An existing
+org assignment is retained if its online count grows beyond capacity. An org or
+raid left uncovered for 15 seconds is reported once as a console `WARNING`.
+An assignment awaiting a join confirmation for 15 seconds is also reported;
+loss of a previously reported join is logged and returns it to pending.
+
+BeBot (`Modules/Aor/AorCoverage.php`): use a bot character without its own org.
+Set the BeBot settings `Aor.CoverageURL` (locally `http://localhost:7610`),
+`Aor.CoverageToken` (matching the controller secret), and `Aor.CoverageMax`
+(default 50). The module activates for AOR when URL and token are nonempty; an
+invalid token does not prevent activation, but sync fails. The pool follows
+`$guildbot`; in coverage mode configured `$guild_id` and `$raid_id` are ignored,
+and org roster updates are disabled. Keep tokens out of source control.
+
+A local `SQLiteCustom.php` may initialize these settings during `SQLitExpress.php`
+creation of a new SQLite database. It is not reapplied when that database already
+exists. The module reads settings at construction, so restart the bot after changes.
+
+For a message on a covered channel the sender temporarily has MEMBER (org),
+GUEST (raid) or LEADER (current World raid leader) access. Nothing is stored,
+bans still apply and tells are unaffected.
+
+Wire format: `POST /sync` with a bearer token,
+`{"bot","pool","capacity","joined":[ids]}` returning
+`{"channels":[ids],"leaders":{"raidId":characterId}}`.
+"Joined" means the bot reports an announced channel. A release is confirmed
+when the bot stops reporting it after sending the leave; this is not an independent
+server-side membership confirmation. After 20 seconds without a sync, the bot is
+unavailable for new work but its assignments remain reserved. For a supervised
+process, the controller requests termination and releases assignments only after
+observing its exit. If termination cannot be confirmed, it retains the process,
+assignments and files and alerts the operator. An unsupervised stale bot retains
+its assignments until it syncs again or an operator intervenes; it is not killed.
+
+The agent attempts to leave after 15 seconds without a controller, but a stalled
+agent cannot do so until it runs again. Process exit is not an independent
+confirmation of server-side session disconnection; controller restart also loses
+in-memory assignments. These measures reduce overlap but do not fence sessions.
+ChatEngine treats a bot's organization or raid channel data set with mute flags
+as a leave; its matching of both byte orders also needs review for ID collisions.
+
+## Supervisor and disposable pool
+
+Status: the owner reports that the supervisor worked with real BeBot bots locally;
+the subsequent cautious failover changes require separate live validation. The goal
+is minimal command support for every organization and raid, with nothing for
+players to install. Bots needing history or fixed access (help bot, permanent
+raidbots) stay outside the pools and are not managed by the controller.
+
+### Processes
+
+Only the controller is a service (one `systemd` unit on Linux, a console process
+for local Windows work). Bots are plain PHP child processes of the controller,
+with no per-bot service, `screen`, cron entry or launch script. The supervisor
+is separate from allocation and optional, so manually started bots can still
+register. Children must not outlive the controller: the `systemd` unit's default
+cgroup kill on Linux, a Job Object on Windows.
+
+### Configuration
+
+Copy the tracked `Tools/ChatbotControl/env.dist` to a gitignored `.env` beside it,
+or beside the built executable. The controller looks in the current directory
+and then the executable's directory, each with its parents. The file holds the
+`CHATBOT_CONTROL_*` settings and the launch settings; real environment variables
+take precedence and `CHATBOT_CONTROL_ENV_FILE` selects another file. An empty
+`BEBOT_PATH` disables the supervisor, leaving bots to be started manually. AOR
+allows several characters of one account to be connected, so each pool needs one
+account and a list of pre-created characters (level 0, no organization). See
+`env.dist` for all keys and defaults. The guild bot flag follows the pool, and
+the guild and raid IDs are always passed as `-1`.
+
+Restrict access to `.env` and never log its secrets. The character IDs of listed
+bots are read through the character DAO and excluded from online counts, so
+every listed character must exist.
+
+### Bot lifecycle
+
+Every pool bot is fully disposable:
+
+1. Provision: run `SQLitExpress.php` with `BEBOT_PROVISION_ONLY=1` to generate
+   the conf files and the SQLite database from the template and
+   `SQLiteCustom.php`. The controller passes its URL, token and the pool's
+   capacity as `BEBOT_COVERAGE_URL`, `BEBOT_COVERAGE_TOKEN` and
+   `BEBOT_COVERAGE_MAX`.
+2. Launch `php -c ./ Main.php <Name>` in the BeBot directory and write its
+   output to `log\pool\<name>.log` (previous run in `.log.old`, truncated beyond
+   5 MB). The bot is ready at its first `/sync`; it is killed if none arrives
+   within `POOL_START_TIMEOUT_SECONDS`.
+3. Supervise: the controller replaces the `StartBot.php` loop. An exited bot may
+   be relaunched after a delay doubling from 5 to 300 seconds. A bot reporting
+   `The bot has been shutdown` stays stopped until the controller restarts.
+4. Stop: the controller kills the process tree. There is no graceful shutdown
+   request; only bots without assignments are stopped for scaling. A stale
+   supervised bot is stopped even with assignments, which remain reserved until
+   its process exit is observed. An unconfirmed stop blocks its relaunch.
+5. Delete that bot's conf files, `Modules.ini` and SQLite database before
+   provisioning and after confirmed process exit, including crashes. A cleanup
+   error blocks relaunch and is reported. Only logs are kept.
+
+The first launch waits 10 seconds after startup. Never run two processes for one
+character: stop manually started bots using listed names before enabling the
+supervisor. Existing files of listed bots are deleted; files of other bots are
+not touched.
+
+In-game `!settings` changes are lost, so module selection, access rights and
+settings come from the template database and `SQLiteCustom.php`. Nothing that
+must survive may exist only in a bot database: a running `!loot` list is lost on
+a crash or reassignment, and the raidbot should say so when it joins.
+
+### Scaling
+
+- Keep each pool between its `MIN` and the length of its bot list, starting one
+  bot at a time.
+- Start another bot when load reaches `POOL_SCALE_UP_PERCENT` or a resource is
+  uncovered. Do not start one for an organization larger than a single bot's
+  capacity; it is reported instead.
+- Stop only bots without assignments, after `POOL_IDLE_SECONDS`, without going
+  below `MIN` or leaving the remaining bots at the scale-up load. Assigned
+  resources are not rebalanced.
+
+### BeBot requirements
+
+On `aor-context`, `SQLitExpress.php` skips `StartBot.php` when
+`BEBOT_PROVISION_ONLY` is set and exits nonzero on errors. `SQLiteCustom.php`
+must apply the `BEBOT_COVERAGE_*` variables as shown in the tracked
+`SQLiteCustom.php.dist`; a local copy without that block ignores the
+controller's settings. The account password is still a command-line argument,
+visible in the process list during provisioning.
 
 ## 8. Observability and failure policy
 
@@ -289,9 +457,8 @@ than inventing success.
 3. Which APIs on the selected `aor-context` BeBot branch let a `Modules/Aor`
    cron callback inspect its active AO session and perform idempotent channel
    joins/leaves? What is the actual cron interval and acceptable coverage latency?
-4. What is the approved hosting location, internal engine route, remote-agent
-   network path, service supervisor, credential provisioning method, and durable
-   controller-state mechanism?
+4. What are the approved service supervisor, local credential provisioning method,
+   and durable controller-state mechanism for the same-host deployment?
 5. What are the exact eligibility thresholds, grace periods, capacity units,
    rebalance policy, and behavior when a bot fails mid-assignment?
 6. Which source snapshot/reconciliation method is available if the controller

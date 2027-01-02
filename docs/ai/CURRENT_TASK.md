@@ -1,13 +1,34 @@
 # Current Task
 
-ACTIVE (2026-11-17): PORK-compatible bio API for AOR on `api-pork-doc`. The
-specification is [character-bio-api.md](../api/character-bio-api.md). Done and
-uncommitted: migration `20261116_pork_meta.sql` (applied locally), the engine
-hooks of section 6.1 (compiled), and the PHP exporter `Tools/PorkForAor` with the
-character, organization stats and online exporters, the sweep, `web/apache.htaccess`
-and `web/org.php`. The exporters are checked on localhost by the owner; the sweep,
-and the heartbeat cost remain open (section 11).
-No test suite was run and no engine or client was started by the agent.
+ACTIVE (2026-12-30): multi-resource chatbot coverage on `chatbot-control` and
+BeBot `aor-context`. The standalone `bot-control` polls the character DAO for
+organization presence and World for raids, assigns separate bot pools over a
+localhost sync endpoint, and uses an in-memory planner with a configurable
+release grace (default 60 seconds). ChatEngine permits bots to leave org and raid
+channels. Organization capacity counts online members; raid capacity counts raids.
+The owner authorized read-only use of local `aorebirth_new`.
+
+The owner reports a successful local live trial with real bots and characters:
+organization and raid routing and isolation, capacity, grace and return,
+failover, leader transfer, release, controller restart and the uncovered warning.
+This is local feature evidence, not production release acceptance. Production is
+planned with bots and controller on the same host, using localhost for their
+control traffic; the configured MySQL database may be on another host. Event
+delivery, durable state and per-resource BeBot module state (`!online`, `!loot`)
+remain. An optional supervisor (`.env`, see `Tools/ChatbotControl/env.dist`)
+provisions, launches, scales and removes disposable pool bots; the owner reports
+that it worked with real bots locally. Subsequent cautious failover and missing
+join warning changes require live validation. Release confirmation and failover
+fencing need further review; chat
+membership alone is not a complete online-player source. The submitted BotLab
+patch is not applied. See [the control-plane document](../api/chatbot-control-plane.md)
+for current scope and limitations.
+
+## Retained previous task
+
+PORK-compatible bio API on `api-pork-doc`: see
+[character-bio-api.md](../api/character-bio-api.md) for the exporter and
+remaining sweep and heartbeat measurements.
 
 ## Retained previous task
 
