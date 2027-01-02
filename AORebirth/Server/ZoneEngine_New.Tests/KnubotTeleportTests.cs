@@ -386,7 +386,7 @@ public sealed class KnubotTeleportTests
         var close = world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Single();
         Assert.AreSame(close, world.Session.Messages[0]);
         Assert.AreEqual(world.Npc.Identity, close.Target);
-        Assert.AreEqual(0, close.Seconds);
+        Assert.AreEqual(5, close.Seconds);
         if (handled)
         {
             Assert.AreEqual(next.Identity, world.Session.Messages.OfType<KnuBotOpenChatWindowMessage>().Single().Target);
@@ -438,10 +438,96 @@ public sealed class KnubotTeleportTests
         Assert.AreEqual(0, pane.Stock.OpenTrades);
         Assert.AreEqual(1, world.Session.Messages.OfType<TradeMessage>().Count(m => m.Action == TradeAction.Decline));
         Assert.AreEqual(pane.ShopIdentity, world.Session.Messages.OfType<DespawnMessage>().Single().Identity);
-        Assert.AreEqual(0, world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Single().Seconds);
+        Assert.AreEqual(despawn ? 0 : 5, world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Single().Seconds);
         Assert.AreEqual(!despawn, world.Service.HasSession(other));
         Assert.AreEqual(despawn ? 1 : 0, second.Messages.OfType<KnuBotCloseChatWindowMessage>().Count());
         Assert.IsFalse(second.Messages.OfType<TradeMessage>().Any());
+    }
+
+    [TestMethod]
+    [DataRow("general", "tick")]
+    [DataRow("doctor", "request")]
+    [DataRow("doctor", "accept")]
+    public void SpecialistRangeClosesBothPanesOnceAndCanReopen(string category, string first)
+    {
+        using var world = new Fixture(specialist: true);
+        var field = world.Player.Playfield!;
+        world.OpenDialogue();
+        var pane = world.OpenCategory(true, category);
+        Assert.AreEqual(1, pane.Stock.OpenTrades);
+        world.Session.Messages.Clear();
+        var npc = world.Npc;
+        var edge = npc.Position.x + 5 + npc.GetCollisionRadius() + world.Player.GetCollisionRadius();
+        world.Player.Position = new Vector3(edge, npc.Position.y, npc.Position.z);
+        world.Trades.Tick(field, .05);
+        world.AdvanceDialogue();
+        Assert.IsTrue(world.Service.HasSession(world.Player));
+        Assert.IsTrue(world.Trades.TryGetSession(world.Player, out _));
+
+        world.Player.Position = new Vector3(edge + .1, npc.Position.y, npc.Position.z);
+        if (first == "request")
+            Assert.IsTrue(world.Service.TryClose(world.Session, npc.Identity));
+        if (first == "accept")
+            world.Trades.Handle(world.Player, new TradeMessage { Action = TradeAction.Accept });
+        if (first != "tick")
+            Assert.IsFalse(world.Trades.TryGetSession(world.Player, out _));
+        world.Trades.Tick(field, .05);
+        world.AdvanceDialogue();
+        Assert.IsFalse(world.Service.TryClose(world.Session, npc.Identity));
+        Assert.IsFalse(world.Service.HasSession(world.Player));
+        Assert.AreEqual(0, pane.Stock.OpenTrades);
+        var frames = world.Session.Messages.Where(m => m is TradeMessage or DespawnMessage or KnuBotCloseChatWindowMessage).ToArray();
+        Assert.AreEqual(3, frames.Length);
+        Assert.AreEqual(TradeAction.Decline, ((TradeMessage)frames[0]).Action);
+        Assert.AreEqual(pane.ShopIdentity, ((DespawnMessage)frames[1]).Identity);
+        var codec = new ZoneMessageCodec();
+        var bytes = codec.Serialize(frames[2], 0, world.Player.Identity.Instance);
+        Assert.AreEqual("270A4C62", Convert.ToHexString(bytes, 16, 4));
+        Assert.AreEqual("0000000500000000", Convert.ToHexString(bytes, 39, 8));
+        var close = (KnuBotCloseChatWindowMessage)codec.Deserialize(bytes)!.Body;
+        Assert.AreEqual(world.Player.Identity, close.Identity);
+        Assert.AreEqual(npc.Identity, close.Target);
+        Assert.AreEqual(2, close.Unknown1);
+
+        world.Session.Messages.Clear();
+        world.Player.Position = npc.Position;
+        world.OpenDialogue();
+        Assert.IsTrue(world.Answer(category == "doctor" ? 4 : 0));
+        world.AdvanceDialogue();
+        Assert.AreEqual(1, pane.Stock.OpenTrades);
+        Assert.IsFalse(world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Any());
+    }
+
+    [TestMethod]
+    [DataRow("death")]
+    [DataRow("disconnect")]
+    [DataRow("transfer")]
+    [DataRow("replacement")]
+    public void SpecialistRangeCleanupIsBoundToTheOpeningSession(string cause)
+    {
+        using var world = new Fixture(specialist: true);
+        var field = world.Player.Playfield!;
+        world.OpenDialogue();
+        var pane = world.OpenCategory(true);
+        var replacement = new RecordingSession();
+        world.Session.Messages.Clear();
+        if (cause == "transfer")
+            world.Player.Playfield = world.Destination;
+        else if (cause == "replacement")
+        {
+            world.Player.Session = replacement;
+            replacement.BindPlayer(world.Player);
+        }
+        else
+            world.ChangeState(cause);
+        world.Trades.Tick(field, .05);
+        world.AdvanceDialogue();
+        Assert.IsFalse(world.Service.HasSession(world.Player));
+        Assert.IsFalse(world.Trades.TryGetSession(world.Player, out _));
+        Assert.AreEqual(0, pane.Stock.OpenTrades);
+        Assert.IsEmpty(replacement.Messages);
+        Assert.AreEqual(cause == "death" ? 1 : 0, world.Session.Messages.OfType<KnuBotCloseChatWindowMessage>().Count());
+        Assert.AreEqual(cause == "death" ? 1 : 0, world.Session.Messages.OfType<TradeMessage>().Count(m => m.Action == TradeAction.Decline));
     }
 
     [TestMethod]
@@ -634,19 +720,19 @@ public sealed class KnubotTeleportTests
         internal KnubotService Service { get; }
         internal TradeService Trades => _effects.Trades;
 
-        internal VendingMachine OpenCategory(bool specialist = false)
+        internal VendingMachine OpenCategory(bool specialist = false, string category = "general")
         {
             _shopFlush ??= new InventoryFlushService(new Lazy<PlayfieldManager>(() => _manager), new NoIndependentFlush(), _logger);
             Set(Trades, "_flush", _shopFlush);
             var shop = new VendingMachine(new Identity { Type = IdentityType.VendingMachine, Instance = 10 },
                 new ItemTemplate { Id = 43579, Quality = 1 }) { Playfield = _source };
             shop.Stock.SetConfiguredSnapshot([new ShopStockSlot(223373, 223373, 25, serviceNanoId: 223372)]);
-            Npc.AttachNanoServiceShops(new Dictionary<string, VendingMachine> { ["general"] = shop });
+            Npc.AttachNanoServiceShops(new Dictionary<string, VendingMachine> { [category] = shop });
             _source.GetRequiredService<NpcContentActivationService>().Bind(Npc,
                 new NpcContentBinding("test", "test", Npc.SpawnHash!, _source.ResourceId, HasVendor: true));
             if (specialist)
             {
-                Assert.IsTrue(Answer(0)); // Browse General through the actual specialist script.
+                Assert.IsTrue(Answer(category == "doctor" ? 4 : 0));
                 AdvanceDialogue();
                 return shop;
             }

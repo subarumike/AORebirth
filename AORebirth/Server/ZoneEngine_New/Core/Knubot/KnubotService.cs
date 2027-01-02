@@ -40,6 +40,7 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
     const long IdleMilliseconds = 10 * 60 * 1000;
 
     const int DefaultCloseSeconds = 3;
+    const int DistanceCloseSeconds = 5;
 
     readonly Func<long> _milliseconds = milliseconds ?? (() => Environment.TickCount64);
     readonly ConcurrentDictionary<int, Conversation> _sessions = new();
@@ -733,20 +734,24 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
     // the conversation once. A transfer, timeout or vanished speaker is not a distance event.
     static KnuBotCloseChatWindowMessage CloseForDeparture(Conversation conversation, int seconds)
     {
-        if (conversation.Script.OutOfRange is { CloseSeconds: int delay } line
-            && ReferenceEquals(conversation.Player.Playfield, conversation.Playfield)
+        if (!conversation.Player.IsDead && ReferenceEquals(conversation.Player.Playfield, conversation.Playfield)
             && ReferenceEquals(conversation.Npc.Playfield, conversation.Playfield) && !conversation.Npc.IsDead
             && conversation.Playfield.GetRequiredService<DynelRegistry>().TryGet(conversation.Npc.Identity, out var speaker)
             && ReferenceEquals(speaker, conversation.Npc) && !InReach(conversation.Player, conversation.Npc))
-            return CloseMessage(conversation, delay, line.CloseText);
+        {
+            // Both departure paths reply with the server-side distance delay. The
+            // client's zero-second close request is not a server timer.
+            var line = conversation.Script.OutOfRange;
+            return CloseMessage(conversation, line?.CloseSeconds ?? DistanceCloseSeconds, line?.CloseText);
+        }
 
         return CloseMessage(conversation, seconds);
     }
 
     void CloseStale(Conversation conversation)
     {
-        if (Remove(conversation) && Current(conversation.Transport, out Player player, out _)
-            && ReferenceEquals(player, conversation.Player))
+        if (Remove(conversation) && Current(conversation.Transport, out Player player, out Playfield field, allowDead: true)
+            && ReferenceEquals(player, conversation.Player) && ReferenceEquals(field, conversation.Playfield))
         {
             conversation.Transport.Send(CloseForDeparture(conversation, 0));
         }
@@ -812,15 +817,15 @@ public sealed class KnubotService(KnubotCatalog catalog, KnubotEffectServices ef
 
     static bool InReach(Player player, NpcCharacter npc)
         => npc.Playfield != null && ReferenceEquals(player.Playfield, npc.Playfield) && !npc.IsDead
-            && player.GetEdgeDistanceTo(npc) <= LootableDynel.OpenRange;
+            && TradeService.InInteractionRange(player, npc);
 
-    static bool Current(IZoneSession transport, out Player player, out Playfield playfield)
+    static bool Current(IZoneSession transport, out Player player, out Playfield playfield, bool allowDead = false)
     {
         player = transport?.Player!;
         playfield = player?.Playfield!;
         return transport != null && transport.State == SessionState.InPlay && !transport.IsClosed && !transport.IsTransferring
             && player != null && playfield is { IsDisposed: false }
-            && ReferenceEquals(player.Session, transport) && !player.IsDead && !player.IsPersistenceQuarantined
+            && ReferenceEquals(player.Session, transport) && (allowDead || !player.IsDead) && !player.IsPersistenceQuarantined
             && player.Inventory.IsHydrated && playfield.GetRequiredService<DynelRegistry>().TryGet(player.Identity, out var current)
             && ReferenceEquals(current, player);
     }
